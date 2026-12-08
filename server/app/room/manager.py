@@ -1,0 +1,334 @@
+"""인메모리 방 상태와 브로드캐스트 (단일 프로세스 MVP, docs/02-architecture.md §5.3).
+
+모든 전송은 `_deliver` 한 곳을 지난다. 다중 워커로 확장하면 이 메서드(와 broadcast)를
+Redis Pub/Sub 기반으로 교체한다. 상태 변경과 전송은 `asyncio.Lock` 으로 직렬화한다.
+"""
+
+import asyncio
+import logging
+import random
+import time
+from collections import deque
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from app.room.tilemap import Tilemap
+
+logger = logging.getLogger(__name__)
+
+_DIRS = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
+
+
+class Connection(Protocol):
+    async def send_json(self, data: Any) -> None: ...
+    async def close(self, code: int = 1000) -> None: ...
+
+
+@dataclass(eq=False)
+class Member:
+    session_id: str
+    nickname: str
+    role: str  # "player" | "spectator"
+    ws: Connection
+    x: int = 0
+    y: int = 0
+    dir: str = "down"
+    last_move_ms: float | None = None
+    last_chat_ms: float | None = None
+
+    def player_dict(self) -> dict:
+        return {
+            "session_id": self.session_id,
+            "nickname": self.nickname,
+            "x": self.x,
+            "y": self.y,
+            "dir": self.dir,
+        }
+
+    def you(self) -> dict:
+        return {"session_id": self.session_id, "nickname": self.nickname, "role": self.role}
+
+
+BoardProvider = Callable[[], Awaitable[dict]]
+ChatFilter = Callable[[str], bool]
+
+
+class RoomManager:
+    def __init__(
+        self,
+        tilemap: Tilemap,
+        *,
+        capacity: int,
+        spectator_capacity: int,
+        move_min_interval_ms: int,
+        chat_min_interval_ms: int,
+        board_provider: BoardProvider,
+        chat_filter: ChatFilter,
+        clock_ms: Callable[[], float] | None = None,
+        seed: int | None = None,
+    ) -> None:
+        self.tilemap = tilemap
+        self.capacity = capacity
+        self.spectator_capacity = spectator_capacity
+        self.move_min_interval_ms = move_min_interval_ms
+        self.chat_min_interval_ms = chat_min_interval_ms
+        self._board_provider = board_provider
+        self._chat_filter = chat_filter
+        self._clock_ms = clock_ms or (lambda: time.monotonic() * 1000)
+        self._rng = random.Random(seed)
+        self._lock = asyncio.Lock()
+        self._members: dict[str, Member] = {}
+        self._board_sig: tuple | None = None
+
+    # ---- 조회 ----
+    @property
+    def player_count(self) -> int:
+        return sum(1 for m in self._members.values() if m.role == "player")
+
+    @property
+    def spectator_count(self) -> int:
+        return len(self._members) - self.player_count
+
+    def _players(self) -> list[Member]:
+        return [m for m in self._members.values() if m.role == "player"]
+
+    def _capacity_msg(self) -> dict:
+        n = self.player_count
+        return {
+            "type": "capacity",
+            "player_count": n,
+            "capacity": self.capacity,
+            "seat_available": n < self.capacity,
+        }
+
+    # ---- 전송 (유일한 전송 경로) ----
+    async def _deliver(self, member: Member, message: dict) -> bool:
+        try:
+            await member.ws.send_json(message)
+            return True
+        except Exception:
+            return False
+
+    async def _send_all_locked(self, message: dict, *, exclude: Member | None = None) -> None:
+        """모든 연결에 전송. 실패한 연결은 정리하고 그 영향(player_left 등)을 이어서 알린다."""
+        queue: deque[dict] = deque([message])
+        excludes = {id(exclude)} if exclude else set()
+        while queue:
+            msg = queue.popleft()
+            dead = [
+                m
+                for m in list(self._members.values())
+                if id(m) not in excludes and not await self._deliver(m, msg)
+            ]
+            excludes = set()
+            for m in dead:
+                queue.extend(self._remove_locked(m))
+
+    def _remove_locked(self, member: Member) -> list[dict]:
+        """상태에서 제거하고 알려야 할 메시지 목록을 돌려준다."""
+        if self._members.get(member.session_id) is not member:
+            return []
+        del self._members[member.session_id]
+        if member.role != "player":
+            return []
+        return [{"type": "player_left", "session_id": member.session_id}, self._capacity_msg()]
+
+    async def broadcast(self, message: dict) -> None:
+        async with self._lock:
+            if message.get("type") in ("report_added", "board_updated") and "board" in message:
+                self._board_sig = self._signature(message["board"])
+            await self._send_all_locked(message)
+
+    # ---- 스폰 ----
+    def _spawn_tile(self) -> tuple[int, int]:
+        occupied = {(m.x, m.y) for m in self._players()}
+        free = [s for s in self.tilemap.spawn_points() if s not in occupied]
+        if free:
+            return self._rng.choice(free)
+        start = self._rng.choice(self.tilemap.spawn_points())
+        seen, q = {start}, deque([start])
+        while q:
+            x, y = q.popleft()
+            if (x, y) not in occupied:
+                return (x, y)
+            for dx, dy in _DIRS:
+                n = (x + dx, y + dy)
+                if n not in seen and self.tilemap.is_walkable(*n):
+                    seen.add(n)
+                    q.append(n)
+        return start
+
+    # ---- 입장 / 퇴장 ----
+    async def join(self, ws: Connection, session_id: str, nickname: str) -> Member | None:
+        """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
+        board = await self._board_provider()
+        async with self._lock:
+            old = self._members.get(session_id)
+            if old is not None:
+                member = Member(session_id, old.nickname, old.role, ws, old.x, old.y, old.dir)
+                member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
+                await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
+                try:
+                    await old.ws.close()
+                except Exception:
+                    pass
+                self._members[session_id] = member
+                await self._deliver(member, self._welcome(member, board))
+                return member
+
+            if self.player_count < self.capacity:
+                role = "player"
+            elif self.spectator_count < self.spectator_capacity:
+                role = "spectator"
+            else:
+                await self._deliver(
+                    Member(session_id, nickname, "spectator", ws),
+                    _error("room_full", "방이 가득 찼습니다"),
+                )
+                return None
+
+            member = Member(session_id, nickname, role, ws)
+            if role == "player":
+                member.x, member.y = self._spawn_tile()
+            self._members[session_id] = member
+            await self._deliver(member, self._welcome(member, board))
+            if role == "player":
+                await self._send_all_locked(
+                    {"type": "player_joined", "player": member.player_dict()}, exclude=member
+                )
+                await self._send_all_locked(self._capacity_msg(), exclude=member)
+            return member
+
+    def _welcome(self, member: Member, board: dict) -> dict:
+        return {
+            "type": "welcome",
+            "you": member.you(),
+            "players": [m.player_dict() for m in self._players()],
+            "board": board,
+            "capacity": self.capacity,
+            "player_count": self.player_count,
+        }
+
+    async def send_error(self, member: Member, code: str, message: str) -> None:
+        async with self._lock:
+            await self._deliver(member, _error(code, message))
+
+    async def disconnect(self, member: Member) -> None:
+        async with self._lock:
+            for msg in self._remove_locked(member):
+                await self._send_all_locked(msg)
+
+    # ---- 클라이언트 메시지 ----
+    async def move(self, member: Member, x: int, y: int) -> None:
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            if member.role != "player":
+                await self._deliver(
+                    member, _error("invalid_message", "관람자는 이동할 수 없습니다")
+                )
+                return
+            now = self._clock_ms()
+            step = _DIRS.get((x - member.x, y - member.y))
+            too_fast = (
+                member.last_move_ms is not None
+                and now - member.last_move_ms < self.move_min_interval_ms
+            )
+            if step is None or too_fast or not self.tilemap.is_walkable(x, y):
+                await self._deliver(
+                    member,
+                    {"type": "move_rejected", "x": member.x, "y": member.y, "dir": member.dir},
+                )
+                return
+            member.x, member.y, member.dir, member.last_move_ms = x, y, step, now
+            await self._send_all_locked(
+                {
+                    "type": "player_moved",
+                    "session_id": member.session_id,
+                    "x": x,
+                    "y": y,
+                    "dir": step,
+                }
+            )
+
+    async def chat(self, member: Member, text: str) -> None:
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            reason = None
+            text = text.strip()
+            now = self._clock_ms()
+            if member.role != "player":
+                reason = "spectator"
+            elif not 1 <= len(text) <= 40:
+                reason = "invalid"
+            elif (
+                member.last_chat_ms is not None
+                and now - member.last_chat_ms < self.chat_min_interval_ms
+            ):
+                reason = "rate_limited"
+            elif not self._chat_filter(text):
+                reason = "banned"
+            if reason:
+                await self._deliver(member, {"type": "chat_rejected", "reason": reason})
+                return
+            member.last_chat_ms = now
+            await self._send_all_locked(
+                {
+                    "type": "chat",
+                    "session_id": member.session_id,
+                    "nickname": member.nickname,
+                    "text": text,
+                }
+            )
+
+    async def promote(self, member: Member) -> None:
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            if member.role != "spectator":
+                reason = "not_spectator"
+            elif self.player_count >= self.capacity:
+                reason = "full"
+            else:
+                member.role = "player"
+                member.x, member.y = self._spawn_tile()
+                member.dir = "down"
+                await self._deliver(
+                    member,
+                    {"type": "promoted", "you": member.you(), "player": member.player_dict()},
+                )
+                await self._send_all_locked(
+                    {"type": "player_joined", "player": member.player_dict()}, exclude=member
+                )
+                await self._send_all_locked(self._capacity_msg())
+                return
+            await self._deliver(member, {"type": "promote_rejected", "reason": reason})
+
+    # ---- 현황판 주기 갱신 ----
+    @staticmethod
+    def _signature(board: dict) -> tuple:
+        return (
+            tuple(board["active_props"]),
+            tuple((k["keyword"], k["count"]) for k in board["top_keywords"]),
+            board["dominant_mood"],
+        )
+
+    async def refresh_board(self) -> bool:
+        """보드를 다시 계산해 active_props·top_keywords·dominant_mood 가 바뀌었으면 전송.
+
+        첫 호출은 기준값만 저장한다(전송 없음). 전송했으면 True.
+        """
+        board = await self._board_provider()
+        sig = self._signature(board)
+        async with self._lock:
+            prev, self._board_sig = self._board_sig, sig
+            if prev is None or prev == sig:
+                return False
+            await self._send_all_locked({"type": "board_updated", "board": board})
+            return True
+
+
+def _error(code: str, message: str) -> dict:
+    return {"type": "error", "code": code, "message": message}

@@ -57,4 +57,5 @@ async def test_null_broadcaster():
 
 
 def test_app_state_broadcaster(client):
-    assert isinstance(client.app.state.broadcaster, NullBroadcaster)
+    # T5: lifespan 에서 NullBroadcaster 가 room manager 로 교체된다
+    assert client.app.state.broadcaster is client.app.state.room

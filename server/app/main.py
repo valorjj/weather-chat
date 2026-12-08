@@ -1,16 +1,41 @@
+import asyncio
+import contextlib
+import logging
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.aggregator import build_board_snapshot
 from app.api import board, health, reports
 from app.config import Settings
 from app.harness.providers import build_provider
+from app.moderation.filter import is_allowed
+from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
+from app.room.manager import RoomManager
+from app.room.tilemap import load_tilemap
 from app.store import SqliteReportRepo, build_realtime_store
 
+logger = logging.getLogger(__name__)
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+
+async def _board_refresh_loop(room: RoomManager, interval: float) -> None:
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await room.refresh_board()
+        except Exception:
+            logger.exception("현황판 주기 갱신 실패")
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    room_clock_ms=None,
+    room_seed: int | None = None,
+) -> FastAPI:
+    """room_clock_ms·room_seed 는 테스트용 주입값. BOARD_REFRESH_SECONDS=0 이면 주기 작업을 끈다."""
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -18,9 +43,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.repo = SqliteReportRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
+        tilemap = load_tilemap(settings.MAP_PATH)  # 규칙 위반 맵은 여기서 시작 실패
+
+        async def board_provider() -> dict:
+            snap = await build_board_snapshot(
+                app.state.store, app.state.repo, settings, app.state.clock()
+            )
+            return snap.model_dump()
+
+        room = RoomManager(
+            tilemap,
+            capacity=settings.ROOM_CAPACITY,
+            spectator_capacity=settings.SPECTATOR_CAPACITY,
+            move_min_interval_ms=settings.MOVE_MIN_INTERVAL_MS,
+            chat_min_interval_ms=settings.CHAT_MIN_INTERVAL_MS,
+            board_provider=board_provider,
+            chat_filter=is_allowed,
+            clock_ms=room_clock_ms,
+            seed=room_seed,
+        )
+        app.state.room = room
+        if isinstance(app.state.broadcaster, NullBroadcaster):  # 테스트가 주입한 것은 유지
+            app.state.broadcaster = room
+        refresh_task = None
+        if settings.BOARD_REFRESH_SECONDS > 0:
+            try:
+                await room.refresh_board()  # 기준값 저장
+            except Exception:  # Redis 가 아직 없어도 서버는 뜬다
+                logger.exception("현황판 기준값 저장 실패")
+            refresh_task = asyncio.create_task(
+                _board_refresh_loop(room, settings.BOARD_REFRESH_SECONDS)
+            )
         try:
             yield
         finally:
+            if refresh_task is not None:
+                refresh_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await refresh_task
             await app.state.store.aclose()
             closer = getattr(app.state.provider, "aclose", None)
             if closer is not None:
@@ -29,11 +89,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
     app.state.settings = settings
-    app.state.broadcaster = NullBroadcaster()  # T5가 room manager 로 교체
+    app.state.broadcaster = NullBroadcaster()  # lifespan 에서 room manager 로 교체
     app.state.clock = lambda: int(time.time())  # 테스트에서 고정 시계로 교체
     app.include_router(health.router)
     app.include_router(reports.router)
     app.include_router(board.router)
+    app.include_router(room_ws.router)
     return app
 
 
