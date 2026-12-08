@@ -1,0 +1,31 @@
+/** 바닐라 DOM 헬퍼. 사용자 입력은 항상 textContent로만 넣는다(XSS 방지). */
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: { class?: string; text?: string; attrs?: Record<string, string> } = {},
+  children: (HTMLElement | string)[] = [],
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (props.class) e.className = props.class;
+  if (props.text !== undefined) e.textContent = props.text;
+  for (const [k, v] of Object.entries(props.attrs ?? {})) e.setAttribute(k, v);
+  for (const c of children) e.append(c);
+  return e;
+}
+
+export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  const e = document.getElementById(id);
+  if (!e) throw new Error(`#${id} not found`);
+  return e as T;
+}
+
+/** 열려 있는 모달 수. 0보다 크면 게임 키 입력을 막는다. */
+let openModals = 0;
+export function modalOpened(): void { openModals++; }
+export function modalClosed(): void { openModals = Math.max(0, openModals - 1); }
+export function isModalOpen(): boolean { return openModals > 0; }
+
+/** 입력창에 포커스가 있는가 (게임 키 입력 차단용) */
+export function isTyping(): boolean {
+  const a = document.activeElement;
+  return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement;
+}

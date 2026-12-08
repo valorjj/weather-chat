@@ -1,0 +1,394 @@
+import Phaser from 'phaser';
+import {
+  CHARACTER, MAP, PROP_ORDER, TILE_SIZE, characterFrame, propKey, type Direction,
+} from '../assets/manifest';
+import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
+import { findPath, type Grid, type Tile } from '../game/pathfind';
+import { getBoard } from '../net/api';
+import { getSessionId } from '../net/session';
+import { RoomSocket } from '../net/ws';
+import type { BoardSnapshot, Dir, GearProp, Player, Role, ServerMessageOf } from '../protocol';
+import { Banner } from '../ui/banner';
+import { BoardPanel } from '../ui/boardPanel';
+import { ChatBar } from '../ui/chatBar';
+import { isModalOpen, isTyping } from '../ui/dom';
+import { EntityLabels } from '../ui/entityLabels';
+import { showJoinModal, type JoinModal } from '../ui/joinModal';
+import { CHAT_REJECT_MESSAGE } from '../ui/labels';
+import { openReportModal } from '../ui/reportModal';
+import { showToast } from '../ui/toast';
+
+const STEP_MS = 120;
+const KEY_DIRS: Record<string, Dir> = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+};
+type StandProp = Exclude<GearProp, 'NONE'>;
+
+interface Entity {
+  id: string;
+  sprite: Phaser.GameObjects.Sprite;
+  tile: Tile;
+  dir: Dir;
+  /** 이 시각(Phaser time, ms)까지 이동 트윈 중 */
+  movingUntil: number;
+}
+
+const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
+
+export class PlazaScene extends Phaser.Scene {
+  private grid!: Grid;
+  private boardTile: Tile = { x: 14, y: 2 };
+  private propSprites = new Map<StandProp, Phaser.GameObjects.Sprite>();
+  private entities = new Map<string, Entity>();
+
+  private labels!: EntityLabels;
+  private panel!: BoardPanel;
+  private chatBar!: ChatBar;
+  private banner!: Banner;
+  private joinModal: JoinModal | null = null;
+
+  private socket: RoomSocket | null = null;
+  private nickname = '';
+  private myId = getSessionId();
+  private role: Role | null = null;
+  private welcomed = false;
+
+  // 입력 상태
+  private held: Dir[] = [];
+  private queuedDir: Dir | null = null;
+  private path: Tile[] = [];
+  private lastMoveAt = -Infinity;
+
+  constructor() {
+    super('PlazaScene');
+  }
+
+  create(): void {
+    const map = this.make.tilemap({ key: MAP.key });
+    const tileset = map.addTilesetImage(MAP.tilesetName, 'tiles');
+    if (!tileset) throw new Error('tileset not found in map');
+    map.createLayer(MAP.layers.ground, tileset, 0, 0);
+    // collision 레이어는 데이터만 읽고 그리지 않는다(보이지 않게 둠)
+    const collision = map.getLayer(MAP.layers.collision);
+    if (!collision) throw new Error('collision layer missing');
+    this.grid = gridFromGids(collision.data.map((row) => row.map((t) => Math.max(0, t.index))));
+
+    const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
+    for (const o of objs) {
+      const tile = { x: Math.floor((o.x ?? 0) / TILE_SIZE), y: Math.floor((o.y ?? 0) / TILE_SIZE) };
+      if (o.type === 'board') this.boardTile = tile;
+      if (o.type === 'prop_stand' && o.name && (PROP_ORDER as string[]).includes(o.name)) {
+        const p = o.name as StandProp;
+        const pos = { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + TILE_SIZE / 2 };
+        const s = this.add.sprite(pos.x, pos.y, propKey(p), 0).setDepth(pos.y).setVisible(false);
+        this.propSprites.set(p, s);
+      }
+    }
+    this.createAnimations();
+
+    this.labels = new EntityLabels();
+    this.panel = new BoardPanel();
+    this.banner = new Banner();
+    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport());
+    this.panel.setStatus('입장 전');
+    getBoard().then((b) => { if (!this.welcomed) this.applyBoard(b); }).catch(() => undefined);
+
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.releaseKeys);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', this.onKeyDown);
+      window.removeEventListener('keyup', this.onKeyUp);
+      window.removeEventListener('blur', this.releaseKeys);
+    });
+
+    this.joinModal = showJoinModal((nick) => this.join(nick));
+  }
+
+  // ---------------------------------------------------------------- 접속
+
+  private join(nickname: string): void {
+    this.nickname = nickname;
+    this.joinModal?.setBusy(true, '연결 중…');
+    let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
+    const socket = new RoomSocket({ sessionId: this.myId, nickname });
+    this.socket = socket;
+
+    socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
+    socket.on('error', (m) => {
+      if (!this.welcomed && m.code !== 'room_full') {
+        settled = true;
+        socket.close();
+        const msg = m.code === 'invalid_nickname'
+          ? '사용할 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.'
+          : '입장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+        this.joinModal?.setBusy(false);
+        this.joinModal?.setError(msg);
+        return;
+      }
+      if (m.code === 'room_full') this.fatal('광장이 가득 차서 입장할 수 없어요.');
+      else if (m.code === 'replaced') this.fatal('다른 탭에서 같은 세션으로 접속해 연결이 종료됐어요.');
+    });
+    socket.on('player_joined', (m) => this.upsertPlayer(m.player));
+    socket.on('player_left', (m) => this.removeEntity(m.session_id));
+    socket.on('player_moved', (m) => this.onPlayerMoved(m));
+    socket.on('move_rejected', (m) => this.onMoveRejected(m));
+    socket.on('chat', (m) => this.labels.showBubble(m.session_id, clampBubbleText(m.text)));
+    socket.on('chat_rejected', (m) => showToast(CHAT_REJECT_MESSAGE[m.reason] ?? '채팅을 보내지 못했어요'));
+    socket.on('capacity', (m) => this.showSpectatorBanner(m.player_count, m.capacity, m.seat_available));
+    socket.on('promoted', (m) => this.onPromoted(m));
+    socket.on('promote_rejected', (m) =>
+      showToast(m.reason === 'full' ? '방금 자리가 찼어요. 조금 뒤에 다시 시도해 주세요.' : '이미 입장한 상태예요.'));
+    socket.on('report_added', (m) => this.applyBoard(m.board));
+    socket.on('board_updated', (m) => this.applyBoard(m.board));
+
+    socket.onClose((final) => {
+      if (settled && !this.welcomed) return;
+      if (!final) {
+        this.panel.setStatus('연결이 끊겼어요. 다시 연결하는 중…');
+        if (!this.welcomed) this.joinModal?.setBusy(true, '다시 연결하는 중…');
+        return;
+      }
+      if (this.welcomed) this.fatal('서버와 연결이 끊겼어요.');
+      else {
+        this.joinModal?.setBusy(false);
+        this.joinModal?.setError('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.');
+      }
+    });
+    socket.onOpen(() => this.panel.setStatus('연결됨'));
+    socket.connect();
+  }
+
+  private fatal(message: string): void {
+    this.panel.setStatus('연결 종료');
+    this.banner.showFatal(message);
+    this.chatBar.setMode('disabled');
+    this.releaseKeys();
+  }
+
+  private onWelcome(m: ServerMessageOf<'welcome'>): void {
+    // 재접속 시 상태를 서버 기준으로 다시 만든다
+    this.welcomed = true;
+    this.entities.forEach((e) => e.sprite.destroy());
+    this.entities.clear();
+    this.labels.clear();
+    this.path = [];
+    this.joinModal?.close();
+    this.joinModal = null;
+    this.nickname = m.you.nickname;
+    this.myId = m.you.session_id;
+    this.role = m.you.role;
+    m.players.forEach((p) => this.upsertPlayer(p));
+    this.applyBoard(m.board);
+    this.panel.setStatus('연결됨');
+    this.applyRole(m.player_count, m.capacity, m.player_count < m.capacity);
+  }
+
+  private applyRole(playerCount: number, capacity: number, seat: boolean): void {
+    if (this.role === 'player') {
+      this.chatBar.setMode('player');
+      this.banner.hide();
+    } else {
+      this.chatBar.setMode('spectator');
+      this.showSpectatorBanner(playerCount, capacity, seat);
+    }
+  }
+
+  private showSpectatorBanner(count: number, capacity: number, seat: boolean): void {
+    if (this.role !== 'spectator') return;
+    this.banner.showSpectator(count, capacity, seat, () => this.socket?.send({ type: 'promote' }));
+  }
+
+  private onPromoted(m: ServerMessageOf<'promoted'>): void {
+    this.role = m.you.role;
+    this.upsertPlayer(m.player);
+    this.chatBar.setMode('player');
+    this.banner.hide();
+    showToast('입장했어요! 방향키나 클릭으로 움직여 보세요.');
+  }
+
+  // ---------------------------------------------------------------- 보드·소품
+
+  private applyBoard(board: BoardSnapshot): void {
+    this.panel.update(board);
+    for (const [p, s] of this.propSprites) s.setVisible(board.active_props.includes(p));
+  }
+
+  private openReport(): void {
+    if (!this.welcomed || isModalOpen()) return;
+    this.releaseKeys();
+    openReportModal(this.nickname);
+  }
+
+  // ---------------------------------------------------------------- 캐릭터
+
+  private createAnimations(): void {
+    for (const dir of CHARACTER.directions) {
+      const key = `walk_${dir}`;
+      if (this.anims.exists(key)) continue;
+      this.anims.create({
+        key,
+        frames: CHARACTER.walkColumns.map((c) => ({ key: CHARACTER.key, frame: characterFrame(dir, c) })),
+        frameRate: 8,
+        repeat: -1,
+      });
+    }
+  }
+
+  private upsertPlayer(p: Player): void {
+    const existing = this.entities.get(p.session_id);
+    if (existing) {
+      this.teleport(existing, { x: p.x, y: p.y }, p.dir);
+      return;
+    }
+    const pos = feet({ x: p.x, y: p.y });
+    const sprite = this.add.sprite(pos.x, pos.y, CHARACTER.key, characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
+    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, movingUntil: 0 };
+    this.entities.set(p.session_id, ent);
+    this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
+  }
+
+  private removeEntity(id: string): void {
+    const e = this.entities.get(id);
+    if (!e) return;
+    this.tweens.killTweensOf(e.sprite);
+    e.sprite.destroy();
+    this.entities.delete(id);
+    this.labels.remove(id);
+  }
+
+  /** 트윈 없이 즉시 위치 설정 (서버 기준 복귀) */
+  private teleport(e: Entity, tile: Tile, dir: Dir): void {
+    this.tweens.killTweensOf(e.sprite);
+    const pos = feet(tile);
+    e.sprite.setPosition(pos.x, pos.y);
+    e.tile = { ...tile };
+    e.dir = dir;
+    e.movingUntil = 0;
+    e.sprite.anims.stop();
+    e.sprite.setFrame(characterFrame(dir, CHARACTER.idleColumn));
+  }
+
+  /** 120ms 트윈 + 방향별 걷기 애니메이션 */
+  private moveEntity(e: Entity, tile: Tile, dir: Dir): void {
+    this.tweens.killTweensOf(e.sprite);
+    const pos = feet(tile);
+    e.tile = { ...tile };
+    e.dir = dir;
+    e.movingUntil = this.time.now + STEP_MS;
+    e.sprite.anims.play(`walk_${dir as Direction}`, true);
+    this.tweens.add({ targets: e.sprite, x: pos.x, y: pos.y, duration: STEP_MS, ease: 'Linear' });
+  }
+
+  private onPlayerMoved(m: ServerMessageOf<'player_moved'>): void {
+    if (m.session_id === this.myId && this.role === 'player') return; // 낙관적 이동으로 이미 반영
+    const e = this.entities.get(m.session_id);
+    if (e) this.moveEntity(e, { x: m.x, y: m.y }, m.dir);
+  }
+
+  private onMoveRejected(m: ServerMessageOf<'move_rejected'>): void {
+    const me = this.entities.get(this.myId);
+    this.path = [];
+    this.queuedDir = null;
+    if (me) this.teleport(me, { x: m.x, y: m.y }, m.dir);
+  }
+
+  // ---------------------------------------------------------------- 입력
+
+  private inputBlocked(): boolean {
+    return isModalOpen() || isTyping();
+  }
+
+  private onKeyDown = (ev: KeyboardEvent): void => {
+    if (this.inputBlocked() || !this.welcomed) return;
+    const dir = KEY_DIRS[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      if (!ev.repeat) {
+        this.held = this.held.filter((d) => d !== dir).concat(dir);
+        this.queuedDir = dir;
+        this.path = [];
+      }
+      return;
+    }
+    if (ev.key === ' ' && !ev.repeat) {
+      ev.preventDefault();
+      const me = this.entities.get(this.myId);
+      if (me && isAdjacent(me.tile, this.boardTile)) this.openReport();
+      else if (!me) return;
+      else showToast('게시판 옆에서 스페이스를 누르면 제보할 수 있어요.');
+    } else if (ev.key === 'Enter' && this.role === 'player') {
+      ev.preventDefault();
+      this.chatBar.focus();
+    }
+  };
+
+  private onKeyUp = (ev: KeyboardEvent): void => {
+    const dir = KEY_DIRS[ev.key];
+    if (dir) this.held = this.held.filter((d) => d !== dir);
+  };
+
+  private releaseKeys = (): void => {
+    this.held = [];
+    this.queuedDir = null;
+  };
+
+  private onPointer(p: Phaser.Input.Pointer): void {
+    if (isTyping()) (document.activeElement as HTMLElement).blur();
+    if (isModalOpen() || !this.welcomed) return;
+    const tile = { x: Math.floor(p.worldX / TILE_SIZE), y: Math.floor(p.worldY / TILE_SIZE) };
+    if (tile.x === this.boardTile.x && tile.y === this.boardTile.y) {
+      this.openReport();
+      return;
+    }
+    const me = this.entities.get(this.myId);
+    if (this.role !== 'player' || !me) return;
+    this.path = findPath(this.grid, me.tile, tile);
+  }
+
+  /** 120ms마다 한 타일: 키 입력 우선, 없으면 클릭 경로 */
+  private stepLocal(time: number): void {
+    const me = this.entities.get(this.myId);
+    if (!me || this.role !== 'player' || this.inputBlocked()) return;
+    if (time - this.lastMoveAt < STEP_MS) return;
+
+    let dir: Dir | null = this.queuedDir ?? this.held[this.held.length - 1] ?? null;
+    this.queuedDir = null;
+    let fromPath = false;
+    if (!dir && this.path.length) {
+      const next = this.path[0];
+      dir = dirFromDelta(next.x - me.tile.x, next.y - me.tile.y);
+      fromPath = true;
+      if (!dir) { this.path = []; return; } // 어긋남(서버 복귀 등): 경로 취소
+    }
+    if (!dir) return;
+
+    const d = DIR_DELTA[dir];
+    const target = { x: me.tile.x + d.x, y: me.tile.y + d.y };
+    if (this.grid.blocked(target.x, target.y)) {
+      // 벽: 이동하지 않고 그 방향을 바라본다
+      if (fromPath) this.path = [];
+      me.dir = dir;
+      if (time >= me.movingUntil) me.sprite.setFrame(characterFrame(dir, CHARACTER.idleColumn));
+      return;
+    }
+    if (!this.socket?.send({ type: 'move', x: target.x, y: target.y })) { this.path = []; return; }
+    if (fromPath) this.path.shift();
+    this.lastMoveAt = time;
+    this.moveEntity(me, target, dir);
+  }
+
+  update(time: number): void {
+    this.stepLocal(time);
+    for (const e of this.entities.values()) {
+      e.sprite.setDepth(e.sprite.y); // depth = y (발밑 기준 정렬)
+      if (e.movingUntil && time >= e.movingUntil) {
+        e.movingUntil = 0;
+        e.sprite.anims.stop();
+        e.sprite.setFrame(characterFrame(e.dir, CHARACTER.idleColumn));
+      }
+      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - CHARACTER.frameHeight - 2);
+    }
+  }
+}

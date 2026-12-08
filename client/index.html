@@ -4,14 +4,46 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>강남 체감날씨 광장</title>
-    <style>
-      html, body { margin: 0; background: #1b1b24; color: #eee; font-family: system-ui, sans-serif; }
-      #game { width: 960px; height: 640px; }
-      canvas { image-rendering: pixelated; display: block; }
-    </style>
   </head>
   <body>
-    <div id="game"></div>
+    <div id="app">
+      <div id="main">
+        <div id="stage">
+          <div id="game"></div>
+          <div id="labels"></div>
+          <div id="banner" hidden></div>
+          <div id="toast" hidden></div>
+          <div id="modal-root"></div>
+        </div>
+        <form id="chat-bar" autocomplete="off">
+          <input id="chat-input" type="text" aria-label="채팅" />
+          <button id="chat-send" class="btn" type="submit">보내기</button>
+          <button id="report-btn" class="btn primary" type="button">제보하기</button>
+        </form>
+      </div>
+      <aside id="panel" aria-label="현황판">
+        <header>
+          <h1>강남 체감날씨</h1>
+          <span id="conn-status" class="muted"></span>
+        </header>
+        <section>
+          <h2>지금 분위기</h2>
+          <div id="board-mood" class="mood">-</div>
+        </section>
+        <section>
+          <h2>많이 나온 말</h2>
+          <ul id="board-keywords" class="chips"></ul>
+        </section>
+        <section>
+          <h2>꺼내 둔 소품</h2>
+          <ul id="board-props" class="badges"></ul>
+        </section>
+        <section class="grow">
+          <h2>최근 제보</h2>
+          <ul id="board-reports" class="reports"></ul>
+        </section>
+      </aside>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
