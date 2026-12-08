@@ -41,7 +41,7 @@
   [wsl2]
   memory=16GB
   ```
-- [ ] 기본 도구: `sudo apt update && sudo apt install -y python3-venv build-essential`
+- [ ] 기본 도구: `sudo apt update && sudo apt install -y build-essential curl git python3.12-dev` (**python3.12-dev 필수** — 없으면 vLLM 첫 기동 때 Triton이 `Python.h: No such file` 로 실패)
 - [ ] uv 설치: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 
 ## 3. vLLM 설치 (15분)
@@ -58,13 +58,13 @@ python -c "import vllm, torch; print(vllm.__version__, torch.cuda.is_available()
 
 ## 4. 모델 선택 + 기동 (20분)
 
-8GB 중 Windows 화면 출력이 약 0.5~1GB를 쓰므로 `--gpu-memory-utilization 0.85` 부근에서 시작한다. 제보 한 건은 입력이 짧고(프롬프트+스키마 ≈ 1.5k 토큰) 출력 `max_tokens=400`이므로 `--max-model-len 4096`이면 충분하다.
+8GB 중 Windows 화면 출력이 약 1.2GB를 쓴다(실측 1245MiB). vLLM은 기동 시 `utilization × 8188MiB`만큼 빈 메모리를 요구하므로 0.85(≈6.96GB)는 실패할 수 있다 → `--gpu-memory-utilization 0.8`에서 시작한다. 제보 한 건은 입력이 짧고(프롬프트+스키마 ≈ 1.5k 토큰) 출력 `max_tokens=400`이므로 `--max-model-len 4096`이면 충분하다.
 
 | 순위 | 모델 | 가중치(대략) | 장점 | 주의 |
 |---|---|---|---|---|
 | **1 (시작점)** | `Qwen/Qwen3-4B-Instruct-2507-FP8` | ~4.5GB | Qwen 공식 양자화, Apache-2.0, 비추론(thinking 없음) 모델이라 400토큰 안에 JSON이 끝남, 4060 Ti(Ada)는 FP8 지원 | 한국어는 준수하지만 EXAONE보다 어색할 수 있음 |
 | 2 | `LGAI-EXAONE/EXAONE-3.5-2.4B-Instruct-AWQ` | ~2GB | LG 공식, 한국어 특화, 가장 여유로움 | **비상업 라이선스** — 토이 범위에서만. 작은 모델이라 분류 정확도 확인 필요 |
-| 3 (여유 있으면) | `LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct-AWQ` | ~5.5GB | 한국어 품질 최상 후보 | 8GB에서 빠듯함 — `--max-model-len 2048`, `--gpu-memory-utilization 0.9`, `--enforce-eager` 필요할 수 있음. 비상업 라이선스 |
+| 3 (여유 있으면) | `LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct-AWQ` | ~5.5GB | 한국어 품질 최상 후보 | 화면 출력 1.2GB를 빼면 빈 메모리 ≈6.9GB라 사실상 불가에 가까움 — 시도한다면 `--max-model-len 2048`, `--gpu-memory-utilization 0.82`, `--enforce-eager`. 비상업 라이선스 |
 
 > 제외: Qwen3-8B 등 하이브리드 추론 모델은 기본으로 `<think>`를 출력해 토큰을 소모한다. 현재 `VllmProvider`는 `chat_template_kwargs`를 보내지 않으므로 쓰려면 코드 변경이 먼저 필요하다.
 > 크기·적합성은 커뮤니티 자료 기준 추정치다. 실제 VRAM은 기동 로그와 `nvidia-smi`로 확인한다.
@@ -77,12 +77,12 @@ vllm serve Qwen/Qwen3-4B-Instruct-2507-FP8 \
   --host <WSL_TS_IP> --port 8000 \
   --served-model-name weather-harness \
   --max-model-len 4096 \
-  --gpu-memory-utilization 0.85 \
+  --gpu-memory-utilization 0.8 \
   --max-num-seqs 8
 ```
 
 - [ ] 로그에 `Application startup complete` → 다른 WSL 창에서 `nvidia-smi`로 VRAM 사용량 기록
-- [ ] OOM이면: `--gpu-memory-utilization 0.8` → `--max-model-len 2048` → `--enforce-eager` 순으로 하나씩
+- [ ] OOM이면: `--gpu-memory-utilization 0.75` → `--max-model-len 2048` → `--enforce-eager` 순으로 하나씩
 - [ ] `--host`를 tailnet IP로 두면 LAN·인터넷에는 열리지 않는다. `0.0.0.0` 쓰지 않기
 - [ ] `--served-model-name`을 고정해 두면 모델을 바꿔도 Mac 쪽 `WC_VLLM_MODEL`은 그대로 둘 수 있다
 - [ ] **`--api-key`는 오늘은 쓰지 않는다.** 현재 `VllmProvider`가 Authorization 헤더를 보내지 않는다. 접근 통제는 Tailscale이 담당하고, 키가 필요해지면 `WC_VLLM_API_KEY` 설정 추가를 별도 태스크로 만든다

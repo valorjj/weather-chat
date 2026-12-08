@@ -37,9 +37,9 @@
 
 ## 다음 할 일 (Next Actions)
 
-1. [ ] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인 — 오늘 밤 절차: [`docs/08-model-server-setup.md`](08-model-server-setup.md)
-2. [ ] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트
-3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성 — 스크립트 준비 완료(`server/scripts/vllm_probe.py` + `probe_samples.json` 21개, 테스트 `tests/probe/`, pytest 191개·ruff 통과). 실행: `cd server && uv run python scripts/vllm_probe.py --base-url http://<IP>:8000/v1 --model <served-name>` (mock 점검 `--provider mock`; 종료코드 연결실패 2·폴백률>20% 1; 결과 `server/data/probe-*.json`). 실제 vLLM 실행 결과는 미확인
+1. [x] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인 (2026-12-09: Tailscale을 WSL2 안에 설치, 기기 `<모델서버-호스트>`. Mac→WSL 직접 연결 3ms, 처음 수 회만 DERP Tokyo 경유) — 절차: [`docs/08-model-server-setup.md`](08-model-server-setup.md)
+2. [x] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트 (2026-12-09: Windows 11 새로 설치 → 드라이버 KMD 621.40 → WSL2 Ubuntu 24.04(systemd) → vLLM 0.35.0 / torch 2.14.0+cu132. 모델 `Qwen/Qwen3-4B-Instruct-2507-FP8`, served-name `weather-harness`, `--max-model-len 4096 --gpu-memory-utilization 0.8 --max-num-seqs 8`, `--host` tailnet IP. Windows 화면이 VRAM 1245MiB 사용 → 0.85는 위험해 0.8. 첫 기동 실패 원인 `Python.h` 없음 → `python3.12-dev` 설치로 해결, 08 문서 반영. 최종 모델은 미결정)
+3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성 — 스크립트 준비 완료(`server/scripts/vllm_probe.py` + `probe_samples.json` 21개, 테스트 `tests/probe/`, pytest 191개·ruff 통과). 실행: `cd server && uv run python scripts/vllm_probe.py --base-url http://<IP>:8000/v1 --model <served-name>` (mock 점검 `--provider mock`; 종료코드 연결실패 2·폴백률>20% 1; 결과 `server/data/probe-*.json`). **실제 vLLM 결과(2026-12-09, Qwen3-4B-Instruct-2507-FP8)**: 21개 성공 100%·폴백 0%·원시 스키마 유효 100%, 지연 p50 2356ms/p95 2681ms/max 2857ms, 기대치 일치 90%(불일치: #11 미세먼지→CHILLY_WIND·마스크 누락, #19 욕설 safety_flag 미검출 — 실제 앱은 금칙어 필터가 LLM 전에 차단). 그 외 관찰: '더워'→MILD_OK, 소나기에 장갑·코트, 영하에 마스크 등 소품 과다 → 프롬프트 개선 후보. 이어서 `server/.env`(gitignore)로 앱을 vllm 전환, Redis + `app` 구성으로 기동 후 `https://weather.markflowing.com/` 에서 입장→제보 1건(실제 모델 결과 '쌀쌀한 바람') 확인. 터널 530 원인: 토큰 파일 미생성 → 사용자가 직접 복구
 4. [x] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
    - [x] T1 서버 기반 / [x] T2 하네스 / [x] T3 저장·집계 / [x] T4 제보·현황판 API / [x] T5 방 WebSocket (`room/{tilemap,manager,ws}.py`·lifespan 주기 작업. pytest 167개 통과·ruff 무경고, 실제 맵+uvicorn에 `websockets` 클라이언트 2개로 join·move·chat 확인)
    - [x] T6 클라이언트 기반+플레이스홀더 / [x] T7 광장 씬·UI / [x] T8 통합 점검 (fake Redis + 실제 Redis 모두 확인)
