@@ -143,3 +143,9 @@
 - **이유:** 이번 달 소액 지출을 줄이기 위함. 전환 비용이 낮다 — 클라이언트가 API는 상대 경로, WebSocket은 `location.host` 기반으로 접속하고 CORS·쿠키·하드코딩된 도메인이 없어 코드 수정 없이 Tunnel 공개 호스트명만 추가하면 된다.
 - **전환 절차(예정):** 새 도메인 구매 → 같은 Tunnel에 새 공개 호스트명(`localhost:8080`) 추가 → Cloudflare Access를 쓰고 있다면 새 호스트명에도 같은 정책 적용 → 기존 `weather.markflowing.com`은 Cloudflare 리다이렉트 규칙(무료)으로 새 주소로 넘겨 공유된 링크 유지 → 안정화 후 기존 호스트명 제거.
 - **원칙:** 앞으로도 코드·설정에 도메인을 하드코딩하지 않는다(필요하면 설정값으로). vLLM 포트는 터널에 연결하지 않는다.
+
+## ADR-024: Cloudflare Tunnel은 Mac mini 상시 서비스로 실행
+
+- **결정:** Mac mini에서 `cloudflared`를 시스템 서비스(launchd, `sudo cloudflared service install <토큰>`)로 등록해 전원이 켜져 있으면 부팅 시 자동으로 터널이 연결되게 한다. 터널 토큰은 저장소·문서·채팅에 남기지 않는다. (2026-12-08 사용자 확정)
+- **이유:** Mac mini를 옮긴 뒤 매번 수동 실행 없이 `weather.markflowing.com`이 유지되게 하기 위함. `cloudflared` 자체 메모리 부담은 작다.
+- **메모:** 터널이 떠 있어도 앱 서버(`localhost:8080`)가 꺼져 있으면 방문자는 Cloudflare 502 오류를 본다. 앱 서버 상시 실행 여부는 별도 결정. 서비스 해제는 `sudo cloudflared service uninstall`.
