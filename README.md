@@ -20,3 +20,13 @@ uv run uvicorn app.main:app --port 8080
 ## 클라이언트 실행
 
 (T6에서 추가)
+
+## 로컬 Redis (ADR-011)
+
+```bash
+brew install redis            # 최초 1회
+redis-server infra/redis.conf # 개발할 때만 실행 (127.0.0.1, 64MB, 스냅샷 없음)
+redis-cli shutdown nosave     # 종료
+```
+
+Redis 없이 실행하려면 `WC_USE_FAKE_REDIS=true`를 설정한다.

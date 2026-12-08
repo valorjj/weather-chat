@@ -2,15 +2,51 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "server",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--directory",
+        "server",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8080"
+      ],
+      "port": 8080
+    },
+    {
       "name": "server-t8",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["WC_USE_FAKE_REDIS=true", "WC_LLM_PROVIDER=mock", "WC_ROOM_CAPACITY=2", "WC_SQLITE_PATH=data/t8.db", "uv", "run", "--directory", "server", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8080"],
+      "runtimeArgs": [
+        "WC_USE_FAKE_REDIS=true",
+        "WC_LLM_PROVIDER=mock",
+        "WC_ROOM_CAPACITY=2",
+        "WC_SQLITE_PATH=data/t8.db",
+        "uv",
+        "run",
+        "--directory",
+        "server",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8080"
+      ],
       "port": 8080
     },
     {
       "name": "client",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "client", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "client",
+        "run",
+        "dev"
+      ],
       "port": 5173
     }
   ]
