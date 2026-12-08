@@ -5,6 +5,7 @@
   tiles/placeholder_tiles.png            16x16 타일 5개 가로 배열 (80x16)
   characters/placeholder_character.png   16x32 프레임, 4행(하·좌·우·상) x 3열 = 48x128
   props/{umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue}.png   16x16 투명
+  props/stand.png                        16x16 투명, 소품 거치대 받침 (맵 prop_stand 위치에 항상 표시)
   maps/gangnam_plaza.json                30x20 Tiled JSON (docs/02-architecture.md §4.1)
 """
 import json
@@ -237,6 +238,21 @@ def prop_mask():
     return p
 
 
+def prop_stand():
+    """소품 거치대 받침: 작은 원형 받침대 (아래쪽 절반에 그려 소품이 위에 놓이게 한다)."""
+    p = canvas(16, 16)
+    edge, top, side = rgb("#4a3f36"), rgb("#b79b7a"), rgb("#8a7258")
+    rect(p, 2, 9, 12, 1, edge)
+    rect(p, 1, 10, 14, 1, edge)
+    rect(p, 2, 10, 12, 1, top)
+    rect(p, 1, 11, 14, 2, edge)
+    rect(p, 2, 11, 12, 1, top)
+    rect(p, 2, 12, 12, 1, side)
+    rect(p, 2, 13, 12, 1, edge)
+    rect(p, 5, 10, 6, 1, rgb("#d4bc9a"))
+    return p
+
+
 PROPS = {
     "umbrella": prop_umbrella,
     "muffler": prop_muffler,
@@ -252,6 +268,7 @@ PROP_STANDS = ["UMBRELLA", "MUFFLER", "GLOVES", "LIGHT_JACKET", "HEAVY_COAT", "M
 def write_props():
     for name, fn in PROPS.items():
         write_png(OUT / "props" / f"{name}.png", 16, 16, fn())
+    write_png(OUT / "props" / "stand.png", 16, 16, prop_stand())
 
 
 # ------------------------------------------------------------------ map

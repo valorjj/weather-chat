@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, MAP, PROP_ORDER, TILE_SIZE, characterFrame, propKey, type Direction,
+  CHARACTER, MAP, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, propKey, type Direction,
 } from '../assets/manifest';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { getBoard } from '../net/api';
+import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
 import { getSessionId } from '../net/session';
 import { RoomSocket } from '../net/ws';
 import type { BoardSnapshot, Dir, GearProp, Player, Role, ServerMessageOf } from '../protocol';
@@ -80,7 +81,9 @@ export class PlazaScene extends Phaser.Scene {
       if (o.type === 'prop_stand' && o.name && (PROP_ORDER as string[]).includes(o.name)) {
         const p = o.name as StandProp;
         const pos = { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + TILE_SIZE / 2 };
-        const s = this.add.sprite(pos.x, pos.y, propKey(p), 0).setDepth(pos.y).setVisible(false);
+        // 받침은 항상 그리고, 활성 소품은 그 위(더 큰 depth)에 그린다
+        this.add.image(pos.x, pos.y, STAND_KEY).setDepth(pos.y);
+        const s = this.add.sprite(pos.x, pos.y - 2, propKey(p), 0).setDepth(pos.y + 0.5).setVisible(false);
         this.propSprites.set(p, s);
       }
     }
@@ -103,7 +106,14 @@ export class PlazaScene extends Phaser.Scene {
       window.removeEventListener('blur', this.releaseKeys);
     });
 
-    this.joinModal = showJoinModal((nick) => this.join(nick));
+    const start = planStart();
+    if (start.autoJoin) this.join(start.autoJoin); // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
+    else this.openJoinModal(start.prefill);
+  }
+
+  private openJoinModal(prefill: string): JoinModal {
+    this.joinModal ??= showJoinModal((nick) => this.join(nick), prefill);
+    return this.joinModal;
   }
 
   // ---------------------------------------------------------------- 접속
@@ -120,11 +130,14 @@ export class PlazaScene extends Phaser.Scene {
       if (!this.welcomed && m.code !== 'room_full') {
         settled = true;
         socket.close();
-        const msg = m.code === 'invalid_nickname'
+        const invalid = m.code === 'invalid_nickname';
+        if (invalid) forgetSessionNickname();
+        const msg = invalid
           ? '사용할 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.'
           : '입장하지 못했어요. 잠시 후 다시 시도해 주세요.';
-        this.joinModal?.setBusy(false);
-        this.joinModal?.setError(msg);
+        const modal = this.openJoinModal(invalid ? '' : nickname);
+        modal.setBusy(false);
+        modal.setError(msg);
         return;
       }
       if (m.code === 'room_full') this.fatal('광장이 가득 차서 입장할 수 없어요.');
@@ -152,8 +165,9 @@ export class PlazaScene extends Phaser.Scene {
       }
       if (this.welcomed) this.fatal('서버와 연결이 끊겼어요.');
       else {
-        this.joinModal?.setBusy(false);
-        this.joinModal?.setError('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.');
+        const modal = this.openJoinModal(nickname);
+        modal.setBusy(false);
+        modal.setError('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.');
       }
     });
     socket.onOpen(() => this.panel.setStatus('연결됨'));
@@ -177,6 +191,7 @@ export class PlazaScene extends Phaser.Scene {
     this.joinModal?.close();
     this.joinModal = null;
     this.nickname = m.you.nickname;
+    rememberNickname(m.you.nickname);
     this.myId = m.you.session_id;
     this.role = m.you.role;
     m.players.forEach((p) => this.upsertPlayer(p));

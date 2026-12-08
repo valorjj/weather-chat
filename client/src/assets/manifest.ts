@@ -61,3 +61,7 @@ export function propUrl(prop: Exclude<GearProp, 'NONE'>): string {
 }
 
 export const PROP_ORDER = Object.keys(PROP_FILES) as Exclude<GearProp, 'NONE'>[];
+
+/** 소품 거치대 받침 (16x16). 맵의 모든 prop_stand 위치에 항상 그려진다. (docs/06 §2) */
+export const STAND_KEY = 'prop_stand_base';
+export const STAND_URL = `${BASE}/props/stand.png`;

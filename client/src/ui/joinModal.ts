@@ -9,7 +9,7 @@ export interface JoinModal {
 export const NICK_MAX = 10;
 
 /** 입장 모달. 닉네임 제출 시 onSubmit(trimmed) */
-export function showJoinModal(onSubmit: (nickname: string) => void): JoinModal {
+export function showJoinModal(onSubmit: (nickname: string) => void, prefill = ''): JoinModal {
   const root = byId('modal-root');
   const input = el('input', {
     class: 'field',
@@ -23,9 +23,11 @@ export function showJoinModal(onSubmit: (nickname: string) => void): JoinModal {
     input, error, button,
   ]);
   const backdrop = el('div', { class: 'backdrop' }, [form]);
+  input.value = Array.from(prefill).slice(0, NICK_MAX).join('');
   root.append(backdrop);
   modalOpened();
   input.focus();
+  input.select();
 
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();

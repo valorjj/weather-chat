@@ -9,7 +9,7 @@
 - **파일 저장 경로:** `client/public/assets/`
   - `tiles/` : 바닥, 보도블록, 광장, 강남역 출구 느낌의 배경 오브젝트
   - `characters/` : 기본 아바타 스프라이트 시트
-  - `props/` : 날씨 소품 스프라이트
+  - `props/` : 날씨 소품 스프라이트 + 소품 거치대 받침(`stand.png`)
   - `ui/` : 현황판 프레임, 날씨 배지
 
 ## 2. `gear_props` ↔ 파일명 매핑 규칙
@@ -22,6 +22,7 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 광�
 - `LIGHT_JACKET` → `props/light_jacket.png` (2D 도트 얇은 겉옷)
 - `HEAVY_COAT` → `props/heavy_coat.png` (2D 도트 두꺼운 외투)
 - `MASK_OR_TISSUE` → `props/mask_tissue.png` (2D 도트 마스크/휴지)
+- (gear_props와 무관) 거치대 받침 → `props/stand.png` (`16x16` 투명 PNG, 교체 대상 에셋). 맵의 모든 `prop_stand` 위치에 소품 활성 여부와 상관없이 항상 그려지고, 활성 소품은 그 위에 표시된다. 받침 모양은 타일 하단(y 9~14) 쪽에 두어 소품과 겹쳐도 보이게 한다.
 
 ## 3. AI 에셋 제작 워크플로우 (비전공자 기준)
 

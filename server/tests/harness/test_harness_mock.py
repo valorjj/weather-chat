@@ -24,16 +24,32 @@ async def test_mock_rules(text, mood, gap, gear):
     assert 1 <= len(model.keywords) <= 4 and all(len(k) <= 10 for k in model.keywords)
 
 
-async def test_mock_deterministic_and_keywords_from_input():
+async def test_mock_deterministic_and_canonical_keywords():
     p = MockLLMProvider()
     a = await p.generate("칼바람 너무 심해요 바람막이 필수", "역삼역")
     b = await p.generate("칼바람 너무 심해요 바람막이 필수", "역삼역")
     assert a == b
-    assert "칼바람" in a["keywords"]
+    assert a["keywords"] == ["칼바람", "바람"]
     assert len(a["summary_line"]) <= 45 and len(a["board_callout"]) <= 24
 
 
-async def test_mock_long_word_truncated():
+@pytest.mark.parametrize(
+    ("text", "keywords"),
+    [
+        ("비가 갑자기 와요", ["비"]),
+        ("소나기 때문에 우산 샀어요", ["우산", "소나기"]),
+        ("너무 춥네요", ["추위"]),
+        ("눈길이 미끄러워요", ["눈길"]),
+        ("후덥지근해요", ["후덥지근"]),
+        ("오늘은 괜찮네요", ["무난"]),
+    ],
+)
+async def test_mock_keywords_are_canonical(text, keywords):
+    out = await MockLLMProvider().generate(text, "")
+    assert out["keywords"] == keywords
+
+
+async def test_mock_long_word_does_not_leak_into_keywords():
     out = await MockLLMProvider().generate("비" + "가" * 30, "")
-    assert all(len(k) <= 10 for k in out["keywords"])
+    assert out["keywords"] == ["비"]
     WeatherReportHarnessOutput.model_validate(out)
