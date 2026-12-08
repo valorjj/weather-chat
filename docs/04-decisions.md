@@ -149,3 +149,4 @@
 - **결정:** Mac mini에서 `cloudflared`를 시스템 서비스(launchd, `sudo cloudflared service install <토큰>`)로 등록해 전원이 켜져 있으면 부팅 시 자동으로 터널이 연결되게 한다. 터널 토큰은 저장소·문서·채팅에 남기지 않는다. (2026-12-08 사용자 확정)
 - **이유:** Mac mini를 옮긴 뒤 매번 수동 실행 없이 `weather.markflowing.com`이 유지되게 하기 위함. `cloudflared` 자체 메모리 부담은 작다.
 - **메모:** 터널이 떠 있어도 앱 서버(`localhost:8080`)가 꺼져 있으면 방문자는 Cloudflare 502 오류를 본다. 앱 서버 상시 실행 여부는 별도 결정. 서비스 해제는 `sudo cloudflared service uninstall`.
+- **주의(2026-12-08 확인):** 공개 호스트명의 Service를 `localhost:8080`으로 두면 cloudflared가 IPv6 `[::1]:8080`으로 접속을 시도한다. 앱 서버는 `127.0.0.1`(IPv4)에만 바인딩하므로 Service를 **`http://127.0.0.1:8080`**으로 지정해야 한다.
