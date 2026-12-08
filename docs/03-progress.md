@@ -33,7 +33,7 @@
     - (2026-12-08) 실제 Redis 점검 완료: Homebrew Redis 8.12.1 설치, `redis-server infra/redis.conf`(64MB·allkeys-lru·스냅샷 끔 적용 확인) + `.claude/launch.json`의 `server` 구성(기본 설정, 정원 20). 서로 다른 2세션 제보 201·201, 재제보 429(`retry_after_seconds` 300) → `active_props=[UMBRELLA]`, 키 TTL(쿨다운 300초, 집계 3900초), 메모리 1.29MB. WebSocket 2개 join(player) 후 REST 제보 → 양쪽 `report_added` 수신. 서버 오류 로그 없음. 점검용 SQLite·Redis 데이터는 삭제.
     - → 해결 (2026-12-08, 서브세션): 개선점 5건 모두 수정. ① 관람 배너 `spectatorMessage`(빈자리: "빈자리가 생겼어요 (n/정원) — 지금 입장할 수 있어요"+입장하기 / 만석: 기존 문구, 정원은 서버 값) ② ADR-022 `client/src/net/nickname.ts`(welcome 시 session/localStorage 저장, 로드 시 자동 재입장·모달 미리 채움, invalid_nickname이면 세션 값 삭제, 저장소 예외 무시) ③ `props/stand.png` 16x16 받침(생성기·manifest `STAND_KEY`·PlazaScene이 6곳 항상 렌더, 소품은 위 depth) ④ ADR-021 CSS 미디어쿼리(<1280px에서 패널 960px 폭으로 캔버스 아래) ⑤ MockLLMProvider가 규칙별 정규 키워드("비","칼바람","추위","눈길","후덥지근","무난")만 출력.
     - 검증: `pytest` 173 통과·`ruff` 무경고, 클라이언트 `assets/typecheck/build/test`(24 테스트, nickname·banner 신규) 통과. 내장 브라우저(server-t8+client)로 1300px(우측 패널)/1000px(패널 아래, 가로 스크롤 없음), 새로고침 모달 없이 재입장, 새 탭 모달에 마지막 닉네임 미리 채움, 받침 6개와 우산이 받침 위 표시, 정원 2에서 3번째 탭 관람 후 1명 퇴장 시 배너 문구·버튼 전환 확인.
-  - (2026-12-08) Cloudflare 설정(ADR-023·024): Tunnel 생성, Mac mini에 `cloudflared` launchd 서비스 등록(서울 엣지 연결 4개 확인), 공개 호스트명 `weather.markflowing.com` → CNAME 자동 생성. 앱 서버 미실행 상태라 현재 HTTPS 502(정상). 로그상 `localhost`가 `[::1]`로 해석되므로 Service를 `http://127.0.0.1:8080`으로 바꿔야 함(미완).
+  - (2026-12-08) Cloudflare 설정(ADR-023·024): Tunnel 생성, Mac mini에 `cloudflared` launchd 서비스 등록(서울 엣지 연결 4개 확인), 공개 호스트명 `weather.markflowing.com` → CNAME 자동 생성. 앱 서버 미실행 상태라 현재 HTTPS 502(정상). 로그상 `localhost`가 `[::1]`로 해석되므로 Service를 `http://127.0.0.1:8080`으로 수정 완료. 터널 경유 테스트: `https://weather.markflowing.com/api/health`·`/api/board` 200, `wss://…/ws/room` join(welcome·player)·chat 왕복 성공, 앱 서버 종료 시 502 확인. `/`는 아직 404(정적 서빙 전).
 
 ## 다음 할 일 (Next Actions)
 
@@ -43,7 +43,7 @@
 4. [x] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
    - [x] T1 서버 기반 / [x] T2 하네스 / [x] T3 저장·집계 / [x] T4 제보·현황판 API / [x] T5 방 WebSocket (`room/{tilemap,manager,ws}.py`·lifespan 주기 작업. pytest 167개 통과·ruff 무경고, 실제 맵+uvicorn에 `websockets` 클라이언트 2개로 join·move·chat 확인)
    - [x] T6 클라이언트 기반+플레이스홀더 / [x] T7 광장 씬·UI / [x] T8 통합 점검 (fake Redis + 실제 Redis 모두 확인)
-5. [ ] 외부 공개 준비: Cloudflare 공개 호스트명 Service를 `http://127.0.0.1:8080`으로 수정, FastAPI가 빌드된 클라이언트까지 단일 출처로 서빙, 앱 서버 상시 실행 여부·공개 범위(Access) 결정
+5. [ ] 외부 공개 준비: FastAPI가 빌드된 클라이언트까지 단일 출처로 서빙, 앱 서버 상시 실행 여부·공개 범위(Access) 결정
 6. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
 
 ## 이슈 / 메모
