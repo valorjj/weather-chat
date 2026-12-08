@@ -1,0 +1,203 @@
+import json
+
+import httpx
+import pytest
+
+from app.config import Settings
+from app.harness.pipeline import postprocess, run_harness
+from app.harness.providers import build_provider
+from app.harness.providers.mock import MockLLMProvider
+from app.harness.providers.vllm import VllmProvider
+from app.harness.schema import fallback_output, load_schema
+
+
+def good(**changes) -> dict:
+    d = {
+        "region_code": "SEOUL_GANGNAM",
+        "region_label": "강남구",
+        "weather_mood": "SUDDEN_RAIN",
+        "forecast_gap": "UNEXPECTED_PRECIPITATION_OR_WIND",
+        "summary_line": "비가 내리는 중이에요",
+        "keywords": ["소나기"],
+        "gear_props": ["UMBRELLA"],
+        "board_callout": "우산 챙겨요",
+        "safety_flag": False,
+    }
+    d.update(changes)
+    return d
+
+
+class StubProvider:
+    def __init__(self, result=None, exc=None):
+        self.result, self.exc, self.calls = result, exc, []
+
+    async def generate(self, text, location_hint):
+        self.calls.append((text, location_hint))
+        if self.exc:
+            raise self.exc
+        return self.result
+
+
+def vllm_provider(handler) -> VllmProvider:
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return VllmProvider("http://vllm.test/v1", "test-model", timeout=1, client=client)
+
+
+def chat_response(content: str) -> httpx.Response:
+    return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+
+# ---- run_harness ----
+
+async def test_mock_end_to_end_not_fallback():
+    r = await run_harness("  갑자기   비가 와요 ", "역삼역", MockLLMProvider())
+    assert not r.is_fallback
+    assert r.output.weather_mood == "SUDDEN_RAIN"
+    assert r.masked_text == "갑자기 비가 와요" and r.masked_location == "역삼역"
+
+
+async def test_masks_both_text_and_location_before_provider():
+    stub = StubProvider(good())
+    r = await run_harness("010-1234-5678 로 연락, 비와요", "101동 1203호", stub)
+    assert stub.calls == [(r.masked_text, r.masked_location)]
+    assert "010" not in r.masked_text and "***" in r.masked_text
+    assert "1203" not in r.masked_location and r.masked_location == "***"
+
+
+async def test_truncates_input_to_limits():
+    stub = StubProvider(good())
+    r = await run_harness("가" * 300, "나" * 100, stub)
+    assert len(r.masked_text) == 120 and len(r.masked_location) == 30
+
+
+async def test_empty_text_is_fallback_without_calling_provider():
+    stub = StubProvider(good())
+    r = await run_harness("   ", "", stub)
+    assert r.is_fallback and stub.calls == []
+
+
+@pytest.mark.parametrize(
+    "stub",
+    [
+        StubProvider(exc=TimeoutError()),
+        StubProvider(exc=RuntimeError("boom")),
+        StubProvider(result="not a dict"),
+        StubProvider(result=good(weather_mood="SUNNY")),
+        StubProvider(result=good(extra_field=1)),
+        StubProvider(result=good(keywords=[" ", ""])),
+        StubProvider(result=good(safety_flag="no")),
+    ],
+)
+async def test_failures_fall_back(stub):
+    r = await run_harness("비와요", "", stub)
+    assert r.is_fallback and r.output == fallback_output()
+
+
+# ---- 후처리 보정 ----
+
+async def test_postprocess_region_forced_and_truncation():
+    r = await run_harness(
+        "비와요",
+        "",
+        StubProvider(
+            good(
+                region_code="BUSAN",
+                region_label="부산광역시 해운대구 어디어디",
+                summary_line="가" * 80,
+                board_callout="나" * 50,
+                keywords=["가" * 30],
+            )
+        ),
+    )
+    assert not r.is_fallback
+    assert r.output.region_code == "SEOUL_GANGNAM" and r.output.region_label == "강남구"
+    assert len(r.output.summary_line) == 45 and len(r.output.board_callout) == 24
+    assert r.output.keywords == ["가" * 10]
+
+
+async def test_postprocess_keywords_and_gear_cleanup():
+    r = await run_harness(
+        "비와요",
+        "",
+        StubProvider(
+            good(
+                keywords=["비", "", " ", "비", "바람"],
+                gear_props=["NONE", "UMBRELLA", "UMBRELLA", "NONE"],
+            )
+        ),
+    )
+    assert r.output.keywords == ["비", "바람"]
+    assert r.output.gear_props == ["UMBRELLA"]
+
+
+def test_postprocess_only_none_kept_and_empty_keywords():
+    assert postprocess(good(gear_props=["NONE", "NONE"]))["gear_props"] == ["NONE"]
+    assert postprocess(good(keywords=["", " "])) is None
+
+
+# ---- VllmProvider ----
+
+async def test_vllm_request_shape_and_success():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return chat_response(json.dumps(good(), ensure_ascii=False))
+
+    r = await run_harness("비와요", "역삼", vllm_provider(handler))
+    assert not r.is_fallback
+    body = seen["body"]
+    assert seen["url"] == "http://vllm.test/v1/chat/completions"
+    assert body["model"] == "test-model" and body["temperature"] == 0.2
+    assert body["max_tokens"] == 400
+    rf = body["response_format"]
+    assert rf["type"] == "json_schema"
+    assert rf["json_schema"]["name"] == "WeatherReportHarnessOutput"
+    assert rf["json_schema"]["schema"] == load_schema()
+    assert body["messages"][0]["role"] == "system"
+    assert "safety_flag" in body["messages"][0]["content"]
+    assert "비와요" in body["messages"][1]["content"]
+
+
+@pytest.mark.parametrize(
+    "handler",
+    [
+        lambda req: chat_response("이건 JSON이 아님"),
+        lambda req: chat_response(json.dumps(good(weather_mood="SUNNY"))),
+        lambda req: chat_response("[1, 2]"),
+        lambda req: httpx.Response(500, text="err"),
+        lambda req: httpx.Response(200, json={"unexpected": 1}),
+    ],
+    ids=["not-json", "schema-violation", "not-object", "5xx", "bad-shape"],
+)
+async def test_vllm_errors_fall_back(handler):
+    r = await run_harness("비와요", "", vllm_provider(handler))
+    assert r.is_fallback and r.output == fallback_output()
+
+
+async def test_vllm_timeout_falls_back():
+    def handler(request):
+        raise httpx.ReadTimeout("timeout", request=request)
+
+    r = await run_harness("비와요", "", vllm_provider(handler))
+    assert r.is_fallback
+
+
+# ---- build_provider ----
+
+def test_build_provider():
+    assert isinstance(build_provider(Settings(_env_file=None)), MockLLMProvider)
+    p = build_provider(
+        Settings(_env_file=None, LLM_PROVIDER="vllm", VLLM_MODEL="m", VLLM_BASE_URL="http://x/v1/")
+    )
+    assert isinstance(p, VllmProvider)
+
+
+@pytest.mark.vllm
+async def test_real_vllm_smoke():
+    settings = Settings()
+    if settings.LLM_PROVIDER != "vllm":
+        pytest.skip("WC_LLM_PROVIDER=vllm 필요")
+    r = await run_harness("강남역에 갑자기 비와요", "", build_provider(settings))
+    assert not r.is_fallback

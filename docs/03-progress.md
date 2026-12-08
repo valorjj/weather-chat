@@ -21,6 +21,9 @@
     - `main.py` 파일 소유권(T4·T5만 수정)·병렬 순서(T1∥T6, T2∥T3, T4→T5) 정리
   - (2026-12-08) T1 서버 기반 완료: `server/`(uv, Python 3.12) 설정·`create_app` 팩토리·`/api/health`·`NullBroadcaster`, `infra/redis.conf`, `.gitignore`, `README.md`. `uv run pytest` 9개 통과, `ruff check` 무경고, uvicorn 기동 후 `/api/health` → `{"status":"ok","llm_provider":"mock"}` 확인.
   - (2026-12-08) T6 클라이언트 기반 완료: `client/`(Vite 8 + TS strict + Phaser 3.90, vitest), `manifest.ts`·`protocol/`·`net/{ws,api,session}.ts`·`BootScene`(맵 ground만), `tools/gen_placeholder_assets.py`(결정적 출력 확인). `npm run assets/typecheck/build/test` 통과(테스트 9개: 에셋 PNG 크기·맵 레이어/오브젝트·결정성, ws 재접속 백오프·join, api 헤더·429, session). dev 서버로 캔버스 480x320 → 960x640(정수 2배) 선명 렌더 확인. 메모: `@types/node` 미설치(허용 목록 준수)라 `assets.test.ts`만 tsconfig에서 제외(vitest로는 실행됨).
+  - (2026-12-08) T2 하네스 완료: `server/app/harness/`(정본 스키마 JSON, Pydantic strict 모델·폴백, 전처리·PII 마스킹, Mock/vLLM 제공자, `run_harness`·후처리 보정, `build_provider`). 테스트 `server/tests/harness/` 75개(정본↔Pydantic 일치·경계 샘플, 마스킹, mock 결정성, MockTransport 정상/비JSON/스키마위반/타임아웃/5xx→폴백, 후처리). 전체 `pytest` 118 통과(vllm 마커 제외), `ruff check` 무경고. 메모: 마스킹을 자르기보다 먼저 수행(전화번호 일부 잔존 방지), 모델은 `strict=True`(불리언 문자열 거부).
+  - (2026-12-08) T3 저장·집계 완료: `server/app/store/{sqlite_repo,realtime}.py`, `aggregator.py`, `moderation/`. fakeredis 기반 테스트, 설계·스키마 변경 없음.
+  - (2026-12-08) 메인 세션 T2·T3 검토: 전체 `pytest` 123 통과·`ruff` 무경고 재확인, 정본 스키마 = 문서 §3 일치 확인. 도로명 주소 마스킹이 "영하로 5도"·"0도로 3시간째"를 지우던 오탐 수정(숫자 뒤 단위 제외) + 회귀 테스트 5개 추가.
 
 ## 다음 할 일 (Next Actions)
 
@@ -28,7 +31,7 @@
 2. [ ] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트
 3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성
 4. [ ] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
-   - [x] T1 서버 기반 / [ ] T2 하네스 / [ ] T3 저장·집계 / [ ] T4 제보·현황판 API / [ ] T5 방 WebSocket
+   - [x] T1 서버 기반 / [x] T2 하네스 / [x] T3 저장·집계 / [ ] T4 제보·현황판 API / [ ] T5 방 WebSocket
    - [x] T6 클라이언트 기반+플레이스홀더 / [ ] T7 광장 씬·UI / [ ] T8 통합 점검
 5. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
 

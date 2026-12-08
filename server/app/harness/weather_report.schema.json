@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "region_code",
+    "region_label",
+    "weather_mood",
+    "forecast_gap",
+    "summary_line",
+    "keywords",
+    "gear_props",
+    "board_callout",
+    "safety_flag"
+  ],
+  "properties": {
+    "region_code": { "type": "string", "enum": ["SEOUL_GANGNAM"] },
+    "region_label": { "type": "string", "maxLength": 20 },
+    "weather_mood": {
+      "type": "string",
+      "enum": [
+        "BITING_COLD",
+        "CHILLY_WIND",
+        "MILD_OK",
+        "HUMID_STUFFY",
+        "SUDDEN_RAIN",
+        "HEAVY_RAIN_WIND",
+        "SNOW_SLIPPERY",
+        "UNCLEAR"
+      ]
+    },
+    "forecast_gap": {
+      "type": "string",
+      "enum": [
+        "MUCH_COLDER_THAN_FORECAST",
+        "COLDER_THAN_FORECAST",
+        "MATCHES_FORECAST",
+        "WARMER_OR_HUMIDER_THAN_FORECAST",
+        "UNEXPECTED_PRECIPITATION_OR_WIND"
+      ]
+    },
+    "summary_line": { "type": "string", "maxLength": 45 },
+    "keywords": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": { "type": "string", "maxLength": 10 }
+    },
+    "gear_props": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "UMBRELLA",
+          "MUFFLER",
+          "GLOVES",
+          "LIGHT_JACKET",
+          "HEAVY_COAT",
+          "MASK_OR_TISSUE"
+        ]
+      }
+    },
+    "board_callout": { "type": "string", "maxLength": 24 },
+    "safety_flag": { "type": "boolean" }
+  }
+}
