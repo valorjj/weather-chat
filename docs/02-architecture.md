@@ -105,6 +105,7 @@ weather-chat/
 │  ├─ app/
 │  │  ├─ main.py           # create_app(), 라우터 등록, lifespan(의존 객체 조립)
 │  │  ├─ config.py         # pydantic-settings (§5.4)
+│  │  ├─ static.py         # 빌드된 client/dist 를 `/` 에 마운트 + 캐시 헤더 (API·WS 라우트가 우선)
 │  │  ├─ harness/          # weather_report.schema.json, schema.py, preprocess.py, providers/{base,mock,vllm}.py, pipeline.py
 │  │  ├─ store/            # sqlite_repo.py, realtime.py(RealtimeStore 인터페이스 + Redis 구현)
 │  │  ├─ aggregator.py     # 키워드·소품·무드 60분 집계 (ADR-009)
@@ -227,3 +228,4 @@ weather-chat/
 | `USE_FAKE_REDIS` | `false` | 테스트·오프라인 |
 | `SQLITE_PATH` | `data/weather_chat.db` | ADR-010. 상대 경로는 `server/` 기준으로 해석하고 상위 폴더를 자동 생성 |
 | `MAP_PATH` | `../client/public/assets/maps/gangnam_plaza.json` | ADR-016. 상대 경로는 `server/` 기준으로 해석(실행 위치와 무관) |
+| `CLIENT_DIST_PATH` | `../client/dist` | 빌드된 클라이언트 서빙(단일 출처, ADR-023). 상대 경로는 `server/` 기준. 없으면 경고 로그만 남기고 `/` 는 안내 404. 해시 번들 `/assets/index-*.js·css` 는 immutable 1년, `index.html` 은 no-cache, 그 외 `/assets/**` 는 `max-age=300` |

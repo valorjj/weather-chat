@@ -15,6 +15,7 @@ from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.manager import RoomManager
 from app.room.tilemap import load_tilemap
+from app.static import mount_client
 from app.store import SqliteReportRepo, build_realtime_store
 
 logger = logging.getLogger(__name__)
@@ -95,6 +96,7 @@ def create_app(
     app.include_router(reports.router)
     app.include_router(board.router)
     app.include_router(room_ws.router)
+    mount_client(app, settings.CLIENT_DIST_PATH)  # 마지막: API·WS 라우트가 우선
     return app
 
 

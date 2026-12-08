@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     USE_FAKE_REDIS: bool = False
     SQLITE_PATH: Path = Path("data/weather_chat.db")
     MAP_PATH: Path = Path("../client/public/assets/maps/gangnam_plaza.json")
+    CLIENT_DIST_PATH: Path = Path("../client/dist")
 
     @model_validator(mode="after")
     def _validate(self) -> "Settings":
@@ -41,6 +42,7 @@ class Settings(BaseSettings):
         # 상대 경로는 실행 위치가 아닌 server/ 기준 절대 경로로 해석
         self.SQLITE_PATH = _resolve(self.SQLITE_PATH)
         self.MAP_PATH = _resolve(self.MAP_PATH)
+        self.CLIENT_DIST_PATH = _resolve(self.CLIENT_DIST_PATH)
         return self
 
 

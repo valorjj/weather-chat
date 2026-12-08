@@ -37,13 +37,14 @@
 
 ## 다음 할 일 (Next Actions)
 
-1. [ ] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인
+1. [ ] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인 — 오늘 밤 절차: [`docs/08-model-server-setup.md`](08-model-server-setup.md)
 2. [ ] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트
-3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성
+3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성 — 스크립트 준비 완료(`server/scripts/vllm_probe.py` + `probe_samples.json` 21개, 테스트 `tests/probe/`, pytest 191개·ruff 통과). 실행: `cd server && uv run python scripts/vllm_probe.py --base-url http://<IP>:8000/v1 --model <served-name>` (mock 점검 `--provider mock`; 종료코드 연결실패 2·폴백률>20% 1; 결과 `server/data/probe-*.json`). 실제 vLLM 실행 결과는 미확인
 4. [x] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
    - [x] T1 서버 기반 / [x] T2 하네스 / [x] T3 저장·집계 / [x] T4 제보·현황판 API / [x] T5 방 WebSocket (`room/{tilemap,manager,ws}.py`·lifespan 주기 작업. pytest 167개 통과·ruff 무경고, 실제 맵+uvicorn에 `websockets` 클라이언트 2개로 join·move·chat 확인)
    - [x] T6 클라이언트 기반+플레이스홀더 / [x] T7 광장 씬·UI / [x] T8 통합 점검 (fake Redis + 실제 Redis 모두 확인)
-5. [ ] 외부 공개 준비: FastAPI가 빌드된 클라이언트까지 단일 출처로 서빙, 앱 서버 상시 실행 여부·공개 범위(Access) 결정
+5. [ ] 외부 공개 준비: ~~FastAPI가 빌드된 클라이언트까지 단일 출처로 서빙~~ ✅(T9, 아래), 앱 서버 상시 실행 여부·공개 범위(Access) 결정
+   - [x] T9 단일 출처 서빙: `app/static.py`(`ClientStaticFiles`, `WC_CLIENT_DIST_PATH` 기본 `../client/dist`), API·WS 라우트 우선, 해시 번들 immutable·index.html no-cache·그 외 `/assets/**` max-age=300, dist 없으면 경고+`/` 안내 404. `test_static.py` 9개. pytest 182개·ruff 통과, client build·typecheck·test(24) 통과. fake Redis로 127.0.0.1:8080 실행 후 `curl -I https://weather.markflowing.com/` 200 text/html, 내장 브라우저로 입장→캐릭터 표시→제보 1건 접수 확인(서버 종료, 임시 SQLite 삭제). README "공개 실행" 절·`.claude/launch.json` `app` 구성 추가.
 6. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
 
 ## 이슈 / 메모

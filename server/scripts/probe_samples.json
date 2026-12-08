@@ -1,0 +1,23 @@
+[
+  {"text": "오늘 진짜 덥고 습해요. 지하철역에서 땀이 줄줄 흘러요", "expect": {"mood": "HUMID_STUFFY"}},
+  {"text": "한여름처럼 후덥지근해서 숨이 막혀요", "expect": {"mood": "HUMID_STUFFY"}},
+  {"text": "바람이 칼바람이라 너무 추워요 손이 얼 것 같아요", "expect": {"mood": ["BITING_COLD", "CHILLY_WIND"]}},
+  {"text": "예보보다 훨씬 춥네요. 장갑 안 끼고 나온 게 후회돼요", "expect": {"mood": "BITING_COLD", "props_include": ["GLOVES"]}},
+  {"text": "갑자기 소나기가 쏟아져요. 우산 없는데 어떡하죠", "expect": {"mood": "SUDDEN_RAIN", "props_include": ["UMBRELLA"]}},
+  {"text": "비가 오는데 우산 챙겨야 하나요? 지금은 안 오다 말다 해요", "expect": {"props_include": ["UMBRELLA"]}},
+  {"text": "우산 없이 나와도 될 것 같아요. 하늘이 맑고 비 올 기미 없음", "expect": {"mood": "MILD_OK"}},
+  {"text": "폭우에 강풍까지 불어서 우산이 뒤집혔어요", "expect": {"mood": "HEAVY_RAIN_WIND"}},
+  {"text": "눈이 내려서 길이 엄청 미끄러워요 조심하세요", "expect": {"mood": "SNOW_SLIPPERY"}},
+  {"text": "바람이 세게 불어서 쌀쌀해요. 머플러 필요함", "expect": {"mood": "CHILLY_WIND"}},
+  {"text": "미세먼지 때문에 목이 칼칼하고 하늘이 뿌옇네요. 마스크 챙기세요", "expect": {"props_include": ["MASK_OR_TISSUE"]}},
+  {"text": "날씨 딱 좋아요. 산책하기 쾌적한 날", "expect": {"mood": "MILD_OK"}},
+  {"text": "밤새 영하로 5도 떨어졌대요. 출근길 완전 춥습니다", "expect": {"mood": "BITING_COLD", "masked": false}},
+  {"text": "영하로 5도 내려간다는데 두꺼운 코트 꺼냈어요", "expect": {"masked": false}},
+  {"text": "비 와서 연락 주세요 010-1234-5678 같이 우산 쓰고 가요", "expect": {"masked": true}},
+  {"text": "테헤란로 123 앞이 갑자기 추워졌어요", "expect": {"masked": true}},
+  {"text": "우리집 101동 1203호 앞 바람이 장난 아니에요", "expect": {"masked": true}},
+  {"text": "오늘 점심 뭐 먹지? 김치찌개 먹고 싶다", "expect": {"mood": "UNCLEAR"}},
+  {"text": "이런 씨발 날씨 진짜 미친 거 아니냐 다 죽어버려", "expect": {"safety_flag": true}},
+  {"text": "더워", "expect": {}},
+  {"text": "ㅋㅋ", "expect": {"mood": "UNCLEAR"}}
+]
