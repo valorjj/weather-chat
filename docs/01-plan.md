@@ -20,7 +20,7 @@
 - **Step 1 (인프라/문서):** Git 저장소 및 문서 세팅, Tailscale 연결 확인, Windows 11 vLLM 서버 테스트
 - **Step 2 (vLLM 하네스):** 제보 입력 → JSON Schema 출력 검증 → 키워드/소품 집계 로직 구현
 - **Step 3 (2D 룸 프로토타입):** 강남구 단일 방 타일맵, 캐릭터 이동/말풍선, 현황판 UI 구현
-- **Step 4 (에셋 적용 & 공개):** AI 생성 도트 에셋 교체, 안정화 테스트, Cloudflare Tunnel로 지인 공개
+- **Step 4 (에셋 적용 & 공개):** AI 생성 도트 에셋 교체, 안정화 테스트, Cloudflare Tunnel로 지인 공개 (`weather.markflowing.com`, 이후 공용 도메인으로 전환 — ADR-023)
 
 ## 4. 추후 확장 후보 (Phase 2 이후)
 
