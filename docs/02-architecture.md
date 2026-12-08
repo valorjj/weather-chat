@@ -1,0 +1,228 @@
+# 02. 시스템 아키텍처 및 데이터 규격
+
+## 1. 전체 구성도
+
+- **Frontend (2D Web Client):** 브라우저 기반 2D 캔버스(Phaser 3, ADR-006; Vite + TypeScript, 바닐라 DOM UI, ADR-015) + 제보 입력창 + 강남구 날씨 현황판 오버레이
+- **Backend (M4 Mac mini):**
+  - REST API: 제보 접수, vLLM 하네스 호출, 현황판 데이터 조회
+  - WebSocket: 강남구 단일 방(Room) 캐릭터 위치, 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
+  - Storage: SQLite(제보·하네스 로그) + Redis(60분 키워드/소품 카운터, 방 상태) — ADR-010
+- **Inference Node (Windows 11 + RTX 4060 Ti 8GB):**
+  - vLLM OpenAI 호환 서버 (`http://<TAILSCALE_IP>:8000/v1/chat/completions`)
+  - 4비트 양자화 경량 한국어/다국어 LLM 사용
+
+## 2. vLLM 하네스 파이프라인
+
+1. **전처리(Pre-process):** 입력 길이 제한(예: 120자), 공백 정리, 개인정보(전화번호·상세 주소) 패턴 마스킹
+2. **추론(Structured Output):** `response_format`에 아래 JSON Schema를 전달해 형식 강제
+3. **검증 및 폴백(Post-process):** 스키마 및 `enum` 유효성 검증, 타임아웃/오류 시 안전한 기본 카드(`UNCLEAR`) 반환
+4. **컨텍스트 집계(Aggregator):**
+   - 최근 60분 내 강남구 제보의 `keywords` 빈도 집계
+   - 최근 60분 내 동일 `gear_props`를 서로 다른 세션 2명 이상이 제보하면(ADR-009) 방의 활성 소품 목록에 반영
+
+## 3. vLLM 출력 JSON 스키마 (`WeatherReportHarnessOutput`)
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "region_code",
+    "region_label",
+    "weather_mood",
+    "forecast_gap",
+    "summary_line",
+    "keywords",
+    "gear_props",
+    "board_callout",
+    "safety_flag"
+  ],
+  "properties": {
+    "region_code": { "type": "string", "enum": ["SEOUL_GANGNAM"] },
+    "region_label": { "type": "string", "maxLength": 20 },
+    "weather_mood": {
+      "type": "string",
+      "enum": [
+        "BITING_COLD",
+        "CHILLY_WIND",
+        "MILD_OK",
+        "HUMID_STUFFY",
+        "SUDDEN_RAIN",
+        "HEAVY_RAIN_WIND",
+        "SNOW_SLIPPERY",
+        "UNCLEAR"
+      ]
+    },
+    "forecast_gap": {
+      "type": "string",
+      "enum": [
+        "MUCH_COLDER_THAN_FORECAST",
+        "COLDER_THAN_FORECAST",
+        "MATCHES_FORECAST",
+        "WARMER_OR_HUMIDER_THAN_FORECAST",
+        "UNEXPECTED_PRECIPITATION_OR_WIND"
+      ]
+    },
+    "summary_line": { "type": "string", "maxLength": 45 },
+    "keywords": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": { "type": "string", "maxLength": 10 }
+    },
+    "gear_props": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "UMBRELLA",
+          "MUFFLER",
+          "GLOVES",
+          "LIGHT_JACKET",
+          "HEAVY_COAT",
+          "MASK_OR_TISSUE"
+        ]
+      }
+    },
+    "board_callout": { "type": "string", "maxLength": 24 },
+    "safety_flag": { "type": "boolean" }
+  }
+}
+```
+
+- **정본(canonical) 스키마 파일:** 위 JSON을 `server/app/harness/weather_report.schema.json`에 그대로 두고, vLLM `response_format`에는 이 파일을 그대로 전달한다. Pydantic 모델은 응답 검증용이며, 둘의 일치는 테스트로 확인한다(Pydantic이 생성하는 `$defs`/`title`이 붙은 스키마를 vLLM에 보내지 않는다).
+- **폴백 카드(`UNCLEAR`)** 고정값: `region_label="강남구"`, `weather_mood="UNCLEAR"`, `forecast_gap="MATCHES_FORECAST"`, `summary_line="제보를 정리하지 못했어요"`, `keywords=["확인중"]`, `gear_props=[]`, `board_callout=""`, `safety_flag=false`. 폴백 제보는 SQLite에만 저장하고 **집계·현황판·`report_added` 브로드캐스트에서 제외**한다.
+- **후처리 보정:** `region_code="SEOUL_GANGNAM"`, `region_label="강남구"`로 강제. 길이 초과 문자열은 최대 길이로 자르고, `keywords`의 빈 문자열·중복은 제거(결과가 0개면 폴백). `gear_props`에 `NONE`이 다른 값과 섞이면 `NONE` 제거, 중복 제거. 보정 후에도 Pydantic 검증 실패 시 폴백.
+
+## 4. 저장소 디렉터리 구조 (프로토타입)
+
+```
+weather-chat/
+├─ server/                 # FastAPI (uv, ADR-005·017)
+│  ├─ pyproject.toml / uv.lock
+│  ├─ app/
+│  │  ├─ main.py           # create_app(), 라우터 등록, lifespan(의존 객체 조립)
+│  │  ├─ config.py         # pydantic-settings (§5.4)
+│  │  ├─ harness/          # weather_report.schema.json, schema.py, preprocess.py, providers/{base,mock,vllm}.py, pipeline.py
+│  │  ├─ store/            # sqlite_repo.py, realtime.py(RealtimeStore 인터페이스 + Redis 구현)
+│  │  ├─ aggregator.py     # 키워드·소품·무드 60분 집계 (ADR-009)
+│  │  ├─ moderation/       # banned_words.txt, filter.py
+│  │  ├─ room/             # broadcaster.py(인터페이스), manager.py, tilemap.py, ws.py
+│  │  └─ api/              # health.py, reports.py, board.py
+│  └─ tests/
+├─ client/                 # Vite + TypeScript + Phaser 3 (ADR-006·015)
+│  ├─ index.html, vite.config.ts, tsconfig.json, package.json
+│  ├─ public/assets/       # tiles/ characters/ props/ ui/ maps/ (docs/06-assets-2d.md)
+│  └─ src/
+│     ├─ main.ts           # Phaser 설정 (§4.2)
+│     ├─ assets/manifest.ts# 에셋 키 ↔ 경로·프레임 규격 단일 관리 (ADR-012)
+│     ├─ protocol/         # REST·WS 메시지 타입 (§5와 1:1)
+│     ├─ net/              # ws client, api client
+│     ├─ scenes/           # BootScene, PlazaScene
+│     └─ ui/               # 바닐라 DOM 오버레이 (입장, 제보, 현황판, 관람 배너)
+├─ tools/gen_placeholder_assets.py  # 임시 플레이스홀더 PNG·맵 생성 (표준 라이브러리만, 외부 다운로드 없음)
+└─ infra/redis.conf        # ADR-011
+```
+
+### 4.1 공유 맵 파일
+- 경로: `client/public/assets/maps/gangnam_plaza.json` (Tiled JSON, orthogonal, 16px, **30 x 20 타일**). 서버는 설정값 `MAP_PATH`로 같은 파일을 읽어 충돌을 검증한다(ADR-016).
+- 레이어:
+  - `ground`: 타일 레이어(표시용)
+  - `collision`: 타일 레이어. gid가 0이 아니면 통과 불가. 클라이언트에서는 보이지 않게 둔다.
+  - `objects`: 오브젝트 레이어. 각 오브젝트는 `type` 필드로 구분하고(`spawn` 8개, `board` 1개, `prop_stand` 6개), 좌표는 **타일 좌상단 픽셀**(16의 배수)이며 서버·클라이언트는 `x/16, y/16`으로 타일 좌표를 얻는다. `prop_stand`는 `name`에 `gear_props` 값(`UMBRELLA` 등)을 넣어 소품별 위치를 고정한다.
+- 플레이어끼리는 겹칠 수 있다(플레이어 간 충돌 없음).
+- 실제 에셋으로 교체할 때는 같은 레이어·오브젝트 규칙으로 Tiled에서 맵을 다시 만든다(타일 인덱스는 에셋마다 달라지므로 맵 파일도 함께 교체).
+
+### 4.2 화면 구성
+- Phaser 게임 해상도 480x320(= 맵 30x20 x 16px), `zoom: 2` → 캔버스 960x640. `pixelArt: true`, `roundPixels: true`, `scale.mode = NONE`, `autoCenter` 미사용(정수 배율 유지, ADR-012). 카메라 스크롤 없음(맵 전체가 한 화면).
+- 페이지 레이아웃: 좌측 캔버스 960x640 + 우측 DOM 현황판 패널 폭 320px, 캔버스 아래 채팅 입력줄. 모달(입장·제보)과 관람 배너는 캔버스 위 오버레이. 모바일 대응은 MVP 범위 밖.
+- 캐릭터(16x32)는 발밑 타일 기준으로 그리고 `depth = y`로 정렬한다.
+
+## 5. 통신 규격 (REST / WebSocket)
+
+### 5.1 세션 식별
+- 클라이언트는 최초 접속 시 `crypto.randomUUID()`로 `session_id`를 만들어 `sessionStorage`에 보관하고 REST 헤더 `X-Session-Id`와 WS `join`에 함께 보낸다. 서버는 UUID 형식이 아니면 거부한다(REST 422, WS `error invalid_session`). 같은 탭에서 새로고침하면 같은 세션, 새 탭이면 새 세션이다.
+- 알려진 한계(MVP): 세션은 클라이언트가 만든 값이라 새 탭으로 쿨다운을 우회할 수 있다. REST 제보는 WS 입장 없이도 호출할 수 있다.
+- 닉네임: 앞뒤 공백 제거 후 1~10자, 금칙어 필터 통과 필수. 중복은 허용한다(잠정, `07-tasks.md` 미결 사항).
+
+### 5.2 REST
+| Method / Path | 요청 | 응답 |
+|---|---|---|
+| `GET /api/health` | - | `200 {"status":"ok","llm_provider":"mock"\|"vllm"}` (vLLM을 호출하지 않음) |
+| `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
+| `GET /api/board` | - | `200 BoardSnapshot` |
+
+처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.
+
+`BoardSnapshot`:
+```json
+{
+  "region_code": "SEOUL_GANGNAM",
+  "window_minutes": 60,
+  "top_keywords": [{"keyword": "칼바람", "count": 5}],
+  "active_props": ["UMBRELLA"],
+  "prop_reporter_counts": {"UMBRELLA": 3, "MUFFLER": 1},
+  "recent_reports": [{"report_id": 1, "nickname": "a", "weather_mood": "CHILLY_WIND", "summary_line": "...", "board_callout": "...", "gear_props": ["MUFFLER"], "created_at": "ISO8601(UTC)"}],
+  "dominant_mood": "CHILLY_WIND",
+  "generated_at": "ISO8601(UTC)"
+}
+```
+- 집계 대상(`top_keywords`·`active_props`·`prop_reporter_counts`·`dominant_mood`): 60분 윈도우 안의, 폴백이 아니고 `safety_flag=false`인 제보.
+- `top_keywords`: 제보 단위 빈도 내림차순(동률은 최근 등장 순), 최대 8개.
+- `active_props`: 고유 제보자 수 ≥ `PROP_MIN_DISTINCT_REPORTERS` (ADR-009), `06-assets-2d.md` §2 목록 순서로 정렬. `prop_reporter_counts`는 1명 이상인 소품만.
+- `recent_reports`: SQLite에서 폴백이 아니고 `safety_flag=false`인 제보 중 최신 10개(최신순). **60분 윈도우를 적용하지 않는다**(ADR-020). 나머지 항목만 60분 집계다.
+- `dominant_mood`: 윈도우 내 최빈 `weather_mood`(`UNCLEAR` 제외, 동률은 가장 최근 것, 없으면 `UNCLEAR`).
+- 시각은 서버 UTC epoch 초로 계산하고, 응답은 ISO8601 UTC 문자열.
+
+### 5.3 WebSocket `GET /ws/room`
+모든 메시지는 `{"type": str, ...}` JSON. 좌표는 타일 좌표(정수). 브로드캐스트는 player와 관람자 **모든 연결**에 보낸다.
+
+클라이언트 → 서버
+| type | 필드 | 규칙 |
+|---|---|---|
+| `join` | `session_id`, `nickname` | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정 |
+| `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 서버 최소 간격 100ms(클라이언트는 120ms 간격으로 전송 — 네트워크 지터 여유) (ADR-016) |
+| `chat` | `text`(앞뒤 공백 제거 후 1~40자) | player만, 1초 1회, 금칙어 필터 (ADR-018) |
+| `promote` | - | 관람자만. 빈자리 있으면 선착순 전환 (ADR-008) |
+
+서버 → 클라이언트
+| type | 필드 | 비고 |
+|---|---|---|
+| `welcome` | `you: {session_id, nickname, role}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir}`. `role`이 `player`면 `players`에 본인 포함 |
+| `player_joined` | `player: Player` | 입장 또는 관람자 전환 시 |
+| `player_left` | `session_id` | 퇴장 시 (관람자 퇴장은 알리지 않음) |
+| `player_moved` | `session_id`, `x`, `y`, `dir` | `dir`은 서버가 이동 방향으로 계산: `up`\|`down`\|`left`\|`right`. 본인에게도 보냄 |
+| `move_rejected` | `x`, `y`, `dir` | 서버가 확정한 현재 위치. 본인에게만 |
+| `chat` | `session_id`, `nickname`, `text` | 필터 통과 후 브로드캐스트 |
+| `chat_rejected` | `reason: "banned"\|"rate_limited"\|"spectator"\|"invalid"` | 본인에게만 |
+| `capacity` | `player_count`, `capacity`, `seat_available: bool` | player 수가 바뀔 때 브로드캐스트 |
+| `promoted` | `you: {...}`, `player: Player` | 관람자 → player 전환 성공(본인). 다른 연결에는 `player_joined` |
+| `promote_rejected` | `reason: "full"\|"not_spectator"` | 본인에게만 |
+| `report_added` | `report: RecentReport`, `board: BoardSnapshot` | 집계 대상 제보가 처리되면 브로드캐스트 (폴백·`safety_flag` 제보는 보내지 않음) |
+| `board_updated` | `board: BoardSnapshot` | 60초 주기 재계산에서 `active_props`·`top_keywords`·`dominant_mood`가 바뀌었을 때 |
+| `error` | `code`, `message` | `join_required`, `invalid_message`, `invalid_session`, `invalid_nickname`, `room_full`(관람자 정원도 초과 → 전송 후 연결 종료), `replaced`(같은 세션의 새 연결이 들어와 이 연결을 종료) |
+
+- 같은 `session_id`로 다시 접속하면 이전 연결에 `error replaced`를 보내고 닫은 뒤, 새 연결이 그 자리(역할·위치)를 이어받는다.
+- 잘못된 JSON이나 알 수 없는 `type`은 `error invalid_message`로 응답하고 연결은 유지한다.
+
+### 5.4 설정값 (`server/app/config.py`, 환경변수 `WC_` 접두사, `server/.env` 로드)
+| 이름 | 기본값 | 근거 |
+|---|---|---|
+| `LLM_PROVIDER` | `mock` | CLAUDE.md §2. `vllm`인데 `VLLM_MODEL`이 비어 있으면 시작 시 오류 |
+| `VLLM_BASE_URL` | `http://127.0.0.1:8000/v1` | ADR-004 (실값은 `.env`) |
+| `VLLM_MODEL` | `""` | 미정 |
+| `VLLM_TIMEOUT_SECONDS` | `8` | |
+| `ROOM_CAPACITY` | `20` | ADR-007 |
+| `SPECTATOR_CAPACITY` | `100` | ADR-008 |
+| `PROP_WINDOW_MINUTES` | `60` | ADR-009 |
+| `PROP_MIN_DISTINCT_REPORTERS` | `2` | ADR-009 |
+| `REPORT_COOLDOWN_SECONDS` | `300` | ADR-019 |
+| `MOVE_MIN_INTERVAL_MS` | `100` | ADR-016 |
+| `CHAT_MIN_INTERVAL_MS` | `1000` | ADR-018 |
+| `BOARD_REFRESH_SECONDS` | `60` | §5.3 `board_updated` |
+| `REDIS_URL` | `redis://127.0.0.1:6379/0` | ADR-010·011 |
+| `USE_FAKE_REDIS` | `false` | 테스트·오프라인 |
+| `SQLITE_PATH` | `data/weather_chat.db` | ADR-010. 상대 경로는 `server/` 기준으로 해석하고 상위 폴더를 자동 생성 |
+| `MAP_PATH` | `../client/public/assets/maps/gangnam_plaza.json` | ADR-016. 상대 경로는 `server/` 기준으로 해석(실행 위치와 무관) |

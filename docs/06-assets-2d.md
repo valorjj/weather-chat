@@ -1,0 +1,35 @@
+# 06. 2D 에셋 규격 및 AI 제작 가이드
+
+## 1. 기본 픽셀 규격 (Contract)
+
+- **기본 타일 크기:** `16x16` px 원본, 화면 2배(32px) 정수 스케일 렌더링으로 프로젝트 전체 통일 (ADR-012)
+- **캐릭터 스프라이트:** `16x32` px (ADR-013, 충돌 박스는 하단 16x16), 4방향(상·하·좌·우) 대기(Idle) 1프레임 + 걷기(Walk) 2~4프레임
+  - **시트 배치(교체 에셋도 동일하게):** 행 순서 = 하(down)·좌(left)·우(right)·상(up), 열 = 대기, 걷기1, 걷기2(, 걷기3, 걷기4). 프로토타입은 3열(48x128 px). 열 수를 늘리면 `client/src/assets/manifest.ts`의 프레임 수만 바꾼다.
+- **날씨 소품 아이콘/오브젝트:** `16x16` px 투명 배경 PNG (ADR-014, 현황판에서는 정수 배율 확대)
+- **파일 저장 경로:** `client/public/assets/`
+  - `tiles/` : 바닥, 보도블록, 광장, 강남역 출구 느낌의 배경 오브젝트
+  - `characters/` : 기본 아바타 스프라이트 시트
+  - `props/` : 날씨 소품 스프라이트
+  - `ui/` : 현황판 프레임, 날씨 배지
+
+## 2. `gear_props` ↔ 파일명 매핑 규칙
+
+vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 광장 소품 거치대 및 현황판에 표시한다.
+
+- `UMBRELLA` → `props/umbrella.png` (2D 도트 우산)
+- `MUFFLER` → `props/muffler.png` (2D 도트 목도리)
+- `GLOVES` → `props/gloves.png` (2D 도트 장갑)
+- `LIGHT_JACKET` → `props/light_jacket.png` (2D 도트 얇은 겉옷)
+- `HEAVY_COAT` → `props/heavy_coat.png` (2D 도트 두꺼운 외투)
+- `MASK_OR_TISSUE` → `props/mask_tissue.png` (2D 도트 마스크/휴지)
+
+## 3. AI 에셋 제작 워크플로우 (비전공자 기준)
+
+1. **임시 프로토타입 단계:** 개발 초기에는 무료 CC0 16x16 픽셀 에셋 1세트로 이동·충돌·소품 표시 로직부터 검증한다. 이후 같은 규격·경로·파일명으로 유료 제작 에셋을 덮어써 교체한다 (ADR-012).
+2. **전용 에셋 생성 단계:**
+   - **PixelLab:** 기본 캐릭터(4방향 걷기 시트) 및 강남구 광장 바닥/건물 타일셋 생성
+   - **Retro Diffusion:** `props/`에 들어갈 우산, 목도리, 장갑, 외투 등 단품 소품 아이콘 생성
+3. **후처리 체크리스트:**
+   - 배경 투명화(Alpha 채널) 확인
+   - 파일명 소문자 스네이크 케이스 준수 (`muffler.png`)
+   - 픽셀 외곽선이 뭉개지지 않도록 캔버스 렌더링 시 `imageSmoothingEnabled = false` 적용
