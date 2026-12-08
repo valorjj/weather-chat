@@ -25,15 +25,21 @@
   - (2026-12-08) T3 저장·집계 완료: `server/app/store/{sqlite_repo,realtime}.py`, `aggregator.py`, `moderation/`. fakeredis 기반 테스트, 설계·스키마 변경 없음.
   - (2026-12-08) 메인 세션 T2·T3 검토: 전체 `pytest` 123 통과·`ruff` 무경고 재확인, 정본 스키마 = 문서 §3 일치 확인. 도로명 주소 마스킹이 "영하로 5도"·"0도로 3시간째"를 지우던 오탐 수정(숫자 뒤 단위 제외) + 회귀 테스트 5개 추가.
   - (2026-12-08) T4 제보·현황판 API 완료: `server/app/api/{reports,board}.py`, `main.py` lifespan(SQLite repo·RealtimeStore·provider 조립/정리, `app.state.clock` 주입 시계). §5.2 처리 순서 준수, 422는 쿨다운 미소모. `server/tests/api/` 12개 포함 전체 `pytest` 138 통과, `ruff` 무경고, uvicorn+curl로 201→429→`/api/board` 확인. 설계 변경 없음.
+  - (2026-12-08) T5 방 WebSocket 완료 및 메인 세션 검토: 전체 `pytest` 167 통과, 재접속 대체 시 이전 연결 정리가 새 연결을 지우지 않음(동일성 검사) 확인.
+  - (2026-12-08) T8 통합 점검(메인 세션, 내장 브라우저 3탭, `WC_USE_FAKE_REDIS=true`·mock·`WC_ROOM_CAPACITY=2`, 실행 설정 `.claude/launch.json`): 시나리오 ①~⑥ 모두 통과, 서버 오류 로그·브라우저 콘솔 오류 없음.
+    - ① 방향키·클릭 이동이 다른 탭에 동기화 ② 말풍선 표시, 금칙어 채팅 거부 안내 ③ 3번째 탭 관람 모드 → 1명 퇴장 후 '입장하기'로 승격
+    - ④ 서로 다른 2명이 "비가 갑자기 와요" 제보 → 1건일 때 소품 비활성, 2건째 우산 활성(현황판·맵 거치대 표시), 다른 탭에 `report_added` 반영 ⑤ 같은 탭 재제보 429 + 4:58 카운트다운 ⑥ 새로고침 후 같은 session_id로 player 재입장
+    - 발견된 개선점(기능 오류 아님): 관람 배너가 빈자리가 생겨도 "정원이 가득 찼어요 (1/2)" 문구 유지 / 새로고침 시 닉네임을 다시 입력해야 함 / 소품 거치대에 받침 타일이 없어 소품 위치가 눈에 덜 띔 / 화면이 1280px보다 좁으면 현황판 패널이 잘림 / mock 키워드가 조사 포함("비가")
+    - 미완: Homebrew Redis 실제 실행 점검(Redis 미설치)
 
 ## 다음 할 일 (Next Actions)
 
 1. [ ] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인
 2. [ ] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트
 3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성
-4. [ ] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
+4. [x] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
    - [x] T1 서버 기반 / [x] T2 하네스 / [x] T3 저장·집계 / [x] T4 제보·현황판 API / [x] T5 방 WebSocket (`room/{tilemap,manager,ws}.py`·lifespan 주기 작업. pytest 167개 통과·ruff 무경고, 실제 맵+uvicorn에 `websockets` 클라이언트 2개로 join·move·chat 확인)
-   - [x] T6 클라이언트 기반+플레이스홀더 / [~] T7 광장 씬·UI (구현 완료, 서버 연동 확인 대기: typecheck·build·vitest 16개 통과, 내장 브라우저에서 모달·패널·제보 429 카운트다운·말풍선을 가짜 WebSocket으로 확인. 실제 멀티플레이는 T5 서버와 함께 T8에서 확인) / [ ] T8 통합 점검
+   - [x] T6 클라이언트 기반+플레이스홀더 / [x] T7 광장 씬·UI / [x] T8 통합 점검 (실 Redis 1회 실행은 미완 — Redis 미설치)
 5. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
 
 ## 이슈 / 메모
