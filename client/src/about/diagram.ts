@@ -59,7 +59,7 @@ export class Diagram {
   private blockBox = new Map<string, Box>();
 
   constructor(private motion: boolean) {
-    this.svg = el('svg', { role: 'img', 'aria-label': '서비스 구성도: 내 기기, Cloudflare, Mac mini, Windows PC, 모니터링', 'shape-rendering': 'crispEdges' });
+    this.svg = el('svg', { role: 'img', 'aria-label': '서비스 구성도: 내 기기, Cloudflare, Mac mini, 기상청, Windows PC, 모니터링', 'shape-rendering': 'crispEdges' });
     this.svg.classList.add('iso');
     const defs = el('defs', {}, this.svg);
     const pat = el('pattern', { id: 'dither', width: 4, height: 4, patternUnits: 'userSpaceOnUse' }, defs);
