@@ -11,6 +11,7 @@ import time
 from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.room.tilemap import Tilemap
@@ -36,6 +37,15 @@ def normalize_color(value: object) -> int | None:
     if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < COLOR_COUNT:
         return value
     return None
+
+
+# 채팅 기록(ADR-051): 통과한 채팅 최근 30개를 30분 동안만 메모리에 보관한다(재시작 시 사라짐).
+CHAT_LOG_MAX = 30
+CHAT_LOG_TTL_S = 30 * 60
+
+
+def _iso_utc(epoch_s: float) -> str:
+    return datetime.fromtimestamp(epoch_s, UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 _DIRS = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
@@ -107,6 +117,7 @@ class RoomManager:
         board_provider: BoardProvider,
         chat_filter: ChatFilter,
         clock_ms: Callable[[], float] | None = None,
+        wall_clock_s: Callable[[], float] | None = None,
         seed: int | None = None,
     ) -> None:
         self.tilemap = tilemap
@@ -118,6 +129,8 @@ class RoomManager:
         self._board_provider = board_provider
         self._chat_filter = chat_filter
         self._clock_ms = clock_ms or (lambda: time.monotonic() * 1000)
+        self._wall_clock_s = wall_clock_s or time.time
+        self._chat_log: deque[tuple[float, str, str, str]] = deque(maxlen=CHAT_LOG_MAX)
         self._rng = random.Random(seed)
         self._lock = asyncio.Lock()
         self._members: dict[str, Member] = {}
@@ -276,7 +289,17 @@ class RoomManager:
             "board": board,
             "capacity": self.capacity,
             "player_count": self.player_count,
+            "recent_chat": self._recent_chat(),
         }
+
+    def _recent_chat(self) -> list[dict]:
+        """30분 안의 최근 채팅(오래된 것부터). 퇴장한 사람의 글도 닉네임으로 남는다."""
+        cutoff = self._wall_clock_s() - CHAT_LOG_TTL_S
+        return [
+            {"ts": _iso_utc(ts), "session_id": sid, "nickname": nick, "text": text}
+            for ts, sid, nick, text in self._chat_log
+            if ts >= cutoff
+        ]
 
     async def send_error(self, member: Member, code: str, message: str) -> None:
         async with self._lock:
@@ -379,12 +402,15 @@ class RoomManager:
                 await self._deliver(member, {"type": "chat_rejected", "reason": reason})
                 return
             member.last_chat_ms = now
+            wall = self._wall_clock_s()
+            self._chat_log.append((wall, member.session_id, member.nickname, text))
             await self._send_all_locked(
                 {
                     "type": "chat",
                     "session_id": member.session_id,
                     "nickname": member.nickname,
                     "text": text,
+                    "ts": _iso_utc(wall),
                 }
             )
 

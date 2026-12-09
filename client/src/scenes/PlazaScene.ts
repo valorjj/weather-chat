@@ -17,13 +17,15 @@ import type { BoardSnapshot, Dir, Player, Role, ServerMessageOf } from '../proto
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
+import { ChatLog } from '../ui/chatLog';
+import { chatLine, historyToLines, joinNotice, reportNotice } from '../ui/chatLogModel';
 import { hideBoot, setBootProgress } from '../ui/bootScreen';
 import { focusKind, isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
 import { loadCharacterColor, loadCharacterKind, saveCharacterColor, saveCharacterKind } from '../net/characterKind';
 import { openAppearanceModal } from '../ui/appearanceModal';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
-import { CHAT_REJECT_MESSAGE } from '../ui/labels';
+import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut } from '../ui/shortcuts';
 import { showToast } from '../ui/toast';
@@ -70,6 +72,7 @@ export class PlazaScene extends Phaser.Scene {
   private labels!: EntityLabels;
   private panel!: BoardPanel;
   private chatBar!: ChatBar;
+  private chatLog!: ChatLog;
   private banner!: Banner;
   private joinModal: JoinModal | null = null;
 
@@ -126,6 +129,7 @@ export class PlazaScene extends Phaser.Scene {
 
     this.labels = new EntityLabels();
     this.panel = new BoardPanel();
+    this.chatLog = new ChatLog((sid) => { this.labels.highlight(sid); });
     this.banner = new Banner();
     this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
     this.panel.setStatus('입장 전');
@@ -189,7 +193,10 @@ export class PlazaScene extends Phaser.Scene {
       if (m.code === 'room_full') this.fatal('광장이 가득 차서 입장할 수 없어요.');
       else if (m.code === 'replaced') this.fatal('다른 탭에서 같은 세션으로 접속해 연결이 종료됐어요.');
     });
-    socket.on('player_joined', (m) => this.upsertPlayer(m.player));
+    socket.on('player_joined', (m) => {
+      this.upsertPlayer(m.player);
+      this.chatLog.add(joinNotice(m.player.nickname, Date.now()));
+    });
     socket.on('player_updated', (m) => this.upsertPlayer(m.player));
     socket.on('player_sat', (m) => this.onPlayerSat(m));
     socket.on('sit_rejected', () => { const me = this.entities.get(this.myId); if (me?.sitting) this.standUp(me); });
@@ -197,13 +204,19 @@ export class PlazaScene extends Phaser.Scene {
     socket.on('player_left', (m) => this.removeEntity(m.session_id));
     socket.on('player_moved', (m) => this.onPlayerMoved(m));
     socket.on('move_rejected', (m) => this.onMoveRejected(m));
-    socket.on('chat', (m) => this.labels.showBubble(m.session_id, clampBubbleText(m.text)));
+    socket.on('chat', (m) => {
+      this.labels.showBubble(m.session_id, clampBubbleText(m.text));
+      this.chatLog.add(chatLine(m, Date.now()));
+    });
     socket.on('chat_rejected', (m) => showToast(CHAT_REJECT_MESSAGE[m.reason] ?? '채팅을 보내지 못했어요'));
     socket.on('capacity', (m) => this.showSpectatorBanner(m.player_count, m.capacity, m.seat_available));
     socket.on('promoted', (m) => this.onPromoted(m));
     socket.on('promote_rejected', (m) =>
       showToast(m.reason === 'full' ? '방금 자리가 찼어요. 조금 뒤에 다시 시도해 주세요.' : '이미 입장한 상태예요.'));
-    socket.on('report_added', (m) => this.applyBoard(m.board));
+    socket.on('report_added', (m) => {
+      this.applyBoard(m.board);
+      this.chatLog.add(reportNotice(m.report.nickname, MOOD_LABEL[m.report.weather_mood] ?? '', m.report.summary_line, Date.now()));
+    });
     socket.on('board_updated', (m) => this.applyBoard(m.board));
 
     socket.onClose((final) => {
@@ -246,6 +259,9 @@ export class PlazaScene extends Phaser.Scene {
     rememberNickname(m.you.nickname);
     this.myId = m.you.session_id;
     this.role = m.you.role;
+    this.chatLog.setMyId(this.myId);
+    this.chatLog.reset(historyToLines(m.recent_chat, Date.now()));
+    this.chatLog.show(true);
     m.players.forEach((p) => this.upsertPlayer(p));
     this.applyBoard(m.board);
     this.panel.setStatus('연결됨');

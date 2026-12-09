@@ -1,5 +1,5 @@
 /** docs/02-architecture.md §5.3. `type` 구별 유니온. */
-import type { BoardSnapshot, CharacterKind, Dir, Player, RecentReport, You } from './types';
+import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Player, RecentReport, You } from './types';
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
@@ -16,12 +16,12 @@ export type ErrorCode =
   | 'invalid_nickname' | 'room_full' | 'replaced';
 
 export type ServerMessage =
-  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number }
+  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[] }
   | { type: 'player_joined'; player: Player }
   | { type: 'player_left'; session_id: string }
   | { type: 'player_moved'; session_id: string; x: number; y: number; dir: Dir }
   | { type: 'move_rejected'; x: number; y: number; dir: Dir }
-  | { type: 'chat'; session_id: string; nickname: string; text: string }
+  | { type: 'chat'; session_id: string; nickname: string; text: string; ts?: string }
   | { type: 'chat_rejected'; reason: 'banned' | 'rate_limited' | 'spectator' | 'invalid' }
   | { type: 'player_updated'; player: Player }
   | { type: 'player_sat'; session_id: string; sitting: boolean; x: number; y: number; dir: Dir }

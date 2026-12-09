@@ -217,7 +217,7 @@ weather-chat/
 서버 → 클라이언트
 | type | 필드 | 비고 |
 |---|---|---|
-| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir, character, color, sitting}`(`sitting` = 벤치에 앉은 상태, ADR-048 — 스냅샷·재접속·외형 변경(`player_updated`)에도 유지, 이동하면 서버가 false로 되돌린다; `character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
+| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int`, `recent_chat: [ChatEntry]` | `Player = {session_id, nickname, x, y, dir, character, color, sitting}`(`sitting` = 벤치에 앉은 상태, ADR-048 — 스냅샷·재접속·외형 변경(`player_updated`)에도 유지, 이동하면 서버가 false로 되돌린다; `character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
 | `player_joined` | `player: Player` | 입장 또는 관람자 전환 시 |
 | `player_updated` | `player: Player` | 외형 변경 알림(ADR-047). player는 방 전체에, 관람자는 본인에게만. 클라이언트는 위치·이동 상태를 유지한 채 텍스처·애니메이션만 교체 |
 | `player_sat` | `session_id`, `sitting`, `x`, `y`, `dir` | 앉기/일어나기 알림(ADR-048). 방 전체에 전송. 논리 칸(x,y)은 벤치 바로 아래 칸 그대로이고 그림만 좌석 위치로 올린다 |
@@ -235,6 +235,7 @@ weather-chat/
 | `board_updated` | `board: BoardSnapshot` | 60초 주기 재계산에서 `active_props`·`top_keywords`·`dominant_mood`가 바뀌었을 때 |
 | `error` | `code`, `message` | `join_required`, `invalid_message`, `invalid_session`, `invalid_nickname`, `room_full`(관람자 정원도 초과 → 전송 후 연결 종료), `replaced`(같은 세션의 새 연결이 들어와 이 연결을 종료) |
 
+- 채팅 기록(ADR-051, T26): `chat` 브로드캐스트에 `ts`(ISO8601 UTC)가 추가되었다. 서버는 검증을 통과한 채팅만 최근 30개·30분 동안 메모리 링버퍼(`RoomManager._chat_log`, DB·Redis 저장 없음, 재시작 시 소실)에 보관하고, `welcome.recent_chat`에 오래된 것부터 `ChatEntry = {ts, session_id, nickname(표시 이름), text}`로 담아 보낸다. 퇴장한 사람의 글도 닉네임으로 남는다. 입장·제보 알림 줄은 서버가 따로 저장하지 않고 클라이언트가 기존 `player_joined`·`report_added`로 만들어 기록 창에 붙인다(재입장 시 알림 줄은 사라짐). 클라이언트는 최대 100줄을 보관하고 입장(재입장) 시 스냅샷으로 통째로 다시 채운다. 순수 로직은 `client/src/ui/chatLogModel.ts`, DOM은 `ui/chatLog.ts`.
 - 구현 메모(T5): `capacity`·`player_joined`는 입장·승격한 본인을 제외한 연결에 보낸다(본인은 `welcome`/`promoted`로 받음). 관람자의 `move`는 `error invalid_message`. `BOARD_REFRESH_SECONDS=0`이면 주기 작업을 끈다(테스트용). `report_added`로 이미 보낸 보드는 `board_updated` 비교 기준에 반영된다.
 - 같은 `session_id`로 다시 접속하면 이전 연결에 `error replaced`를 보내고 닫은 뒤, 새 연결이 그 자리(역할·위치)를 이어받는다.
 - 잘못된 JSON이나 알 수 없는 `type`은 `error invalid_message`로 응답하고 연결은 유지한다.

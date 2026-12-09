@@ -197,6 +197,13 @@
    - **검증:** client typecheck·test·build, server pytest 280개·ruff 통과. 로컬 데모로 맑음·비·굵은 비·눈·바람 데스크톱, 비 375px 스크린샷(`side-session-notes/.../T25-screens/`), 전광판 확대 확인.
    - **남은 이슈:** Browser 패널이 백그라운드 탭이라 rAF가 ~1fps로 제한되어 프레임률은 직접 측정하지 못했다(파티클 풀 최대 약 440개·정수 좌표 갱신이라 가볍다고 판단, 실기기 확인 필요). 전광판 위치(약국 윗부분)는 스크린샷 판단이라 취향에 따라 이동 가능(`PlazaScene`의 `BILLBOARD`). 눈·바람은 파티클이 작아 스크린샷에선 옅게 보인다. 날씨 연출 임계값(제보 2건, 7m/s, 10mm)은 운영 보며 조정.
 
+### T26 채팅 기록 창 (2026-12-09, Sonnet 서브세션, ADR-051)
+
+   - **완료:** 서버: 통과한 채팅을 최근 30개·30분 메모리 링버퍼에 보관(`RoomManager._chat_log`, 주입 가능한 `wall_clock_s`), `chat` 메시지에 `ts`, `welcome.recent_chat`. 클라이언트: 기록 창(`ui/chatLog.ts`, 순수 로직 `chatLogModel.ts`) — 데스크톱 왼쪽 아래 반투명 8줄(평소 흐림, `/`·입력창 포커스·마우스 올림 시 진함+스크롤, 로그 밖은 클릭 통과), 휴대폰 ≤600px 접힌 3줄+새 메시지 배지·탭하면 올라오는 기록 창(닫기·Esc), 줄마다 HH:MM·닉네임(본인 금색)·글, 입장·제보 알림 줄(초록 작은 글씨, 기존 `player_joined`·`report_added` 사용), 닉네임 클릭 시 이름표 강조(캐릭터가 있을 때), 100줄 제한, 위로 스크롤 중이면 유지+'새 메시지 ↓', 관람자도 읽기 가능, 안내 문구, 모두 textContent 렌더. 말풍선·기존 단축키 불변.
+   - **변경 파일:** `server/app/room/manager.py`, `server/tests/room/test_chat_log.py`(신규), `client/src/{protocol/{messages,types}.ts,ui/{chatLog,chatLogModel(+test)}.ts(신규),ui/entityLabels.ts,scenes/PlazaScene.ts,style.css}`, `client/index.html`, 문서.
+   - **검증:** client typecheck·test 122개·build, server pytest 285개·ruff 통과. 로컬 데모(8081/5174): 다른 접속자 채팅·제보 알림 수신, 새 접속자에게 최근 기록 표시, 입력 포커스 시 진한 로그, 375px 접힘(배지)→탭→기록 창→Esc 닫힘, 닉네임 클릭 시 이름표 강조 확인. 스크린샷은 세션 노트 `T26-screens/`.
+   - **남은 이슈:** 재입장(재접속) 시 클라이언트 알림 줄은 스냅샷으로 대체되어 사라짐. 한 브라우저 탭만 사용해 '탭 2개' 대신 스크립트 접속자로 상대 채팅을 만들었다. 데스크톱 로그 영역은 클릭을 가리므로(로그 밖은 통과) 왼쪽 아래 구석 캐릭터를 누르기 어렵다. 구 서버(`recent_chat` 없음)와도 동작하도록 필드는 선택값으로 처리.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

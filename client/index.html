@@ -48,6 +48,13 @@
         <div id="stage">
           <div id="game"></div>
           <div id="labels"></div>
+          <section id="chatlog" hidden aria-label="채팅 기록">
+            <header id="chatlog-head"><strong>채팅 기록</strong><button id="chatlog-close" class="btn small" type="button">닫기</button></header>
+            <ul id="chatlog-list" role="log" aria-live="off"></ul>
+            <button id="chatlog-new" type="button" hidden>새 메시지 ↓</button>
+            <p id="chatlog-foot">채팅은 저장되지 않아요 · 최근 30개만 보여요</p>
+            <span id="chatlog-badge" hidden></span>
+          </section>
           <div id="banner" hidden></div>
           <div id="toast" hidden></div>
           <div id="modal-root"></div>

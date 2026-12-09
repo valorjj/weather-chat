@@ -24,6 +24,14 @@ export interface WeatherReportHarnessOutput {
   safety_flag: boolean;
 }
 
+/** 채팅 기록 한 줄 (welcome.recent_chat, ADR-051). ts = ISO8601 UTC */
+export interface ChatEntry {
+  ts: string;
+  session_id: string;
+  nickname: string;
+  text: string;
+}
+
 export interface RecentReport {
   report_id: number;
   nickname: string;

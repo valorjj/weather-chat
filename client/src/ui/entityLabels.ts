@@ -49,6 +49,17 @@ export class EntityLabels {
 
   clear(): void { [...this.items.keys()].forEach((id) => this.remove(id)); }
 
+  /** 이름표를 잠깐 강조(채팅 기록의 닉네임을 눌렀을 때). 없는 캐릭터면 false */
+  highlight(id: string): boolean {
+    const l = this.items.get(id);
+    if (!l) return false;
+    l.name.classList.remove('flash');
+    void l.name.offsetWidth; // 애니메이션 재시작
+    l.name.classList.add('flash');
+    window.setTimeout(() => l.name.classList.remove('flash'), 1600);
+    return true;
+  }
+
   /** (x, y) = 캐릭터 머리 위 중앙(게임 픽셀) */
   setPosition(id: string, x: number, y: number): void {
     const l = this.items.get(id);
