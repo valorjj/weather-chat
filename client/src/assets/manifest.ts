@@ -24,7 +24,7 @@ export const TILESET = {
 } as const;
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
-export const DECOR_NAMES = ['bldg_a', 'bldg_b', 'bldg_c', 'station_exit', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin'] as const;
+export const DECOR_NAMES = ['street_row', 'foot_strip', 'station_exit', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin'] as const;
 export type DecorName = (typeof DECOR_NAMES)[number];
 
 export function isDecorName(v: unknown): v is DecorName {

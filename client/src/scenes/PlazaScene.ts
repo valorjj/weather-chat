@@ -55,7 +55,7 @@ interface Entity {
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
 // 전광판은 날씨 연출(100_000)보다도 앞에 그린다: 비·눈 톤이 덮지 않게 (2026-12-09 사용자 피드백)
-const BILLBOARD = { x: 424, y: 4, depth: 200_000 };
+const BILLBOARD = { x: 416, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
 const BILLBOARD_CYCLE_MS = 4000;
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
@@ -120,7 +120,7 @@ export class PlazaScene extends Phaser.Scene {
         // 여러 칸 장식(빌딩·출구·가로등 등): 왼쪽 위 기준으로 놓고 그림 아래 가장자리 y로 depth 정렬한다.
         // 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046)
         const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
-        img.setDepth(img.y + img.height);
+        img.setDepth(o.name === 'foot_strip' ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
       }
       // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '꺼내 든 소품'에만 보인다 (ADR-048)
     }

@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CITY = ROOT / "tools" / "third_party" / "pixellab_city"
 PLAZA = ROOT / "tools" / "third_party" / "pixellab_plaza"
 DECOR_OUT = ROOT / "client" / "public" / "assets" / "decor"
-DECOR_NAMES = ["bldg_a", "bldg_b", "bldg_c", "station_exit", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin"]
+DECOR_NAMES = ["street_row", "foot_strip", "station_exit", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin"]
 OUT = ROOT / "client" / "public" / "assets" / "tiles" / "plaza_tiles.png"
 CORNER_BIT = {"NW": 8, "NE": 4, "SW": 2, "SE": 1}
 PAVING_NAME = "lower"
@@ -36,7 +36,8 @@ LINE_COLOR = (226, 178, 50, 255)
 
 # 불투명 배경으로 생성된 그림 중 가장자리에 흰 여백이 붙은 것(카페·편의점 빌딩): 테두리에서 이어진
 # 거의 흰 픽셀을 투명으로 바꿔 주변 빌딩·보도와 어울리게 한다 (ADR-046 후속, 2026-12-09 사용자 피드백)
-MATTE_CLEANUP = {"bldg_a", "bldg_b"}
+MATTE_CLEANUP = {"bldg_a", "bldg_b"}  # 옛 빌딩 3동(ADR-054에서 street_row로 교체, 원본은 보관)
+STREET = CITY / "street_candidates"
 MATTE_MIN = 232
 
 
@@ -109,6 +110,20 @@ def write_png(path, width, height, pixels):
                      + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
+def make_street(name):
+    """ADR-054: 이어진 거리 그림. street_row(480x64) = 스카이라인 2(y0~32, 뒤) + 외벽 F3(y16~64, 앞).
+    foot_strip(480x16) = 발밑 띠 A(480x8)를 윗줄에 두고 아래 8px은 투명(보도 타일이 그대로 보임)."""
+    if name == "street_row":
+        sky = read_png((STREET / "skyline_2_480x32.png").read_bytes(), size=(480, 32))
+        fac = read_png((STREET / "facade_F3_wide2.png").read_bytes(), size=(480, 48))
+        out = [[(0, 0, 0, 0)] * 480 for _ in range(64)]
+        out[0:32] = [row[:] for row in sky]
+        out[16:64] = [row[:] for row in fac]  # 외벽은 완전 불투명이라 그대로 덮는다
+        return out
+    strip = read_png((STREET / "footstrip_A_480x8.png").read_bytes(), size=(480, 8))
+    return [row[:] for row in strip] + [[(0, 0, 0, 0)] * 480 for _ in range(8)]
+
+
 def make_crosswalk(road):
     """차도 타일 위에 세로 흰 줄: x%4 in {0,1}(4px 주기, 칸 경계에서 끊기지 않음), 위아래 2px는 비워 칸 사이에 틈을 둔다."""
     t = [row[:] for row in road]
@@ -145,6 +160,10 @@ def main():
     print(f"wrote {OUT.relative_to(ROOT)} ({16 * len(tiles)}x16)")
     DECOR_OUT.mkdir(parents=True, exist_ok=True)
     for n in DECOR_NAMES:
+        if n in ("street_row", "foot_strip"):
+            px = make_street(n)
+            write_png(DECOR_OUT / f"{n}.png", len(px[0]), len(px), px)
+            continue
         src = (CITY / f"{n}.png").read_bytes()
         if n in MATTE_CLEANUP:
             px = clear_border_matte(read_png(src, size=None))

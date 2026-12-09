@@ -229,3 +229,11 @@
    - **변경 파일:** `tools/third_party/pixellab_city/street_candidates/`(원본 `raw_*.png`, 이은 `facade_F*.png`, `skyline_*_480x32.png`, `footstrip_*_480x8.png`, 3배 모형 `_mock_*.png`, `_compare.png`), 문서. 기존 에셋·`client/` 무변경.
    - **검증:** 모든 조각 크기·이음매 육안 확인, 모형은 스카이라인 y0~32 + 외벽 y16~64 + 띠 + 보도 타일(`lower` 타일) 4행.
    - **남은 이슈:** 흰 여백은 F1 중간(카페) 좌우 약 55%, F1 좌·우 조각 가장자리 약 10%에 있음(고치지 않음). F2·F3·스카이라인은 없음. 스카이라인은 불투명 하늘 배경이 포함됨(SKY_1 파란 하늘+구름, SKY_2 매우 옅은 하늘). 스카이라인을 외벽 뒤에 보이려면 외벽을 1행(16px) 아래로 내리거나 지붕 위 16px을 스카이라인으로 써야 함(맵 행 조정 필요).
+
+### T29-2 이어진 거리 외벽 광장 적용 (2026-12-09, Sonnet 서브세션, ADR-054)
+
+   - **완료:** 사용자 선택(F3 + 하늘2 + 보도 띠A)을 광장에 적용. 빌더가 `decor/street_row.png`(480x64 = 스카이라인2 y0~32 뒤 + 외벽 F3 y16~64 앞)와 `decor/foot_strip.png`(480x16, 윗 8px 띠·아래 투명)를 `street_candidates/` 원본에서 합성. 맵은 외벽 0~3행(4행 충돌, 기존 3행에서 1행 증가), `foot_strip`은 4행에 충돌 없이 깔고 depth 2(캐릭터 아래). 전광판은 약국 지붕 위(x416, y2)로 이동(가리는 것 없음). 흰 matte 없어 정리 불필요(`MATTE_CLEANUP`·옛 `bldg_a/b/c.png`는 보관).
+   - **변경 파일:** `tools/build_pixellab_tiles.py`, `tools/gen_placeholder_assets.py`, `client/src/assets/{manifest,assets.test}.ts`, `client/src/scenes/PlazaScene.ts`(foot_strip depth·BILLBOARD), `client/public/assets/{maps/gangnam_plaza.json,decor/{street_row,foot_strip}.png}`, 문서.
+   - **검증:** client typecheck·test 148개·build, server `tests/room` 69개 통과. 로컬 데모(포트 5190)에서 데스크톱·375px 확인: 외벽·보도 띠가 이어지고 캐릭터가 카페 앞을 걸어도 자연스러움, 전광판 가림 없음.
+   - **남은 이슈:** 걸을 수 있는 행이 1행 줄었다(스폰·소품은 영향 없음). 사용하지 않는 `client/public/assets/decor/bldg_*.png`는 남겨 둠(필요시 삭제). 문서 02·06의 '빌딩 3동/0~2행' 서술은 갱신 필요 시 별도.
+

@@ -86,12 +86,13 @@ describe('placeholder assets', () => {
       expect(pngSize(rel(decorUrl(o.name as (typeof DECOR_NAMES)[number])))).toEqual([o.width, o.height]);
       expect(o.x + o.width).toBeLessThanOrEqual(480);
       expect(o.y + o.height).toBeLessThanOrEqual(320);
+      if (o.name === 'foot_strip') continue; // 바닥에 깔리는 띠: 충돌 없음 (ADR-054)
       // 그림 맨 아래 줄은 통과 불가
       const by = (o.y + o.height) / 16 - 1;
       for (let x = o.x / 16; x < (o.x + o.width) / 16; x++) expect(collision[by * 30 + x]).not.toBe(0);
     }
-    // 빌딩 외벽(0~2행)과 차도(횡단보도 제외)는 통과 불가, 횡단보도는 통과 가능
-    for (let x = 0; x < 30; x++) for (let y = 0; y < 3; y++) expect(collision[y * 30 + x]).not.toBe(0);
+    // 거리 외벽(0~3행)과 차도(횡단보도 제외)는 통과 불가, 횡단보도는 통과 가능
+    for (let x = 0; x < 30; x++) for (let y = 0; y < 4; y++) expect(collision[y * 30 + x]).not.toBe(0);
     expect(collision[14 * 30 + 5]).not.toBe(0);
     for (let y = 12; y <= 16; y++) expect(collision[y * 30 + 14]).toBe(0);
   });
