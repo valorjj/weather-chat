@@ -289,3 +289,10 @@
    - **검증:** 삭제 전 grep으로 client/src·tools·server 참조 0 확인(서버 테스트의 `"bldg_a"`는 가짜 맵용 문자열). client typecheck·test 173개·build, server pytest 303개·ruff 통과, 로컬 화면 확인.
    - **남은 이슈:** `props/stand.png`는 도구가 계속 만들어 파일을 남김(클라이언트 미사용). 빌더의 `MATTE_CLEANUP`(옛 bldg 용)은 코드만 남음. 타일셋 18번 게시판 타일도 미사용으로 남음. 커밋·푸시·배포는 하지 않음.
 
+
+### T36 택시 베이 (2026-12-09, Sonnet 서브세션, ADR-060)
+
+   - **완료:** 택시 승강장 자리(x2~5·y9~11)를 차도 타일로 뚫은 'ㄷ'자 택시 베이. `tools/gen_placeholder_assets.py`의 차도 판정을 칸 단위·꼭짓점 2차원으로 일반화(`TAXI_BAY_COLS/ROWS`), 베이 칸 collision, 택시 오브젝트 y 9→10행. `taxi.ts`는 `BAY_SLOT_Y`·`LANE_FRONT_Y` 노출과 차선 걸침 판정을 12행 기준으로 정리(동작 로직은 그대로, 나가기·들어오기는 슬롯↔차선 32px).
+   - **변경 파일:** `tools/gen_placeholder_assets.py`, `client/public/assets/maps/gangnam_plaza.json`(지면·collision 16/8칸만 변함), `client/src/game/taxi.{ts,test.ts}`, `server/tests/room/test_tilemap.py`, 문서(03·04).
+   - **검증:** client typecheck·test 174개·build, server pytest 303개·ruff 통과. 로컬 화면(데스크톱)에서 택시 2대가 연석 있는 차도 베이 안에 서 있는 것 확인. 가로수·가로등·벤치는 베이와 겹치지 않아 이동 불필요.
+   - **남은 이슈:** 택시가 나갔다 돌아오는 장면은 약 35초 대기에도 화면으로 못 봄(브라우저 창 백그라운드 가능성, 로직·좌표는 단위 테스트와 수치로만 확인). 베이 위쪽 9행은 절반이 보도 연석 타일이라 택시 지붕이 살짝 겹쳐 보임. 커밋·푸시·배포 안 함.

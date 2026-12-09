@@ -190,6 +190,9 @@ SPAWN_TILES = [(x, 18) for x in (5, 8, 11, 14, 15, 20, 23, 26)]
 ROAD_ROWS = range(12, 17)  # 차도 5행(위아래 경계 칸은 절반이 보도블록). 중앙선은 14행.
 CENTER_ROW = 14
 CROSSWALK_COLS = range(13, 17)  # 횡단보도(통과 가능)
+# 택시 베이(ADR-060): 왼쪽 위 보도를 차도로 뚫은 'ㄷ'자 승강장. (x 범위, y 범위) 칸이 차도로 판정되고 통과 불가다. 아래는 차도 12행과 이어진다.
+TAXI_BAY_COLS = range(2, 6)
+TAXI_BAY_ROWS = range(9, 12)
 BUILDING_ROWS = 4  # 0~3행 거리 외벽(맨 위 1행은 스카이라인, ADR-054)
 
 # 여러 칸 장식 그림(decor_image 오브젝트): (이름, 왼쪽 위 칸 x, y, 가로 칸, 세로 칸, 막을 칸 = 그림 아래쪽 줄들(밑동)의 행 수)
@@ -212,7 +215,7 @@ DECOR_IMAGES = [
     ("vending", 28, 9, 1, 2, 1), ("vending", 24, 17, 1, 2, 1),
     ("postbox", 28, 11, 1, 1, 1),
     # 택시 승강장(ADR-058): 표지 기둥 + 정면을 향한 택시 2대(밑동 줄은 통과 불가)
-    ("taxi_sign", 1, 9, 1, 2, 1), ("taxi", 2, 9, 2, 2, 1), ("taxi", 4, 9, 2, 2, 1),
+    ("taxi_sign", 1, 9, 1, 2, 1), ("taxi", 2, 10, 2, 2, 1), ("taxi", 4, 10, 2, 2, 1),
 ]
 
 
@@ -221,20 +224,23 @@ def write_map():
         return idx + 1
 
     def road_cell(x, y):
-        return y in ROAD_ROWS  # x는 맵 가장자리에서 바깥으로 그대로 이어지는 것으로 본다
+        x = min(max(x, 0), W - 1)  # 맵 가장자리에서 바깥으로 그대로 이어지는 것으로 본다
+        return y in ROAD_ROWS or (x in TAXI_BAY_COLS and y in TAXI_BAY_ROWS)
 
-    # 정점(칸 모서리)은 둘러싼 4칸이 모두 차도일 때만 차도 코너다 → 차도 위·아래 경계 칸은 절반이 보도블록인 경계 타일이 된다.
-    def sidewalk_vertex(vy):
-        return not (road_cell(0, vy - 1) and road_cell(0, vy))
+    # 정점(칸 모서리)은 둘러싼 4칸이 모두 차도일 때만 차도 코너다 → 차도 경계 칸(베이 가장자리 포함)은 절반이 보도블록인 경계 타일이 된다.
+    def sidewalk_vertex(vx, vy):
+        return not all(road_cell(cx, cy) for cx in (vx - 1, vx) for cy in (vy - 1, vy))
 
     ground = []
     collision = []
     decor = []
     for y in range(H):
         for x in range(W):
-            top, bot = sidewalk_vertex(y), sidewalk_vertex(y + 1)
-            g = wang_index(top, top, bot, bot)
+            g = wang_index(sidewalk_vertex(x, y), sidewalk_vertex(x + 1, y),
+                           sidewalk_vertex(x, y + 1), sidewalk_vertex(x + 1, y + 1))
             c = x in (0, W - 1) or y == H - 1 or y < BUILDING_ROWS  # 맵 가장자리 + 빌딩 외벽
+            if x in TAXI_BAY_COLS and y in TAXI_BAY_ROWS:
+                c = True  # 택시 베이(차도): 사람은 못 걷는다
             if y in ROAD_ROWS:
                 c = c or x not in CROSSWALK_COLS
                 if x in CROSSWALK_COLS and y == CENTER_ROW or (x in CROSSWALK_COLS and y in (CENTER_ROW - 1, CENTER_ROW + 1)):

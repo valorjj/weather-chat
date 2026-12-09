@@ -4,14 +4,16 @@ import { LANES, crosswalkHold, followHold, type Span, type Traffic } from './tra
 import { prefersReducedMotion } from './weatherFx';
 
 /**
- * 택시 승강장 (ADR-059, 순수 장식). 승강장의 택시는 가끔 앞쪽(남쪽)으로 나와 차도 위 차선으로 들어서 서쪽으로 떠나고,
+ * 택시 승강장 (ADR-059·060, 순수 장식). 택시는 보도를 뚫은 '택시 베이'(차도 칸, x2~5·y9~11) 안에 주차해 있고,
+ * 베이 안 자리는 y=10행(밑동이 11행)이라 앞으로 한 칸(32px)만 나오면 12행 차선이다. 승강장의 택시는 가끔 앞쪽(남쪽)으로 나와 차도 위 차선으로 들어서 서쪽으로 떠나고,
  * 한동안 뒤 다시 서쪽 진행으로 돌아와 제 자리에 후진해 들어간다. 횡단보도에 사람이 있으면 기다리고
  * 버스와는 간격을 둔다. 자리 칸의 충돌은 맵이 그대로 막아 두므로 택시가 없어도 자리는 비어 있을 뿐이다.
  */
 export const TAXI_FRONT = 32; // 정면 그림 32x32
 export const TAXI_SIDE_W = 48; // 옆모습 48x32
 const SIDE_Y = LANES[0].y; // 위 차선 버스와 같은 높이
-const LANE_FRONT_Y = 12 * TILE_SIZE; // 정면 택시가 차선에 들어섰을 때의 윗변 y
+export const LANE_FRONT_Y = 12 * TILE_SIZE; // 정면 택시가 차선에 들어섰을 때의 윗변 y
+export const BAY_SLOT_Y = 10 * TILE_SIZE; // 베이 안 주차 자리의 윗변 y(맵의 taxi 오브젝트와 같다)
 const SPEED = 34;
 const OUT_SPEED = 40;
 
@@ -88,7 +90,7 @@ export class TaxiStand {
       }
       // 차선에 걸쳐 있는 택시는 버스가 앞차처럼 피한다
       if (t.phase === 'leave' || t.phase === 'back') obstacles.push({ x: img.x, w: TAXI_SIDE_W });
-      else if ((t.phase === 'out' || t.phase === 'in') && img.y + TAXI_FRONT > 11 * TILE_SIZE + 8 + 16) obstacles.push({ x: img.x, w: TAXI_FRONT });
+      else if ((t.phase === 'out' || t.phase === 'in') && img.y + TAXI_FRONT > 12 * TILE_SIZE + 8) obstacles.push({ x: img.x, w: TAXI_FRONT });
     }
     this.traffic.obstacles = obstacles;
   }

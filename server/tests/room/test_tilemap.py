@@ -111,6 +111,9 @@ def test_real_map_reachability():
             ), f"{spawn} 에서 {(tx, ty)} 에 갈 수 없음"
         assert m.board_tile() in seen  # 게시판 그림 없앰(ADR-055): board 오브젝트는 호환용
         assert not m.is_walkable(5, 0) and not m.is_walkable(5, 12) and m.is_walkable(14, 14)
+        # 택시 베이(ADR-060): 차도 칸 x2~5·y9~11 은 못 걷고, 옆 표지판 보도(1,9)·(6,10)은 걷는다
+        assert all(not m.is_walkable(x, y) for x in range(2, 6) for y in range(9, 12))
+        assert m.is_walkable(1, 11) and m.is_walkable(6, 10) and m.is_walkable(3, 8)
 
 
 def test_decor_image_objects_ignored():
