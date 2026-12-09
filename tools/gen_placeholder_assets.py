@@ -286,6 +286,7 @@ def write_map():
 
     ground = []
     collision = []
+    decor = []
     for y in range(H):
         for x in range(W):
             if x in (0, W - 1) or y in (0, H - 1):
@@ -294,10 +295,12 @@ def write_map():
                 g, c = TILE_FLOOR, False
             else:
                 g, c = TILE_SIDEWALK, False
-            if (x, y) in FLOWERBEDS:
-                g, c = TILE_FLOWERBED, True
-            if (x, y) == BOARD_TILE:
-                g, c = TILE_BOARD, True
+            d = 0
+            if (x, y) in FLOWERBEDS:  # 바닥은 그대로 두고 투명 나무를 decor 레이어에 겹친다(ADR-032)
+                d, c = gid(TILE_FLOWERBED), True
+            if (x, y) == BOARD_TILE:  # 현황판 표지판은 잔디 위
+                g, d, c = TILE_SIDEWALK, gid(TILE_BOARD), True
+            decor.append(d)
             ground.append(gid(g))
             collision.append(gid(TILE_WALL) if c else 0)
 
@@ -328,8 +331,10 @@ def write_map():
              "x": 0, "y": 0, "opacity": 1, "visible": False, "data": collision},
             {"id": 3, "name": "objects", "type": "objectgroup", "draworder": "topdown",
              "x": 0, "y": 0, "opacity": 1, "visible": True, "objects": objects},
+            {"id": 4, "name": "decor", "type": "tilelayer", "width": W, "height": H,
+             "x": 0, "y": 0, "opacity": 1, "visible": True, "data": decor},
         ],
-        "nextlayerid": 4,
+        "nextlayerid": 5,
         "nextobjectid": nid,
         "orientation": "orthogonal",
         "renderorder": "right-down",

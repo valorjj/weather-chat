@@ -4,7 +4,8 @@
 입력:  tools/third_party/kenney_tiny_town/tilemap_packed.png  (16x16, 간격 없음, 12열 x 11행)
 출력:  client/public/assets/tiles/placeholder_tiles.png       (16x16 타일 5개 가로 배열 = 80x16)
 규격(파일명·크기·타일 순서)은 docs/06-assets-2d.md 그대로라 맵 JSON은 바뀌지 않는다.
-타일 순서(gid-1): 0 광장 바닥, 1 바깥 잔디밭, 2 외곽 벽(수풀), 3 화단(충돌 장식), 4 현황판.
+타일 순서(gid-1): 0 광장 바닥(포장석, 자체 제작), 1 바깥 잔디밭, 2 외곽 벽(수풀, 잔디 배경 포함),
+3 작은 나무(투명 배경 오버레이), 4 현황판 표지판(투명 배경 오버레이). 3·4는 맵의 decor 레이어에서 바닥·잔디 위에 겹쳐 그린다.
 """
 import struct
 import zlib
@@ -78,20 +79,42 @@ def over(base, top):
 
 
 # Kenney 타일 번호(packed 시트, 행*12+열)
-GRASS, STONE_PLATE = 0, 109
+GRASS = 0
 BUSH, SMALL_TREE, SIGNPOST = 5, 28, 83
+
+
+PAVING = {  # 포장석 팔레트 (Tiny Town 청회색 계열)
+    "L": (0xC0, 0xCB, 0xDC, 255), "S": (0x8C, 0x9C, 0xB5, 255), "W": (0xE6, 0xEC, 0xF5, 255),
+}
+
+
+def make_paving():
+    """16x16 포장석: 8x8 판석 2줄을 반 칸씩 엇갈려 깐 모양(이음매·모서리 하이라이트). 이어 붙여도 이음매가 맞는다."""
+    t = [[PAVING["L"]] * 16 for _ in range(16)]
+    for y in range(16):
+        t[y][7 if y < 8 else 3] = PAVING["S"]       # 세로 이음매 (줄마다 엇갈림)
+        t[y][15 if y < 8 else 11] = PAVING["S"]
+    for x in range(16):
+        t[7][x] = PAVING["S"]                        # 가로 이음매
+        t[15][x] = PAVING["S"]
+    for x0, y0 in ((0, 0), (8, 0), (4, 8), (12, 8)):  # 판석 좌상단 하이라이트
+        for k in range(2):
+            t[y0][(x0 + k) % 16] = PAVING["W"]
+        t[y0 + 1][x0 % 16] = PAVING["W"]
+    for x, y in ((4, 3), (12, 4), (2, 11), (9, 12), (14, 10)):  # 잔 얼룩
+        t[y][x] = PAVING["S"]
+    return t
 
 
 def main():
     _, _, px = read_png(str(SRC))
     grass = tile(px, GRASS)
-    stone = tile(px, STONE_PLATE)
     tiles = [
-        stone,                                  # TILE_FLOOR: 광장 바닥
+        make_paving(),                          # TILE_FLOOR: 광장 바닥(포장석)
         grass,                                  # TILE_SIDEWALK: 바깥 잔디밭(걸을 수 있음)
         over(grass, tile(px, BUSH)),            # TILE_WALL: 외곽 수풀
-        over(grass, tile(px, SMALL_TREE)),      # TILE_FLOWERBED: 화단(작은 나무)
-        over(stone, tile(px, SIGNPOST)),        # TILE_BOARD: 현황판
+        tile(px, SMALL_TREE),                   # 투명 오버레이: 작은 나무 (decor 레이어)
+        tile(px, SIGNPOST),                     # 투명 오버레이: 현황판 표지판 (decor 레이어)
     ]
     out = [[(0, 0, 0, 0)] * (16 * len(tiles)) for _ in range(16)]
     for i, t in enumerate(tiles):

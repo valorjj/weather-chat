@@ -11,7 +11,7 @@ export const MAP = {
   key: 'gangnam_plaza',
   url: `${BASE}/maps/gangnam_plaza.json`,
   tilesetName: 'placeholder_tiles',
-  layers: { ground: 'ground', collision: 'collision', objects: 'objects' },
+  layers: { ground: 'ground', collision: 'collision', objects: 'objects', decor: 'decor' },
 } as const;
 
 export const TILESET = {

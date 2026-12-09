@@ -53,7 +53,7 @@ describe('placeholder assets', () => {
   it('map has the required layers and objects', () => {
     const map = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
     expect([map.width, map.height, map.tilewidth, map.tileheight]).toEqual([30, 20, 16, 16]);
-    expect(map.layers.map((l: { name: string }) => l.name)).toEqual(['ground', 'collision', 'objects']);
+    expect(map.layers.map((l: { name: string }) => l.name)).toEqual(['ground', 'collision', 'objects', 'decor']);
     expect(map.layers[0].data).toHaveLength(600);
     expect(map.layers[1].data).toHaveLength(600);
     const objs: { type: string; name: string; x: number; y: number }[] = map.layers[2].objects;

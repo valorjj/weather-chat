@@ -13,7 +13,7 @@
   - `ui/` : 현황판 프레임, 날씨 배지
   - `fonts/` : 캔버스 위 월드 텍스트(이름표·말풍선) 폰트 `Galmuri11.woff2` + `OFL.txt` (ADR-031). 경로는 `manifest.ts`의 `FONT`에서만 관리하고 11px의 정수배로만 쓴다.
   - `CREDITS.md` : 외부 에셋(Kenney Tiny Town CC0, 갈무리 OFL)의 출처·라이선스
-- **현재 에셋 상태 (ADR-032):** `tiles/placeholder_tiles.png`는 Kenney Tiny Town(CC0) 조립본(5타일 가로 80x16, 순서: 0 바닥·1 잔디·2 수풀(벽)·3 작은 나무(화단)·4 표지판(현황판), `tools/build_cc0_tiles.py`로 재생성). 소품 6종·`stand.png`는 Tiny Town 화풍(외곽선 #3f2631, 평면 채색)으로 직접 그린 도트(`tools/build_props_tinytown.py`로 재생성)이고, 캐릭터 시트만 아직 `tools/gen_placeholder_assets.py` 플레이스홀더다.
+- **현재 에셋 상태 (ADR-032):** `tiles/placeholder_tiles.png`는 5타일 가로 80x16(순서 0 광장 바닥 포장석(자체 제작)·1 잔디·2 수풀 벽(잔디 배경 포함, 외곽 숲)·3 작은 나무(**투명 배경**)·4 표지판(**투명 배경**), Kenney Tiny Town(CC0) 조립본, `tools/build_cc0_tiles.py`로 재생성). 3·4번은 맵 `decor` 레이어(`02-architecture.md` §4.1)에서 바닥·잔디 위에 겹친다. 소품 6종·`stand.png`는 Tiny Town 화풍(외곽선 #3f2631, 평면 채색)으로 직접 그린 도트(`tools/build_props_tinytown.py`로 재생성)이고, 캐릭터 시트만 아직 `tools/gen_placeholder_assets.py` 플레이스홀더다.
 
 ## 2. `gear_props` ↔ 파일명 매핑 규칙
 

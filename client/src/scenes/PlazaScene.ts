@@ -69,6 +69,8 @@ export class PlazaScene extends Phaser.Scene {
     const tileset = map.addTilesetImage(MAP.tilesetName, 'tiles');
     if (!tileset) throw new Error('tileset not found in map');
     map.createLayer(MAP.layers.ground, tileset, 0, 0);
+    // decor: 투명 배경 나무·표지판을 바닥 위에 겹친다. 캐릭터·받침(depth=y ≥ 16)보다 아래에 둔다
+    map.createLayer(MAP.layers.decor, tileset, 0, 0)?.setDepth(1);
     // collision 레이어는 데이터만 읽고 그리지 않는다(보이지 않게 둠)
     const collision = map.getLayer(MAP.layers.collision);
     if (!collision) throw new Error('collision layer missing');
