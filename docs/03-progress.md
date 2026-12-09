@@ -93,7 +93,16 @@
      해석: 8건까지는 한 배치로 처리돼 지연이 거의 일정(~2.5초). 8을 넘으면 8건씩 대기열 파도가 생겨 약 2.5초 × ceil(N/8)로 늘어난다. 폴백은 **동시 24건까지 0건**이었으나 24건의 max가 7.7초라 8초 벽에 거의 닿아 있어, **동시 약 25~26건부터 폴백이 나기 시작**할 것으로 추정(25건 이상은 측정하지 않음).
    - **권장·제안(구현하지 않음):**
      1. 현재 설정으로 조치 불필요: 정원 20명 + 제보 쿨다운 5분(ADR-019)이라 20명이 같은 순간 제보해도 max ≈ 7.3초로 폴백이 나지 않고, 실제 동시 제보는 보통 1~3건. 다만 `POST /api/reports`는 관람자(최대 100명)도 호출 가능해 이론상 동시 상한은 정원보다 크다.
-     2. (선택, 저비용) 서버측 동시 호출 상한: `asyncio.Semaphore(8)`(= vLLM `max-num-seqs`)로 호출을 제한하고, 대기가 길면(예: 대기 16건 초과) 즉시 폴백 카드를 반환해 8초 타임아웃에 몰리는 것을 방지. 근거: 8 초과분은 어차피 vLLM 안에서 대기하므로 총 처리량은 같다.
+     2. ✅ 구현됨(ADR-036, 사용자 요청): `LimitedProvider` 세마포어 8 + 대기 16 초과 시 즉시 폴백, 설정 `VLLM_MAX_CONCURRENCY`·`VLLM_MAX_QUEUE`, 테스트 `tests/harness/test_limited_provider.py` 6개. pytest 214 통과·ruff 무경고. (원래 제안) 서버측 동시 호출 상한: `asyncio.Semaphore(8)`(= vLLM `max-num-seqs`)로 호출을 제한하고, 대기가 길면(예: 대기 16건 초과) 즉시 폴백 카드를 반환해 8초 타임아웃에 몰리는 것을 방지. 근거: 8 초과분은 어차피 vLLM 안에서 대기하므로 총 처리량은 같다.
+     - **상한 적용 후 재측정(ADR-036, `build_provider` 경로, 동시 8·대기 16):**
+
+       | 동시 제보 | 건수 | p50 | p95 | max | 폴백 |
+       |---|---|---|---|---|---|
+       | 24 | 48 | 5208ms | 7883ms | 7941ms | 0/48 (0%) |
+       | 32 | 32 | 3645ms | 7970ms | 8069ms | 8/32 (25%) |
+       | 40 | 40 | 2750ms | 7709ms | 8074ms | 16/40 (40%) |
+
+       폴백 수가 정확히 (N−24)건(대기열 초과분 8·16건)이고 즉시 반환돼(p50 하락) 타임아웃 폴백은 없었다. 처리된 건은 max ≈ 8.0초로, 대기 최악치(추정 7.5초)보다 약간 길어 마진이 작다 → 동시 24건 이하는 그대로 처리, 초과분은 대기 없이 폴백 카드. 실사용에서 24건 이상 동시는 비현실적이라 기본값 유지 권장.
      3. (선택) 타임아웃 8→12초 상향: 24건 동시에도 7.7초라 마진이 작다. 단 사용자는 최대 12초를 기다리게 됨(UX) → 실사용 동시성이 낮은 지금은 보류 권장.
      4. 외부 감시 5분 간격이면 vLLM 부하는 30초 캐시 덕에 무시할 수준. 공유 직후 몇 시간은 `llm:"down"` 알림을 켜 두길 권장.
    - 변경 파일: `server/app/api/health.py`, `server/tests/test_health.py`, `server/tests/test_static.py`, `server/scripts/vllm_concurrency.py`(신규), `tools/loadtest_room.py`(신규), `docs/02-architecture.md`, `docs/03-progress.md`. 검증: `uv run pytest` 208 통과, `ruff` 무경고. 측정 중 vLLM 호출 약 330건(공개 서비스와 공유), 공개 사이트 부하 없음, 데모 서버 종료 확인.
@@ -110,6 +119,12 @@
    - **변경 파일:** `client/src/style.css`, `client/src/ui/dom.ts`(`isTouchPrimary`), `client/src/ui/chatBar.ts`, `client/src/scenes/PlazaScene.ts`, `docs/04-decisions.md`(ADR-037), `docs/03-progress.md`.
    - **검증:** `tsc --noEmit` 통과, `vitest` 35개 통과. 375x812 터치 에뮬레이션: 채팅 입력 16px·높이 44, 보내기·제보하기·입장하기·닫기 버튼 44, 제보 모달 입력 16px(본문 96), `touch-action: manipulation`, 가로 스크롤 없음(scrollWidth 375), 제보 버튼 오른쪽 끝 375, 토스트 표시 확인. 데스크톱: 캔버스 960x640, 입력 14px·높이 35, 기존 안내 문구 유지.
    - **남은 이슈:** 실기기·화상 키보드(키보드가 올라올 때 채팅줄이 가려지는지) 미확인. `touch-action`이 `manipulation`이라 캔버스 위 드래그는 페이지 스크롤이 된다(탭 이동은 정상). `dist` 빌드·배포 안 함.
+
+### T15 캐릭터 도트 8색 교체 (2026-12-09, Sonnet 서브세션, ADR-035)
+   - **구현:** `tools/build_character_tinytown.py`(표준 라이브러리, 결정적)가 16x32 캐릭터를 ASCII 도트로 그려 시트 48x128(행 하·좌·우·상, 열 대기·걷기1·걷기2)을 만들고 머리·상의·하의 색만 다른 8종을 `characters/character_{0..7}.png`로 출력(피부·신발·외곽선 공통, 오른쪽은 왼쪽 반전, 걷기는 정면·후면은 다리·손이 번갈아, 옆모습은 보폭·팔 흔들기). 사람은 y 10~31, 발은 프레임 맨 아래. `placeholder_character.png`와 `gen_placeholder_assets.py`의 캐릭터 생성 코드 삭제. 클라이언트: `manifest.ts`(`CHARACTER_VARIANTS`=8, `characterKey/characterUrl`, `CHARACTER.headTop`), `game/characterVariant.ts`(태그 4자리 hex % 8, 없으면 FNV-1a 해시 % 8), `BootScene`(8시트 로드), `PlazaScene`(엔티티별 `variant`, 걷기 애니메이션 키 `walk_{변형}_{방향}`, 이름표 위치는 머리 꼭대기 기준 `frameHeight - headTop`). 서버·WebSocket 규격 변경 없음.
+   - **변경 파일:** `tools/build_character_tinytown.py`(신규), `tools/gen_placeholder_assets.py`, `client/public/assets/characters/character_{0..7}.png`(신규)·`placeholder_character.png`(삭제), `client/src/assets/manifest.ts`, `client/src/game/characterVariant.ts`(신규)·`characterVariant.test.ts`(신규), `client/src/assets/characters.test.ts`(신규)·`assets.test.ts`, `client/src/scenes/BootScene.ts`·`PlazaScene.ts`, `client/tsconfig.json`(노드 API를 쓰는 새 테스트를 tsc 제외), `docs/02-architecture.md`·`06-assets-2d.md`, `client/public/assets/CREDITS.md`.
+   - **검증:** `tsc --noEmit` 통과, `vitest` 45개 통과(신규: 변형 함수 6개 — 태그·대소문자·태그만 의존·해시 폴백·결정성/범위·8종 분포, 시트 4개 — 크기 48x128 x8·사람 위치/발 위치·변형 간 실루엣 동일·빌더 재생성이 커밋된 PNG와 일치), `vite build` 통과, 서버 `pytest` 214개 통과. 로컬 데모(8081)+dev(5174)에서 닉네임 3개 탭 입장: 주황·분홍·빨강으로 다르게 보이고(태그 4e0c→4번 주황 일치), 위·오른쪽 이동 시 후면·옆모습 걷기 확인, 375x812 모바일 폭에서도 구분됨. 콘솔 오류 없음. 데모·dev 서버 종료.
+   - **남은 이슈:** 태그 4자리 % 8이라 두 사람이 같은 색일 수 있다(8명 중 겹침 확률 높음, 이름표로 구분). 걷기 팔 흔들기는 정면·후면에서 손 높이 1px 차이만 있다.
 
 ## 이슈 / 메모
 

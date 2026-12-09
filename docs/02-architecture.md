@@ -115,7 +115,7 @@ weather-chat/
 │  └─ tests/
 ├─ client/                 # Vite + TypeScript + Phaser 3 (ADR-006·015)
 │  ├─ index.html, vite.config.ts, tsconfig.json, package.json
-│  ├─ public/assets/       # tiles/ characters/ props/ ui/ maps/ (docs/06-assets-2d.md)
+│  ├─ public/assets/       # tiles/ characters/(character_0..7.png, 색 변형은 닉네임 태그로 결정: game/characterVariant.ts) props/ ui/ maps/ (docs/06-assets-2d.md)
 │  └─ src/
 │     ├─ main.ts           # Phaser 설정 (§4.2)
 │     ├─ assets/manifest.ts# 에셋 키 ↔ 경로·프레임 규격 단일 관리 (ADR-012)
@@ -123,7 +123,8 @@ weather-chat/
 │     ├─ net/              # ws client, api client
 │     ├─ scenes/           # BootScene, PlazaScene
 │     └─ ui/               # 바닐라 DOM 오버레이 (입장, 제보, 현황판, 관람 배너)
-├─ tools/gen_placeholder_assets.py  # 임시 플레이스홀더 PNG·맵 생성 (표준 라이브러리만, 외부 다운로드 없음)
+├─ tools/gen_placeholder_assets.py  # 임시 플레이스홀더 맵·거치대 받침 생성 (표준 라이브러리만, 외부 다운로드 없음)
+├─ tools/build_character_tinytown.py # 캐릭터 시트 8종(character_0..7.png) 자체 제작 도트 생성 (ADR-035)
 └─ infra/redis.conf        # ADR-011
 ```
 
@@ -219,6 +220,8 @@ weather-chat/
 | `VLLM_BASE_URL` | `http://127.0.0.1:8000/v1` | ADR-004 (실값은 `.env`) |
 | `VLLM_MODEL` | `""` | 미정 |
 | `VLLM_TIMEOUT_SECONDS` | `8` | |
+| `VLLM_MAX_CONCURRENCY` | `8` | ADR-036. vLLM 동시 호출 상한(`--max-num-seqs`와 같게) |
+| `VLLM_MAX_QUEUE` | `16` | ADR-036. 슬롯 대기 상한, 초과하면 즉시 폴백(`ProviderBusy`) |
 | `ROOM_CAPACITY` | `20` | ADR-007 |
 | `SPECTATOR_CAPACITY` | `100` | ADR-008 |
 | `PROP_WINDOW_MINUTES` | `60` | ADR-009 |

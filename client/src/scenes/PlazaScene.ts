@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, propKey, type Direction,
+  CHARACTER, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, propKey, type Direction,
 } from '../assets/manifest';
+import { characterVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { getBoard } from '../net/api';
@@ -25,11 +26,16 @@ const KEY_DIRS: Record<string, Dir> = {
 };
 type StandProp = Exclude<GearProp, 'NONE'>;
 
+/** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다 */
+const walkKey = (variant: number, dir: Direction): string => `walk_${variant}_${dir}`;
+
 interface Entity {
   id: string;
   sprite: Phaser.GameObjects.Sprite;
   tile: Tile;
   dir: Dir;
+  /** 캐릭터 색 변형 (표시 이름의 태그로 결정, ADR-035) */
+  variant: number;
   /** 이 시각(Phaser time, ms)까지 이동 트윈 중 */
   movingUntil: number;
 }
@@ -210,19 +216,19 @@ export class PlazaScene extends Phaser.Scene {
     this.applyBoard(m.board);
     this.panel.setStatus('연결됨');
     this.applyRole(m.player_count, m.capacity, m.player_count < m.capacity);
-  }
-
-  private applyRole(playerCount: number, capacity: number, seat: boolean): void {
-    if (this.role === 'player') {
-      this.chatBar.setMode('player');
-      this.banner.hide();
     // 터치 기기에는 키보드 안내가 없으므로 첫 입장 때 한 번만 조작법을 알려 준다
     if (this.role === 'player' && isTouchPrimary() && !this.touchHintShown) {
       this.touchHintShown = true;
       showToast('지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요.', 4000);
     }
-    } else {
+  }
   private touchHintShown = false;
+
+  private applyRole(playerCount: number, capacity: number, seat: boolean): void {
+    if (this.role === 'player') {
+      this.chatBar.setMode('player');
+      this.banner.hide();
+    } else {
       this.chatBar.setMode('spectator');
       this.showSpectatorBanner(playerCount, capacity, seat);
     }
@@ -259,15 +265,17 @@ export class PlazaScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 캐릭터
 
   private createAnimations(): void {
-    for (const dir of CHARACTER.directions) {
-      const key = `walk_${dir}`;
-      if (this.anims.exists(key)) continue;
-      this.anims.create({
-        key,
-        frames: CHARACTER.walkColumns.map((c) => ({ key: CHARACTER.key, frame: characterFrame(dir, c) })),
-        frameRate: 8,
-        repeat: -1,
-      });
+    for (let v = 0; v < CHARACTER.variants; v++) {
+      for (const dir of CHARACTER.directions) {
+        const key = walkKey(v, dir);
+        if (this.anims.exists(key)) continue;
+        this.anims.create({
+          key,
+          frames: CHARACTER.walkColumns.map((c) => ({ key: characterKey(v), frame: characterFrame(dir, c) })),
+          frameRate: 8,
+          repeat: -1,
+        });
+      }
     }
   }
 
@@ -278,8 +286,9 @@ export class PlazaScene extends Phaser.Scene {
       return;
     }
     const pos = feet({ x: p.x, y: p.y });
-    const sprite = this.add.sprite(pos.x, pos.y, CHARACTER.key, characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
-    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, movingUntil: 0 };
+    const variant = characterVariant(p.nickname);
+    const sprite = this.add.sprite(pos.x, pos.y, characterKey(variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
+    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, variant, movingUntil: 0 };
     this.entities.set(p.session_id, ent);
     this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
   }
@@ -312,7 +321,7 @@ export class PlazaScene extends Phaser.Scene {
     e.tile = { ...tile };
     e.dir = dir;
     e.movingUntil = this.time.now + STEP_MS;
-    e.sprite.anims.play(`walk_${dir as Direction}`, true);
+    e.sprite.anims.play(walkKey(e.variant, dir as Direction), true);
     this.tweens.add({ targets: e.sprite, x: pos.x, y: pos.y, duration: STEP_MS, ease: 'Linear' });
   }
 
@@ -423,7 +432,7 @@ export class PlazaScene extends Phaser.Scene {
         e.sprite.anims.stop();
         e.sprite.setFrame(characterFrame(e.dir, CHARACTER.idleColumn));
       }
-      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - CHARACTER.frameHeight - 2);
+      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - CHARACTER.headTop) - 2);
     }
   }
 }

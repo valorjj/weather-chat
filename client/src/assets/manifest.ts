@@ -21,12 +21,24 @@ export const TILESET = {
   frameHeight: TILE_SIZE,
 } as const;
 
-/** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기1·걷기2 (docs/06 §1) */
+/** 캐릭터 색 변형 수 (옷·머리 색만 다른 시트 character_0..N-1.png, ADR-035) */
+export const CHARACTER_VARIANTS = 8;
+
+export function characterKey(variant: number): string {
+  return `character_${variant}`;
+}
+
+export function characterUrl(variant: number): string {
+  return `${BASE}/characters/character_${variant}.png`;
+}
+
+/** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기1·걷기2 (docs/06 §1). 변형마다 같은 규격의 시트가 하나씩 있다. */
 export const CHARACTER = {
-  key: 'character',
-  url: `${BASE}/characters/placeholder_character.png`,
+  variants: CHARACTER_VARIANTS,
   frameWidth: 16,
   frameHeight: 32,
+  /** 프레임 위쪽 투명 여유(px). 머리 꼭대기는 프레임 y=10이다. 이름표 위치 계산용. */
+  headTop: 10,
   directions: ['down', 'left', 'right', 'up'] as const,
   columns: 3,
   idleColumn: 0,

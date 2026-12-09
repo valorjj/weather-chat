@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER, MAP, PROP_FILES, PROP_ORDER, STAND_URL, TILESET } from './manifest';
+import { CHARACTER, MAP, characterUrl, PROP_FILES, PROP_ORDER, STAND_URL, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -39,8 +39,11 @@ describe('placeholder assets', () => {
   });
 
   it('PNG sizes match the manifest', () => {
-    expect(pngSize(rel(CHARACTER.url))).toEqual([CHARACTER.frameWidth * CHARACTER.columns, CHARACTER.frameHeight * 4]);
-    expect(pngSize(rel(CHARACTER.url))).toEqual([48, 128]);
+    expect(CHARACTER.variants).toBe(8);
+    for (let v = 0; v < CHARACTER.variants; v++) {
+      expect(pngSize(rel(characterUrl(v)))).toEqual([CHARACTER.frameWidth * CHARACTER.columns, CHARACTER.frameHeight * 4]);
+      expect(pngSize(rel(characterUrl(v)))).toEqual([48, 128]);
+    }
     expect(pngSize(rel(TILESET.url))[1]).toBe(16);
     expect(pngSize(rel(TILESET.url))[0] % 16).toBe(0);
     for (const p of PROP_ORDER) {

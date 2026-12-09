@@ -207,7 +207,7 @@ def test_build_provider():
     p = build_provider(
         Settings(_env_file=None, LLM_PROVIDER="vllm", VLLM_MODEL="m", VLLM_BASE_URL="http://x/v1/")
     )
-    assert isinstance(p, VllmProvider)
+    assert isinstance(p._inner, VllmProvider)  # LimitedProvider 로 감싸짐 (ADR-036)
 
 
 @pytest.mark.vllm

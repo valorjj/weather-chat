@@ -23,7 +23,7 @@ sys.path.insert(0, str(SERVER_DIR))
 
 from app.config import Settings  # noqa: E402
 from app.harness.pipeline import run_harness  # noqa: E402
-from app.harness.providers.vllm import VllmProvider  # noqa: E402
+from app.harness.providers import build_provider  # noqa: E402
 
 SAMPLES = Path(__file__).with_name("probe_samples.json")
 
@@ -45,7 +45,7 @@ async def main() -> None:
     ap.add_argument("--total", type=int, default=24)
     a = ap.parse_args()
     s = Settings(_env_file=SERVER_DIR / ".env", LLM_PROVIDER="vllm")
-    provider = VllmProvider(s.VLLM_BASE_URL, s.VLLM_MODEL, s.VLLM_TIMEOUT_SECONDS)
+    provider = build_provider(s)  # LimitedProvider(ADR-036) 포함
     samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
     print(f"timeout={s.VLLM_TIMEOUT_SECONDS}s")
     print("동시 | 건수 | p50 | p95 | max (ms) | 폴백")

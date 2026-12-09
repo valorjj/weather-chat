@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     VLLM_BASE_URL: str = "http://127.0.0.1:8000/v1"
     VLLM_MODEL: str = ""
     VLLM_TIMEOUT_SECONDS: float = 8
+    VLLM_MAX_CONCURRENCY: int = 8  # vLLM --max-num-seqs 와 같게 (ADR-036)
+    VLLM_MAX_QUEUE: int = 16  # 초과 대기는 즉시 폴백
     ROOM_CAPACITY: int = 20
     SPECTATOR_CAPACITY: int = 100
     PROP_WINDOW_MINUTES: int = 60

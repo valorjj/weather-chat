@@ -3,7 +3,7 @@
 
 생성물 (client/public/assets/):
   tiles/placeholder_tiles.png            (--tiles 옵션일 때만) 16x16 타일 5개 가로 배열 (80x16). 기본은 CC0 대체본 유지(ADR-032)
-  characters/placeholder_character.png   16x32 프레임, 4행(하·좌·우·상) x 3열 = 48x128
+  (캐릭터 시트는 ADR-035로 tools/build_character_tinytown.py가 만든다. 여기서는 만들지 않는다)
   props/(--props 옵션일 때만; 기본은 build_props_tinytown.py 결과 유지) {umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue}.png   16x16 투명
   props/stand.png                        16x16 투명, 소품 거치대 받침 (맵 prop_stand 위치에 항상 표시)
   maps/gangnam_plaza.json                30x20 Tiled JSON (docs/02-architecture.md §4.1)
@@ -111,58 +111,6 @@ def write_tiles():
         blit(px, t, i * 16, 0)
     write_png(OUT / "tiles" / "placeholder_tiles.png", 16 * len(tiles), 16, px)
     return len(tiles)
-
-
-# ------------------------------------------------------------ character
-OUTLINE = rgb("#2b2b3a")
-SKIN = rgb("#f2c9a0")
-HAIR = rgb("#4a3020")
-SHIRT = rgb("#4a7fd4")
-PANTS = rgb("#34406b")
-SHOE = rgb("#222222")
-
-
-def character_frame(direction, frame):
-    """16x32 프레임. frame 0=대기, 1/2=걷기."""
-    f = canvas(16, 32)
-    rect(f, 4, 6, 8, 9, OUTLINE)
-    rect(f, 5, 7, 6, 7, SKIN)
-    if direction == "up":
-        rect(f, 5, 7, 6, 7, HAIR)
-    else:
-        rect(f, 5, 7, 6, 2, HAIR)
-        eyes = {"down": (6, 9), "left": (5, 8), "right": (7, 10)}[direction]
-        for ex in eyes:
-            rect(f, ex, 10, 1, 2, OUTLINE)
-    rect(f, 4, 15, 8, 9, OUTLINE)
-    rect(f, 5, 16, 6, 7, SHIRT)
-    swing = {0: 0, 1: -1, 2: 1}[frame]
-    if direction in ("down", "up"):
-        rect(f, 3, 16 + swing, 2, 6, SKIN)
-        rect(f, 11, 16 - swing, 2, 6, SKIN)
-    else:
-        rect(f, 7, 16 + swing, 2, 6, SKIN)
-    if frame == 0:
-        rect(f, 5, 24, 3, 6, PANTS)
-        rect(f, 8, 24, 3, 6, PANTS)
-        rect(f, 5, 30, 3, 1, SHOE)
-        rect(f, 8, 30, 3, 1, SHOE)
-    else:
-        a, b = (5, 8) if frame == 1 else (8, 5)
-        rect(f, a, 24, 3, 5, PANTS)
-        rect(f, b, 24, 3, 6, PANTS)
-        rect(f, a, 29, 3, 1, SHOE)
-        rect(f, b, 30, 3, 1, SHOE)
-    return f
-
-
-def write_character():
-    dirs = ["down", "left", "right", "up"]
-    px = canvas(48, 128)
-    for r, d in enumerate(dirs):
-        for c in range(3):
-            blit(px, character_frame(d, c), c * 16, r * 32)
-    write_png(OUT / "characters" / "placeholder_character.png", 48, 128, px)
 
 
 # ---------------------------------------------------------------- props
@@ -362,7 +310,6 @@ def main():
     # 타일은 ADR-032로 CC0 에셋(tools/build_cc0_tiles.py)이 대체했다. 옛 플레이스홀더 타일이 필요할 때만 --tiles.
     if "--tiles" in sys.argv:
         write_tiles()
-    write_character()
     # 소품·받침은 Tiny Town 화풍 자체 제작 도트(tools/build_props_tinytown.py)로 대체했다. 옛 플레이스홀더가 필요할 때만 --props.
     if "--props" in sys.argv:
         write_props()

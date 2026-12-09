@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from app.harness.preprocess import mask_pii, normalize
 from app.harness.providers.base import LLMHarnessProvider
+from app.harness.providers.limited import ProviderBusy
 from app.harness.schema import WeatherReportHarnessOutput, fallback_output
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,9 @@ async def run_harness(
         output = WeatherReportHarnessOutput.model_validate(data)
     except ValidationError as exc:
         logger.warning("하네스 스키마 검증 실패 → 폴백: %s", exc)
+        return fallback()
+    except ProviderBusy:
+        logger.warning("하네스 대기열 가득 → 폴백")
         return fallback()
     except Exception:
         logger.exception("하네스 제공자 오류 → 폴백")
