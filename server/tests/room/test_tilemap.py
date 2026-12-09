@@ -92,7 +92,7 @@ def test_real_map_tileset_spec():
 
 
 def test_real_map_reachability():
-    """모든 스폰에서 게시판·거치대 옆 칸까지 걸어서 간다(횡단보도 경유, ADR-046)."""
+    """모든 스폰에서 board·거치대 옆 칸까지 걸어서 간다(횡단보도 경유, ADR-046)."""
     from collections import deque
 
     m = load_tilemap(Settings(_env_file=None).MAP_PATH)
@@ -109,7 +109,7 @@ def test_real_map_reachability():
             assert (tx, ty) in seen or any(
                 (tx + dx, ty + dy) in seen for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
             ), f"{spawn} 에서 {(tx, ty)} 에 갈 수 없음"
-        assert m.board_tile() not in seen  # 게시판은 막혀 있고 옆에서 제보한다
+        assert m.board_tile() in seen  # 게시판 그림 없앰(ADR-055): board 오브젝트는 호환용
         assert not m.is_walkable(5, 0) and not m.is_walkable(5, 12) and m.is_walkable(14, 14)
 
 

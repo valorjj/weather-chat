@@ -25,8 +25,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CITY = ROOT / "tools" / "third_party" / "pixellab_city"
 PLAZA = ROOT / "tools" / "third_party" / "pixellab_plaza"
+# 같은 이름의 decor를 다른 원본 파일로 만든다(ADR-055: 긴 벤치·넓은 버스 정류장, 옛 원본은 보관)
+DECOR_SOURCE = {"bench": "bench_long", "bus_stop": "bus_stop_wide"}
 DECOR_OUT = ROOT / "client" / "public" / "assets" / "decor"
-DECOR_NAMES = ["street_row", "foot_strip", "station_exit", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin"]
+DECOR_NAMES = ["street_row", "foot_strip", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin", "traffic_light", "street_tree", "bike_rack", "vending", "postbox"]
 OUT = ROOT / "client" / "public" / "assets" / "tiles" / "plaza_tiles.png"
 CORNER_BIT = {"NW": 8, "NE": 4, "SW": 2, "SE": 1}
 PAVING_NAME = "lower"
@@ -164,7 +166,7 @@ def main():
             px = make_street(n)
             write_png(DECOR_OUT / f"{n}.png", len(px[0]), len(px), px)
             continue
-        src = (CITY / f"{n}.png").read_bytes()
+        src = (CITY / f"{DECOR_SOURCE.get(n, n)}.png").read_bytes()
         if n in MATTE_CLEANUP:
             px = clear_border_matte(read_png(src, size=None))
             write_png(DECOR_OUT / f"{n}.png", len(px[0]), len(px), px)

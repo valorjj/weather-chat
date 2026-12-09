@@ -3,7 +3,7 @@ import {
   CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, isCharacterKind, isDecorName, type CharacterKind, type Direction,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
-import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
+import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
 import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrames, renderBillboard, type BillboardFrame } from '../game/billboard';
@@ -62,7 +62,6 @@ const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_S
 
 export class PlazaScene extends Phaser.Scene {
   private grid!: Grid;
-  private boardTile: Tile = { x: 14, y: 2 };
   private entities = new Map<string, Entity>();
   private benches: Tile[] = [];
   private fx!: WeatherFx;
@@ -114,8 +113,6 @@ export class PlazaScene extends Phaser.Scene {
 
     const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
     for (const o of objs) {
-      const tile = { x: Math.floor((o.x ?? 0) / TILE_SIZE), y: Math.floor((o.y ?? 0) / TILE_SIZE) };
-      if (o.type === 'board') this.boardTile = tile;
       if (o.type === 'decor_image' && isDecorName(o.name)) {
         // 여러 칸 장식(빌딩·출구·가로등 등): 왼쪽 위 기준으로 놓고 그림 아래 가장자리 y로 depth 정렬한다.
         // 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046)
@@ -271,7 +268,7 @@ export class PlazaScene extends Phaser.Scene {
     // 터치 기기에는 키보드 안내가 없으므로 첫 입장 때 한 번만 조작법을 알려 준다
     if (this.role === 'player' && isTouchPrimary() && !this.touchHintShown) {
       this.touchHintShown = true;
-      showToast('지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요.', 4000);
+      showToast('지도를 눌러 움직이고, 아래 "제보하기"로 날씨를 알려 주세요.', 4000);
     }
   }
   private touchHintShown = false;
@@ -297,7 +294,7 @@ export class PlazaScene extends Phaser.Scene {
     this.chatBar.setMode('player');
     this.banner.hide();
     showToast(isTouchPrimary()
-      ? '입장했어요! 지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요.'
+      ? '입장했어요! 지도를 눌러 움직이고, 아래 "제보하기"로 날씨를 알려 주세요.'
       : '입장했어요! 방향키나 클릭으로 움직여 보세요.', isTouchPrimary() ? 4000 : 2500);
   }
 
@@ -533,10 +530,7 @@ export class PlazaScene extends Phaser.Scene {
     }
     if (ev.key === ' ' && !ev.repeat) {
       ev.preventDefault();
-      const me = this.entities.get(this.myId);
-      if (me && isAdjacent(me.tile, this.boardTile)) this.openReport();
-      else if (!me) return;
-      else showToast('게시판 옆에서 스페이스를 누르면 제보할 수 있어요.');
+      if (this.entities.get(this.myId)) this.openReport(); // 게시판은 없앴다: 스페이스로 바로 제보 (ADR-055)
     } else if (ev.key === 'Enter' && this.role === 'player') {
       ev.preventDefault();
       this.chatBar.focus();
@@ -559,10 +553,6 @@ export class PlazaScene extends Phaser.Scene {
     if (this.onBillboard(p)) { this.openForecast(); return; } // 전광판을 누르면 시간대별 예보 창(ADR-053)
     if (!this.welcomed) return;
     const tile = { x: Math.floor(p.worldX / TILE_SIZE), y: Math.floor(p.worldY / TILE_SIZE) };
-    if (tile.x === this.boardTile.x && tile.y === this.boardTile.y) {
-      this.openReport();
-      return;
-    }
     const me = this.entities.get(this.myId);
     if (me && tile.x === me.tile.x && tile.y === me.tile.y) { this.openAppearance(); return; } // 내 캐릭터를 누르면 꾸미기
     if (this.role !== 'player' || !me) return;

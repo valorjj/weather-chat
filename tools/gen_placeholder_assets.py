@@ -186,7 +186,7 @@ def write_props():
 W, H = 30, 20
 BOARD_TILE = (14, 5)
 STAND_TILES = [(4, 5), (7, 5), (10, 5), (18, 5), (21, 5), (24, 5)]
-SPAWN_TILES = [(x, 18) for x in (5, 8, 11, 14, 17, 20, 23, 26)]
+SPAWN_TILES = [(x, 18) for x in (5, 8, 11, 14, 15, 20, 23, 26)]
 ROAD_ROWS = range(12, 17)  # 차도 5행(위아래 경계 칸은 절반이 보도블록). 중앙선은 14행.
 CENTER_ROW = 14
 CROSSWALK_COLS = range(13, 17)  # 횡단보도(통과 가능)
@@ -197,13 +197,20 @@ BUILDING_ROWS = 4  # 0~3행 거리 외벽(맨 위 1행은 스카이라인, ADR-0
 DECOR_IMAGES = [
     ("street_row", 0, 0, 30, 4, 4),  # 스카이라인+이어진 외벽(480x64)
     ("foot_strip", 0, 4, 30, 1, 0),  # 외벽 발밑 경계석 띠(480x16, 충돌 없음·캐릭터 아래에 그림)
-    ("station_exit", 1, 7, 3, 3, 2),
     ("streetlight", 2, 4, 1, 2, 1), ("streetlight", 27, 4, 1, 2, 1),
     ("planter_tree", 6, 8, 1, 2, 1), ("planter_tree", 26, 8, 1, 2, 1),
     ("planter_tree", 2, 17, 1, 2, 1), ("planter_tree", 27, 17, 1, 2, 1),
-    ("bench", 10, 9, 2, 1, 1), ("bench", 17, 9, 2, 1, 1),
-    ("bus_stop", 21, 10, 3, 2, 1),
+    ("bench", 8, 9, 4, 1, 1), ("bench", 14, 9, 4, 1, 1),  # 4칸 긴 벤치(4명)
+    ("bus_stop", 20, 8, 4, 2, 1),  # 정류장 안 벤치도 앉을 수 있다(밑동 4칸, 앞 칸 y10은 보도)
     ("trash_bin", 26, 11, 1, 1, 1),
+    # 도시 거리 소품(ADR-056): 신호등(횡단보도 모서리 4곳)·가로수·자전거 거치대·자판기·우체통
+    ("traffic_light", 12, 10, 1, 2, 1), ("traffic_light", 17, 10, 1, 2, 1),
+    ("traffic_light", 12, 17, 1, 2, 1), ("traffic_light", 17, 17, 1, 2, 1),
+    ("street_tree", 4, 4, 2, 2, 1), ("street_tree", 10, 4, 2, 2, 1),
+    ("street_tree", 18, 4, 2, 2, 1), ("street_tree", 23, 4, 2, 2, 1),
+    ("bike_rack", 3, 10, 2, 1, 1), ("bike_rack", 21, 17, 2, 1, 1),
+    ("vending", 28, 9, 1, 2, 1), ("vending", 24, 17, 1, 2, 1),
+    ("postbox", 28, 11, 1, 1, 1),
 ]
 
 
@@ -232,8 +239,7 @@ def write_map():
                     g = TILE_CROSSWALK
                 elif y == CENTER_ROW:
                     g = TILE_CENTERLINE
-            d = gid(TILE_SIGN) if (x, y) == BOARD_TILE else 0
-            c = c or (x, y) == BOARD_TILE
+            d = 0  # 게시판 표지판은 없앴다(ADR-055). board 오브젝트는 서버 호환용으로만 남긴다
             decor.append(d)
             ground.append(gid(g))
             collision.append(COLLISION_GID if c else 0)

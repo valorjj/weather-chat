@@ -11,6 +11,7 @@ from pathlib import Path
 from app.aggregator import PROP_ORDER
 
 TILE_SIZE = 16
+SEAT_DECOR = frozenset({"bench", "bus_stop"})  # 앉을 수 있는 decor (ADR-055)
 
 
 class TilemapError(ValueError):
@@ -96,12 +97,12 @@ def parse_tilemap(raw: dict) -> Tilemap:
     benches: set[tuple[int, int]] = set()
     for obj in objects.get("objects", []):
         kind = obj.get("type") or obj.get("class")
-        if kind == "decor_image" and obj.get("name") == "bench":
+        if kind == "decor_image" and obj.get("name") in SEAT_DECOR:
             ox, oy, ow, oh = obj.get("x"), obj.get("y"), obj.get("width"), obj.get("height")
             if not all(isinstance(v, int | float) for v in (ox, oy, ow, oh)):
-                raise TilemapError("bench 오브젝트 좌표·크기가 숫자가 아닙니다")
+                raise TilemapError(f"{obj.get('name')} 오브젝트 좌표·크기가 숫자가 아닙니다")
             if ox % TILE_SIZE or oy % TILE_SIZE or ow % TILE_SIZE or oh % TILE_SIZE:
-                raise TilemapError(f"bench 오브젝트는 {TILE_SIZE}의 배수여야 합니다")
+                raise TilemapError(f"{obj.get('name')} 오브젝트는 {TILE_SIZE}의 배수여야 합니다")
             base_y = int(oy + oh) // TILE_SIZE - 1
             for i in range(int(ow) // TILE_SIZE):
                 benches.add((int(ox) // TILE_SIZE + i, base_y))

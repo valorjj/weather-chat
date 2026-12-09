@@ -13,7 +13,7 @@ const ALL_GLYPHS: Record<string, string[]> = { ...GLYPHS, ...EXTRA_GLYPHS };
 
 const PALETTE: Record<string, string> = {
   ...ICON_COLORS,
-  M: '#f4e9a8', m: '#c9b96a', Q: '#9fabc0', T: '#7c869a',
+  M: '#f4e9a8', m: '#c9b96a', Q: '#9fabc0', T: '#7c869a', k: '#2a2230', P: '#d9c2ff',
 };
 
 const NEW_ICONS: Record<'moon' | 'partlyNight' | 'shower' | 'sleet' | 'unknown', string[]> = {
@@ -189,5 +189,62 @@ export function graphCanvas(
     for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) px(cx + dx, y + dy - 0, colors.dot);
     px(cx, y, colors.line); px(cx + 1, y, colors.line); px(cx, y + 1, colors.line); px(cx + 1, y + 1, colors.line);
   });
+  return c;
+}
+
+// ---- 현황판 섹션 리본 아이콘 (8x8, ADR-055)
+export type SectionIconKey = 'kma' | 'mood' | 'keys' | 'props' | 'reports';
+const SECTION_ICONS: Record<SectionIconKey, string[]> = {
+  kma: ICONS.partly,
+  mood: [
+    '..YYYY..',
+    '.YYYYYY.',
+    'YYkYYkYY',
+    'YYkYYkYY',
+    'YkYYYYkY',
+    'YYkkkkYY',
+    '.YYYYYY.',
+    '..YYYY..',
+  ],
+  keys: [
+    '.WWWWWW.',
+    'WWWWWWWW',
+    'WkWkWkWW',
+    'WWWWWWWW',
+    '.WWWWWW.',
+    '..WW....',
+    '..W.....',
+    '........',
+  ],
+  props: [
+    '..BBBB..',
+    '.BBBBBB.',
+    'BBBBBBBB',
+    'B.BB.BB.',
+    '...W....',
+    '...W....',
+    '.WWW....',
+    '........',
+  ],
+  reports: [
+    '.WWWWWW.',
+    '.WkkkkW.',
+    '.WWWWWW.',
+    '.WkkkkW.',
+    '.WWWWWW.',
+    '.WkkkWW.',
+    '.WWWWWW.',
+    '........',
+  ],
+};
+
+export function sectionIconRows(key: SectionIconKey): string[] { return SECTION_ICONS[key]; }
+
+export function sectionIconCanvas(key: SectionIconKey, scale: number): HTMLCanvasElement {
+  const { c, g } = blank(8, 8, scale);
+  SECTION_ICONS[key].forEach((row, y) => [...row].forEach((ch, x) => {
+    const col = PALETTE[ch];
+    if (col) { g.fillStyle = col; g.fillRect(x * scale, y * scale, scale, scale); }
+  }));
   return c;
 }

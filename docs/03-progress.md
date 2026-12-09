@@ -218,6 +218,13 @@
    - **검증:** server pytest 303개·ruff, client typecheck·test 148개·build 통과. 실제 기상청 API 1회 확인(약 4~5호출, 키 비출력): 오늘 9칸(15~23시)·내일 24칸, 최저/최고, 초단기 덮어쓰기(`src` 혼합), PCP '1mm 미만' 0.1 해석. 로컬 데모(Mock 기상청, 8081/5174): 데스크톱 오늘·내일 탭·←→·F·Esc, 375px 전체 화면 시트(가로 넘침 0, 시간 줄만 창 안 스크롤), 빈 상태 스크린샷은 세션 노트 `T28-screens/`.
    - **남은 이슈:** 오늘 탭은 발표 시각 이후 칸만 있다(지난 시각 칸 없음, 단기예보 특성). 밤 판정은 월별 근사 일출·일몰표. 데스크톱 창에서 칸이 적으면(오늘 늦은 시각) 오른쪽이 비어 보인다. 실기기 터치 스와이프는 미확인(에뮬레이션만). 커밋·배포 안 함(`redeploy.sh` 필요).
 
+### T30 현황판 RPG 창 스타일 (2026-12-09, Sonnet 서브세션, ADR-055)
+
+   - **완료:** 오른쪽 현황판 5개 섹션을 RPG 창으로 재디자인 — 두꺼운 각진 박스 + 위 테두리에 걸친 섹션별 색 리본·도트 아이콘, 기온·분위기·제목·순위·횟수 Galmuri 도트 폰트, 키워드 슬롯 줄(■ 8칸 막대), 소품 슬롯, 기상청 카드 도트 아이콘(낮/밤), 빈 상태(흐린 ? 도트 + 한 줄), h1 도트 폰트. 순수 로직 `ui/panelModel.ts`(섹션 색, `keywordBar`, `kmaIconKey`, 대비비). 예보 창과 공통 토큰 `--fc-*`를 `:root`로 공유.
+   - **변경 파일:** `client/index.html`, `client/src/{style.css,ui/{boardPanel,pixelDraw}.ts,ui/{panelModel,panelModel.test}.ts(신규)}`, 문서. 서버·프로토콜 불변.
+   - **검증:** client typecheck·test 166개(리본 글자·본문 글자색 WCAG AA 4.5:1 검사 포함)·build 통과. 빌드 크기: `main` JS 67.51KB(gzip 24.49, 이전 66.26/24.21), CSS 20.07KB(gzip 5.05). 폰트는 기존 `Galmuri11.woff2`(505KB, 부팅 때 이미 로드) 재사용으로 추가 0. 로컬 데모: 데스크톱 1280 데이터 있음, 375px 데이터 있음(실황·분위기·키워드·소품·제보)·빈 상태, 가로 넘침 0. 스크린샷은 세션 노트 `T30-screens/`.
+   - **남은 이슈:** Galmuri는 11px 비트맵 기준이라 제목 리본 글자는 작은 편(정수배만 사용). npm `galmuri`는 설치하지 않음(이미 자체 호스팅). 키보드 포커스 대상은 '시간대별 예보' 버튼뿐(나머지는 읽기 전용). 데스크톱 패널(640px)은 소품·제보가 많으면 안에서 스크롤. 실기기 미확인. 커밋·배포 안 함.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요
@@ -236,4 +243,20 @@
    - **변경 파일:** `tools/build_pixellab_tiles.py`, `tools/gen_placeholder_assets.py`, `client/src/assets/{manifest,assets.test}.ts`, `client/src/scenes/PlazaScene.ts`(foot_strip depth·BILLBOARD), `client/public/assets/{maps/gangnam_plaza.json,decor/{street_row,foot_strip}.png}`, 문서.
    - **검증:** client typecheck·test 148개·build, server `tests/room` 69개 통과. 로컬 데모(포트 5190)에서 데스크톱·375px 확인: 외벽·보도 띠가 이어지고 캐릭터가 카페 앞을 걸어도 자연스러움, 전광판 가림 없음.
    - **남은 이슈:** 걸을 수 있는 행이 1행 줄었다(스폰·소품은 영향 없음). 사용하지 않는 `client/public/assets/decor/bldg_*.png`는 남겨 둠(필요시 삭제). 문서 02·06의 '빌딩 3동/0~2행' 서술은 갱신 필요 시 별도.
+
+### T30 광장 가운데 오브젝트 정리 (2026-12-09, Sonnet 서브세션, ADR-055)
+
+   - **완료:** 지하철 출구(`station_exit`)·게시판 표지판 제거, 긴 벤치(4칸, 4명)·넓은 버스 정류장(4칸)으로 교체, 버스 정류장 안 벤치도 앉기 가능(서버 `SEAT_DECOR`={bench, bus_stop}, 클라이언트 `sit.ts`). 정류장은 기존 위치(차도 옆, 앞 칸이 막힌 차도라 앉을 수 없었음)에서 (20,8)로 옮겨 앞 칸이 보도가 되게 했다. 벤치 (8,9)·(14,9), 정류장 (20,8). 게시판이 없어져 스페이스는 어디서든 제보 창을 열고 안내 문구는 '제보하기'로 바꿨다(`board` 오브젝트는 서버 호환용으로만 남음, 막히지 않음).
+   - **에셋:** PixelLab `create-image-pro-flash`(no_background, 64x16 / 64x32, 기존 그림 style_image)로 벤치 2후보·정류장 2후보(각 5회 + 오브젝트 API 시험 4회 폐기분 24회, 총 약 44회). 채택 `pixellab_city/{bench_long,bus_stop_wide}.png`, 대안 `street_candidates/_alt_*`. 오브젝트 API는 사용자 크기를 무시하고 64x64 캔버스에 작게 그려 쓰지 않음. 잔여 1,725회. 옛 `bench.png`·`bus_stop.png`·`station_exit.png`는 보관.
+   - **변경 파일:** `server/app/room/tilemap.py`, `server/tests/room/test_tilemap.py`, `client/src/{game/sit.ts,assets/manifest.ts,scenes/PlazaScene.ts}`, `tools/{build_pixellab_tiles,gen_placeholder_assets}.py`, 맵 JSON·decor PNG, 문서.
+   - **검증:** server pytest 303개·ruff, client typecheck·test 157개·build 통과. 로컬 데모에서 레이아웃·버스 정류장 아래 캐릭터 확인(앉은 모습 정밀 확인은 사용자 몫).
+   - **남은 이슈:** `client/public/assets/decor/{station_exit,bldg_*}.png`는 미사용(보관). 문서 02·06의 옛 벤치·정류장·출구 서술 갱신 필요.
+
+### T31 도시 거리 소품 추가 (2026-12-09, Sonnet 서브세션, ADR-056)
+
+   - **완료:** PixelLab `create-image-pro-flash`(no_background, 기존 그림 style_image)로 신호등(16x32)·가로수(32x32, 보도 화단)·자전거 거치대(32x16)·자판기(16x32)·우체통(16x16)을 만들어 광장에 배치: 신호등 4(횡단보도 모서리), 가로수 4(위쪽 보도), 거치대 2, 자판기 2, 우체통 1. 밑동 줄은 통과 불가. 스폰 (17,18)이 신호등에 막혀 (15,18)로 옮김.
+   - **사용량:** 후보 9장 생성 45회, 잔여 1,680회. 채택 `pixellab_city/{traffic_light,street_tree,bike_rack,vending,postbox}.png`, 대안 `street_candidates/_alt_{tl_b,tree_b,bike_a,vend_a}.png`.
+   - **변경 파일:** `tools/{build_pixellab_tiles,gen_placeholder_assets}.py`, `client/src/assets/manifest.ts`, 맵 JSON·decor PNG, 문서.
+   - **검증:** client typecheck·test 166개·build, server pytest 303개·ruff 통과. 로컬 데모 스크린샷으로 배치 확인.
+   - **남은 이슈:** 소화전은 만들지 않음. 가로수가 다소 커서 취향에 따라 크기·개수 조정 가능.
 

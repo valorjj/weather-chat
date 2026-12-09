@@ -5,8 +5,10 @@ import { byId, el } from './dom';
 import { NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { MOOD_LABEL, PROP_LABEL } from './labels';
 import {
-  compareLine, fmtTemp, observedLabel, precipText, skyIcon, skyLabel, windText,
+  compareLine, fmtTemp, observedLabel, precipText, skyLabel, windText,
 } from './kmaView';
+import { iconCanvas, sectionIconCanvas, type SectionIconKey } from './pixelDraw';
+import { keywordBar, kmaIconKey, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
 
 const BADGE_SCALE = 3; // 16px 원본 → 48px (정수 배율, pixelated)
 
@@ -24,6 +26,30 @@ export class BoardPanel {
   constructor(private onOpenForecast: () => void = () => undefined) {
     // 상대 시간 표시를 주기적으로 갱신
     window.setInterval(() => { if (this.last) this.renderReports(this.last.recent_reports); }, 30_000);
+    this.decorateSections();
+    this.renderKma(null);
+  }
+
+  /** 섹션 제목을 색 리본 + 도트 아이콘으로 꾸민다 (ADR-055). 리본 색은 CSS 변수 --sec / --sec-fg */
+  private decorateSections(): void {
+    document.querySelectorAll<HTMLElement>('#panel section[data-sec]').forEach((sec) => {
+      const key = sec.dataset.sec as SectionKey;
+      const st = SECTION_STYLE[key];
+      sec.style.setProperty('--sec', st.bg);
+      sec.style.setProperty('--sec-fg', st.fg);
+      const h2 = sec.querySelector('h2');
+      if (!h2) return;
+      const icon = sectionIconCanvas(key as SectionIconKey, 2);
+      icon.classList.add('rpg-ico');
+      h2.prepend(icon);
+    });
+  }
+
+  /** 빈 상태: 흐린 도트 아이콘 + 한 줄 */
+  private empty(text: string, tag: 'li' | 'div' = 'li'): HTMLElement {
+    const ico = iconCanvas('unknown', 3);
+    ico.classList.add('rpg-empty-ico');
+    return el(tag, { class: 'rpg-empty' }, [ico, el('span', { text })]);
   }
 
   setStatus(message: string): void { this.status.textContent = message; }
@@ -46,24 +72,22 @@ export class BoardPanel {
     this.mood.dataset.mood = board.dominant_mood;
 
     this.keywords.replaceChildren(
-      ...(board.top_keywords.length
-        ? board.top_keywords.map((k) => el('li', { class: 'chip', text: `${k.keyword} ${k.count}` }))
-        : [el('li', { class: 'empty', text: '아직 키워드가 없어요' })]),
+      ...(board.top_keywords.length ? this.keywordSlots(board.top_keywords) : [this.empty('아직 키워드가 없어요')]),
     );
 
     const active = PROP_ORDER.filter((p) => board.active_props.includes(p));
     this.props.replaceChildren(
-      ...(active.length ? active.map((p) => this.badge(p, board)) : [el('li', { class: 'empty', text: '활성 소품이 없어요' })]),
+      ...(active.length ? active.map((p) => this.badge(p, board)) : [this.empty('활성 소품이 없어요')]),
     );
     this.renderReports(board.recent_reports);
   }
 
   /** 기상청 실황 카드. 데이터가 없으면 '정보 없음', 마지막 성공이 오래됐으면 '지연' 표시 */
-  private renderKma(board: BoardSnapshot): void {
-    const k = board.kma;
+  private renderKma(board: BoardSnapshot | null): void {
+    const k = board?.kma;
     this.kma.classList.toggle('stale', !!k?.stale);
     if (!k || k.temp_c === null) {
-      this.kma.replaceChildren(el('div', { class: 'kma-empty', text: '기상청 정보 없음' }));
+      this.kma.replaceChildren(this.empty('기상청 정보 없음', 'div'));
       return;
     }
     const range = k.temp_min !== null && k.temp_max !== null ? `오늘 ${fmtTemp(k.temp_min)} / ${fmtTemp(k.temp_max)}` : '';
@@ -72,7 +96,7 @@ export class BoardPanel {
       el('div', { class: 'kma-cell' }, [el('span', { class: 'k', text: label }), el('span', { text: value })]);
     this.kma.replaceChildren(
       el('div', { class: 'kma-main' }, [
-        el('span', { class: 'kma-icon', text: skyIcon(k.precip, k.sky), attrs: { 'aria-hidden': 'true' } }),
+        this.kmaIcon(k),
         el('span', { class: 'kma-temp', text: fmtTemp(k.temp_c) }),
         el('div', { class: 'kma-sub' }, [
           el('div', { text: skyLabel(k) }),
@@ -85,13 +109,34 @@ export class BoardPanel {
         cell('습도', k.humidity !== null ? `${k.humidity}%` : '-'),
         cell('오늘', [range.replace('오늘 ', ''), pop].filter(Boolean).join(' · ') || '-'),
       ]),
-      el('div', { class: 'kma-compare', text: compareLine(k, board.dominant_mood) }),
+      el('div', { class: 'kma-compare', text: compareLine(k, board?.dominant_mood ?? 'UNCLEAR') }),
       this.forecastButton(),
       el('div', { class: 'kma-foot muted' }, [
         el('span', { text: k.stale ? '⚠ 업데이트 지연 중' : observedLabel(k.observed_at) }),
         el('span', { text: '출처: 기상청' }),
       ]),
     );
+  }
+
+  private kmaIcon(k: NonNullable<BoardSnapshot['kma']>): HTMLElement {
+    const ico = iconCanvas(kmaIconKey(k), 4);
+    ico.classList.add('kma-icon');
+    return ico;
+  }
+
+  /** 키워드 = 아이템 칸(슬롯): 순위 칸 · 말 · ■ 막대(최다=가득 8칸) · 횟수 */
+  private keywordSlots(list: BoardSnapshot['top_keywords']): HTMLElement[] {
+    const max = Math.max(...list.map((k) => k.count));
+    return list.map((k, i) => {
+      const fill = keywordBar(k.count, max);
+      const cells = Array.from({ length: KEYWORD_BAR_CELLS }, (_, c) => el('i', { class: c < fill ? 'on' : '' }));
+      return el('li', { class: 'slot', attrs: { title: `${k.keyword} ${k.count}회` } }, [
+        el('span', { class: 'slot-rank', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }),
+        el('span', { class: 'slot-word', text: k.keyword }),
+        el('span', { class: 'slot-bar', attrs: { 'aria-hidden': 'true' } }, cells),
+        el('span', { class: 'slot-count', text: String(k.count) }),
+      ]);
+    });
   }
 
   private forecastButton(): HTMLElement {
@@ -123,7 +168,7 @@ export class BoardPanel {
           el('div', { class: 'report-mood', text: MOOD_LABEL[r.weather_mood] }),
           el('div', { text: r.summary_line }),
         ]))
-        : [el('li', { class: 'empty', text: '아직 제보가 없어요' })]),
+        : [this.empty('아직 제보가 없어요')]),
     );
   }
 }
