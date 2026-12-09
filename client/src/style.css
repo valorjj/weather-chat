@@ -384,6 +384,9 @@ html.chatlog-open, html.chatlog-open body { overflow: hidden; overscroll-behavio
 .slot-bar i.on { background: #ffb347; }
 .slot-count { flex: none; min-width: 16px; text-align: right; font-family: var(--pixel-font); font-size: 11px; color: #ffb347; }
 .badges { gap: 8px; }
+.badges .props-ghosts { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.prop-ghost { width: 32px; height: 32px; image-rendering: pixelated; filter: grayscale(1); opacity: 0.35; }
+.badges .props-hint { flex: 1 1 100%; text-align: center; color: var(--fc-muted); font-size: 12px; }
 .badge-img { image-rendering: pixelated; width: 48px; height: 48px; }
 .badge { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: var(--fc-slot); box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); font-family: var(--pixel-font); font-size: 11px; }
 .reports { gap: 6px; }

@@ -10,11 +10,20 @@ export const SECTION_STYLE: Record<SectionKey, { title: string; bg: string; fg: 
   kma: { title: '기상청 실황', bg: '#2a6fc9', fg: '#ffffff' }, // 파랑
   mood: { title: '지금 분위기', bg: '#2a7d46', fg: '#ffffff' }, // 초록
   keys: { title: '많이 나온 말', bg: '#f0a030', fg: '#1b1b24' }, // 주황
-  props: { title: '꺼내 둔 소품', bg: '#177a7a', fg: '#ffffff' }, // 청록
+  props: { title: '챙기면 좋은 것', bg: '#177a7a', fg: '#ffffff' }, // 청록
   reports: { title: '최근 제보', bg: '#7a4fc4', fg: '#ffffff' }, // 보라
 };
 
 export const KEYWORD_BAR_CELLS = 8;
+
+/** '챙기면 좋은 것' 칸 모델(ADR-071): 켜진 소품은 선명한 배지, 나머지는 흐린 작은 아이콘, 하나도 없으면 안내 한 줄 */
+export interface PropsPanelModel<T extends string> { active: T[]; inactive: T[]; hint: string | null }
+export const PROPS_EMPTY_HINT = '두 명 이상이 말하면 켜져요';
+export function propsPanelModel<T extends string>(order: readonly T[], activeList: readonly string[]): PropsPanelModel<T> {
+  const active = order.filter((p) => activeList.includes(p));
+  const inactive = order.filter((p) => !activeList.includes(p));
+  return { active, inactive, hint: active.length === 0 ? PROPS_EMPTY_HINT : null };
+}
 
 /** 가장 많은 키워드가 가득(8칸) 차고, 나머지는 비율대로 올림(최소 1칸) */
 export function keywordBar(count: number, max: number, cells = KEYWORD_BAR_CELLS): number {

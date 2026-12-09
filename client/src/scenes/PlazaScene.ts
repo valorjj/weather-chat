@@ -126,7 +126,7 @@ export class PlazaScene extends Phaser.Scene {
         const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
         img.setDepth(o.name === 'foot_strip' ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
       }
-      // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '꺼내 든 소품'에만 보인다 (ADR-048)
+      // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '챙기면 좋은 것'에만 보인다 (ADR-048)
     }
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();

@@ -395,3 +395,10 @@
 - **변경 파일:** `tools/build_logo_pixellab.py`, `client/public/{favicon-16.png,favicon-32.png,favicon.ico,apple-touch-icon.png,og-image.png}`, `client/index.html`, `client/about.html`, `client/src/ui/{joinModal.ts,frontPorchModel.ts,frontPorchModel.test.ts}`, `client/src/scenes/PlazaScene.ts`, `client/src/net/api.ts`, `client/src/protocol/types.ts`, `client/src/style.css`, `server/app/api/board.py`, `server/tests/test_health.py`, `docs/02-architecture.md`, `docs/04-decisions.md`.
 - **검증:** server `uv run pytest` 360 passed(신규 2: 보드 응답 필드·입장 후 인원 1), `ruff check` 통과. client `typecheck` 통과, `test` 183 passed(신규 5), `build` 성공. 내장 브라우저(`demo` 8081 + `client-demo` 5174): 탭 아이콘·og 메타가 DOM에 정상, 현관이 데스크톱과 375px에서 잘림 없이 표시되고 375x812에서 닉네임 입력·'입장하기'가 첫 화면 안에 있음. 16/32/180 아이콘·og-image를 직접 열어 확인. `client/dist`를 키·IP·이메일 패턴으로 grep해도 해당 없음(`/about` 번들의 'Tailscale' 단어만 기존 소개 문구). 서버·뷰포트 원복.
 - **남은 이슈:** 16px 아이콘은 해·구름이 작게 붙어 보임(외곽선 위주로 읽힘). 현관 분위기 줄은 데모(제보 없음)에서만 확인해 '분위기:' 표시는 단위 테스트로 검증. og-image는 카카오·슬랙 등 실제 크롤러 캐시 미확인(배포 후 확인 필요). 빌드로 `client/dist`가 갱신되었으나 커밋·배포는 하지 않았다.
+
+## 2026-12-09 — 현황판 '챙기면 좋은 것' 이름 변경·빈 상태 흐린 아이콘 (ADR-071)
+
+- **완료:** 제목 '꺼내 둔 소품' → '챙기면 좋은 것'(관련 문구 about.html·about/data.ts·PlazaScene 주석·06-assets-2d.md 포함, 과거 ADR 본문 제외). 빈 상태에 소품 6종을 PROP_ORDER 순서로 흐리게(grayscale+opacity .35, pixelated, alt/title 한글명) + '두 명 이상이 말하면 켜져요'. 켜진 소품은 기존 선명한 배지 + 나머지는 작은 흐린 아이콘 줄로 함께 표시. 순수 함수 `propsPanelModel`.
+- **변경 파일:** `client/index.html`, `client/about.html`, `client/src/ui/{panelModel.ts,panelModel.test.ts,boardPanel.ts}`, `client/src/style.css`, `client/src/scenes/PlazaScene.ts`, `client/src/about/data.ts`, `docs/{03-progress,04-decisions,06-assets-2d}.md`.
+- **검증:** client `typecheck` 통과, `test` 187 passed(신규 4), `build` 성공(검증용). 내장 브라우저 demo(8081)+client-demo(5174): 빈 상태 데스크톱(1024)·375px에서 아이콘 6개+문구, 높이 56px, 가로 스크롤 없음(scrollWidth 375). `--seed` 후 6종 모두 켜진 상태에서 배지 6개 선명 표시 확인. 서버·뷰포트 정리 완료.
+- **남은 이슈:** 일부만 켜진 혼합 상태는 시드 도구가 항상 6종을 켜서 화면 확인 못 함(단위 테스트로만 검증). 운영 반영은 메인 세션 승인 후 재배포 필요.

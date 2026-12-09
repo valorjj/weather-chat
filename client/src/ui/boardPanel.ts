@@ -8,7 +8,7 @@ import {
   compareLine, fmtTemp, observedLabel, precipText, skyLabel, windText,
 } from './kmaView';
 import { iconCanvas, sectionIconCanvas, type SectionIconKey } from './pixelDraw';
-import { keywordBar, kmaIconKey, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
+import { keywordBar, kmaIconKey, propsPanelModel, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
 
 const BADGE_SCALE = 3; // 16px 원본 → 48px (정수 배율, pixelated)
 
@@ -75,9 +75,11 @@ export class BoardPanel {
       ...(board.top_keywords.length ? this.keywordSlots(board.top_keywords) : [this.empty('아직 키워드가 없어요')]),
     );
 
-    const active = PROP_ORDER.filter((p) => board.active_props.includes(p));
+    const pm = propsPanelModel(PROP_ORDER, board.active_props);
     this.props.replaceChildren(
-      ...(active.length ? active.map((p) => this.badge(p, board)) : [this.empty('활성 소품이 없어요')]),
+      ...pm.active.map((p) => this.badge(p, board)),
+      ...(pm.inactive.length ? [this.ghostRow(pm.inactive)] : []),
+      ...(pm.hint ? [el('li', { class: 'props-hint', text: pm.hint })] : []),
     );
     this.renderReports(board.recent_reports);
   }
@@ -146,6 +148,15 @@ export class BoardPanel {
     const b = el('button', { class: 'btn small kma-fc-btn', text: '시간대별 예보', attrs: { type: 'button' } });
     b.addEventListener('click', () => { b.blur(); this.onOpenForecast(); });
     return b;
+  }
+
+  /** 아직 켜지지 않은 소품: 흐린(회색·반투명) 작은 도트 아이콘. 이름은 alt/title로 */
+  private ghostRow(list: Exclude<GearProp, 'NONE'>[]): HTMLElement {
+    const imgs = list.map((p) => el('img', {
+      class: 'prop-ghost',
+      attrs: { src: propUrl(p), alt: PROP_LABEL[p], title: `${PROP_LABEL[p]} (아직 꺼내지 않음)`, width: '32', height: '32', 'data-key': propKey(p) },
+    }));
+    return el('li', { class: 'props-ghosts' }, imgs);
   }
 
   private badge(p: Exclude<GearProp, 'NONE'>, board: BoardSnapshot): HTMLElement {

@@ -201,7 +201,7 @@ export const SCENARIOS: Scenario[] = [
         links: [...ENTRY_REV, { id: 'browser-fx' }],
         card: {
           title: '광장 갱신',
-          lines: ['report_added 한 번으로 현황판·알림·날씨 연출을 함께 갱신', '소품은 광장 바닥이 아니라 현황판 "꺼내 든 소품"에 보여요', '새로고침 없이 모든 탭에 반영'],
+          lines: ['report_added 한 번으로 현황판·알림·날씨 연출을 함께 갱신', '소품은 광장 바닥이 아니라 현황판 "챙기면 좋은 것"에 보여요', '새로고침 없이 모든 탭에 반영'],
         },
       },
     ],

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, keywordBar, kmaIconKey, SECTION_STYLE } from './panelModel';
+import { contrastRatio, keywordBar, kmaIconKey, propsPanelModel, PROPS_EMPTY_HINT, SECTION_STYLE } from './panelModel';
+
+describe('챙기면 좋은 것 칸 모델', () => {
+  const order = ['A', 'B', 'C'] as const;
+  it('비었으면 전부 흐린 목록 + 안내 한 줄', () => {
+    expect(propsPanelModel(order, [])).toEqual({ active: [], inactive: ['A', 'B', 'C'], hint: PROPS_EMPTY_HINT });
+    expect(PROPS_EMPTY_HINT).toBe('두 명 이상이 말하면 켜져요');
+  });
+  it('켜진 소품은 순서 고정으로 선명하게, 나머지는 흐리게, 안내는 없다', () => {
+    expect(propsPanelModel(order, ['C', 'A'])).toEqual({ active: ['A', 'C'], inactive: ['B'], hint: null });
+  });
+  it('알 수 없는 값은 무시한다', () => {
+    expect(propsPanelModel(order, ['X']).active).toEqual([]);
+  });
+  it('섹션 제목', () => { expect(SECTION_STYLE.props.title).toBe('챙기면 좋은 것'); });
+});
 
 describe('키워드 ■ 막대', () => {
   it('최다 키워드가 가득, 나머지는 비율 올림·최소 1칸', () => {
