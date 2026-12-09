@@ -66,7 +66,7 @@ async def post_report(body: ReportRequest, request: Request):
         )
 
     harness = await run_harness(
-        body.text, body.location_hint, s.provider, s.kma.summary() if s.kma else None
+        body.text, body.location_hint, s.provider, s.kma.current() if s.kma else None
     )
     out = harness.output
     now = s.clock()

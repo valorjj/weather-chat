@@ -31,6 +31,7 @@ def out(**kw) -> dict:
         ("추워 죽겠다", "HUMID_STUFFY", "MATCHES_FORECAST", "BITING_COLD", "MATCHES_FORECAST"),
         ("안 추워요", "HOT", "WARMER_OR_HUMIDER_THAN_FORECAST", "UNCLEAR", "MATCHES_FORECAST"),  # 근거 없는 HOT
         ("안 더워요", "HUMID_STUFFY", "MATCHES_FORECAST", "MILD_OK", "MATCHES_FORECAST"),
+        ("히터 때문에 사무실이 너무 더워요 밖은 추운데", "HUMID_STUFFY", "MATCHES_FORECAST", "HOT", "MATCHES_FORECAST"),
         ("ㅋㅋㅋㅋㅋ", "HUMID_STUFFY", "MATCHES_FORECAST", "UNCLEAR", "MATCHES_FORECAST"),
         ("비 와요 우산 필수", "HUMID_STUFFY", "MATCHES_FORECAST", "SUDDEN_RAIN", "UNEXPECTED_PRECIPITATION_OR_WIND"),
         ("비가 오는데 덥고 습해요", "HUMID_STUFFY", "MATCHES_FORECAST", "HUMID_STUFFY", "MATCHES_FORECAST"),
@@ -76,12 +77,12 @@ def test_safety_flag_untouched():
 class _Flipper:
     """kma_now에 끌려 제보를 뒤집은 모델 응답을 흉내 낸다."""
 
-    async def generate(self, text, location_hint, *, weather_context=None):
+    async def generate(self, text, location_hint):
         return out()
 
 
 async def test_run_harness_corrects_flip():
-    r = await run_harness("너무더워", "", _Flipper(), weather_context="기온 7°C 체감 5°C 흐림")
+    r = await run_harness("너무더워", "", _Flipper())
     assert r.output.weather_mood == "HOT"
     assert r.output.forecast_gap == "MATCHES_FORECAST"
     assert "차가" not in r.output.summary_line

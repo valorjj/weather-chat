@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from app.harness.consistency import reconcile
+from app.harness.gap import apply_gap
 from app.harness.preprocess import mask_pii, normalize
 from app.harness.providers.base import LLMHarnessProvider
 from app.harness.providers.limited import ProviderBusy
 from app.harness.schema import WeatherReportHarnessOutput, fallback_output
+from app.kma.models import KmaSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -69,9 +71,10 @@ async def run_harness(
     text: str,
     location_hint: str,
     provider: LLMHarnessProvider,
-    weather_context: str | None = None,
+    kma: KmaSnapshot | None = None,
 ) -> HarnessResult:
-    """weather_context: 기상청 실황 한 줄 요약(ADR-050). 있을 때만 제공자에 넘긴다."""
+    """kma: 최신 기상청 실황(없거나 stale이면 None). 제공자에는 넘기지 않고, 후처리에서
+    forecast_gap 계산에만 쓴다(ADR-067)."""
     masked_text = _clean(text, MAX_TEXT_LEN)
     masked_location = _clean(location_hint, MAX_LOCATION_LEN)
 
@@ -81,12 +84,7 @@ async def run_harness(
     if not masked_text:
         return fallback()
     try:
-        if weather_context:
-            raw = await provider.generate(
-                masked_text, masked_location, weather_context=weather_context
-            )
-        else:
-            raw = await provider.generate(masked_text, masked_location)
+        raw = await provider.generate(masked_text, masked_location)
         if not isinstance(raw, dict):
             raise TypeError("제공자 응답이 dict가 아닙니다")
         data = postprocess(raw)
@@ -94,6 +92,9 @@ async def run_harness(
             logger.warning("하네스 후처리: 유효한 keywords 없음 → 폴백")
             return fallback()
         data, changes = reconcile(data, masked_text)
+        data, gap_note = apply_gap(data, kma, masked_text)
+        if gap_note:
+            changes.append(gap_note)
         if changes:
             logger.info("하네스 제보 일관성 보정: %s", ", ".join(changes))
         output = WeatherReportHarnessOutput.model_validate(data)

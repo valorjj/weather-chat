@@ -14,6 +14,7 @@ import asyncio
 import json
 import math
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -45,22 +46,36 @@ class RecordingProvider:
         self.last_raw: dict | None = None
         self.last_error: str | None = None
 
-    async def generate(
-        self, text: str, location_hint: str, *, weather_context: str | None = None
-    ) -> dict:
+    async def generate(self, text: str, location_hint: str) -> dict:
         self.last_raw, self.last_error = None, None
         try:
-            if weather_context:
-                raw = await self._inner.generate(
-                    text, location_hint, weather_context=weather_context
-                )
-            else:
-                raw = await self._inner.generate(text, location_hint)
+            raw = await self._inner.generate(text, location_hint)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:200]
             raise
         self.last_raw = raw if isinstance(raw, dict) else None
         return raw
+
+
+def parse_kma(line: str | None):
+    """샘플의 '기온 7도, 체감 5도, ..., 비, ... 습도 45%' 문자열을 KmaSnapshot으로 만든다."""
+    if not line:
+        return None
+    from app.kma.models import KmaSnapshot
+
+    def num(label: str) -> float | None:
+        m = re.search(label + r" (-?[\d.]+)", line)
+        return float(m.group(1)) if m else None
+
+    precip = "NONE"
+    if "눈" in line.replace("강수 없음", ""):
+        precip = "SNOW"
+    elif re.search(r", 비[,\s]|, 비$", line):
+        precip = "RAIN"
+    return KmaSnapshot(
+        observed_at="2026-12-09T15:00:00+09:00", fetched_at="2026-12-09T06:10:00Z",
+        temp_c=num("기온"), feels_like_c=num("체감"), precip=precip, humidity=None,
+    )  # fmt: skip
 
 
 def raw_schema_valid(raw: dict | None) -> bool:
@@ -193,7 +208,7 @@ async def run_samples(
     for s in samples:
         start = time.perf_counter()
         hr = await run_harness(
-            s["text"], s.get("location", default_location), rec, weather_context=s.get("kma_now")
+            s["text"], s.get("location", default_location), rec, parse_kma(s.get("kma_now"))
         )
         latency = (time.perf_counter() - start) * 1000
         out = hr.output

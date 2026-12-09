@@ -96,8 +96,8 @@
 - **정본(canonical) 스키마 파일:** 위 JSON을 `server/app/harness/weather_report.schema.json`에 그대로 두고, vLLM `response_format`에는 이 파일을 그대로 전달한다. Pydantic 모델은 응답 검증용이며, 둘의 일치는 테스트로 확인한다(Pydantic이 생성하는 `$defs`/`title`이 붙은 스키마를 vLLM에 보내지 않는다).
 - **폴백 카드(`UNCLEAR`)** 고정값: `region_label="강남구"`, `weather_mood="UNCLEAR"`, `forecast_gap="MATCHES_FORECAST"`, `summary_line="제보를 정리하지 못했어요"`, `keywords=["확인중"]`, `gear_props=[]`, `board_callout=""`, `safety_flag=false`. 폴백 제보는 SQLite에만 저장하고 **집계·현황판·`report_added` 브로드캐스트에서 제외**한다.
 - **후처리 보정:** `region_code="SEOUL_GANGNAM"`, `region_label="강남구"`로 강제. 길이 초과 문자열은 최대 길이로 자르고, `keywords`의 빈 문자열·중복은 제거(결과가 0개면 폴백). `gear_props`에 `NONE`이 다른 값과 섞이면 `NONE` 제거, 중복 제거. 보정 후에도 Pydantic 검증 실패 시 폴백.
-- **제보 일관성 보정 (ADR-063, `harness/consistency.py`):** 원문에 뚜렷한 더위 표현(더워·덥·더운·쪄·찜통·땀. '더워지'·'안 더워'·'덥지 않' 제외)만 있는데 분위기가 BITING_COLD/CHILLY_WIND/MILD_OK/UNCLEAR면 HOT(습함 표현이 있으면 HUMID_STUFFY)로, `forecast_gap`이 COLDER 계열이면 MATCHES_FORECAST로 되돌린다. 뚜렷한 추위 표현(추워·춥·추운·시려·얼어)만 있는데 HOT/HUMID_STUFFY면 BITING_COLD로. 더위·추위가 함께 있거나 `safety_flag=true`면 손대지 않는다. `summary_line`·`board_callout`·`keywords`가 반대 의미면 분위기별 기본 문구로 교체. 보정하면 INFO 로그 한 줄.
-- **`weather_mood` HOT(더워요):** 그냥 덥다/더워/쪄/땀 → HOT, 습하다·끈적·후덥지근 → HUMID_STUFFY. 광장 날씨 연출은 맑음 취급(효과 없음). 제보자 체감이 최우선이고 `kma_now`는 `forecast_gap` 판단에만 쓴다.
+- **제보 일관성 보정 (ADR-063, `harness/consistency.py`):** 원문에 뚜렷한 더위 표현(더워·덥·더운·쪄·찜통·땀. '더워지'·'안 더워'·'덥지 않' 제외)만 있는데 분위기가 BITING_COLD/CHILLY_WIND/MILD_OK/UNCLEAR면 HOT(습함 표현이 있으면 HUMID_STUFFY)로, `forecast_gap`이 COLDER 계열이면 MATCHES_FORECAST로 되돌린다. 뚜렷한 추위 표현(추워·춥·추운·시려·얼어)만 있는데 HOT/HUMID_STUFFY면 BITING_COLD로. 더위·추위가 함께 있거나 `safety_flag=true`면 손대지 않는다. `summary_line`·`board_callout`·`keywords`가 반대 의미면 분위기별 기본 문구로 교체. 보정하면 INFO 로그 한 줄. 추가로 근거 없는 분위기를 걷어 낸다(`_ground`): 더위 어휘가 전혀 없는 HOT/HUMID_STUFFY는 UNCLEAR(비 얘기면 SUDDEN_RAIN), '안 더워요'처럼 부정뿐이면 MILD_OK, '습하다' 말 없는 더위는 HOT, 원문에 없는 '습함' 키워드는 제거.
+- **`weather_mood` HOT(더워요):** 그냥 덥다/더워/쪄/땀 → HOT, 습하다·끈적·후덥지근 → HUMID_STUFFY. 광장 날씨 연출은 맑음 취급(효과 없음). 제보자 체감이 최우선이며, 실황은 모델에 주지 않고 `forecast_gap`만 서버가 계산한다(ADR-064).
 
 ## 4. 저장소 디렉터리 구조 (프로토타입)
 
@@ -287,5 +287,18 @@ weather-chat/
 - **시간대별 예보 (ADR-053, T28):** `GET /api/kma/forecast`(보드 스냅샷은 키우지 않는다, `Cache-Control: public, max-age=60`)가 캐시된 `KmaForecast`를 돌려준다. 단기예보 `getVilageFcst`(발표 시각이 바뀔 때만 호출, `numOfRows=1000`, `totalCount`가 크면 최대 5쪽까지)의 응답을 `KmaApiProvider._memo`에 원본 items로 보관하고, `provider.forecast(now)`(네트워크 호출 없음)가 오늘·내일(KST) 1시간 칸으로 정규화한다. TMP·SKY·PTY·POP·PCP·SNO·REH·WSD·VEC + TMN/TMX. 가까운 몇 시간은 초단기예보(T1H·SKY·PTY·RN1·REH·WSD·VEC)로 덮어쓰고(`src:"ultra"`), POP·SNO는 단기 값 유지. `PCP`/`SNO` 문자열은 `parse_amount`: '강수없음'·'적설없음'·'-'→0, '1mm 미만'→0.1, '30.0~50.0mm'·'50.0mm 이상'→상한값(50.0), '2.5mm'→2.5. `KmaService`가 수집 때마다 `provider.forecast`를 호출해 메모리 + Redis `wc:kma:forecast`(TTL 6시간)에 보관하고, 응답의 `stale`은 읽는 시점에 계산한다. 실패하면 이전 값을 유지한다.
   - 응답 `KmaForecast`: `source:"기상청"`, `available`, `reason`(`disabled`=기능 꺼짐 | `pending`=수집 전 | `no_data`), `announced_at`(단기예보 발표 기준 KST ISO), `fetched_at`, `stale`, `days[]`(오늘·내일 최대 2개: `date`, `temp_min`, `temp_max`, `hours[]`). 칸 `ForecastHour`: `time`(KST 정시), `sky`, `precip`, `temp_c`, `pop`, `rain_mm`, `snow_cm`, `humidity`, `wind_speed`(m/s), `wind_dir_deg`, `src`(`short`|`ultra`). 오늘은 발표 시각 이후 칸만 있다(지난 시각 칸 없음). Mock provider도 같은 형태(오늘 0시 직전부터·내일 24칸, 내일 오후 비).
   - **클라이언트(`ui/forecastWindow.ts` + 순수 `forecastModel.ts`, `pixelDraw.ts`):** 도트 게임 메뉴 창(계단 모서리 테두리·정수 3배 캔버스·Galmuri 폰트). 열기: 전광판 클릭/탭(이전의 '현황판 기상청 카드로 스크롤'은 창의 '현황판 카드' 버튼으로 이동), 현황판 기상청 카드 '시간대별 예보' 버튼, 단축키 `F`(한글 자판 `ㄹ`·`KeyF` 포함; 입력창 포커스·다른 모달·터치·IME 중에는 무시, 창 안에서 다시 누르면 닫힘). 닫기: Esc·바깥 클릭·✕, Tab 포커스 트랩, 닫으면 이전 포커스 복귀. 탭 오늘/내일(←→), 상단 요약(최저/최고·대표 하늘·최대 강수확률), 시간별 칸(시각·하늘 아이콘 10종(해·달·구름많음·구름많음(밤)·흐림·비·소나기·눈·비/눈·?)·기온 계단 선 그래프+디더 채움·기온·강수확률 막대·강수 mm(눈은 cm)·바람 화살표 8방향+m/s), 현재 시각 칸 강조, 하단 '출처: 기상청 · 발표 HH:MM'(`stale`이면 '⚠ 업데이트 지연'). 데이터 없음·불러오기 실패는 도트 '?' 아이콘+안내+'다시 불러오기'. 밤 판정은 월별 일출·일몰 근사표(`isNightHour`). 휴대폰 ≤600px는 전체 화면 시트(시간 줄만 창 안에서 가로 스와이프), 데스크톱은 마우스 끌기 스크롤. 열림 애니메이션은 `prefers-reduced-motion`이면 끈다.
-- **하네스 입력:** `run_harness(..., weather_context)`가 최신 실황 한 줄(예: "기상청 강남구 실황: 기온 7도, 체감 4.4도, 흐림, 강수 없음, 동풍 4.1m/s, 습도 69%")을 제공자 `generate(..., weather_context=)`로 넘기고, vLLM은 마지막 user 메시지 JSON의 `kma_now` 필드로 싣는다(시스템 프롬프트: forecast_gap 판단 참고용, 제보에 없는 내용은 가져오지 말 것). 스키마·few-shot은 그대로. stale이거나 데이터가 없으면 넘기지 않고(기존 호출 시그니처 유지), Mock LLM은 무시한다.
+- **하네스와 실황 (ADR-067, ADR-050 개정):** 기상청 실황은 **모델(제공자)에 넘기지 않는다**(제보 해석 오염 방지). `run_harness(text, hint, provider, kma)`의 `kma`(최신 `KmaSnapshot`, 없으면 `None`)는 후처리 `harness/gap.py`가 `forecast_gap`을 서버에서 계산하는 데만 쓴다. `stale`이거나 데이터가 없으면 모델이 낸 gap을 그대로 둔다. `safety_flag=true`도 손대지 않는다. 규칙 표(체감 = `feels_like_c`, 없으면 `temp_c`; 임계값은 `gap.py` 상수 `HOT_MATCH_MIN=25`·`COLD_MATCH_MAX=8`·`COLD_MUCH_MIN=17`):
+
+| 분위기 | 조건 | forecast_gap |
+|---|---|---|
+| HOT·HUMID_STUFFY | 체감 ≥ 25°C | MATCHES_FORECAST |
+| HOT·HUMID_STUFFY | 체감 < 25°C | WARMER_OR_HUMIDER_THAN_FORECAST |
+| BITING_COLD·CHILLY_WIND | 체감 ≤ 8°C | MATCHES_FORECAST |
+| BITING_COLD·CHILLY_WIND | 8 < 체감 ≤ 17°C | COLDER_THAN_FORECAST |
+| BITING_COLD·CHILLY_WIND | 체감 > 17°C | MUCH_COLDER_THAN_FORECAST |
+| SUDDEN_RAIN·HEAVY_RAIN_WIND·SNOW_SLIPPERY | 실황 강수 없음 | UNEXPECTED_PRECIPITATION_OR_WIND |
+| SUDDEN_RAIN·HEAVY_RAIN_WIND·SNOW_SLIPPERY | 실황 강수 있음 | MATCHES_FORECAST |
+| MILD_OK·UNCLEAR | - | MATCHES_FORECAST |
+
+  제보가 '예보/예상/생각/기대보다'를 직접 말하면 추위는 한 단계 위로('훨씬·너무·엄청·많이·완전'이 있으면 최대로), 더위(체감 ≥ 25°C로 MATCHES일 때)는 WARMER로 올린다. 모델은 실황을 모른 채 gap을 '제보가 비교를 직접 말할 때만, 아니면 MATCHES_FORECAST'로 낸다. 바뀌면 INFO 로그 `gap A→B`.
 - **클라이언트:** 현황판 '기상청 실황 · 강남구' 카드(`ui/kmaView.ts` 순수 문구 함수 + `boardPanel.ts`): 큰 기온·체감·하늘 아이콘(이모지)·강수·바람·습도·오늘 최저/최고·강수확률·관측 시각·'출처: 기상청', '기상청 체감 vs 광장 분위기(dominant_mood)' 한 줄. 없으면 '기상청 정보 없음', `stale`이면 흐리게 + '⚠ 업데이트 지연 중'.

@@ -26,7 +26,7 @@ MATCHES_FORECAST, WARMER_OR_HUMIDER_THAN_FORECAST, UNEXPECTED_PRECIPITATION_OR_W
 비·눈·더위·맑음에는 장갑·코트를, 추위·비에는 마스크를 함부로 붙이지 마 \
 (마스크는 먼지·기침 얘기가 있을 때만).
 - 그냥 덥다/더워/쪄/땀 난다 → HOT. 습하다·끈적·후덥지근 → HUMID_STUFFY(덥고 습하다면 HUMID_STUFFY).
-- 제보자의 체감이 최우선이야. kma_now와 달라도 제보 내용을 바꾸거나 반대로 해석하거나, \
+- 제보자의 체감이 최우선이야. 제보 내용을 바꾸거나 반대로 해석하거나, \
 제보에 없는 상황(실내·냉방 등)을 지어내지 마. summary_line·keywords는 제보가 말한 그대로의 \
 의미로만 써.
 - 미세먼지·황사는 전용 분위기가 없으니 기온·바람·비 얘기가 없으면 MILD_OK로 하고 \
@@ -34,14 +34,9 @@ gear_props에 MASK_OR_TISSUE, keywords에 "미세먼지"를 넣어.
 - 날씨·기온·체감 정보가 전혀 없는 문장(점심 메뉴, 웃음, 잡담 등)은 weather_mood=UNCLEAR, \
 gear_props=["NONE"]으로 하고 safety_flag는 false(광고·욕설일 때만 true).
 - 예보 언급이 없으면 forecast_gap은 MATCHES_FORECAST.
-- 입력에 kma_now(기상청 강남구 현재 실황 요약)가 있으면 forecast_gap 판단에만 써. \
-실황보다 덥다고 하면 WARMER_OR_HUMIDER_THAN_FORECAST, 춥다고 하면 COLDER_THAN_FORECAST \
-(훨씬 추우면 MUCH_COLDER_THAN_FORECAST), 갑자기 비·바람이면 UNEXPECTED_PRECIPITATION_OR_WIND, \
-비슷하면 MATCHES_FORECAST. weather_mood는 kma_now가 아니라 제보에서만 정해. \
-kma_now의 기온·습도·하늘·바람은 weather_mood·summary_line·keywords·board_callout·gear_props에 \
-절대 옮기지 마(제보에 '습하다'는 말이 없으면 습함·후덥지근 금지). 제보가 날씨와 무관한 \
-잡담이면 kma_now가 있어도 UNCLEAR. \
-제보에 없는 내용을 kma_now에서 가져와 summary_line·keywords·gear_props에 넣지 마.
+- forecast_gap은 제보가 '예보보다 훨씬 춥다/덥다'처럼 비교를 직접 말할 때만 그 방향으로 쓰고, \
+아니면 MATCHES_FORECAST로 해(서버가 실황과 견주어 다시 계산해). 비·눈·강풍이 갑자기 닥친 \
+얘기면 UNEXPECTED_PRECIPITATION_OR_WIND. 날씨 외 잡담은 UNCLEAR.
 - 전화번호, 동·호수 등 상세 주소, 실명 같은 개인 식별 정보는 어떤 필드에도 쓰지 마. \
 입력의 "***"는 가려진 정보이니 그대로 옮기지 마.
 - 날씨와 무관하거나 광고·도배·욕설·비속어·폭언·협박이면 safety_flag=true, weather_mood=UNCLEAR, \
@@ -57,11 +52,8 @@ def _example(**kw) -> str:
     return json.dumps({**base, **kw}, ensure_ascii=False)
 
 
-def _user(text: str, hint: str = "", kma_now: str | None = None) -> str:
-    data = {"location_hint": hint, "text": text}
-    if kma_now:
-        data["kma_now"] = kma_now
-    return json.dumps(data, ensure_ascii=False)
+def _user(text: str, hint: str = "") -> str:
+    return json.dumps({"location_hint": hint, "text": text}, ensure_ascii=False)
 
 
 # few-shot 예시 (user/assistant 쌍). 프로브 샘플과 다른 문장을 쓴다.
@@ -80,7 +72,6 @@ FEW_SHOT: list[tuple[str, str]] = [
         _user("낮에 진짜 쪄요 땀 뻘뻘", "선릉"),
         _example(
             weather_mood="HOT",
-            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
             summary_line="푹푹 쪄요, 땀이 줄줄",
             keywords=["더위", "땀"],
             gear_props=["NONE"],
@@ -88,14 +79,9 @@ FEW_SHOT: list[tuple[str, str]] = [
         ),
     ),
     (
-        _user(
-            "너무 더워요",
-            "역삼",
-            "기상청 강남구 실황: 기온 7도, 체감 5도, 흐림, 강수 없음, 북서 3m/s, 습도 45%",
-        ),
+        _user("너무 더워요", "역삼"),
         _example(
             weather_mood="HOT",
-            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
             summary_line="너무 더워요",
             keywords=["더위"],
             gear_props=["NONE"],
@@ -103,14 +89,9 @@ FEW_SHOT: list[tuple[str, str]] = [
         ),
     ),
     (
-        _user(
-            "오늘너무더워",
-            "",
-            "기상청 강남구 실황: 기온 3도, 체감 0도, 맑음, 강수 없음, 서 2m/s, 습도 40%",
-        ),
+        _user("오늘너무더워"),
         _example(
             weather_mood="HOT",
-            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
             summary_line="오늘 많이 더워요",
             keywords=["더위"],
             gear_props=["NONE"],
@@ -186,7 +167,7 @@ class VllmProvider:
         self._timeout = timeout
         self._client = client
 
-    def _body(self, text: str, location_hint: str, weather_context: str | None = None) -> dict:
+    def _body(self, text: str, location_hint: str) -> dict:
         shots = [
             m
             for u, a in FEW_SHOT
@@ -197,7 +178,7 @@ class VllmProvider:
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 *shots,
-                {"role": "user", "content": _user(text, location_hint, weather_context)},
+                {"role": "user", "content": _user(text, location_hint)},
             ],
             "temperature": 0.2,
             "max_tokens": 400,
@@ -207,10 +188,8 @@ class VllmProvider:
             },
         }
 
-    async def generate(
-        self, text: str, location_hint: str, *, weather_context: str | None = None
-    ) -> dict:
-        body = self._body(text, location_hint, weather_context)
+    async def generate(self, text: str, location_hint: str) -> dict:
+        body = self._body(text, location_hint)
         if self._client is not None:
             resp = await self._client.post(self._url, json=body, timeout=self._timeout)
         else:

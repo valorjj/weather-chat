@@ -14,30 +14,6 @@ logger = logging.getLogger(__name__)
 CACHE_KEY = "kma:latest"
 FORECAST_CACHE_KEY = "kma:forecast"
 CACHE_TTL = 6 * 3600  # 장애가 길어도 오래된 값은 stale 표시와 함께 몇 시간만 보여 준다
-_UNIT_TXT = {
-    "NONE": "강수 없음", "RAIN": "비", "RAIN_SNOW": "비/눈", "SNOW": "눈", "SHOWER": "소나기",
-    "DRIZZLE": "빗방울", "DRIZZLE_SNOW": "빗방울눈날림", "SNOW_FLURRY": "눈날림",
-}  # fmt: skip
-_SKY_TXT = {"CLEAR": "맑음", "PARTLY_CLOUDY": "구름많음", "CLOUDY": "흐림"}
-
-
-def kma_summary(s: KmaSnapshot) -> str:
-    """vLLM 프롬프트용 한 줄 요약(숫자·고정 단어만, 외부 문자열 없음)."""
-    parts = []
-    if s.temp_c is not None:
-        parts.append(f"기온 {s.temp_c:g}도")
-    if s.feels_like_c is not None:
-        parts.append(f"체감 {s.feels_like_c:g}도")
-    if s.sky:
-        parts.append(_SKY_TXT[s.sky])
-    parts.append(_UNIT_TXT[s.precip])
-    if s.rain_mm:
-        parts.append(f"1시간 강수 {s.rain_mm:g}mm")
-    if s.wind_speed is not None:
-        parts.append(f"{s.wind_dir_label or '바람'} {s.wind_speed:g}m/s")
-    if s.humidity is not None:
-        parts.append(f"습도 {s.humidity}%")
-    return "기상청 강남구 실황: " + ", ".join(parts)
 
 
 class KmaService:
@@ -79,10 +55,6 @@ class KmaService:
             return KmaForecast(reason="no_data" if f is not None else "pending")
         stale = self._fetched_epoch is None or self._clock() - self._fetched_epoch > self._stale
         return f.model_copy(update={"stale": stale})
-
-    def summary(self) -> str | None:
-        s = self.current()
-        return None if s is None or s.stale else kma_summary(s)
 
     # ---- 갱신 -----------------------------------------------------------
     async def load_cache(self) -> None:

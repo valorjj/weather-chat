@@ -45,7 +45,7 @@ canvas { image-rendering: pixelated; display: block; }
 /* 모달 */
 #modal-root { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .backdrop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 10, 16, 0.6); pointer-events: auto; }
-/* 모달 = 픽셀 RPG 창 (ADR-064): 현황판·예보 창과 같은 각진 계단 테두리, 제목은 창 안쪽 위에 얹힌 색 리본 */
+/* 모달 = 픽셀 RPG 창 (ADR-066): 현황판·예보 창과 같은 각진 계단 테두리, 제목은 창 안쪽 위에 얹힌 색 리본 */
 .modal {
   --sec: #6cb6ff; --sec-fg: #07213f;
   position: relative; display: flex; flex-direction: column; gap: 10px; width: 360px; padding: 30px 20px 18px; border-radius: 0; background: var(--fc-bg); color: var(--fc-text);

@@ -65,6 +65,11 @@ def _ground(data: dict, text: str) -> tuple[dict, list[str]]:
         out.update(weather_mood="SUDDEN_RAIN", forecast_gap="UNEXPECTED_PRECIPITATION_OR_WIND")
         out.update(summary_line="갑자기 비가 내리는 중이에요", board_callout="우산 챙기세요")
         changes.append("비 제보 HUMID_STUFFY→SUDDEN_RAIN")
+    elif mood == "HUMID_STUFFY" and not _HUMID.search(text) and _clear(_HEAT, text):
+        # '습하다' 말이 없는 그냥 더위는 HOT (추위 표현이 섞여 있어도)
+        out.update(weather_mood="HOT", summary_line=_DEFAULTS["HOT"][0])
+        out.update(board_callout=_DEFAULTS["HOT"][1])
+        changes.append("습함 근거 없음 HUMID_STUFFY→HOT")
     elif (
         mood in _WARM_MOODS
         and _WARM_LOOSE.search(text)

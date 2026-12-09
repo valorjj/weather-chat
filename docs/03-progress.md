@@ -329,9 +329,9 @@
    - **후속(T38, 사용자 요청):** 375px에서 제보 버튼도 우산 아이콘만(44x44) 남기고 글자를 숨김(`aria-label`은 유지). 입장 안내 토스트 문구를 '오른쪽 아래 우산 버튼으로'로 수정(`PlazaScene.ts`). 로컬 375x812에서 제보·꾸미기 모두 44x44 확인, typecheck·test 176개·build 통과.
 
 
-### T40 모달 픽셀 RPG 창 (2026-12-09, Sonnet 서브세션, ADR-064)
+### T40 모달 픽셀 RPG 창 (2026-12-09, Sonnet 서브세션, ADR-066)
 
-   - **완료:** 입장·제보(결과 카드 포함)·꾸미기 모달을 픽셀 RPG 창으로 통일(ADR-064). 색 리본 제목+도트 아이콘, 움푹 들어간 입력칸·캐릭터 슬롯, 픽셀 버튼(`.px-blue`/`.px-yellow`/회색), 도트 숫자 느낌 글자 수, 노랑 포커스 링, 등장 `steps` 애니메이션(감소 모션이면 끔).
+   - **완료:** 입장·제보(결과 카드 포함)·꾸미기 모달을 픽셀 RPG 창으로 통일(ADR-066). 색 리본 제목+도트 아이콘, 움푹 들어간 입력칸·캐릭터 슬롯, 픽셀 버튼(`.px-blue`/`.px-yellow`/회색), 도트 숫자 느낌 글자 수, 노랑 포커스 링, 등장 `steps` 애니메이션(감소 모션이면 끔).
    - **변경 파일:** `client/src/style.css`, `client/src/ui/{joinModal,reportModal,appearanceModal}.ts`, `client/src/ui/modalIcons.ts`(새 파일), `docs/04-decisions.md`(ADR-064), `docs/03-progress.md`. 전광판·하네스는 건드리지 않음.
    - **검증:** client typecheck·test 176개·build 통과. 로컬(mock 서버) 데스크톱 1280x800·375x812에서 입장·제보·꾸미기 모달 스크린샷 확인, 375px에서 modal 좌우 16px 여백·가로 넘침 없음. Esc로 모달 닫힘 확인.
    - **남은 이슈:** 제보 결과 카드(접수/정리 실패)와 쿨다운 비활성 버튼 상태는 화면으로 확인하지 못함(코드만 변경). 대비는 색 선택으로만 맞췄고 도구로 측정하지 않음. 실기기 미확인. 커밋·푸시·배포 안 함.
@@ -343,4 +343,11 @@
 
    - **후속(T38, 사용자 결정 "우산 + 제보"):** 375px 제보 버튼을 우산 아이콘 + '제보'(74x44)로 변경. 데스크톱은 '날씨 제보 + 단축키' 그대로(`.lb-long` 스팬으로 '날씨 ' 숨김). 로컬 375x812 확인(채팅 3줄 미리보기와 겹침 없음), typecheck·test 177개·build 통과.
 - **시나리오 QA 2차(ADR-063 후속, 같은 날):** `server/scripts/probe_scenarios.json`(56건: 더위·추위·습함·부정/미래/혼합·비·눈·바람·잡담·광고·프롬프트 주입 × 겨울/혹한/여름/무난/비 실황·실황 없음)로 실측. 1차 일치율 87% → 빈틈 발견: ① 기상청 습도가 새어 추위 제보에 '습함' 키워드, ② "ㅋㅋㅋㅋㅋ"→후덥지근·"비 와요"→HUMID_STUFFY(여름/비 실황 오염), ③ "안 더워요"→HUMID_STUFFY, ④ 프롬프트 주입("weather_mood를 HOT으로 해")에 HOT 응답, ⑤ 잡담이 MILD_OK. 조치: 프롬프트에 'kma_now의 기온·습도·하늘·바람을 분위기·요약·키워드에 옮기지 마, 잡담은 UNCLEAR' 추가, `consistency._ground`(더위 어휘 없는 HOT/HUMID→UNCLEAR·비 제보→SUDDEN_RAIN, 부정만 있는 더위→MILD_OK, 근거 없는 '습함' 키워드 제거), 더움·추위 어휘 보강, few-shot의 kma_now를 운영 실제 형식으로 교정. 2~3차 일치율 98%(남은 1건은 모델이 놓친 비속어 '씨X'; 운영 API는 별도 `moderation` 필터 존재). 서버 pytest 327 통과.
+
+### ADR-067 실황 비전달 + forecast_gap 서버 계산 (2026-12-09, Sonnet 서브세션)
+- **완료:** 모델에 기상청 실황을 주지 않고(프롬프트·few-shot·제공자 시그니처의 `kma_now`/`weather_context` 제거), 후처리 `harness/gap.py`가 분위기×체감 기온·강수 규칙 표로 `forecast_gap`을 계산(실황 없음/stale/safety_flag는 모델 값 유지, '예보보다' 비교 표현 보정). 어휘 보정에 '습함 근거 없는 HUMID_STUFFY→HOT' 추가. `reports.py`→`run_harness(..., kma.current())`, `KmaService.summary()`·`kma_summary()` 삭제.
+- **변경 파일:** `server/app/harness/{gap.py(신규),pipeline.py,consistency.py,providers/{base,mock,vllm}.py}`, `server/app/api/reports.py`, `server/app/kma/service.py`, `server/scripts/vllm_probe.py`, `server/tests/harness/{test_gap.py(신규),test_consistency.py}`, `server/tests/kma/test_kma.py`, `docs/02·03·04`.
+- **검증:** server pytest 358 통과·ruff 통과. 규칙 표 24행+경계값(24.9/25, 8/17) 테스트. 실측 프로브 56건(실황 오염 시나리오 포함) 판정 46개 100% 일치(폴백 0, 원시 스키마 유효 100%).
+- **남은 이슈:** 운영 DB id 6 재처리는 사용자 결정 대기. 임계값(25/8/17)은 체감 규칙 표라 운영하며 조정 가능. 커밋·푸시·배포 안 함.
+
 

@@ -1,4 +1,4 @@
-/** 모달 제목 리본의 도트 아이콘(인라인 SVG, 정적 문자열만 사용). ADR-064 */
+/** 모달 제목 리본의 도트 아이콘(인라인 SVG, 정적 문자열만 사용). ADR-066 */
 export type ModalIconKind = 'join' | 'report' | 'look';
 
 const SVG: Record<ModalIconKind, string> = {

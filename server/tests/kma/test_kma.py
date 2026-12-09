@@ -17,7 +17,7 @@ from app.kma.provider import (
     parse_amount,
     parse_items,
 )  # fmt: skip
-from app.kma.service import KmaService, kma_summary
+from app.kma.service import KmaService
 from app.kma.times import KST, daily_vilage_base, ncst_base, ultra_fcst_base, vilage_base
 from app.main import create_app
 
@@ -207,11 +207,11 @@ async def test_service_cache_stale_and_backoff():
         MockKmaProvider(), store, interval=600, max_backoff=1800, stale_seconds=5400,
         clock=lambda: now[0],
     )  # fmt: skip
-    assert svc.current() is None and svc.summary() is None
+    assert svc.current() is None
     assert await svc.refresh_once()
-    assert svc.current().stale is False and "기온" in svc.summary()
+    assert svc.current().stale is False
     now[0] += 6000
-    assert svc.current().stale is True and svc.summary() is None
+    assert svc.current().stale is True
     # 재시작: Redis 캐시로 복구
     svc2 = KmaService(
         MockKmaProvider(), store, interval=600, max_backoff=1800, stale_seconds=5400,
@@ -245,31 +245,28 @@ def test_build_provider_modes():
 # ---- 하네스 ----
 class Spy:
     def __init__(self):
-        self.kw = None
+        self.calls = []
 
     async def generate(self, text, location_hint, **kw):
-        self.kw = kw
+        self.calls.append(kw)
         return await MockLLMProvider().generate(text, location_hint)
 
 
 from app.harness.providers import MockLLMProvider  # noqa: E402
 
 
-async def test_harness_passes_context_only_when_present():
+async def test_harness_never_passes_kma_to_provider():
     spy = Spy()
-    await run_harness("비 와요", "", spy)
-    assert spy.kw == {}
-    await run_harness("비 와요", "", spy, "기상청 강남구 실황: 기온 3도")
-    assert spy.kw == {"weather_context": "기상청 강남구 실황: 기온 3도"}
+    snap = await MockKmaProvider().fetch(kst(2026, 12, 9, 15, 20))
+    await run_harness("비 와요", "", spy, snap)
+    assert spy.calls == [{}]  # 실황은 제공자에 전달하지 않는다(ADR-067)
 
 
-def test_vllm_body_includes_kma_now():
+def test_vllm_body_has_no_kma_now():
     from app.harness.providers.vllm import VllmProvider
 
     p = VllmProvider("http://x/v1", "m")
-    last = p._body("춥다", "", "기상청 강남구 실황: 기온 3도")["messages"][-1]["content"]
-    assert json.loads(last)["kma_now"].startswith("기상청")
-    assert "kma_now" not in p._body("춥다", "")["messages"][-1]["content"]
+    assert "kma_now" not in json.dumps(p._body("춥다", ""), ensure_ascii=False)
 
 
 # ---- API ----
@@ -287,11 +284,6 @@ def test_board_has_kma_when_mock():
 
 def test_board_kma_null_when_off(client):
     assert client.get("/api/board").json()["kma"] is None
-
-
-def test_summary_text():
-    snap = asyncio.run(MockKmaProvider().fetch(kst(2026, 12, 9, 15, 20)))
-    assert "체감" in kma_summary(snap)
 
 
 # ---- 시간대별 예보 (ADR-053) ----
