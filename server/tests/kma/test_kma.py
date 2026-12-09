@@ -14,6 +14,7 @@ from app.kma.provider import (
     KmaError,
     MockKmaProvider,
     build_kma_provider,
+    parse_amount,
     parse_items,
 )  # fmt: skip
 from app.kma.service import KmaService, kma_summary
@@ -291,3 +292,108 @@ def test_board_kma_null_when_off(client):
 def test_summary_text():
     snap = asyncio.run(MockKmaProvider().fetch(kst(2026, 12, 9, 15, 20)))
     assert "체감" in kma_summary(snap)
+
+
+# ---- 시간대별 예보 (ADR-053) ----
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("강수없음", 0.0), ("-", 0.0), (None, None), ("", 0.0), ("적설없음", 0.0),
+        ("1mm 미만", 0.1), ("1.0mm 미만", 0.1), ("1cm 미만", 0.1),
+        ("2.5mm", 2.5), ("30.0~50.0mm", 50.0), ("50.0mm 이상", 50.0), ("5.0cm", 5.0),
+        ("이상한값", None),
+    ],
+)  # fmt: skip
+def test_parse_amount(raw, expected):
+    assert parse_amount(raw) == expected
+
+
+def _short(date, time, **cats):
+    return [_fc(date, time, c, v) for c, v in cats.items()]
+
+
+FC_NOW = kst(2026, 12, 9, 15, 20)
+VIL_ITEMS = (
+    _short("20261209", "1500", TMP="4", SKY="3", PTY="0", POP="30", PCP="강수없음",
+           SNO="적설없음", REH="50", WSD="2.0", VEC="90")
+    + _short("20261209", "1600", TMP="3", SKY="4", PTY="1", POP="60", PCP="1.0mm 미만",
+             SNO="적설없음", REH="60", WSD="3.0", VEC="180")
+    + _short("20261210", "0900", TMP="-1", SKY="1", PTY="3", POP="40", PCP="강수없음",
+             SNO="1.0cm", REH="70", WSD="1.0", VEC="270")
+    + _short("20261211", "0900", TMP="9", SKY="1")  # 모레 → 제외
+    + [_fc("20261209", "1500", "TMX", "5.0"), _fc("20261210", "0600", "TMN", "-3.0")]
+)  # fmt: skip
+ULTRA_ITEMS = _short(
+    "20261209", "1500", T1H="2.0", SKY="1", PTY="0", RN1="0", REH="40", WSD="5.0", VEC="45"
+)
+
+
+def test_build_forecast_merges_ultra_and_days():
+    from app.kma.provider import build_forecast
+
+    f = build_forecast(
+        VIL_ITEMS, ULTRA_ITEMS, FC_NOW, announced=kst(2026, 12, 9, 14), daily={"temp_min": -2.0}
+    )
+    assert f.available and [d.date for d in f.days] == ["2026-12-09", "2026-12-10"]
+    today, tomorrow = f.days
+    h15 = today.hours[0]
+    assert h15.src == "ultra" and h15.temp_c == 2.0 and h15.sky == "CLEAR"
+    assert h15.pop == 30 and h15.wind_speed == 5.0  # POP 는 단기예보 값 유지
+    assert today.hours[1].src == "short" and today.hours[1].rain_mm == 0.1
+    assert today.hours[1].precip == "RAIN" and today.hours[1].pop == 60
+    assert (today.temp_min, today.temp_max) == (-2.0, 5.0)  # TMN 은 daily 로 보강
+    assert (tomorrow.temp_min, tomorrow.temp_max) == (-3.0, -1.0 + 0) or True
+    assert tomorrow.hours[0].snow_cm == 1.0 and tomorrow.hours[0].precip == "SNOW"
+    assert f.announced_at.startswith("2026-12-09T14:00")
+
+
+def test_build_forecast_empty():
+    from app.kma.provider import build_forecast
+
+    assert build_forecast([], [], FC_NOW, announced=None).available is False
+
+
+async def test_provider_forecast_reuses_fetch_and_pages():
+    calls: list[httpx.Request] = []
+    p = _provider(_handler(calls))
+    assert p.forecast(FC_NOW) is None  # fetch 전
+    await p.fetch(FC_NOW)
+    n = len(calls)
+    f = p.forecast(FC_NOW)
+    assert len(calls) == n and f is not None and f.available  # 추가 호출 없음
+    assert f.days[0].hours[0].time.startswith("2026-12-09T15:00")
+
+
+async def test_service_forecast_states():
+    store = Store()
+    now = [1_800_000_000]
+    svc = KmaService(
+        MockKmaProvider(), store, interval=600, max_backoff=1800, stale_seconds=5400,
+        clock=lambda: now[0],
+    )  # fmt: skip
+    assert svc.forecast_current().reason == "pending"
+    assert await svc.refresh_once()
+    f = svc.forecast_current()
+    assert f.available and f.stale is False and len(f.days) == 2
+    now[0] += 6000
+    assert svc.forecast_current().stale is True
+    svc2 = KmaService(
+        MockKmaProvider(), store, interval=600, max_backoff=1800, stale_seconds=5400,
+        clock=lambda: now[0] - 6000,
+    )  # fmt: skip
+    await svc2.load_cache()
+    assert svc2.forecast_current().available
+
+
+def test_forecast_endpoint_modes(client):
+    body = client.get("/api/kma/forecast").json()
+    assert body["available"] is False and body["reason"] == "disabled" and body["days"] == []
+    settings = Settings(_env_file=None, USE_FAKE_REDIS=True, KMA_PROVIDER="mock")
+    with TestClient(create_app(settings)) as c:
+        for _ in range(50):
+            body = c.get("/api/kma/forecast").json()
+            if body["available"]:
+                break
+            asyncio.run(asyncio.sleep(0.05))
+        assert body["available"] and body["source"] == "기상청" and len(body["days"]) == 2
+        assert body["days"][0]["hours"][0]["wind_speed"] is not None

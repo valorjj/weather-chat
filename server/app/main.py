@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.aggregator import build_board_snapshot
-from app.api import board, health, reports
+from app.api import board, health, kma, reports
 from app.config import Settings
 from app.harness.providers import build_provider
 from app.kma import KmaService, build_kma_provider
@@ -92,7 +92,10 @@ def create_app(
 
         async def board_provider() -> dict:
             snap = await build_board_snapshot(
-                app.state.store, app.state.repo, settings, app.state.clock(),
+                app.state.store,
+                app.state.repo,
+                settings,
+                app.state.clock(),
                 kma.current() if kma else None,
             )
             return snap.model_dump()
@@ -152,6 +155,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(reports.router)
     app.include_router(board.router)
+    app.include_router(kma.router)
     app.include_router(room_ws.router)
     mount_client(app, settings.CLIENT_DIST_PATH)  # 마지막: API·WS 라우트가 우선
     return app

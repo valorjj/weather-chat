@@ -67,3 +67,21 @@ describe('reportShortcutLabel', () => {
     expect(reportShortcutLabel('')).toBe('Ctrl+Enter');
   });
 });
+
+describe('F → 시간대별 예보 창', () => {
+  it('opens when nothing is focused and no modal is open (before joining too)', () => {
+    expect(decideShortcut(key('f'), ctx())).toBe('open-forecast');
+    expect(decideShortcut(key('F'), ctx({ role: 'spectator' }))).toBe('open-forecast');
+    expect(decideShortcut(key('ㄹ'), ctx())).toBe('open-forecast');
+    expect(decideShortcut({ ...key('Process'), code: 'KeyF' }, ctx())).toBe('open-forecast');
+  });
+  it('is a plain character while typing or in a modal, and ignores modifiers, touch and IME', () => {
+    expect(decideShortcut(key('f'), ctx({ focus: 'chat' }))).toBe('none');
+    expect(decideShortcut(key('f'), ctx({ focus: 'field' }))).toBe('none');
+    expect(decideShortcut(key('f'), ctx({ modal: 'report' }))).toBe('none');
+    expect(decideShortcut(key('f'), ctx({ modal: 'other' }))).toBe('none');
+    expect(decideShortcut(key('f', { metaKey: true }), ctx())).toBe('none');
+    expect(decideShortcut(key('f'), ctx({ touch: true }))).toBe('none');
+    expect(decideShortcut(key('f', { isComposing: true }), ctx())).toBe('none');
+  });
+});

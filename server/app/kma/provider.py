@@ -1,6 +1,8 @@
 """기상청 제공자: 인터페이스 + 실제(httpx) + Mock. 키·요청 URL 은 로그·예외에 절대 남기지 않는다."""
 
 import logging
+import math
+import re
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import unquote
@@ -9,7 +11,15 @@ import httpx
 
 from app.config import Settings
 from app.kma.feel import feels_like, wind_dir_label
-from app.kma.models import PTY_MAP, SKY_MAP, HourlyForecast, KmaSnapshot
+from app.kma.models import (
+    PTY_MAP,
+    SKY_MAP,
+    ForecastDay,
+    ForecastHour,
+    HourlyForecast,
+    KmaForecast,
+    KmaSnapshot,
+)  # fmt: skip
 from app.kma.times import (
     KST,
     daily_vilage_base,
@@ -39,6 +49,10 @@ class KmaError(Exception):
 
 class KmaProvider(Protocol):
     async def fetch(self, now: datetime) -> KmaSnapshot: ...
+    def forecast(self, now: datetime) -> KmaForecast | None:
+        """직전 fetch 에서 받아 둔 응답으로 시간대별 예보를 만든다(네트워크 호출 없음)."""
+        ...
+
     async def aclose(self) -> None: ...
 
 
@@ -61,6 +75,20 @@ def _rain(v: Any) -> float | None:
     if "미만" in s:
         return 0.1
     return _num(s.replace("mm", ""))
+
+
+def parse_amount(v: Any, none_words: tuple[str, ...] = ("강수없음", "적설없음")) -> float | None:
+    """PCP(mm)·SNO(cm) 문자열 → 숫자. '강수없음'·'적설없음'·'-' 은 0, '1mm 미만' 은 0.1,
+    '30.0~50.0mm' 는 상한 50.0, '50.0mm 이상' 은 50.0, '2.5mm' 는 2.5. 해석 못 하면 None."""
+    if v is None:
+        return None
+    s = str(v).strip()
+    if s in ("", "-") or s in none_words:
+        return 0.0
+    if "미만" in s:
+        return 0.1
+    nums = re.findall(r"\d+(?:\.\d+)?", s)
+    return float(nums[-1]) if nums else None
 
 
 def parse_items(payload: Any) -> list[dict]:
@@ -160,6 +188,94 @@ def build_snapshot(
     )
 
 
+def _int(v: Any) -> int | None:
+    f = _num(v)
+    return None if f is None else int(f)
+
+
+def _hour_from(cat: dict[str, Any], key: str, ultra: bool) -> ForecastHour:
+    dt = datetime.strptime(key, "%Y%m%d%H%M").replace(tzinfo=KST)
+    return ForecastHour(
+        time=dt.isoformat(),
+        sky=SKY_MAP.get(_int(cat.get("SKY")) or 0),
+        precip=PTY_MAP.get(_int(cat.get("PTY")) or 0, "NONE"),
+        temp_c=_num(cat.get("T1H" if ultra else "TMP")),
+        pop=_int(cat.get("POP")),
+        rain_mm=parse_amount(cat.get("RN1" if ultra else "PCP")),
+        snow_cm=parse_amount(cat.get("SNO")),
+        humidity=_int(cat.get("REH")),
+        wind_speed=_num(cat.get("WSD")),
+        wind_dir_deg=_int(cat.get("VEC")),
+        src="ultra" if ultra else "short",
+    )
+
+
+def build_forecast(
+    vilage_items: list[dict],
+    ultra_items: list[dict],
+    now: datetime,
+    *,
+    announced: datetime | None,
+    daily: dict | None = None,
+) -> KmaForecast:
+    """단기예보 1시간 간격 값(오늘·내일, KST)에 초단기예보를 덮어써 시간대별 예보를 만든다.
+
+    초단기예보에 없는 항목(POP·SNO)은 단기예보 값을 유지한다.
+    오늘 최저·최고는 daily(02시 발표 기준)로 보강.
+    """
+    now = now.astimezone(KST)
+    today, tomorrow = date_str(now), date_str(now + timedelta(days=1))
+    wanted = {today, tomorrow}
+    short = _fcst_rows(vilage_items)
+    ultra = _fcst_rows(ultra_items)
+    hours: dict[str, ForecastHour] = {}
+    for key, cat in short.items():
+        if key[:8] in wanted and "TMP" in cat:  # TMN/TMX 만 있는 행은 시간 칸이 아니다
+            hours[key] = _hour_from(cat, key, ultra=False)
+    for key, cat in ultra.items():
+        if key[:8] not in wanted or key[8:] != f"{key[8:10]}00":
+            continue
+        ov = _hour_from(cat, key, ultra=True)
+        old = hours.get(key)
+        if old is not None:  # POP·SNO·부족한 값은 단기예보 값 유지
+            ov.pop = old.pop
+            ov.snow_cm = old.snow_cm
+            ov.sky = ov.sky or old.sky
+            ov.temp_c = ov.temp_c if ov.temp_c is not None else old.temp_c
+        hours[key] = ov
+    extremes: dict[str, dict[str, float | None]] = {d: {"TMN": None, "TMX": None} for d in wanted}
+    for i in vilage_items:
+        if i.get("fcstDate") in wanted and i.get("category") in ("TMN", "TMX"):
+            extremes[i["fcstDate"]][i["category"]] = _num(i.get("fcstValue"))
+    days: list[ForecastDay] = []
+    for d in (today, tomorrow):
+        day_hours = [h for k, h in sorted(hours.items()) if k[:8] == d]
+        tmn, tmx = extremes[d]["TMN"], extremes[d]["TMX"]
+        if d == today and daily:
+            tmn = tmn if tmn is not None else daily.get("temp_min")
+            tmx = tmx if tmx is not None else daily.get("temp_max")
+        if tmn is None and tmx is None and not day_hours:
+            continue
+        temps = [h.temp_c for h in day_hours if h.temp_c is not None]
+        if tmn is None and temps:
+            tmn = min(temps)
+        if tmx is None and temps:
+            tmx = max(temps)
+        days.append(
+            ForecastDay(
+                date=f"{d[:4]}-{d[4:6]}-{d[6:]}", temp_min=tmn, temp_max=tmx, hours=day_hours
+            )
+        )
+    ok = any(d.hours for d in days)
+    return KmaForecast(
+        available=ok,
+        reason=None if ok else "no_data",
+        announced_at=announced.isoformat() if announced else None,
+        fetched_at=now.isoformat(),
+        days=days,
+    )
+
+
 # ---- 실제 제공자 -----------------------------------------------------------
 
 
@@ -191,8 +307,24 @@ class KmaApiProvider:
         await self._client.aclose()
 
     async def _get(self, op: str, base: datetime, rows: int) -> list[dict]:
+        """한 페이지(최대 rows 건)를 받고, totalCount 가 더 크면 다음 페이지도 받는다."""
+        items: list[dict] = []
+        page = 1
+        while True:
+            payload = await self._get_page(op, base, rows, page)
+            items.extend(parse_items(payload))
+            try:
+                total = int(payload["response"]["body"]["totalCount"])
+            except (KeyError, TypeError, ValueError):
+                break
+            if len(items) >= total or page >= 5:
+                break
+            page += 1
+        return items
+
+    async def _get_page(self, op: str, base: datetime, rows: int, page: int) -> Any:
         params = {
-            "serviceKey": self._key, "dataType": "JSON", "pageNo": 1, "numOfRows": rows,
+            "serviceKey": self._key, "dataType": "JSON", "pageNo": page, "numOfRows": rows,
             "base_date": date_str(base), "base_time": time_str(base),
             "nx": self._nx, "ny": self._ny,
         }  # fmt: skip
@@ -204,12 +336,11 @@ class KmaApiProvider:
         except httpx.HTTPError as exc:
             raise KmaError(f"{op} 요청 실패 {type(exc).__name__}") from None
         try:
-            payload = resp.json()
+            return resp.json()
         except ValueError:  # 키 오류 등은 XML 로 온다 (SERVICE_KEY_IS_NOT_REGISTERED_ERROR …)
             text = resp.text
             reason = "인증키 오류" if "SERVICE" in text and "KEY" in text else "JSON 아님"
             raise KmaError(f"{op} 응답 해석 실패({reason})") from None
-        return parse_items(payload)
 
     async def _memoized(self, name: str, base: datetime, fn):
         key = f"{name}:{base.isoformat()}"
@@ -218,6 +349,18 @@ class KmaApiProvider:
             self._memo[key] = await fn()
         return self._memo[key]
 
+    def forecast(self, now: datetime) -> KmaForecast | None:
+        vilage = self._memo.get("last_vilage_items")
+        if vilage is None:
+            return None
+        return build_forecast(
+            vilage,
+            self._memo.get("last_ultra_items", []),
+            now,
+            announced=self._memo.get("last_vilage_base"),
+            daily=self._memo.get("last_daily"),
+        )
+
     async def fetch(self, now: datetime) -> KmaSnapshot:
         now = now.astimezone(KST)
         nbase = ncst_base(now)
@@ -225,11 +368,16 @@ class KmaApiProvider:
 
         async def _hourly():
             base = ultra_fcst_base(now)
-            return parse_ultra_fcst(await self._get("getUltraSrtFcst", base, 100), now)
+            items = await self._get("getUltraSrtFcst", base, 100)
+            self._memo["last_ultra_items"] = items
+            return parse_ultra_fcst(items, now)
 
         async def _daily():
             base = vilage_base(now)
-            d = parse_vilage(await self._get("getVilageFcst", base, 1000), now)
+            items = await self._get("getVilageFcst", base, 1000)
+            self._memo["last_vilage_items"] = items
+            self._memo["last_vilage_base"] = base
+            d = parse_vilage(items, now)
             if d["temp_min"] is None or d["temp_max"] is None:  # 늦은 발표분엔 TMN 이 빠질 수 있다
                 dbase = daily_vilage_base(now)
                 full = await self._memoized(
@@ -290,6 +438,47 @@ class MockKmaProvider:
         ]
         daily = {"temp_min": self.temp_c - 4, "temp_max": self.temp_c + 4, "pop": 20}
         return build_snapshot(now, base, ncst, hourly, daily)
+
+    def forecast(self, now: datetime) -> KmaForecast | None:
+        now = now.astimezone(KST)
+        start = now.replace(minute=0, second=0, microsecond=0)
+        days: dict[str, list[ForecastHour]] = {}
+        for i in range(48):
+            t = start.replace(hour=0) + timedelta(hours=i)
+            if t < start - timedelta(hours=1) and i < 24:
+                continue
+            h = t.hour
+            rainy = t.date() > now.date() and 14 <= h <= 18
+            days.setdefault(t.strftime("%Y-%m-%d"), []).append(
+                ForecastHour(
+                    time=t.isoformat(),
+                    sky="CLOUDY" if rainy else ("CLEAR" if 9 <= h <= 15 else "PARTLY_CLOUDY"),
+                    precip="RAIN" if rainy else "NONE",
+                    temp_c=round(self.temp_c + 4 * math.sin((h - 9) / 24 * 2 * math.pi), 1),
+                    pop=70 if rainy else 20,
+                    rain_mm=2.0 if rainy else 0.0,
+                    snow_cm=0.0,
+                    humidity=self.humidity,
+                    wind_speed=self.wind_ms + (h % 3),
+                    wind_dir_deg=(h * 15) % 360,
+                    src="ultra" if t < now + timedelta(hours=6) and i < 24 else "short",
+                )
+            )
+        out = [
+            ForecastDay(
+                date=d,
+                temp_min=min(h.temp_c for h in hs if h.temp_c is not None),
+                temp_max=max(h.temp_c for h in hs if h.temp_c is not None),
+                hours=hs,
+            )
+            for d, hs in days.items()
+        ]
+        return KmaForecast(
+            available=True,
+            announced_at=vilage_base(now).isoformat(),
+            fetched_at=now.isoformat(),
+            days=out,
+        )
 
 
 def build_kma_provider(settings: Settings) -> KmaProvider | None:

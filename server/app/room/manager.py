@@ -350,9 +350,7 @@ class RoomManager:
             if self._members.get(member.session_id) is not member:
                 return
             if member.role != "player":
-                await self._deliver(
-                    member, _error("invalid_message", "관람자는 앉을 수 없습니다")
-                )
+                await self._deliver(member, _error("invalid_message", "관람자는 앉을 수 없습니다"))
                 return
             if member.sitting == sitting:
                 return

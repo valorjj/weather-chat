@@ -21,7 +21,7 @@ export class BoardPanel {
   private last: BoardSnapshot | null = null;
   private weatherLine = byId('board-weather');
 
-  constructor() {
+  constructor(private onOpenForecast: () => void = () => undefined) {
     // 상대 시간 표시를 주기적으로 갱신
     window.setInterval(() => { if (this.last) this.renderReports(this.last.recent_reports); }, 30_000);
   }
@@ -86,11 +86,18 @@ export class BoardPanel {
         cell('오늘', [range.replace('오늘 ', ''), pop].filter(Boolean).join(' · ') || '-'),
       ]),
       el('div', { class: 'kma-compare', text: compareLine(k, board.dominant_mood) }),
+      this.forecastButton(),
       el('div', { class: 'kma-foot muted' }, [
         el('span', { text: k.stale ? '⚠ 업데이트 지연 중' : observedLabel(k.observed_at) }),
         el('span', { text: '출처: 기상청' }),
       ]),
     );
+  }
+
+  private forecastButton(): HTMLElement {
+    const b = el('button', { class: 'btn small kma-fc-btn', text: '시간대별 예보', attrs: { type: 'button' } });
+    b.addEventListener('click', () => { b.blur(); this.onOpenForecast(); });
+    return b;
   }
 
   private badge(p: Exclude<GearProp, 'NONE'>, board: BoardSnapshot): HTMLElement {

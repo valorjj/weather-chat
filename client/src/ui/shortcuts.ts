@@ -5,6 +5,8 @@
 
 export interface ShortcutKey {
   key: string;
+  /** 물리 키 위치(KeyF 등). 한글 자판에서도 같은 키를 알아보는 데 쓴다 */
+  code?: string;
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
@@ -23,7 +25,7 @@ export interface ShortcutContext {
   modal: ModalKind;
 }
 
-export type ShortcutAction = 'none' | 'focus-chat' | 'open-report' | 'submit-report' | 'close-report' | 'blur-input';
+export type ShortcutAction = 'none' | 'focus-chat' | 'open-report' | 'submit-report' | 'close-report' | 'blur-input' | 'open-forecast';
 
 export function hasSubmitModifier(k: ShortcutKey): boolean {
   return k.metaKey || k.ctrlKey || k.altKey;
@@ -47,6 +49,11 @@ export function decideShortcut(k: ShortcutKey, c: ShortcutContext): ShortcutActi
   if (k.key === '/' && !hasSubmitModifier(k)) {
     if (c.modal !== 'none' || c.focus !== 'none') return 'none'; // 입력 중이면 일반 문자
     return c.welcomed && c.role === 'player' ? 'focus-chat' : 'none';
+  }
+
+  // F: 시간대별 예보 창 (ADR-053). 입력 중·모달 중에는 일반 문자
+  if (!hasSubmitModifier(k) && (k.key === 'f' || k.key === 'F' || k.key === 'ㄹ' || k.code === 'KeyF')) {
+    return c.modal === 'none' && c.focus === 'none' ? 'open-forecast' : 'none';
   }
 
   return 'none';

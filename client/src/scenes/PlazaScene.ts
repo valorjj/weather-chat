@@ -28,6 +28,7 @@ import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut } from '../ui/shortcuts';
+import { openForecastWindow } from '../ui/forecastWindow';
 import { showToast } from '../ui/toast';
 
 const STEP_MS = 120;
@@ -53,7 +54,8 @@ interface Entity {
 }
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
-const BILLBOARD = { x: 424, y: 4, depth: 49 };
+// 전광판은 날씨 연출(100_000)보다도 앞에 그린다: 비·눈 톤이 덮지 않게 (2026-12-09 사용자 피드백)
+const BILLBOARD = { x: 424, y: 4, depth: 200_000 };
 const BILLBOARD_CYCLE_MS = 4000;
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
@@ -128,7 +130,7 @@ export class PlazaScene extends Phaser.Scene {
     this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
 
     this.labels = new EntityLabels();
-    this.panel = new BoardPanel();
+    this.panel = new BoardPanel(() => this.openForecast());
     this.chatLog = new ChatLog((sid) => { this.labels.highlight(sid); });
     this.banner = new Banner();
     this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
@@ -338,6 +340,11 @@ export class PlazaScene extends Phaser.Scene {
       && p.worldY >= BILLBOARD.y - 4 && p.worldY < BILLBOARD.y + BILLBOARD_H + 4;
   }
 
+  private openForecast(): void {
+    if (isModalOpen()) return;
+    openForecastWindow({ onOpen: () => this.releaseKeys(), onGoBoard: () => this.panel.focusKma() });
+  }
+
   private openReport(): void {
     if (!this.welcomed || isModalOpen()) return;
     this.releaseKeys();
@@ -511,6 +518,7 @@ export class PlazaScene extends Phaser.Scene {
     });
     if (act === 'focus-chat') { ev.preventDefault(); this.chatBar.focus(); return; }
     if (act === 'open-report') { ev.preventDefault(); this.openReport(); return; }
+    if (act === 'open-forecast') { ev.preventDefault(); this.openForecast(); return; }
     if (act === 'blur-input') { ev.preventDefault(); (document.activeElement as HTMLElement).blur(); return; }
     if (this.inputBlocked() || !this.welcomed) return;
     const dir = KEY_DIRS[ev.key];
@@ -548,7 +556,7 @@ export class PlazaScene extends Phaser.Scene {
   private onPointer(p: Phaser.Input.Pointer): void {
     if (isTyping()) (document.activeElement as HTMLElement).blur();
     if (isModalOpen()) return;
-    if (this.onBillboard(p)) { this.panel.focusKma(); return; } // 전광판을 누르면 현황판 기상청 카드로
+    if (this.onBillboard(p)) { this.openForecast(); return; } // 전광판을 누르면 시간대별 예보 창(ADR-053)
     if (!this.welcomed) return;
     const tile = { x: Math.floor(p.worldX / TILE_SIZE), y: Math.floor(p.worldY / TILE_SIZE) };
     if (tile.x === this.boardTile.x && tile.y === this.boardTile.y) {

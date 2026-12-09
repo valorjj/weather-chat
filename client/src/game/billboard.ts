@@ -25,11 +25,11 @@ const COLORS = {
   temp: '#ffcf5a', feel: '#6fd8ff', off: '#7c869a',
 };
 
-const ICON_COLORS: Record<string, string> = {
+export const ICON_COLORS: Record<string, string> = {
   Y: '#ffd24a', y: '#ff9f2e', W: '#eef3fa', G: '#9fabc0', B: '#5cc8ff', S: '#ffffff', R: '#ff5a5a',
 };
 
-const ICONS: Record<Exclude<BillboardIcon, 'none'>, string[]> = {
+export const ICONS: Record<Exclude<BillboardIcon, 'none'>, string[]> = {
   sun: [
     '...yy...',
     '.y.YY.y.',
@@ -93,7 +93,7 @@ const ICONS: Record<Exclude<BillboardIcon, 'none'>, string[]> = {
 };
 
 const GLYPH_H = 7;
-const GLYPHS: Record<string, string[]> = {
+export const GLYPHS: Record<string, string[]> = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
   '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
   '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],

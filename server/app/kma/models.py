@@ -42,3 +42,38 @@ class KmaSnapshot(BaseModel):
     hourly: list[HourlyForecast] = []
     fetched_at: str  # 마지막 성공 시각 (UTC ISO)
     stale: bool = False
+
+
+class ForecastHour(BaseModel):
+    """시간대별 예보 한 칸(1시간). 단기예보 기준이며 가까운 시각은 초단기예보로 덮어쓴다."""
+
+    time: str  # KST ISO 정시
+    sky: Sky | None = None
+    precip: Precip = "NONE"
+    temp_c: float | None = None
+    pop: int | None = None  # 강수확률 %
+    rain_mm: float | None = None  # 1시간 강수량(범위는 상한, '1mm 미만'은 0.1)
+    snow_cm: float | None = None  # 1시간 신적설
+    humidity: int | None = None
+    wind_speed: float | None = None  # m/s
+    wind_dir_deg: int | None = None
+    src: Literal["short", "ultra"] = "short"
+
+
+class ForecastDay(BaseModel):
+    date: str  # YYYY-MM-DD (KST)
+    temp_min: float | None = None
+    temp_max: float | None = None
+    hours: list[ForecastHour] = []
+
+
+class KmaForecast(BaseModel):
+    """GET /api/kma/forecast 응답. 데이터가 없으면 available=False + reason."""
+
+    source: str = "기상청"
+    available: bool = False
+    reason: str | None = None  # disabled | pending | no_data
+    announced_at: str | None = None  # 단기예보 발표 기준 시각 (KST ISO)
+    fetched_at: str | None = None
+    stale: bool = False
+    days: list[ForecastDay] = []

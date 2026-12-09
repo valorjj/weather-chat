@@ -67,6 +67,32 @@ export interface KmaSnapshot {
   stale: boolean;
 }
 
+/** 시간대별 예보 (ADR-053, GET /api/kma/forecast). 오늘·내일 1시간 간격 */
+export interface KmaForecastHour {
+  time: string; // KST ISO 정시
+  sky: KmaSky | null;
+  precip: KmaPrecip;
+  temp_c: number | null;
+  pop: number | null;
+  rain_mm: number | null;
+  snow_cm: number | null;
+  humidity: number | null;
+  wind_speed: number | null;
+  wind_dir_deg: number | null;
+  src: 'short' | 'ultra';
+}
+export interface KmaForecastDay { date: string; temp_min: number | null; temp_max: number | null; hours: KmaForecastHour[] }
+export interface KmaForecast {
+  source: string;
+  available: boolean;
+  /** available=false 일 때: disabled(기능 꺼짐) | pending(수집 전) | no_data */
+  reason: string | null;
+  announced_at: string | null;
+  fetched_at: string | null;
+  stale: boolean;
+  days: KmaForecastDay[];
+}
+
 export interface BoardSnapshot {
   region_code: RegionCode;
   window_minutes: number;

@@ -7,11 +7,12 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from app.kma.models import KmaSnapshot
+from app.kma.models import KmaForecast, KmaSnapshot
 from app.kma.provider import KmaError, KmaProvider
 
 logger = logging.getLogger(__name__)
 CACHE_KEY = "kma:latest"
+FORECAST_CACHE_KEY = "kma:forecast"
 CACHE_TTL = 6 * 3600  # 장애가 길어도 오래된 값은 stale 표시와 함께 몇 시간만 보여 준다
 _UNIT_TXT = {
     "NONE": "강수 없음", "RAIN": "비", "RAIN_SNOW": "비/눈", "SNOW": "눈", "SHOWER": "소나기",
@@ -58,6 +59,7 @@ class KmaService:
         self._clock = clock
         self._latest: KmaSnapshot | None = None
         self._fetched_epoch: int | None = None
+        self._forecast: KmaForecast | None = None
         self._task: asyncio.Task | None = None
         self.failures = 0
         self.on_update: Callable[[], object] | None = None
@@ -69,6 +71,14 @@ class KmaService:
             return None
         stale = self._clock() - self._fetched_epoch > self._stale
         return self._latest.model_copy(update={"stale": stale})
+
+    def forecast_current(self) -> KmaForecast:
+        """시간대별 예보(오늘·내일). 없으면 available=False + reason, 오래됐으면 stale."""
+        f = self._forecast
+        if f is None or not f.available:
+            return KmaForecast(reason="no_data" if f is not None else "pending")
+        stale = self._fetched_epoch is None or self._clock() - self._fetched_epoch > self._stale
+        return f.model_copy(update={"stale": stale})
 
     def summary(self) -> str | None:
         s = self.current()
@@ -83,6 +93,9 @@ class KmaService:
                 snap = KmaSnapshot.model_validate_json(raw)
                 self._latest = snap
                 self._fetched_epoch = int(datetime.fromisoformat(snap.fetched_at).timestamp())
+            raw = await self._store.cache_get(FORECAST_CACHE_KEY)
+            if raw:
+                self._forecast = KmaForecast.model_validate_json(raw)
         except Exception:
             logger.warning("기상청 캐시 읽기 실패(무시)")
 
@@ -100,8 +113,19 @@ class KmaService:
             return False
         self.failures = 0
         self._latest, self._fetched_epoch = snap, self._clock()
+        fc = None
+        build = getattr(self._provider, "forecast", None)
+        if build is not None:
+            try:
+                fc = build(now)
+            except Exception as exc:  # 예보 정규화 실패가 실황 갱신을 막지 않는다
+                logger.warning("시간대별 예보 정규화 실패(이전 값 유지): %s", type(exc).__name__)
+        if fc is not None and fc.available:
+            self._forecast = fc
         try:
             await self._store.cache_set(CACHE_KEY, snap.model_dump_json(), CACHE_TTL)
+            if fc is not None and fc.available:
+                await self._store.cache_set(FORECAST_CACHE_KEY, fc.model_dump_json(), CACHE_TTL)
         except Exception:
             logger.warning("기상청 캐시 쓰기 실패(무시)")
         return True

@@ -29,9 +29,11 @@ canvas { image-rendering: pixelated; display: block; }
   padding: 4px 8px; font-size: 11px; line-height: 14px; color: #222; background: #fff; border-radius: 8px;
   border: 2px solid #222; order: -1; margin-bottom: 2px;
 }
+/* 연결·관람 안내 띠: 화면 전체 폭을 덮으면 오른쪽 위 전광판을 가리므로 가운데 알약 모양으로 줄인다 (2026-12-09) */
 #banner {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: center;
-  padding: 8px 12px; background: rgba(40, 40, 60, 0.92); color: #fff;
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); max-width: 68%; width: max-content;
+  z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 6px 12px; background: rgba(40, 40, 60, 0.92); color: #fff; border-radius: 10px;
 }
 #banner.fatal { background: rgba(140, 40, 40, 0.94); }
 #toast { position: absolute; bottom: 16px; left: 0; right: 0; z-index: 6; text-align: center; pointer-events: none; }
@@ -205,3 +207,85 @@ canvas { image-rendering: pixelated; display: block; }
 }
 @keyframes chatlog-up { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #chatlog.open { animation: none; } }
+
+/* ---- 시간대별 예보 창 (ADR-053): 도트 게임 메뉴 느낌. 두꺼운 계단 테두리(모서리를 네모로 깎음), 정수 배율, 게임 폰트 ---- */
+.kma-fc-btn { align-self: flex-start; font-family: var(--pixel-font); border-radius: 0; background: #2f3442; color: #ffcf5a; box-shadow: inset -2px -2px 0 #0a0d13, inset 2px 2px 0 #454c60; }
+.fc-backdrop { padding: 12px; }
+.fc-win {
+  --fc-edge: #0a0d13; --fc-mid: #2f3442; --fc-hi: #454c60; --fc-bg: #151922; --fc-cell: #1b2030;
+  --fc-text: #e8edf7; --fc-muted: #8b95aa; --fc-amber: #ffcf5a;
+  position: relative; width: min(920px, 100%); max-height: 100%; padding: 4px; background: var(--fc-edge);
+  font-family: var(--pixel-font); color: var(--fc-text); image-rendering: pixelated;
+  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  animation: fc-pop 0.18s steps(3) both;
+}
+.fc-inner {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; max-height: calc(100dvh - 32px);
+  background: var(--fc-bg); box-shadow: inset 0 0 0 4px var(--fc-mid), inset 0 0 0 8px var(--fc-edge), inset 0 4px 0 8px var(--fc-hi);
+  padding: 16px 20px 12px;
+}
+.fc-title { display: flex; align-items: center; gap: 10px; }
+.fc-title h2 { margin: 0; font-size: 18px; font-weight: 400; letter-spacing: 0.02em; }
+.fc-where { color: var(--fc-muted); font-size: 12px; }
+.fc-title-icon { flex: none; }
+.fc-x { margin-left: auto; width: 32px; height: 32px; padding: 0; border: 0; background: var(--fc-mid); color: var(--fc-text); font: inherit; font-size: 14px; cursor: pointer; box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-hi); }
+.fc-x:hover { background: #596079; }
+.fc-win button:focus-visible, .fc-scroll:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: 2px; }
+.fc-tabs { display: flex; gap: 6px; }
+.fc-tabs[hidden], .fc-summary[hidden] { display: none; }
+.fc-tab { display: flex; align-items: baseline; gap: 8px; padding: 6px 16px; border: 0; background: var(--fc-cell); color: var(--fc-muted); font: inherit; font-size: 14px; cursor: pointer; box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-mid); }
+.fc-tab small { font-size: 11px; opacity: 0.8; }
+.fc-tab[aria-selected='true'] { background: var(--fc-mid); color: var(--fc-amber); box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-hi); }
+.fc-tab:disabled { opacity: 0.4; cursor: default; }
+.fc-summary { padding: 8px 12px; background: var(--fc-cell); box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.fc-sum-in { display: flex; align-items: center; gap: 14px; }
+.fc-sum-in canvas { flex: none; }
+.fc-sum-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fc-temps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fc-k { color: var(--fc-muted); font-size: 12px; }
+.fc-slash { color: var(--fc-muted); }
+.fc-sum-sub { font-size: 12px; color: var(--fc-muted); }
+.fc-scroll { position: relative; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; cursor: grab; scrollbar-width: thin; scrollbar-color: var(--fc-hi) var(--fc-edge); background: var(--fc-cell); box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.fc-scroll.drag { cursor: grabbing; user-select: none; }
+.fc-scroll.is-empty { cursor: default; }
+.fc-grid { display: grid; grid-template-columns: 56px repeat(var(--n), 60px); width: max-content; }
+.fc-c { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 30px; padding: 3px 0; border-bottom: 2px solid #232a3a; }
+.fc-win canvas { width: auto !important; height: auto !important; max-width: none; image-rendering: pixelated !important; }
+.fc-c canvas { display: block; }
+.fc-c.now { background: rgba(255, 207, 90, 0.12); box-shadow: inset 2px 0 0 var(--fc-amber), inset -2px 0 0 var(--fc-amber); }
+.fc-lab { position: sticky; left: 0; z-index: 2; align-items: flex-start; justify-content: center; padding-left: 8px; background: #11151e; color: var(--fc-muted); font-size: 11px; white-space: nowrap; box-shadow: 2px 0 0 var(--fc-edge); }
+.fc-tag { height: 12px; color: var(--fc-amber); font-size: 10px; line-height: 12px; }
+.fc-time { min-height: 40px; }
+.fc-icon { min-height: 44px; }
+.fc-graph { position: relative; height: 72px; border-bottom: 2px solid #232a3a; }
+.fc-graph canvas { position: relative; display: block; image-rendering: pixelated; }
+.fc-nowcol { position: absolute; top: 0; bottom: 0; width: 60px; background: rgba(255, 207, 90, 0.12); box-shadow: inset 2px 0 0 var(--fc-amber), inset -2px 0 0 var(--fc-amber); }
+.fc-lab-graph { min-height: 72px; }
+.fc-pop { min-height: 38px; }
+.fc-rain { min-height: 36px; gap: 1px; }
+.fc-rain small { height: 9px; color: var(--fc-muted); font-size: 9px; line-height: 9px; }
+.fc-wind { min-height: 44px; }
+.fc-noarrow { display: block; width: 21px; height: 21px; }
+.fc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--fc-muted); }
+.fc-foot.stale .fc-src { color: #ffb86b; }
+.fc-btn { padding: 5px 12px; border: 0; background: var(--fc-mid); color: var(--fc-text); font: inherit; font-size: 12px; cursor: pointer; box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-hi); }
+.fc-btn:hover { background: #596079; }
+.fc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; text-align: center; font-size: 13px; color: var(--fc-muted); }
+.fc-empty p { margin: 0; }
+.fc-empty.loading canvas { animation: fc-blink 1s steps(2) infinite; }
+@keyframes fc-pop { from { transform: translateY(8px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fc-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .fc-win, .fc-empty.loading canvas { animation: none; } }
+@media (pointer: coarse) { .fc-x { width: 44px; height: 44px; } .fc-tab, .fc-btn { min-height: 44px; } }
+
+/* 휴대폰(≤600px): 전체 화면 시트. 시간 줄은 창 안에서만 가로 스와이프 */
+@media (max-width: 600px) {
+  .fc-backdrop { padding: 0; align-items: stretch; }
+  .fc-win { width: 100%; height: 100%; max-height: none; clip-path: none; animation: none; }
+  .fc-inner { height: 100%; max-height: none; padding: 14px 10px calc(10px + env(safe-area-inset-bottom)); box-shadow: inset 0 0 0 4px var(--fc-mid), inset 0 0 0 8px var(--fc-edge); }
+  .fc-title h2 { font-size: 16px; }
+  .fc-tabs { gap: 4px; }
+  .fc-tab { flex: 1; justify-content: center; padding-inline: 8px; }
+  .fc-scroll { flex: none; touch-action: pan-x; }
+  .fc-sum-in { gap: 10px; }
+}

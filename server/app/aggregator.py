@@ -47,7 +47,10 @@ def _iso(epoch: int) -> str:
 
 
 async def build_board_snapshot(
-    store: RealtimeStore, repo: SqliteReportRepo, settings: Settings, now: int,
+    store: RealtimeStore,
+    repo: SqliteReportRepo,
+    settings: Settings,
+    now: int,
     kma: KmaSnapshot | None = None,
 ) -> BoardSnapshot:
     counts = await store.prop_reporter_counts(now)

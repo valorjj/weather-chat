@@ -211,6 +211,21 @@
    - **검증:** client typecheck·test 122개(기존 `about/data.test.ts`가 새 데이터의 블록·연결선 참조, 카드 줄 수, 금지 문자열 검사 통과)·build 통과. 내장 브라우저(vite dev)로 데스크톱 1280(전체 스크롤, 도해 재생 중 '제보 처리' 1/10·'기상청 실황' 3/7·5/7)·라이트 모드·375px(가로 스크롤 0, 화면 밖으로 나간 요소 0) 확인 후 서버 종료. 누출 검사(ADR-039 방식): 빌드 결과 `about.html`·`about-*.js`·`about-*.css`에서 IP(사설·100.x 포함)·`127.0.0.1`·`localhost`·4~5자리 포트·호스트 이름·`ts.net`·이메일·`api_key`·`WEATHER_OPEN`·`secret`·`password` grep 0건, 옛 묘사 문구(Kenney·잔디·그루터기·거치대) 0건.
    - **남은 이슈:** 도해 수치(vLLM 지연·부하 시험)는 T17 때 실측 그대로라 모델·설정이 바뀌면 다시 확인 필요. 실기기(휴대폰) 확인은 하지 않음. `client/dist`를 재빌드했으므로 반영하려면 `redeploy.sh` 필요(메인 세션 담당). 커밋하지 않음.
 
+### T28 기상청 오늘·내일 시간대별 예보 픽셀 창 (2026-12-09, Sonnet 서브세션, ADR-053)
+
+   - **완료:** 서버: 단기예보 응답 재사용 시간별 정규화(`build_forecast`, 초단기 덮어쓰기, `parse_amount`로 PCP/SNO 해석, 페이지 처리), `KmaService.forecast_current()`(+Redis `kma:forecast`), `GET /api/kma/forecast`(`available`/`reason`/`stale`), Mock provider 동일 형태. 클라이언트: 도트 예보 창(`forecastWindow.ts`·`forecastModel.ts`·`pixelDraw.ts`) — 오늘/내일 탭(←→), 요약, 시간별 하늘 아이콘 10종(달·소나기·비/눈 신규 비트맵)·기온 계단 그래프·강수확률 막대·강수량·바람 화살표, 현재 시각 칸 강조, 출처·발표 시각, 빈/실패 상태(? 아이콘), 포커스 트랩·Esc·바깥 클릭, 휴대폰 전체 화면 시트. 진입점: 전광판 클릭(현황판 스크롤 대체; 창의 '현황판 카드' 버튼으로 이전 동작 유지)·현황판 카드 '시간대별 예보' 버튼·단축키 `F`(`shortcuts.ts` `open-forecast`). /about 단축키 목록·현황판 설명 반영.
+   - **변경 파일:** `server/app/kma/{models,provider,service,__init__}.py`, `server/app/api/kma.py`(신규), `server/app/main.py`, `server/tests/kma/test_kma.py`, `client/src/{protocol/types.ts,net/api.ts,game/billboard.ts(export만),ui/{forecastModel,forecastModel.test,forecastWindow,pixelDraw}.ts(신규),ui/{shortcuts,shortcuts.test,boardPanel}.ts,scenes/PlazaScene.ts,style.css}`, `client/about.html`, 문서.
+   - **검증:** server pytest 303개·ruff, client typecheck·test 148개·build 통과. 실제 기상청 API 1회 확인(약 4~5호출, 키 비출력): 오늘 9칸(15~23시)·내일 24칸, 최저/최고, 초단기 덮어쓰기(`src` 혼합), PCP '1mm 미만' 0.1 해석. 로컬 데모(Mock 기상청, 8081/5174): 데스크톱 오늘·내일 탭·←→·F·Esc, 375px 전체 화면 시트(가로 넘침 0, 시간 줄만 창 안 스크롤), 빈 상태 스크린샷은 세션 노트 `T28-screens/`.
+   - **남은 이슈:** 오늘 탭은 발표 시각 이후 칸만 있다(지난 시각 칸 없음, 단기예보 특성). 밤 판정은 월별 근사 일출·일몰표. 데스크톱 창에서 칸이 적으면(오늘 늦은 시각) 오른쪽이 비어 보인다. 실기기 터치 스와이프는 미확인(에뮬레이션만). 커밋·배포 안 함(`redeploy.sh` 필요).
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요
+
+### T29 이어진 강남 거리 외벽 + 스카이라인 후보 (2026-12-09, Sonnet 서브세션, ADR-054)
+
+   - **완료:** PixelLab `create-image-pro-flash`는 가로 최대 256px(480x48 불가) → 한 장 생성 대신 조각을 이어 붙이는 방식. 외벽 3후보: F1 = 160x48 3장(기존 bldg_a/b/c를 `style_image`로), F2 = 160x48 3장(스타일 없이 '같은 지붕선·바닥선·양끝 벽 이어짐' 프롬프트), F3 = 240x48 2장(화장품+카페 / 편의점+약국, 각 장 안에서 이음매 없음). 스카이라인 2장(160x32, 좌우 반전 이어붙이기로 480x32 이음매 없음). 발밑 띠는 생성하지 않고 코드로 그림(480x8 2종: 경계석+그림자 / +볼라드·화분)이 정확히 맞고 무료라 판단.
+   - **사용량:** 시작 잔여 1,835회 → 끝 1,769회(66회: 외벽 54 + 스카이라인 12, 한도 80 이내). 누적 Tier 1 사용 231회.
+   - **변경 파일:** `tools/third_party/pixellab_city/street_candidates/`(원본 `raw_*.png`, 이은 `facade_F*.png`, `skyline_*_480x32.png`, `footstrip_*_480x8.png`, 3배 모형 `_mock_*.png`, `_compare.png`), 문서. 기존 에셋·`client/` 무변경.
+   - **검증:** 모든 조각 크기·이음매 육안 확인, 모형은 스카이라인 y0~32 + 외벽 y16~64 + 띠 + 보도 타일(`lower` 타일) 4행.
+   - **남은 이슈:** 흰 여백은 F1 중간(카페) 좌우 약 55%, F1 좌·우 조각 가장자리 약 10%에 있음(고치지 않음). F2·F3·스카이라인은 없음. 스카이라인은 불투명 하늘 배경이 포함됨(SKY_1 파란 하늘+구름, SKY_2 매우 옅은 하늘). 스카이라인을 외벽 뒤에 보이려면 외벽을 1행(16px) 아래로 내리거나 지붕 위 16px을 스카이라인으로 써야 함(맵 행 조정 필요).
