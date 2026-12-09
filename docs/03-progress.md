@@ -281,3 +281,11 @@
    - **검증:** client typecheck·test 173개·build 통과. 로컬 데모에서 속도를 임시로 올려 택시가 자리에서 나와 위 차선을 달리는 것 확인(되돌림). 돌아와 후진 입고하는 장면은 화면으로 못 봄.
    - **남은 이슈:** 택시가 없는 동안 자리는 비어 있지만 충돌은 남아 있다.
 
+### T35 문서 갱신·미사용 에셋 정리 (2026-12-09, Sonnet 서브세션)
+
+   - **완료:** `docs/02-architecture.md` §4.1(decor_image·SEAT_DECOR·차량 연출·전광판 위치·board 호환용)과 `docs/06-assets-2d.md`(decor 이름·크기·원본 표, 소품·stand.png 서술)를 현재 상태로 갱신. 참조가 없는 decor 4개 삭제, `manifest.ts`의 죽은 `STAND_KEY`·`STAND_URL`과 그 테스트 한 줄 제거.
+   - **삭제:** `client/public/assets/decor/{bldg_a,bldg_b,bldg_c,station_exit}.png`(`git rm`, 스테이징만 되어 있음). `tools/third_party/` 원본·후보는 그대로 보관.
+   - **변경 파일:** `client/src/assets/{manifest,assets.test}.ts`, `docs/{02-architecture,06-assets-2d,03-progress}.md`.
+   - **검증:** 삭제 전 grep으로 client/src·tools·server 참조 0 확인(서버 테스트의 `"bldg_a"`는 가짜 맵용 문자열). client typecheck·test 173개·build, server pytest 303개·ruff 통과, 로컬 화면 확인.
+   - **남은 이슈:** `props/stand.png`는 도구가 계속 만들어 파일을 남김(클라이언트 미사용). 빌더의 `MATTE_CLEANUP`(옛 bldg 용)은 코드만 남음. 타일셋 18번 게시판 타일도 미사용으로 남음. 커밋·푸시·배포는 하지 않음.
+

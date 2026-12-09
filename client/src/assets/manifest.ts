@@ -113,10 +113,6 @@ export function propUrl(prop: Exclude<GearProp, 'NONE'>): string {
 
 export const PROP_ORDER = Object.keys(PROP_FILES) as Exclude<GearProp, 'NONE'>[];
 
-/** 소품 거치대 받침 (16x16). 맵의 모든 prop_stand 위치에 항상 그려진다. (docs/06 §2) */
-export const STAND_KEY = 'prop_stand_base';
-export const STAND_URL = `${BASE}/props/stand.png`;
-
 /** 캔버스 위 월드 텍스트(이름표·말풍선) 폰트: 갈무리 Galmuri11, SIL OFL 1.1 (ADR-031). 기준 크기 11px의 정수배로만 쓴다. */
 export const FONT = {
   family: 'Galmuri11',

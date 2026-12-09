@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DECOR_NAMES, decorUrl, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, STAND_URL, TILESET } from './manifest';
+import { DECOR_NAMES, decorUrl, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -50,7 +50,6 @@ describe('placeholder assets', () => {
     for (const p of PROP_ORDER) {
       expect(pngSize(join(assetsDir, 'props', PROP_FILES[p]))).toEqual([16, 16]);
     }
-    expect(pngSize(rel(STAND_URL))).toEqual([16, 16]);
     expect(PROP_ORDER).toHaveLength(6);
   });
 
