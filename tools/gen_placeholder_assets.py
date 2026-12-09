@@ -208,9 +208,11 @@ DECOR_IMAGES = [
     ("traffic_light", 12, 17, 1, 2, 1), ("traffic_light", 17, 17, 1, 2, 1),
     ("street_tree", 4, 4, 2, 2, 1), ("street_tree", 10, 4, 2, 2, 1),
     ("street_tree", 18, 4, 2, 2, 1), ("street_tree", 23, 4, 2, 2, 1),
-    ("bike_rack", 3, 10, 2, 1, 1), ("bike_rack", 21, 17, 2, 1, 1),
+    ("bike_rack", 15, 6, 2, 1, 1), ("bike_rack", 21, 17, 2, 1, 1),
     ("vending", 28, 9, 1, 2, 1), ("vending", 24, 17, 1, 2, 1),
     ("postbox", 28, 11, 1, 1, 1),
+    # 택시 승강장(ADR-058): 표지 기둥 + 정면을 향한 택시 2대(밑동 줄은 통과 불가)
+    ("taxi_sign", 1, 9, 1, 2, 1), ("taxi", 2, 9, 2, 2, 1), ("taxi", 4, 9, 2, 2, 1),
 ]
 
 

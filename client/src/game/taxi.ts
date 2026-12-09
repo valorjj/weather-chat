@@ -1,0 +1,100 @@
+import Phaser from 'phaser';
+import { TILE_SIZE, decorKey } from '../assets/manifest';
+import { LANES, crosswalkHold, followHold, type Span, type Traffic } from './traffic';
+import { prefersReducedMotion } from './weatherFx';
+
+/**
+ * 택시 승강장 (ADR-059, 순수 장식). 승강장의 택시는 가끔 앞쪽(남쪽)으로 나와 차도 위 차선으로 들어서 서쪽으로 떠나고,
+ * 한동안 뒤 다시 서쪽 진행으로 돌아와 제 자리에 후진해 들어간다. 횡단보도에 사람이 있으면 기다리고
+ * 버스와는 간격을 둔다. 자리 칸의 충돌은 맵이 그대로 막아 두므로 택시가 없어도 자리는 비어 있을 뿐이다.
+ */
+export const TAXI_FRONT = 32; // 정면 그림 32x32
+export const TAXI_SIDE_W = 48; // 옆모습 48x32
+const SIDE_Y = LANES[0].y; // 위 차선 버스와 같은 높이
+const LANE_FRONT_Y = 12 * TILE_SIZE; // 정면 택시가 차선에 들어섰을 때의 윗변 y
+const SPEED = 34;
+const OUT_SPEED = 40;
+
+export type TaxiPhase = 'parked' | 'out' | 'leave' | 'away' | 'back' | 'in';
+
+/** 택시가 차도로 나서도 되는지: 승강장 앞 차선(자리 x 주변)에 버스·택시가 없어야 한다 */
+export function laneClear(slotX: number, spans: readonly Span[], margin = 70): boolean {
+  return spans.every((s) => s.x + s.w < slotX - margin || s.x > slotX + TAXI_FRONT + margin);
+}
+
+interface Taxi {
+  img: Phaser.GameObjects.Image;
+  slot: { x: number; y: number };
+  phase: TaxiPhase;
+  wait: number;
+}
+
+export class TaxiStand {
+  private taxis: Taxi[];
+  private reduced = prefersReducedMotion();
+
+  constructor(scene: Phaser.Scene, private traffic: Traffic, slots: { x: number; y: number }[]) {
+    this.taxis = slots.map((slot, i) => {
+      const img = scene.add.image(slot.x, slot.y, decorKey('taxi')).setOrigin(0, 0).setDepth(slot.y + TAXI_FRONT);
+      return { img, slot, phase: 'parked' as TaxiPhase, wait: 8000 + i * 9000 + Math.random() * 8000 };
+    });
+  }
+
+  update(delta: number, crosswalkBusy: boolean): void {
+    if (this.reduced) return;
+    const dt = delta / 1000;
+    const obstacles: Span[] = [];
+    for (const t of this.taxis) {
+      const { img, slot } = t;
+      switch (t.phase) {
+        case 'parked':
+          t.wait -= delta;
+          if (t.wait <= 0 && laneClear(slot.x, [...this.traffic.westSpans(), ...this.taxiSpans(t)])) t.phase = 'out';
+          break;
+        case 'out': // 앞(남쪽)으로 나온다
+          img.y = Math.min(LANE_FRONT_Y, img.y + OUT_SPEED * dt);
+          img.setDepth(img.y + TAXI_FRONT);
+          if (img.y >= LANE_FRONT_Y) {
+            img.setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(slot.x - 8, SIDE_Y).setDepth(SIDE_Y + 32);
+            t.phase = 'leave';
+          }
+          break;
+        case 'leave': // 서쪽으로 떠난다
+          img.x -= SPEED * dt;
+          if (img.x < -TAXI_SIDE_W) { img.setVisible(false); t.phase = 'away'; t.wait = 12000 + Math.random() * 14000; }
+          break;
+        case 'away':
+          t.wait -= delta;
+          if (t.wait <= 0 && laneClear(480, [...this.traffic.westSpans(), ...this.taxiSpans(t)], 40)) {
+            img.setVisible(true).setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(480, SIDE_Y).setDepth(SIDE_Y + 32);
+            t.phase = 'back';
+          }
+          break;
+        case 'back': { // 서쪽 진행으로 돌아온다(횡단보도·앞차 양보)
+          const step = -SPEED * dt;
+          const lead = [...this.traffic.westSpans(), ...this.taxiSpans(t)].filter((s) => s.x < img.x).sort((a, b) => b.x - a.x)[0];
+          if (!crosswalkHold(img.x, -1, step, crosswalkBusy) && !followHold(img.x, -1, lead ? lead.x : null, TAXI_SIDE_W, lead ? lead.w : 0)) img.x += step;
+          if (img.x <= slot.x - 8) {
+            img.setTexture(decorKey('taxi')).setFlipX(false).setPosition(slot.x, LANE_FRONT_Y).setDepth(LANE_FRONT_Y + TAXI_FRONT);
+            t.phase = 'in';
+          }
+          break;
+        }
+        case 'in': // 후진해 자리로 들어간다
+          img.y = Math.max(slot.y, img.y - OUT_SPEED * dt);
+          img.setDepth(img.y + TAXI_FRONT);
+          if (img.y <= slot.y) { t.phase = 'parked'; t.wait = 15000 + Math.random() * 20000; }
+          break;
+      }
+      // 차선에 걸쳐 있는 택시는 버스가 앞차처럼 피한다
+      if (t.phase === 'leave' || t.phase === 'back') obstacles.push({ x: img.x, w: TAXI_SIDE_W });
+      else if ((t.phase === 'out' || t.phase === 'in') && img.y + TAXI_FRONT > 11 * TILE_SIZE + 8 + 16) obstacles.push({ x: img.x, w: TAXI_FRONT });
+    }
+    this.traffic.obstacles = obstacles;
+  }
+
+  private taxiSpans(except: Taxi): Span[] {
+    return this.taxis.filter((t) => t !== except && t.phase !== 'parked' && t.phase !== 'away')
+      .map((t) => ({ x: t.img.x, w: t.phase === 'out' || t.phase === 'in' ? TAXI_FRONT : TAXI_SIDE_W }));
+  }
+}

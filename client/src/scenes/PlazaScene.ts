@@ -9,6 +9,8 @@ import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrames, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { WeatherFx } from '../game/weatherFx';
+import { Traffic } from '../game/traffic';
+import { TaxiStand } from '../game/taxi';
 import { getBoard } from '../net/api';
 import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
 import { getSessionId } from '../net/session';
@@ -65,6 +67,8 @@ export class PlazaScene extends Phaser.Scene {
   private entities = new Map<string, Entity>();
   private benches: Tile[] = [];
   private fx!: WeatherFx;
+  private traffic!: Traffic;
+  private taxiStand!: TaxiStand;
   private weather: WeatherDecision = NO_WEATHER;
   private billboardTex!: Phaser.Textures.CanvasTexture;
   private billboardFrames: BillboardFrame[] = billboardFrames(null);
@@ -112,7 +116,9 @@ export class PlazaScene extends Phaser.Scene {
     this.grid = gridFromGids(collision.data.map((row) => row.map((t) => Math.max(0, t.index))));
 
     const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
+    const taxiSlots: { x: number; y: number }[] = [];
     for (const o of objs) {
+      if (o.type === 'decor_image' && o.name === 'taxi') { taxiSlots.push({ x: o.x ?? 0, y: o.y ?? 0 }); continue; } // 택시는 TaxiStand가 그린다 (ADR-059)
       if (o.type === 'decor_image' && isDecorName(o.name)) {
         // 여러 칸 장식(빌딩·출구·가로등 등): 왼쪽 위 기준으로 놓고 그림 아래 가장자리 y로 depth 정렬한다.
         // 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046)
@@ -124,6 +130,8 @@ export class PlazaScene extends Phaser.Scene {
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
     this.createBillboard();
+    this.traffic = new Traffic(this);
+    this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots);
     this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
 
     this.labels = new EntityLabels();
@@ -619,10 +627,21 @@ export class PlazaScene extends Phaser.Scene {
     this.moveEntity(me, target, dir);
   }
 
+  /** 횡단보도(13~16열, 차도 12~16행)에 캐릭터가 있으면 버스가 그 앞에서 기다린다 (ADR-058) */
+  private crosswalkBusy(): boolean {
+    for (const e of this.entities.values()) {
+      if (e.tile.x >= 13 && e.tile.x <= 16 && e.tile.y >= 12 && e.tile.y <= 16) return true;
+    }
+    return false;
+  }
+
   update(time: number, delta: number): void {
     this.stepLocal(time);
     this.updateBillboard(time);
     this.fx.update(time, delta);
+    const busy = this.crosswalkBusy();
+    this.traffic.update(delta, busy);
+    this.taxiStand.update(delta, busy);
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
       e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);

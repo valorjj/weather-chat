@@ -11,7 +11,7 @@ import { NO_WEATHER, type WeatherDecision } from './weather';
 const W = MAP_COLS * TILE_SIZE;
 const H = MAP_ROWS * TILE_SIZE;
 const DEPTH = 100_000;
-const ROOF_Y = 3 * TILE_SIZE; // 빌딩 행(0~2) 아래부터 바닥 물튐
+const ROOF_Y = 4 * TILE_SIZE; // 거리 외벽 행(0~3, ADR-054) 아래부터 바닥 물튐
 const FADE_PER_SEC = 0.8; // level 변화 속도 (≈1.2초에 0→1)
 
 const RAIN_CAP = 180;

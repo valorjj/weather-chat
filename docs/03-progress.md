@@ -260,3 +260,24 @@
    - **검증:** client typecheck·test 166개·build, server pytest 303개·ruff 통과. 로컬 데모 스크린샷으로 배치 확인.
    - **남은 이슈:** 소화전은 만들지 않음. 가로수가 다소 커서 취향에 따라 크기·개수 조정 가능.
 
+### T32 서울 시내버스 지나가는 연출 (2026-12-09, Sonnet 서브세션, ADR-057)
+
+   - **완료:** PixelLab(`create-image-pro-flash` 96x32, 정류장 그림을 style_image)로 파랑 간선버스·초록 지선 전기버스 옆모습 각 2후보 생성(총 약 20회, 잔여 1,660회), 채택 `pixellab_city/{bus_blue,bus_green}.png`·대안 `street_candidates/_alt_bus_*_b.png`. `client/src/game/traffic.ts`: 위 차선(13행)은 왼쪽으로(좌우 반전), 아래 차선(15행)은 오른쪽으로 달리고 파랑·초록을 번갈아 쓰며 9~20초 간격, 속도 30~34px/s, 순수 장식(충돌·서버 무관), depth는 그림 아래 y, `prefers-reduced-motion`이면 달리지 않음. 날씨 물튐 시작선(`ROOF_Y`)을 외벽 4행에 맞춰 수정.
+   - **변경 파일:** `client/src/game/{traffic,traffic.test,weatherFx}.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/assets/manifest.ts`, `tools/build_pixellab_tiles.py`, decor PNG, 문서.
+   - **검증:** client typecheck·test 168개·build, server pytest 303개 통과. 로컬 데모에서 속도를 임시로 올려 두 차선의 버스 배치·반전 확인(확인용 변경은 되돌림). Browser 패널이 ~1.5fps라 실제 속도감은 못 봄.
+   - **남은 이슈:** 버스가 횡단보도 위를 지날 때 캐릭터와 겹쳐 보일 수 있다(정지·양보 연출 없음). 정류장에 서는 연출·승용차 등은 미구현.
+
+### T33 버스 정차·횡단보도 양보 + 택시 승강장 (2026-12-09, Sonnet 서브세션, ADR-058)
+
+   - **완료:** `traffic.ts`: 위 차선 버스가 정류장 앞(`STOP_X`)에서 4.5초 서고, 횡단보도(13~16열·12~16행)에 캐릭터가 한 명이라도 있으면 아직 들어가지 않은 버스는 그 앞에서 기다리며(이미 들어간 버스는 그대로 통과), 앞차와 10px 안으로 가까워지면 멈춘다(순수 함수 `crosswalkHold`·`followHold` 테스트). `PlazaScene.crosswalkBusy()`가 판단. 택시 승강장: PixelLab 이미지 API(32x32·16x32)로 정면 오렌지 택시·파란 택시 표지 기둥을 만들어 왼쪽 위 보도(표지 (1,9), 택시 (2,9)·(4,9))에 배치, 밑동 줄 통과 불가. 자전거 거치대는 (15,6)으로 이동. 후보 4장 약 20회, 잔여 1,640회. 채택 `pixellab_city/{taxi,taxi_sign}.png`, 대안 `street_candidates/_alt_taxi*`.
+   - **변경 파일:** `client/src/game/{traffic,traffic.test}.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/assets/manifest.ts`, `tools/{build_pixellab_tiles,gen_placeholder_assets}.py`, 맵 JSON·decor PNG, 문서.
+   - **검증:** client typecheck·test 171개·build, server pytest 303개·ruff 통과. 로컬 데모에서 택시 승강장 배치와 버스 정차(임시로 속도·정차 시간을 늘려 확인 후 되돌림) 확인. 횡단보도 양보는 단위 테스트로만 확인(실제 화면 확인 못 함).
+   - **남은 이슈:** 택시는 정지 그림 2대(움직이지 않음). 아래 차선 버스는 정류장에 서지 않음.
+
+### T34 택시 승강장 택시 움직임 (2026-12-09, Sonnet 서브세션, ADR-059)
+
+   - **완료:** 택시 옆모습(`taxi_side` 48x32, PixelLab 이미지 API 2후보 약 10회, 잔여 1,630회; 대안 `street_candidates/_alt_taxi_side_b.png`). `client/src/game/taxi.ts`: 승강장 택시가 8~16초(자리별로 엇갈리게)마다 앞쪽으로 나와 위 차선으로 들어서 서쪽으로 떠나고, 12~26초 뒤 오른쪽 끝에서 서쪽 진행으로 돌아와 후진해 제자리로 들어간다. 나올 때는 승강장 앞 차선이 비어야 하고(`laneClear`), 돌아올 때 횡단보도 양보·앞차 간격(`crosswalkHold`·`followHold`)을 지키며, 차선에 걸친 택시는 `Traffic.obstacles`로 버스가 앞차처럼 피한다. 택시 decor는 클라이언트가 그리지 않고 `TaxiStand`가 그린다(충돌은 맵 그대로). 움직임 줄이기 설정이면 정지.
+   - **변경 파일:** `client/src/game/{taxi,taxi.test,traffic,traffic.test}.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/assets/manifest.ts`, `tools/build_pixellab_tiles.py`, decor PNG, 문서.
+   - **검증:** client typecheck·test 173개·build 통과. 로컬 데모에서 속도를 임시로 올려 택시가 자리에서 나와 위 차선을 달리는 것 확인(되돌림). 돌아와 후진 입고하는 장면은 화면으로 못 봄.
+   - **남은 이슈:** 택시가 없는 동안 자리는 비어 있지만 충돌은 남아 있다.
+
