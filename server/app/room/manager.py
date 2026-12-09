@@ -440,6 +440,7 @@ class RoomManager:
             tuple(board["active_props"]),
             tuple((k["keyword"], k["count"]) for k in board["top_keywords"]),
             board["dominant_mood"],
+            tuple(sorted((board.get("mood_counts") or {}).items())),
             _kma_sig(board.get("kma")),
         )
 

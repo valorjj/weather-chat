@@ -90,6 +90,10 @@ canvas { image-rendering: pixelated; display: block; }
 #panel section.grow { flex: 1; min-height: 0; }
 #panel ul { list-style: none; margin: 0; padding: 0; }
 .mood { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); font-size: 18px; font-weight: 700; color: var(--accent); }
+.weather-line { margin-top: 4px; font-size: 11px; }
+.kma-card.flash { animation: kma-flash 1.6s ease-out; }
+@keyframes kma-flash { 0%, 40% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { .kma-card.flash { animation: none; box-shadow: 0 0 0 2px var(--accent); } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .kma-card { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); display: flex; flex-direction: column; gap: 8px; }
 .kma-card.stale { opacity: 0.7; }

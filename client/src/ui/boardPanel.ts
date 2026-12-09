@@ -2,6 +2,7 @@ import { formatRelativeTime } from '../game/time';
 import { propKey, propUrl, PROP_ORDER } from '../assets/manifest';
 import type { BoardSnapshot, GearProp, RecentReport } from '../protocol';
 import { byId, el } from './dom';
+import { NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { MOOD_LABEL, PROP_LABEL } from './labels';
 import {
   compareLine, fmtTemp, observedLabel, precipText, skyIcon, skyLabel, windText,
@@ -18,6 +19,7 @@ export class BoardPanel {
   private status = byId('conn-status');
   private kma = byId('board-kma');
   private last: BoardSnapshot | null = null;
+  private weatherLine = byId('board-weather');
 
   constructor() {
     // 상대 시간 표시를 주기적으로 갱신
@@ -26,8 +28,19 @@ export class BoardPanel {
 
   setStatus(message: string): void { this.status.textContent = message; }
 
-  update(board: BoardSnapshot): void {
+  /** 전광판 클릭: 기상청 카드로 스크롤하고 잠깐 강조 (reduced-motion이면 부드러운 스크롤 없이) */
+  focusKma(): void {
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.kma.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'nearest' });
+    this.kma.classList.remove('flash');
+    void this.kma.offsetWidth; // 애니메이션 재시작
+    this.kma.classList.add('flash');
+    window.setTimeout(() => this.kma.classList.remove('flash'), 1600);
+  }
+
+  update(board: BoardSnapshot, weather: WeatherDecision = NO_WEATHER): void {
     this.last = board;
+    this.weatherLine.textContent = weather.label ? `광장 날씨: ${weather.label}` : '광장 날씨: 맑음';
     this.renderKma(board);
     this.mood.textContent = MOOD_LABEL[board.dominant_mood];
     this.mood.dataset.mood = board.dominant_mood;

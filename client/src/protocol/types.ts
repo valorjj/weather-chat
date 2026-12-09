@@ -67,6 +67,8 @@ export interface BoardSnapshot {
   prop_reporter_counts: Partial<Record<GearProp, number>>;
   recent_reports: RecentReport[];
   dominant_mood: WeatherMood;
+  /** 60분 윈도우 분위기별 제보 수(UNCLEAR 제외, 날씨 연출용 ADR-052). 구버전 서버에는 없다 */
+  mood_counts?: Partial<Record<WeatherMood, number>>;
   generated_at: string;
   /** 기상청 실황. 비활성·아직 수집 전이면 null (구버전 서버에는 필드 자체가 없다) */
   kma?: KmaSnapshot | null;

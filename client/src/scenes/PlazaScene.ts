@@ -6,6 +6,9 @@ import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
 import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
+import { BILLBOARD_H, BILLBOARD_W, billboardFrames, renderBillboard, type BillboardFrame } from '../game/billboard';
+import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
+import { WeatherFx } from '../game/weatherFx';
 import { getBoard } from '../net/api';
 import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
 import { getSessionId } from '../net/session';
@@ -47,6 +50,10 @@ interface Entity {
   sitting: boolean;
 }
 
+/** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
+const BILLBOARD = { x: 424, y: 4, depth: 49 };
+const BILLBOARD_CYCLE_MS = 4000;
+
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
 
 export class PlazaScene extends Phaser.Scene {
@@ -54,6 +61,11 @@ export class PlazaScene extends Phaser.Scene {
   private boardTile: Tile = { x: 14, y: 2 };
   private entities = new Map<string, Entity>();
   private benches: Tile[] = [];
+  private fx!: WeatherFx;
+  private weather: WeatherDecision = NO_WEATHER;
+  private billboardTex!: Phaser.Textures.CanvasTexture;
+  private billboardFrames: BillboardFrame[] = billboardFrames(null);
+  private billboardShown = -1;
 
   private labels!: EntityLabels;
   private panel!: BoardPanel;
@@ -109,6 +121,8 @@ export class PlazaScene extends Phaser.Scene {
     }
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
+    this.createBillboard();
+    this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
 
     this.labels = new EntityLabels();
     this.panel = new BoardPanel();
@@ -124,6 +138,9 @@ export class PlazaScene extends Phaser.Scene {
     stageObserver?.observe(this.game.canvas);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      this.input.setDefaultCursor(this.onBillboard(p) ? 'pointer' : '');
+    });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.releaseKeys);
@@ -269,7 +286,40 @@ export class PlazaScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 보드·소품
 
   private applyBoard(board: BoardSnapshot): void {
-    this.panel.update(board);
+    const decision = decideWeather({ moodCounts: board.mood_counts, dominantMood: board.dominant_mood, kma: board.kma });
+    if (!sameWeather(decision, this.weather)) this.fx.set(decision);
+    this.weather = decision;
+    this.panel.update(board, decision);
+    this.billboardFrames = billboardFrames(board.kma);
+    this.billboardShown = -1; // 다음 update에서 다시 그린다
+  }
+
+  // ---------------------------------------------------------------- 전광판 (ADR-050)
+
+  private createBillboard(): void {
+    this.billboardTex = this.textures.createCanvas('billboard', BILLBOARD_W, BILLBOARD_H)!;
+    this.add.image(BILLBOARD.x, BILLBOARD.y, 'billboard').setOrigin(0, 0).setDepth(BILLBOARD.depth);
+    this.drawBillboard(this.billboardFrames[0]);
+  }
+
+  private drawBillboard(frame: BillboardFrame): void {
+    const ctx = this.billboardTex.getContext();
+    ctx.clearRect(0, 0, BILLBOARD_W, BILLBOARD_H);
+    for (const [x, y, c] of renderBillboard(frame)) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
+    this.billboardTex.refresh();
+  }
+
+  private updateBillboard(time: number): void {
+    const idx = Math.floor(time / BILLBOARD_CYCLE_MS) % this.billboardFrames.length;
+    if (idx === this.billboardShown) return;
+    this.billboardShown = idx;
+    this.drawBillboard(this.billboardFrames[idx]);
+  }
+
+  /** 전광판 탭 판정은 터치를 위해 사방 4px 넉넉하게 */
+  private onBillboard(p: Phaser.Input.Pointer): boolean {
+    return p.worldX >= BILLBOARD.x - 4 && p.worldX < BILLBOARD.x + BILLBOARD_W + 4
+      && p.worldY >= BILLBOARD.y - 4 && p.worldY < BILLBOARD.y + BILLBOARD_H + 4;
   }
 
   private openReport(): void {
@@ -481,7 +531,9 @@ export class PlazaScene extends Phaser.Scene {
 
   private onPointer(p: Phaser.Input.Pointer): void {
     if (isTyping()) (document.activeElement as HTMLElement).blur();
-    if (isModalOpen() || !this.welcomed) return;
+    if (isModalOpen()) return;
+    if (this.onBillboard(p)) { this.panel.focusKma(); return; } // 전광판을 누르면 현황판 기상청 카드로
+    if (!this.welcomed) return;
     const tile = { x: Math.floor(p.worldX / TILE_SIZE), y: Math.floor(p.worldY / TILE_SIZE) };
     if (tile.x === this.boardTile.x && tile.y === this.boardTile.y) {
       this.openReport();
@@ -553,8 +605,10 @@ export class PlazaScene extends Phaser.Scene {
     this.moveEntity(me, target, dir);
   }
 
-  update(time: number): void {
+  update(time: number, delta: number): void {
     this.stepLocal(time);
+    this.updateBillboard(time);
+    this.fx.update(time, delta);
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
       e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);

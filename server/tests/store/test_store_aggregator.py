@@ -156,3 +156,10 @@ async def test_repo_stores_only_masked_text(repo):
 async def test_repo_concurrent_inserts(repo):
     ids = await asyncio.gather(*[_insert(repo, T0 + i) for i in range(20)])
     assert len(set(ids)) == 20
+
+
+async def test_mood_counts_excludes_unclear(store, repo, settings):  # ADR-052
+    for i, m in enumerate(["SUDDEN_RAIN", "UNCLEAR", "SUDDEN_RAIN", "CHILLY_WIND"]):
+        await store.record_mood(i, m, T0 + i)
+    snap = await build_board_snapshot(store, repo, settings, T0 + 10)
+    assert snap.mood_counts == {"SUDDEN_RAIN": 2, "CHILLY_WIND": 1}

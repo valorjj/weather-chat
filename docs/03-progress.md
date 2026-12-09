@@ -190,6 +190,13 @@
    - **검증:** server pytest 279개·ruff, client typecheck·test 91개·build 통과. 실제 API로 강남구 정규화 확인(기온 7.1℃·체감 4.4℃·흐림·동풍 4.1m/s·오늘 6/8℃·강수확률 30%, 호출 총 약 8회). 로컬 데모(포트 8082, 실제 API 사용)에서 데스크톱·375px 카드 확인.
    - **남은 이슈:** 운영(launchd) — 루트 `.env`의 `WEATHER_OPEN_API_KEY`·`WEATHER_OPEN_API_ENDPOINT`가 서버 프로세스에서 읽히는지(작업 디렉터리 무관, 경로는 파일 기준) 재시작 후 `/api/board`의 `kma` 확인 필요. 광장 전광판·날씨 연출은 미착수.
 
+### T25 광장 전광판 + 날씨 연출 (2026-12-09, Sonnet 서브세션, ADR-050·052)
+
+   - **완료:** 서버 `BoardSnapshot.mood_counts`(60분 분위기별 개수, 서명에 포함). 클라이언트: 순수 함수 `game/weather.ts`(제보 다수→기상청→맑음 규칙, 임계값 상수), `game/billboard.ts`(5x7 숫자·8x8 아이콘 비트맵 → 픽셀 목록), `game/weatherFx.ts`(코드 텍스처 파티클 풀: 비·굵은 비·눈·바람 잎, 톤, 물튐, 레벨 페이드, 휴대폰·reduced-motion 감소), PlazaScene 통합(약국 빌딩 위 전광판 CanvasTexture, 4초 번갈아 표시, 클릭 시 기상청 카드 강조), 현황판 '광장 날씨' 한 줄. 데모 도구에 `--seed rain|heavy|snow|wind` 추가.
+   - **변경 파일:** `server/app/{aggregator,room/manager}.py`, `server/tests/store/test_store_aggregator.py`, `client/src/{game/{weather,billboard,weatherFx}.ts(+테스트 2개),scenes/PlazaScene.ts,ui/boardPanel.ts,protocol/types.ts,style.css}`, `client/index.html`, `tools/demo_server.py`, 문서.
+   - **검증:** client typecheck·test·build, server pytest 280개·ruff 통과. 로컬 데모로 맑음·비·굵은 비·눈·바람 데스크톱, 비 375px 스크린샷(`side-session-notes/.../T25-screens/`), 전광판 확대 확인.
+   - **남은 이슈:** Browser 패널이 백그라운드 탭이라 rAF가 ~1fps로 제한되어 프레임률은 직접 측정하지 못했다(파티클 풀 최대 약 440개·정수 좌표 갱신이라 가볍다고 판단, 실기기 확인 필요). 전광판 위치(약국 윗부분)는 스크린샷 판단이라 취향에 따라 이동 가능(`PlazaScene`의 `BILLBOARD`). 눈·바람은 파티클이 작아 스크린샷에선 옅게 보인다. 날씨 연출 임계값(제보 2건, 7m/s, 10mm)은 운영 보며 조정.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

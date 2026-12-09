@@ -37,6 +37,7 @@ class BoardSnapshot(BaseModel):
     prop_reporter_counts: dict[str, int]
     recent_reports: list[RecentReport]
     dominant_mood: str
+    mood_counts: dict[str, int] = {}  # 60분 weather_mood별 제보 수(UNCLEAR 제외, ADR-052)
     generated_at: str
     kma: KmaSnapshot | None = None  # 기상청 실황 (ADR-050). 비활성·데이터 없음이면 null
 
@@ -80,6 +81,7 @@ async def build_board_snapshot(
         prop_reporter_counts=ordered_counts,
         recent_reports=[RecentReport(**{**r, "created_at": _iso(r["created_at"])}) for r in recent],
         dominant_mood=dominant,
+        mood_counts=dict(sorted(mood_freq.items(), key=lambda kv: -kv[1])),
         generated_at=_iso(now),
         kma=kma,
     )

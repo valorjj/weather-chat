@@ -145,6 +145,21 @@ weather-chat/
 - **좁은 화면(뷰포트 960px 미만, ADR-034):** 내부 해상도를 정수 3배(1440x960)로 그리고(`main.ts`: 480x320 x 줌, Phaser zoom 1; `PlazaScene`: 카메라 줌 = 내부 폭/480) CSS로 폭 100%에 맞춰 줄이며 `image-rendering: auto`. 960px 이상은 줌 2(960x640, `pixelated`). 이름표·말풍선 DOM은 캔버스 표시 폭/480 배율로 위치만 맞추고 글자는 줄이지 않는다(`EntityLabels`, `game/viewScale.ts`). 모달은 `position: fixed`로 화면 전체 기준. 줌은 로드 시점의 `innerWidth`로 정한다.
 - 캐릭터(16x32)는 발밑 타일 기준으로 그리고 `depth = y`로 정렬한다.
 
+### 4.3 광장 전광판과 날씨 연출 (ADR-050·052, 클라이언트 전용·에셋 없음)
+- **전광판:** 오른쪽 약국 빌딩 윗부분(월드 x424,y4, 48x16 = 3칸x1칸, depth 49)에 `CanvasTexture`로 그린다. 5x7 숫자·8x8 아이콘(해·구름·구름많음·비·눈·체감 온도계)은 `game/billboard.ts`가 코드로 정의한 비트맵이며 외부 폰트·이미지 없음. 4초마다 '기온(정수 °C, 하늘/강수 아이콘)'과 '체감(온도계 아이콘)'을 번갈아 보이고(체감이 반올림 기온과 같거나 없으면 기온만), `kma` 없음·`stale`·기온 null이면 `--°`. 전광판(사방 4px 여유)을 누르면 현황판 기상청 카드로 스크롤·강조한다.
+- **결정 규칙 (`game/weather.ts`, 순수 함수):** 입력 `mood_counts`·`dominant_mood`·`kma`(stale이면 무시).
+
+| 순서 | 조건 | 결과 |
+|---|---|---|
+| 1 | 날씨 제보(UNCLEAR 제외) 합계 ≥ 2, 최다 분위기 개수 ≥ 2, 최다가 아래 표의 분위기 | 그 분위기의 효과 (출처: 제보 다수) |
+| 동률 | `dominant_mood`(가장 최근)가 동률 후보면 그것, 아니면 HEAVY_RAIN_WIND > SNOW_SLIPPERY > SUDDEN_RAIN > CHILLY_WIND | |
+| 2 | 위가 아니면(표본 < 2건, 최다가 무난·추위·후텁 등) | 기상청 `precip`: RAIN·SHOWER·DRIZZLE → 비(`rain_mm` ≥ 10이면 굵은 비), SNOW·SNOW_FLURRY·RAIN_SNOW·DRIZZLE_SNOW → 눈. 풍속 ≥ 7m/s → 바람 (출처: 기상청) |
+| 3 | 둘 다 없음 | 맑음(효과 없음) |
+
+  제보 효과: SUDDEN_RAIN → 비, HEAVY_RAIN_WIND → 굵은 비+바람, SNOW_SLIPPERY → 눈, CHILLY_WIND → 바람(기상청 강수가 있으면 함께). 제보가 비·눈일 때 기상청 풍속 ≥ 7m/s면 바람도 더한다. 임계값: `MIN_REPORTS=2`, `WIND_MS=7`, `HEAVY_RAIN_MM=10`.
+- **효과 (`game/weatherFx.ts`):** 텍스처는 Graphics로 생성(빗줄기 1x4·1x5, 눈 2x2, 잎·먼지 2~3px, 물튐 3x1), 파티클은 고정 풀(비 180·굵은 비 최대 340·눈 90·잎 6·물튐 24 — 상한)에 정수 좌표로 그린다. 비·눈·바람 레이어별 level이 약 1.2초에 걸쳐 0↔1로 움직여 페이드 전환. 화면 톤은 전체 사각형(비 파랑 α0.2, 굵은 비 0.34, 눈 0.1 밝은 파랑). 바람이 있으면 빗줄기·눈이 기울고 잎·먼지가 가끔 가로로 지나간다. depth 10만(빌딩·캐릭터 위), interactive 아님(입력 불투과). 휴대폰·좁은 화면은 개수 65%, `prefers-reduced-motion`이면 15%·물튐·잎 없이 톤만. 탭이 숨겨지면 Phaser 루프가 멈춘다.
+- 현황판 '지금 분위기' 밑에 '광장 날씨: 비 (제보 다수)' 근거 한 줄(없으면 '맑음').
+
 ## 5. 통신 규격 (REST / WebSocket)
 
 ### 5.1 세션 식별
@@ -172,6 +187,7 @@ weather-chat/
   "prop_reporter_counts": {"UMBRELLA": 3, "MUFFLER": 1},
   "recent_reports": [{"report_id": 1, "nickname": "a", "weather_mood": "CHILLY_WIND", "summary_line": "...", "board_callout": "...", "gear_props": ["MUFFLER"], "created_at": "ISO8601(UTC)"}],
   "dominant_mood": "CHILLY_WIND",
+  "mood_counts": {"CHILLY_WIND": 3, "SUDDEN_RAIN": 1},
   "generated_at": "ISO8601(UTC)",
   "kma": null
 }
@@ -182,6 +198,7 @@ weather-chat/
 - `active_props`: 고유 제보자 수 ≥ `PROP_MIN_DISTINCT_REPORTERS` (ADR-009), `06-assets-2d.md` §2 목록 순서로 정렬. `prop_reporter_counts`는 1명 이상인 소품만.
 - `recent_reports`: SQLite에서 폴백이 아니고 `safety_flag=false`인 제보 중 최신 10개(최신순). **60분 윈도우를 적용하지 않는다**(ADR-020). 나머지 항목만 60분 집계다.
 - `dominant_mood`: 윈도우 내 최빈 `weather_mood`(`UNCLEAR` 제외, 동률은 가장 최근 것, 없으면 `UNCLEAR`).
+- `mood_counts`: 같은 윈도우의 `weather_mood`별 제보 수(`UNCLEAR` 제외, 많은 순). 광장 날씨 연출(§4.3)이 '다수 기상'과 표본 수를 판단하는 데 쓴다. 구버전 서버에는 없을 수 있다(클라이언트는 선택 필드로 처리). 변하면 `board_updated`를 보낸다.
 - 시각은 서버 UTC epoch 초로 계산하고, 응답은 ISO8601 UTC 문자열.
 
 ### 5.3 WebSocket `GET /ws/room`
