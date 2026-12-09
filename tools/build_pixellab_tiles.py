@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""PixelLab 생성 원본으로 광장 타일셋을 조립한다 (ADR-042). 표준 라이브러리만 사용, 결정적 출력.
+"""PixelLab 생성 원본으로 강남역 사거리 광장 타일셋·장식 그림을 조립한다 (ADR-042·046). 표준 라이브러리만 사용, 결정적 출력.
 
 실행: python3 tools/build_pixellab_tiles.py   (그 뒤 python3 tools/gen_placeholder_assets.py 로 맵 JSON 갱신)
 
-입력: tools/third_party/pixellab_plaza/{tileset_grass_paving.json, tree.png, sign.png}
-  - tileset JSON: PixelLab GET /tilesets 응답. tiles[].image.base64(PNG 16x16), corners{NW,NE,SW,SE} = 'lower'|'upper'.
-    'lower' = 보도블록, 'upper' = 잔디로 렌더링된다(확인함).
-출력: client/public/assets/tiles/plaza_tiles.png (16x16 타일 19개 가로 배열 = 304x16)
-타일 순서(gid-1): 0~15 Wang 바닥 타일, 인덱스 = NW*8 + NE*4 + SW*2 + SE (코너가 보도블록이면 1) — 0 전부 잔디, 15 전부 보도블록,
-                 16 나무(투명 오버레이), 17 표지판(투명 오버레이), 18 나무 그림자(반투명, 나무 바로 아래 칸의 맨 윗줄).
-16~18은 맵 decor 레이어에서 바닥 위에 겹친다. 순서가 바뀌면 gen_placeholder_assets.py·manifest·테스트·docs/06을 함께 고친다.
+입력:
+  tools/third_party/pixellab_city/tileset_sidewalk_road.json: PixelLab GET /tilesets 응답. tiles[].image.base64(PNG 16x16),
+    corners{NW,NE,SW,SE} = 'lower'|'upper'. 'lower' = 보도블록, 'upper' = 차도.
+  tools/third_party/pixellab_plaza/sign.png: 게시판 표지판(투명 16x16)
+  tools/third_party/pixellab_city/{bldg_a,bldg_b,bldg_c,station_exit,streetlight,bench,bus_stop,planter_tree,trash_bin}.png: 여러 칸 장식 그림
+출력:
+  client/public/assets/tiles/plaza_tiles.png (16x16 타일 19개 가로 배열 = 304x16)
+    gid-1: 0~15 Wang 바닥 타일, 인덱스 = NW*8 + NE*4 + SW*2 + SE (코너가 보도블록이면 1) — 0 전부 차도, 15 전부 보도블록,
+           16 횡단보도(차도 + 세로 흰 줄, 4px 주기라 칸 경계에서 이어진다), 17 중앙선(차도 + 노란 점선, 16px 주기),
+           18 게시판 표지판(투명 오버레이, decor 레이어).
+  client/public/assets/decor/*.png: 위 장식 그림을 그대로 복사 (맵 objects의 decor_image 오브젝트가 쓴다, 02-architecture §4.1)
+순서가 바뀌면 gen_placeholder_assets.py·manifest·테스트·docs/06을 함께 고친다.
 """
 import base64
 import json
@@ -18,10 +23,15 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "tools" / "third_party" / "pixellab_plaza"
+CITY = ROOT / "tools" / "third_party" / "pixellab_city"
+PLAZA = ROOT / "tools" / "third_party" / "pixellab_plaza"
+DECOR_OUT = ROOT / "client" / "public" / "assets" / "decor"
+DECOR_NAMES = ["bldg_a", "bldg_b", "bldg_c", "station_exit", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin"]
 OUT = ROOT / "client" / "public" / "assets" / "tiles" / "plaza_tiles.png"
 CORNER_BIT = {"NW": 8, "NE": 4, "SW": 2, "SE": 1}
 PAVING_NAME = "lower"
+STRIPE_COLOR = (232, 232, 232, 255)
+LINE_COLOR = (226, 178, 50, 255)
 
 
 def read_png(data):
@@ -77,33 +87,44 @@ def write_png(path, width, height, pixels):
                      + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
-def make_shadow(tree):
-    """나무 밑동 그림자 한 줄: 나무 맨 아래 불투명 줄의 가로 범위(양쪽 1px 안쪽)에 외곽선색 반투명 띠."""
-    rows = [y for y in range(16) if any(p[3] > 0 for p in tree[y])]
-    xs = [x for x in range(16) if tree[rows[-1]][x][3] > 0]
-    lo, hi = min(xs), max(xs)
-    t = [[(0, 0, 0, 0)] * 16 for _ in range(16)]
-    for x in range(max(lo - 1, 0), min(hi + 2, 16)):
-        t[0][x] = (0x3F, 0x26, 0x31, 150)
+def make_crosswalk(road):
+    """차도 타일 위에 세로 흰 줄: x%4 in {0,1}(4px 주기, 칸 경계에서 끊기지 않음), 위아래 2px는 비워 칸 사이에 틈을 둔다."""
+    t = [row[:] for row in road]
+    for y in range(2, 14):
+        for x in range(16):
+            if x % 4 < 2:
+                t[y][x] = STRIPE_COLOR
+    return t
+
+
+def make_centerline(road):
+    """차도 타일 가운데에 노란 점선 2px: 8px 그림 + 8px 틈(16px 주기)."""
+    t = [row[:] for row in road]
+    for y in (7, 8):
+        for x in range(8):
+            t[y][x] = LINE_COLOR
     return t
 
 
 def main():
     tiles = [None] * 16
-    for t in json.loads((SRC / "tileset_grass_paving.json").read_text())["tileset"]["tiles"]:
+    for t in json.loads((CITY / "tileset_sidewalk_road.json").read_text())["tileset"]["tiles"]:
         idx = sum(bit for k, bit in CORNER_BIT.items() if t["corners"][k] == PAVING_NAME)
         assert tiles[idx] is None, f"코너 패턴 중복: {idx}"
         tiles[idx] = read_png(base64.b64decode(t["image"]["base64"]))
     assert all(t is not None for t in tiles), "Wang 타일 16개가 모두 있어야 한다"
-    tree = read_png((SRC / "tree.png").read_bytes())
-    sign = read_png((SRC / "sign.png").read_bytes())
-    tiles += [tree, sign, make_shadow(tree)]
+    sign = read_png((PLAZA / "sign.png").read_bytes())
+    tiles += [make_crosswalk(tiles[0]), make_centerline(tiles[0]), sign]
     out = [[(0, 0, 0, 0)] * (16 * len(tiles)) for _ in range(16)]
     for i, t in enumerate(tiles):
         for y in range(16):
             out[y][i * 16:(i + 1) * 16] = t[y]
     write_png(OUT, 16 * len(tiles), 16, out)
     print(f"wrote {OUT.relative_to(ROOT)} ({16 * len(tiles)}x16)")
+    DECOR_OUT.mkdir(parents=True, exist_ok=True)
+    for n in DECOR_NAMES:
+        (DECOR_OUT / f"{n}.png").write_bytes((CITY / f"{n}.png").read_bytes())
+    print(f"copied {len(DECOR_NAMES)} decor images to {DECOR_OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

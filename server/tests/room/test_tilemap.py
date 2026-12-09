@@ -80,22 +80,41 @@ def test_app_start_fails_on_bad_map(make_client, tmp_path):
         make_client(MAP_PATH=bad)
 
 
-def test_real_map_collision_and_objects_unchanged_by_art_swap():
-    """ADR-042: 그림만 교체했으므로 충돌·오브젝트 레이어는 교체 전과 바이트 단위로 같아야 한다."""
-    import hashlib
+def test_real_map_tileset_spec():
+    """ADR-046: 타일셋 규격과 decor_image 오브젝트 존재."""
     import json
 
     raw = json.loads(Settings(_env_file=None).MAP_PATH.read_text(encoding="utf-8"))
-    layers = {layer["name"]: layer for layer in raw["layers"]}
-
-    def digest(x):
-        blob = json.dumps(x, sort_keys=True, separators=(",", ":")).encode()
-        return hashlib.sha256(blob).hexdigest()
-
-    collision = "895cdb711bed5fe6da228aec9e9a46561136f13462bb096ba68999a4e836bab9"
-    objects = "be2c7a0ab9d7edaca556b31755e8f8689cb654499c79f07469644e457e9babbf"
-    assert digest(layers["collision"]["data"]) == collision
-    assert digest(layers["objects"]["objects"]) == objects
-    # 타일셋 규격: Wang 16 + 나무·표지판·그림자
     ts = raw["tilesets"][0]
     assert (ts["name"], ts["tilecount"], ts["imagewidth"]) == ("plaza_tiles", 19, 304)
+    objs = next(layer for layer in raw["layers"] if layer["name"] == "objects")["objects"]
+    assert any(o["type"] == "decor_image" for o in objs)
+
+
+def test_real_map_reachability():
+    """모든 스폰에서 게시판·거치대 옆 칸까지 걸어서 간다(횡단보도 경유, ADR-046)."""
+    from collections import deque
+
+    m = load_tilemap(Settings(_env_file=None).MAP_PATH)
+    for spawn in m.spawn_points():
+        seen, q = {spawn}, deque([spawn])
+        while q:
+            x, y = q.popleft()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n not in seen and m.is_walkable(*n):
+                    seen.add(n)
+                    q.append(n)
+        targets = [m.board_tile(), *m.prop_stands().values()]
+        for tx, ty in targets:
+            assert (tx, ty) in seen or any(
+                (tx + dx, ty + dy) in seen for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+            ), f"{spawn} 에서 {(tx, ty)} 에 갈 수 없음"
+        assert m.board_tile() not in seen  # 게시판은 막혀 있고 옆에서 제보한다
+        assert not m.is_walkable(5, 0) and not m.is_walkable(5, 12) and m.is_walkable(14, 14)
+
+
+def test_decor_image_objects_ignored():
+    m = make_map()
+    decor = {"type": "decor_image", "name": "bldg_a", "x": 7, "y": 5, "width": 160, "height": 48}
+    m["layers"][2]["objects"] = _objs(BOARD, decor)
+    assert parse_tilemap(m).board_tile() == (2, 2)

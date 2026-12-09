@@ -2,7 +2,7 @@
 
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
-| `tiles/plaza_tiles.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09 생성한 바닥 타일셋(잔디↔보도블록 Wang 16장)·나무·표지판(원본 `tools/third_party/pixellab_plaza/`)을 `tools/build_pixellab_tiles.py` 로 조립(나무 그림자는 직접 생성) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |
+| `tiles/plaza_tiles.png`, `decor/*.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09 생성한 도시 에셋: 보도블록↔차도 타일셋(Wang 16장), 빌딩 외벽 3동, 강남역 출구·가로등·벤치·버스 정류장·가로수 화분·쓰레기통(원본 `tools/third_party/pixellab_city/`)과 표지판(`tools/third_party/pixellab_plaza/`). 횡단보도·중앙선은 차도 타일 위에 코드로 그렸다(`tools/build_pixellab_tiles.py`, 이전 잔디 타일셋은 더 이상 쓰지 않음) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |
 | `fonts/Galmuri11.woff2` | [갈무리 Galmuri v2.40.4](https://github.com/quiple/galmuri) (Lee Minseo) | SIL OFL 1.1 — 전문 `fonts/OFL.txt` |
 
 광장 타일은 ADR-042부터 Kenney Tiny Town을 쓰지 않는다(원본 폴더 `tools/third_party/kenney_tiny_town/`와 CC0 전문은 보관).

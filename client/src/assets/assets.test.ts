@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, STAND_URL, TILESET } from './manifest';
+import { DECOR_NAMES, decorUrl, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, STAND_URL, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -73,5 +73,26 @@ describe('placeholder assets', () => {
       expect(o.y % 16).toBe(0);
       if (o.type === 'spawn') expect(collision[(o.y / 16) * 30 + o.x / 16]).toBe(0);
     }
+  });
+
+  it('decor_image objects match decor files and block their base', () => {
+    const map = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    const collision: number[] = map.layers[1].data;
+    const decors: { name: string; x: number; y: number; width: number; height: number }[] =
+      map.layers[2].objects.filter((o: { type: string }) => o.type === 'decor_image');
+    expect(decors.length).toBeGreaterThan(0);
+    for (const o of decors) {
+      expect((DECOR_NAMES as readonly string[]).includes(o.name)).toBe(true);
+      expect(pngSize(rel(decorUrl(o.name as (typeof DECOR_NAMES)[number])))).toEqual([o.width, o.height]);
+      expect(o.x + o.width).toBeLessThanOrEqual(480);
+      expect(o.y + o.height).toBeLessThanOrEqual(320);
+      // 그림 맨 아래 줄은 통과 불가
+      const by = (o.y + o.height) / 16 - 1;
+      for (let x = o.x / 16; x < (o.x + o.width) / 16; x++) expect(collision[by * 30 + x]).not.toBe(0);
+    }
+    // 빌딩 외벽(0~2행)과 차도(횡단보도 제외)는 통과 불가, 횡단보도는 통과 가능
+    for (let x = 0; x < 30; x++) for (let y = 0; y < 3; y++) expect(collision[y * 30 + x]).not.toBe(0);
+    expect(collision[14 * 30 + 5]).not.toBe(0);
+    for (let y = 12; y <= 16; y++) expect(collision[y * 30 + 14]).toBe(0);
   });
 });

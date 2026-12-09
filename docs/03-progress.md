@@ -154,6 +154,13 @@
    - **검증:** collision 데이터·objects 오브젝트가 이전 맵과 동일(JSON 비교 True, 해시를 `test_real_map_collision_and_objects_unchanged_by_art_swap`에 고정). typecheck·client test 73개·build·server pytest 229개·ruff 통과. 로컬 데모+시드 제보로 데스크톱·375px 확인: 경계 이음매 정상, 나무 겹침 없음, 소품 거치대·표지판 표시, 캐릭터 이동 정상.
    - **남은 이슈:** 나무 클릭 이동 불가는 확인했으나 키보드로 외곽 숲에 연속 진입하는 시험은 입력 속도 때문에 못 했다(충돌 데이터가 동일해 위험 낮음). 나무 그림자는 한 줄 반투명이라 눈에 잘 안 띈다. 실서비스는 재배포 전까지 옛 그림.
 
+### T20 강남역 사거리 도시 맵 적용 (2026-12-09, Sonnet 서브세션, ADR-045·046)
+
+   - **완료:** `build_pixellab_tiles.py`가 차도↔보도블록 Wang 16장 + 횡단보도(세로 흰 줄, 4px 주기) + 중앙선(노란 점선) + 표지판 = 19타일과 `decor/*.png` 9종을 만든다(결정적). `gen_placeholder_assets.py`가 30x20 맵(빌딩 3동 0~2행, 보도 광장, 차도 12~16행·횡단보도 x13~16, 아래 인도·스폰 y18, 거치대 6곳 y5·게시판 (14,5))과 `decor_image` 오브젝트 14개를 생성. 클라이언트는 `decor_image`를 그림 아래 y depth로 그려 캐릭터가 가로등·출구 뒤로 가려짐. 서버 파서는 알 수 없는 type 무시(테스트).
+   - **변경 파일:** `tools/build_pixellab_tiles.py`, `tools/gen_placeholder_assets.py`, `client/src/assets/manifest.ts`, `client/src/scenes/{BootScene,PlazaScene}.ts`, `client/public/assets/{maps/gangnam_plaza.json,tiles/plaza_tiles.png,decor/*}`, 테스트(`assets.test.ts`, `server/tests/room/test_tilemap.py`), `docs/02·04·06`, `CREDITS.md`.
+   - **검증:** client typecheck·test 74개·build, server pytest 231개, ruff 통과. 로컬 데모: 여자 캐릭터 입장 → 횡단보도로 광장 이동, 차도 클릭 시 이동 안 함, 출구 뒤 칸에서 몸이 가려짐, 게시판 클릭 시 제보 모달, 375px 레이아웃 확인(스크린샷은 메인 세션에 전달).
+   - **남은 이슈:** 남자 캐릭터 이동·서버 충돌 거부(move_rejected)는 BFS 테스트로 대신 확인. 횡단보도 위·아래 경계 칸(12·16행)엔 흰 줄이 없다. 신호등·아래 인도 장식 그림은 없음.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

@@ -63,10 +63,9 @@ def rgb(h):
 
 
 # ---------------------------------------------------------------- tiles
-# 타일셋 plaza_tiles.png (tools/build_pixellab_tiles.py, ADR-042): 인덱스 0~15 = Wang 바닥 타일(코너 비트
-# NW*8+NE*4+SW*2+SE, 1 = 보도블록), 16 나무(투명), 17 표지판(투명), 18 나무 그림자(반투명). gid = index + 1.
-TILE_WANG0 = 0
-TILE_TREE, TILE_SIGN, TILE_SHADOW = 16, 17, 18
+# 타일셋 plaza_tiles.png (tools/build_pixellab_tiles.py, ADR-042·046): 인덱스 0~15 = Wang 바닥 타일(코너 비트
+# NW*8+NE*4+SW*2+SE, 1 = 보도블록, 0 = 차도), 16 횡단보도, 17 중앙선, 18 게시판 표지판(투명). gid = index + 1.
+TILE_CROSSWALK, TILE_CENTERLINE, TILE_SIGN = 16, 17, 18
 TILE_COUNT = 19
 COLLISION_GID = 3  # collision 레이어는 gid != 0 이면 통과 불가. 값은 이전 맵과 바이트 단위로 같게 유지한다.
 
@@ -185,42 +184,62 @@ def write_props():
 
 # ------------------------------------------------------------------ map
 W, H = 30, 20
-BOARD_TILE = (14, 2)
-STAND_TILES = [(4, 2), (7, 2), (10, 2), (18, 2), (21, 2), (24, 2)]
-SPAWN_TILES = [(x, 17) for x in (5, 8, 11, 14, 17, 20, 23, 26)]
-FLOWERBEDS = [(10, 8), (19, 8), (10, 12), (19, 12), (14, 10), (15, 10)]
+BOARD_TILE = (14, 5)
+STAND_TILES = [(4, 5), (7, 5), (10, 5), (18, 5), (21, 5), (24, 5)]
+SPAWN_TILES = [(x, 18) for x in (5, 8, 11, 14, 17, 20, 23, 26)]
+ROAD_ROWS = range(12, 17)  # 차도 5행(위아래 경계 칸은 절반이 보도블록). 중앙선은 14행.
+CENTER_ROW = 14
+CROSSWALK_COLS = range(13, 17)  # 횡단보도(통과 가능)
+BUILDING_ROWS = 3  # 0~2행 빌딩 외벽
+
+# 여러 칸 장식 그림(decor_image 오브젝트): (이름, 왼쪽 위 칸 x, y, 가로 칸, 세로 칸, 막을 칸 = 그림 아래쪽 줄들(밑동)의 행 수)
+# 오브젝트 x·y는 왼쪽 위 픽셀이며 depth는 그림 아래 가장자리 y로 정렬한다. 밑동만 충돌이고 위쪽 칸은 걸어 들어가면 그림 뒤로 가려진다.
+DECOR_IMAGES = [
+    ("bldg_a", 0, 0, 10, 3, 3), ("bldg_b", 10, 0, 10, 3, 3), ("bldg_c", 20, 0, 10, 3, 3),
+    ("station_exit", 1, 7, 3, 3, 2),
+    ("streetlight", 2, 4, 1, 2, 1), ("streetlight", 27, 4, 1, 2, 1),
+    ("planter_tree", 6, 8, 1, 2, 1), ("planter_tree", 26, 8, 1, 2, 1),
+    ("planter_tree", 2, 17, 1, 2, 1), ("planter_tree", 27, 17, 1, 2, 1),
+    ("bench", 10, 9, 2, 1, 1), ("bench", 17, 9, 2, 1, 1),
+    ("bus_stop", 21, 10, 3, 2, 1),
+    ("trash_bin", 26, 11, 1, 1, 1),
+]
 
 
 def write_map():
     def gid(idx):
         return idx + 1
 
-    # 보도블록 영역 = 옛 맵의 포장석 칸(x 6~23, y 4~15). 정점(칸 모서리)은 둘러싼 4칸이 모두 포장석이면 보도블록 코너다.
-    def paved_cell(x, y):
-        return 6 <= x <= 23 and 4 <= y <= 15
+    def road_cell(x, y):
+        return y in ROAD_ROWS  # x는 맵 가장자리에서 바깥으로 그대로 이어지는 것으로 본다
 
-    def paved_vertex(vx, vy):
-        return all(paved_cell(vx + dx, vy + dy) for dx in (-1, 0) for dy in (-1, 0))
+    # 정점(칸 모서리)은 둘러싼 4칸이 모두 차도일 때만 차도 코너다 → 차도 위·아래 경계 칸은 절반이 보도블록인 경계 타일이 된다.
+    def sidewalk_vertex(vy):
+        return not (road_cell(0, vy - 1) and road_cell(0, vy))
 
-    trees = set(FLOWERBEDS)
     ground = []
     collision = []
     decor = []
     for y in range(H):
         for x in range(W):
-            forest = x in (0, W - 1) or y in (0, H - 1)  # 외곽 숲: 잔디 바닥 + decor 나무
-            c = forest
-            g = wang_index(paved_vertex(x, y), paved_vertex(x + 1, y), paved_vertex(x, y + 1), paved_vertex(x + 1, y + 1))
-            d = 0
-            if forest or (x, y) in trees:
-                d, c = gid(TILE_TREE), True
-            elif (x, y - 1) in trees:  # 나무 바로 아래 칸에 그림자 한 줄(반투명 타일)
-                d = gid(TILE_SHADOW)
-            if (x, y) == BOARD_TILE:  # 현황판 표지판은 잔디 위
-                d, c = gid(TILE_SIGN), True
+            top, bot = sidewalk_vertex(y), sidewalk_vertex(y + 1)
+            g = wang_index(top, top, bot, bot)
+            c = x in (0, W - 1) or y == H - 1 or y < BUILDING_ROWS  # 맵 가장자리 + 빌딩 외벽
+            if y in ROAD_ROWS:
+                c = c or x not in CROSSWALK_COLS
+                if x in CROSSWALK_COLS and y == CENTER_ROW or (x in CROSSWALK_COLS and y in (CENTER_ROW - 1, CENTER_ROW + 1)):
+                    g = TILE_CROSSWALK
+                elif y == CENTER_ROW:
+                    g = TILE_CENTERLINE
+            d = gid(TILE_SIGN) if (x, y) == BOARD_TILE else 0
+            c = c or (x, y) == BOARD_TILE
             decor.append(d)
             ground.append(gid(g))
             collision.append(COLLISION_GID if c else 0)
+    for _name, tx, ty, tw, th, base in DECOR_IMAGES:  # 장식 그림 밑동은 통과 불가
+        for yy in range(ty + th - base, ty + th):
+            for xx in range(tx, tx + tw):
+                collision[yy * W + xx] = COLLISION_GID
 
     objects = []
     nid = 1
@@ -237,6 +256,10 @@ def write_map():
     objects.append(obj("board", "board", *BOARD_TILE))
     for name, (tx, ty) in zip(PROP_STANDS, STAND_TILES):
         objects.append(obj(name, "prop_stand", tx, ty))
+    for name, tx, ty, tw, th, _base in DECOR_IMAGES:
+        o = obj(name, "decor_image", tx, ty)
+        o["width"], o["height"] = tw * 16, th * 16
+        objects.append(o)
 
     m = {
         "compressionlevel": -1,

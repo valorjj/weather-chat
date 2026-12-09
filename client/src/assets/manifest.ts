@@ -23,6 +23,22 @@ export const TILESET = {
   frameHeight: TILE_SIZE,
 } as const;
 
+/** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
+export const DECOR_NAMES = ['bldg_a', 'bldg_b', 'bldg_c', 'station_exit', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin'] as const;
+export type DecorName = (typeof DECOR_NAMES)[number];
+
+export function isDecorName(v: unknown): v is DecorName {
+  return typeof v === 'string' && (DECOR_NAMES as readonly string[]).includes(v);
+}
+
+export function decorKey(name: DecorName): string {
+  return `decor_${name}`;
+}
+
+export function decorUrl(name: DecorName): string {
+  return `${BASE}/decor/${name}.png`;
+}
+
 /** 캐릭터 종류: 남(m)·여(f). 입장 때 고른다 (ADR-041). 서버 허용값과 같다. */
 export const CHARACTER_KINDS: readonly CharacterKind[] = ['m', 'f'];
 export const DEFAULT_CHARACTER_KIND: CharacterKind = 'm';

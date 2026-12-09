@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, isCharacterKind, propKey, type CharacterKind, type Direction,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, decorKey, isCharacterKind, isDecorName, propKey, type CharacterKind, type Direction,
 } from '../assets/manifest';
 import { characterVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
@@ -82,7 +82,7 @@ export class PlazaScene extends Phaser.Scene {
     const tileset = map.addTilesetImage(MAP.tilesetName, 'tiles');
     if (!tileset) throw new Error('tileset not found in map');
     map.createLayer(MAP.layers.ground, tileset, 0, 0);
-    // decor: 투명 배경 나무·표지판을 바닥 위에 겹친다. 캐릭터·받침(depth=y ≥ 16)보다 아래에 둔다
+    // decor: 투명 배경 표지판을 바닥 위에 겹친다. 캐릭터·받침(depth=y ≥ 16)보다 아래에 둔다
     map.createLayer(MAP.layers.decor, tileset, 0, 0)?.setDepth(1);
     // collision 레이어는 데이터만 읽고 그리지 않는다(보이지 않게 둠)
     const collision = map.getLayer(MAP.layers.collision);
@@ -93,6 +93,12 @@ export class PlazaScene extends Phaser.Scene {
     for (const o of objs) {
       const tile = { x: Math.floor((o.x ?? 0) / TILE_SIZE), y: Math.floor((o.y ?? 0) / TILE_SIZE) };
       if (o.type === 'board') this.boardTile = tile;
+      if (o.type === 'decor_image' && isDecorName(o.name)) {
+        // 여러 칸 장식(빌딩·출구·가로등 등): 왼쪽 위 기준으로 놓고 그림 아래 가장자리 y로 depth 정렬한다.
+        // 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046)
+        const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
+        img.setDepth(img.y + img.height);
+      }
       if (o.type === 'prop_stand' && o.name && (PROP_ORDER as string[]).includes(o.name)) {
         const p = o.name as StandProp;
         const pos = { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + TILE_SIZE / 2 };
