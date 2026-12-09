@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""16x32 캐릭터 시트 8종을 Tiny Town 화풍으로 직접 그린 ASCII 도트에서 만든다 (표준 라이브러리만, 결정적 출력).
+"""[PixelLab 시트로 대체됨(ADR-040) — 현재 캐릭터는 tools/build_character_pixellab.py가 만든다. 이 스크립트는 --force-overwrite 없이는 기본 폴더를 덮어쓰지 않는다.]
+
+16x32 캐릭터 시트 8종을 Tiny Town 화풍으로 직접 그린 ASCII 도트에서 만든다 (표준 라이브러리만, 결정적 출력).
 
 외부 에셋을 복사하지 않은 자체 제작 도트이며, 외곽선 #3f2631·평면 채색 등 Kenney Tiny Town(CC0) 팔레트 계열을 따른다 (ADR-035).
 시트: 48x128, 행 = 하·좌·우·상, 열 = 대기·걷기1·걷기2, 프레임 16x32 (docs/06-assets-2d.md §1).
@@ -214,7 +216,10 @@ def write_png(path, width, height, pixels):
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    args = [a for a in sys.argv[1:] if a != "--force-overwrite"]
+    if not args and "--force-overwrite" not in sys.argv:
+        raise SystemExit("이 빌더는 PixelLab 시트(ADR-040)로 대체됐다. 기본 폴더를 덮어쓰려면 --force-overwrite, 아니면 출력 폴더를 인자로 준다.")
+    out = Path(args[0]) if args else OUT
     for v in range(len(VARIANTS)):
         px = sheet_rows(v)
         assert len(px) == FRAME_H * 4

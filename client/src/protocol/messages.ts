@@ -1,9 +1,9 @@
 /** docs/02-architecture.md §5.3. `type` 구별 유니온. */
-import type { BoardSnapshot, Dir, Player, RecentReport, You } from './types';
+import type { BoardSnapshot, CharacterKind, Dir, Player, RecentReport, You } from './types';
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
-  | { type: 'join'; session_id: string; nickname: string }
+  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind }
   | { type: 'move'; x: number; y: number }
   | { type: 'chat'; text: string }
   | { type: 'promote' };

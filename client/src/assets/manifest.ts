@@ -1,5 +1,7 @@
 /** 에셋 키·경로·프레임 규격의 유일한 정의처 (ADR-012). 게임 코드에서 경로 문자열을 직접 쓰지 않는다. */
-import type { GearProp } from '../protocol/types';
+import type { CharacterKind, GearProp } from '../protocol/types';
+
+export type { CharacterKind };
 
 export const TILE_SIZE = 16;
 export const MAP_COLS = 30;
@@ -21,28 +23,38 @@ export const TILESET = {
   frameHeight: TILE_SIZE,
 } as const;
 
-/** 캐릭터 색 변형 수 (옷·머리 색만 다른 시트 character_0..N-1.png, ADR-035) */
+/** 캐릭터 종류: 남(m)·여(f). 입장 때 고른다 (ADR-041). 서버 허용값과 같다. */
+export const CHARACTER_KINDS: readonly CharacterKind[] = ['m', 'f'];
+export const DEFAULT_CHARACTER_KIND: CharacterKind = 'm';
+
+export function isCharacterKind(v: unknown): v is CharacterKind {
+  return typeof v === 'string' && (CHARACTER_KINDS as readonly string[]).includes(v);
+}
+
+/** 캐릭터 색 변형 수 (옷·머리 색만 다른 시트 {m,f}_0..N-1.png, ADR-035·041) */
 export const CHARACTER_VARIANTS = 8;
 
-export function characterKey(variant: number): string {
-  return `character_${variant}`;
+export function characterKey(kind: CharacterKind, variant: number): string {
+  return `character_${kind}_${variant}`;
 }
 
-export function characterUrl(variant: number): string {
-  return `${BASE}/characters/character_${variant}.png`;
+export function characterUrl(kind: CharacterKind, variant: number): string {
+  return `${BASE}/characters/${kind}_${variant}.png`;
 }
 
-/** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기1·걷기2 (docs/06 §1). 변형마다 같은 규격의 시트가 하나씩 있다. */
+/** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기 6프레임 (docs/06 §1, ADR-040). 변형마다 같은 규격의 시트가 하나씩 있다. */
 export const CHARACTER = {
   variants: CHARACTER_VARIANTS,
   frameWidth: 16,
   frameHeight: 32,
-  /** 프레임 위쪽 투명 여유(px). 머리 꼭대기는 프레임 y=10이다. 이름표 위치 계산용. */
-  headTop: 10,
+  /** 프레임 위쪽 투명 여유(px). 머리 꼭대기는 프레임 y=2(여)·3(남)이다 (PixelLab 치비, ADR-040·041). 이름표 위치 계산용. */
+  headTop: 2,
   directions: ['down', 'left', 'right', 'up'] as const,
-  columns: 3,
+  columns: 7,
   idleColumn: 0,
-  walkColumns: [1, 2] as const,
+  walkColumns: [1, 2, 3, 4, 5, 6] as const,
+  /** 걷기 6프레임 = 두 걸음(STEP_MS 120ms×2 ≈ 240ms)에 한 주기에 가깝게: 20fps ≈ 300ms 주기. */
+  walkFrameRate: 20,
 } as const;
 
 export type Direction = (typeof CHARACTER.directions)[number];

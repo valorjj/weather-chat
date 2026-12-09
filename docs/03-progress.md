@@ -139,6 +139,14 @@
    - **검증:** `tsc --noEmit` 통과, `vitest` 67개 통과(신규 `about/data.test.ts` 5개: id 중복·구역 포함·연결선 끝점·모든 단계의 블록/연결선 참조·금지 문자열 정규식), 서버 `pytest` 217 통과·`ruff` 무경고, `vite build` 통과. 내장 브라우저(vite dev)로 데스크톱 1280/1400·375px에서 시나리오 전환·단계 이동·일시 정지 확인, 가로 스크롤 없음(scrollWidth 375). 실제 uvicorn(fake Redis, 임시 포트)에서 `/about`·`/about/`·`/about.html` 모두 200 + no-cache 확인 후 종료. 빌드물에 `100.`·`127.0.0.1`·`:8000`·`:8080`·`<모델서버-호스트>`·`mac-mini`·`localhost` grep 0건.
    - **남은 이슈:** `client/dist`를 재빌드했으므로 실서비스가 dist를 서빙하는 상태라면 `redeploy.sh`(앱 재시작) 전까지 `/about`이 404이고 광장 아이콘만 먼저 보일 수 있다(재시작하면 라우트 활성). 도해 라벨이 작은 화면에서 작아 모바일은 단계 주변 확대로 보완. 실기기 확인 안 함.
 
+### T18 PixelLab 캐릭터 시트 조립·8색 변형·광장 적용 (2026-12-09, Sonnet 서브세션, ADR-040)
+
+   - **완료:** `tools/build_character_pixellab.py`(표준 라이브러리만, 결정적): 36x36 프레임에서 고정 창(x 10~25, y 0~31)을 잘라 112x128 시트(행 하·좌·우·상, 열 대기 + 걷기 6) 8색 생성, 창 밖 불투명 픽셀이면 오류, 알파는 128 기준 이진화. 색 그룹(재킷 머스터드·바지 남색·머리 검정)을 HSV로 찾아 명암 유지한 채 재채색, 0번은 원본. `manifest.ts`: columns 7·walkColumns 1~6·headTop 3·walkFrameRate 20(PlazaScene 반영). 옛 빌더는 `--force-overwrite` 없으면 기본 폴더에 쓰지 않음. CREDITS에 PixelLab 약관 근거 기록.
+   - **변경 파일:** `tools/build_character_pixellab.py`(신규), `tools/build_character_tinytown.py`, `client/public/assets/characters/character_0..7.png`, `client/public/assets/CREDITS.md`, `client/src/assets/manifest.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/assets/{characters,assets}.test.ts`, `docs/03-progress.md`, `docs/04-decisions.md`, `docs/06-assets-2d.md`.
+   - **검증:** typecheck, client test 67개, build, server pytest 217개 통과. 8색 미리보기·로컬 데모 확인(아래 보고 참고).
+   - **T18 추가(ADR-041, 남·여 2종 + 입장 선택):** 빌더가 남(`m`)·여(`f`) 원본을 모두 처리해 `characters/{m,f}_{0..7}.png` 16장 생성(기존 `character_N.png` 제거, 여자 머리 갈색은 색상·행 기준으로 재채색). `manifest.ts`: `CHARACTER_KINDS`·`characterKey/Url(kind, v)`·`headTop` 2. 입장 모달 라디오 그룹(남·여 정면 그림, 방향키·터치, localStorage `weather_chat_character` 기억), `join.character`, 서버 `Member.character`(`m`/`f`만, 기본 `m`, 재접속 시 유지)와 `welcome.you`·`Player` 포함. 서버 pytest +11(228), 클라이언트 +6. 입장 후 변경은 없음.
+   - **남은 이슈:** 약관 §4.1 Open RAIL-M 전문 미확인. 머리 재채색은 어두운 무채색 픽셀 기준이라 일부 머리 그림자 단계가 원본 외곽선 색과 가까움(육안 이상 없음).
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

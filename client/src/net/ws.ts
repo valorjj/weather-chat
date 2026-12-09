@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage, ServerMessageOf, ServerMessageType } from '../protocol';
+import type { CharacterKind, ClientMessage, ServerMessage, ServerMessageOf, ServerMessageType } from '../protocol';
 
 export const MAX_RECONNECTS = 5;
 export const BASE_BACKOFF_MS = 500;
@@ -13,6 +13,7 @@ type Handler<T extends ServerMessageType> = (msg: ServerMessageOf<T>) => void;
 export interface RoomSocketOptions {
   sessionId: string;
   nickname: string;
+  character: CharacterKind;
   url?: string;
   /** 테스트용 주입 */
   createSocket?: (url: string) => WebSocket;
@@ -36,7 +37,7 @@ export class RoomSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.attempts = 0;
-      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname });
+      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character });
       this.openListeners.forEach((fn) => fn());
     };
     ws.onmessage = (ev) => {

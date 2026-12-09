@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, propKey, type Direction,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, isCharacterKind, propKey, type CharacterKind, type Direction,
 } from '../assets/manifest';
 import { characterVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
@@ -16,6 +16,7 @@ import { ChatBar } from '../ui/chatBar';
 import { hideBoot, setBootProgress } from '../ui/bootScreen';
 import { focusKind, isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
+import { loadCharacterKind } from '../net/characterKind';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { CHAT_REJECT_MESSAGE } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
@@ -29,14 +30,15 @@ const KEY_DIRS: Record<string, Dir> = {
 type StandProp = Exclude<GearProp, 'NONE'>;
 
 /** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다 */
-const walkKey = (variant: number, dir: Direction): string => `walk_${variant}_${dir}`;
+const walkKey = (kind: CharacterKind, variant: number, dir: Direction): string => `walk_${kind}_${variant}_${dir}`;
 
 interface Entity {
   id: string;
   sprite: Phaser.GameObjects.Sprite;
   tile: Tile;
   dir: Dir;
-  /** 캐릭터 색 변형 (표시 이름의 태그로 결정, ADR-035) */
+  /** 캐릭터 종류(입장 때 선택, ADR-041)와 색 변형(표시 이름의 태그로 결정, ADR-035) */
+  kind: CharacterKind;
   variant: number;
   /** 이 시각(Phaser time, ms)까지 이동 트윈 중 */
   movingUntil: number;
@@ -127,23 +129,23 @@ export class PlazaScene extends Phaser.Scene {
     });
 
     const start = planStart();
-    if (start.autoJoin) { setBootProgress('connect', 0.5); this.join(start.autoJoin); } // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
+    if (start.autoJoin) { setBootProgress('connect', 0.5); this.join(start.autoJoin, loadCharacterKind()); } // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
     else this.openJoinModal(start.prefill);
   }
 
   private openJoinModal(prefill: string): JoinModal {
-    this.joinModal ??= showJoinModal((nick) => this.join(nick), prefill);
+    this.joinModal ??= showJoinModal((nick, kind) => this.join(nick, kind), prefill);
     hideBoot(); // 입장 모달이 떴으니 로딩 화면을 치운다
     return this.joinModal;
   }
 
   // ---------------------------------------------------------------- 접속
 
-  private join(nickname: string): void {
+  private join(nickname: string, character: CharacterKind): void {
     this.nickname = nickname;
     this.joinModal?.setBusy(true, '연결 중…');
     let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
-    const socket = new RoomSocket({ sessionId: this.myId, nickname });
+    const socket = new RoomSocket({ sessionId: this.myId, nickname, character });
     this.socket = socket;
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
@@ -270,16 +272,18 @@ export class PlazaScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 캐릭터
 
   private createAnimations(): void {
-    for (let v = 0; v < CHARACTER.variants; v++) {
-      for (const dir of CHARACTER.directions) {
-        const key = walkKey(v, dir);
-        if (this.anims.exists(key)) continue;
-        this.anims.create({
-          key,
-          frames: CHARACTER.walkColumns.map((c) => ({ key: characterKey(v), frame: characterFrame(dir, c) })),
-          frameRate: 8,
-          repeat: -1,
-        });
+    for (const kind of CHARACTER_KINDS) {
+      for (let v = 0; v < CHARACTER.variants; v++) {
+        for (const dir of CHARACTER.directions) {
+          const key = walkKey(kind, v, dir);
+          if (this.anims.exists(key)) continue;
+          this.anims.create({
+            key,
+            frames: CHARACTER.walkColumns.map((c) => ({ key: characterKey(kind, v), frame: characterFrame(dir, c) })),
+            frameRate: CHARACTER.walkFrameRate,
+            repeat: -1,
+          });
+        }
       }
     }
   }
@@ -291,9 +295,10 @@ export class PlazaScene extends Phaser.Scene {
       return;
     }
     const pos = feet({ x: p.x, y: p.y });
+    const kind: CharacterKind = isCharacterKind(p.character) ? p.character : DEFAULT_CHARACTER_KIND; // 구버전 서버 응답 대비
     const variant = characterVariant(p.nickname);
-    const sprite = this.add.sprite(pos.x, pos.y, characterKey(variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
-    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, variant, movingUntil: 0 };
+    const sprite = this.add.sprite(pos.x, pos.y, characterKey(kind, variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
+    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0 };
     this.entities.set(p.session_id, ent);
     this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
   }
@@ -326,7 +331,7 @@ export class PlazaScene extends Phaser.Scene {
     e.tile = { ...tile };
     e.dir = dir;
     e.movingUntil = this.time.now + STEP_MS;
-    e.sprite.anims.play(walkKey(e.variant, dir as Direction), true);
+    e.sprite.anims.play(walkKey(e.kind, e.variant, dir as Direction), true);
     this.tweens.add({ targets: e.sprite, x: pos.x, y: pos.y, duration: STEP_MS, ease: 'Linear' });
   }
 

@@ -58,12 +58,12 @@ describe('RoomSocket', () => {
 
   it('sends join on open and dispatches by type', () => {
     const sock = new FakeWS();
-    const rs = new RoomSocket({ sessionId: 'sid', nickname: 'nick', url: 'ws://x', createSocket: () => sock as unknown as WebSocket });
+    const rs = new RoomSocket({ sessionId: 'sid', nickname: 'nick', character: 'f', url: 'ws://x', createSocket: () => sock as unknown as WebSocket });
     const got = vi.fn();
     rs.on('player_left', got);
     rs.connect();
     sock.onopen?.();
-    expect(JSON.parse(sock.sent[0]!)).toEqual({ type: 'join', session_id: 'sid', nickname: 'nick' });
+    expect(JSON.parse(sock.sent[0]!)).toEqual({ type: 'join', session_id: 'sid', nickname: 'nick', character: 'f' });
     sock.onmessage?.({ data: JSON.stringify({ type: 'player_left', session_id: 'z' }) });
     expect(got).toHaveBeenCalledWith({ type: 'player_left', session_id: 'z' });
   });
@@ -72,7 +72,7 @@ describe('RoomSocket', () => {
     const delays: number[] = [];
     const socks: FakeWS[] = [];
     const rs = new RoomSocket({
-      sessionId: 's', nickname: 'n', url: 'ws://x',
+      sessionId: 's', nickname: 'n', character: 'm', url: 'ws://x',
       createSocket: () => { const s = new FakeWS(); socks.push(s); return s as unknown as WebSocket; },
       setTimer: (fn, ms) => { delays.push(ms); fn(); return 0; },
     });
@@ -89,7 +89,7 @@ describe('RoomSocket', () => {
     const socks: FakeWS[] = [];
     const timer = vi.fn();
     const rs = new RoomSocket({
-      sessionId: 's', nickname: 'n', url: 'ws://x',
+      sessionId: 's', nickname: 'n', character: 'm', url: 'ws://x',
       createSocket: () => { const s = new FakeWS(); socks.push(s); return s as unknown as WebSocket; },
       setTimer: timer,
     });

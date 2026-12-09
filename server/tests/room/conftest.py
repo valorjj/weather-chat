@@ -88,10 +88,13 @@ def new_sid() -> str:
     return str(uuid.uuid4())
 
 
-def join(client, nickname="민수", sid=None):
+def join(client, nickname="민수", sid=None, character=...):
     """연결 + join 후 (ws 컨텍스트, welcome 메시지, sid) 반환. 호출자가 __exit__ 한다."""
     sid = sid or new_sid()
     cm = client.websocket_connect("/ws/room")
     ws = cm.__enter__()
-    ws.send_json({"type": "join", "session_id": sid, "nickname": nickname})
+    msg = {"type": "join", "session_id": sid, "nickname": nickname}
+    if character is not ...:  # ... 이면 character 필드 없이 보낸다(구버전 클라이언트)
+        msg["character"] = character
+    ws.send_json(msg)
     return cm, ws, ws.receive_json(), sid

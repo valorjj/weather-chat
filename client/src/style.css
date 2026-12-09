@@ -42,6 +42,11 @@ canvas { image-rendering: pixelated; display: block; }
 .backdrop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 10, 16, 0.6); pointer-events: auto; }
 .modal { display: flex; flex-direction: column; gap: 10px; width: 360px; padding: 20px; border-radius: 12px; background: var(--panel); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); }
 .modal.wide { width: 440px; }
+.char-picker { display: flex; justify-content: center; gap: 16px; }
+.char-choice { display: flex; align-items: center; justify-content: center; width: 88px; height: 104px; padding: 0; border: 2px solid #50506a; border-radius: 10px; background: var(--bg); cursor: pointer; touch-action: manipulation; }
+.char-choice[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: #26263a; }
+.char-choice:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.char-sprite { display: block; width: 48px; height: 96px; background-size: 336px 384px; background-position: 0 0; image-rendering: pixelated; }
 .modal h2 { margin: 0; font-size: 18px; }
 .modal label { display: flex; flex-direction: column; gap: 4px; }
 .modal label > span:first-child { display: inline; }

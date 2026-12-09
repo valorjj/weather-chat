@@ -17,6 +17,15 @@ from app.room.tilemap import Tilemap
 
 logger = logging.getLogger(__name__)
 
+# 캐릭터 종류: 남 m · 여 f (ADR-041). 입장 메시지의 허용값이며 누락·잘못된 값은 기본값 m.
+CHARACTER_KINDS = frozenset({"m", "f"})
+DEFAULT_CHARACTER = "m"
+
+
+def normalize_character(value: object) -> str:
+    return value if isinstance(value, str) and value in CHARACTER_KINDS else DEFAULT_CHARACTER
+
+
 _DIRS = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
 
 
@@ -34,6 +43,7 @@ class Member:
     x: int = 0
     y: int = 0
     dir: str = "down"
+    character: str = DEFAULT_CHARACTER
     last_move_ms: float | None = None
     last_chat_ms: float | None = None
 
@@ -44,10 +54,16 @@ class Member:
             "x": self.x,
             "y": self.y,
             "dir": self.dir,
+            "character": self.character,
         }
 
     def you(self) -> dict:
-        return {"session_id": self.session_id, "nickname": self.nickname, "role": self.role}
+        return {
+            "session_id": self.session_id,
+            "nickname": self.nickname,
+            "role": self.role,
+            "character": self.character,
+        }
 
 
 BoardProvider = Callable[[], Awaitable[dict]]
@@ -160,13 +176,17 @@ class RoomManager:
         return start
 
     # ---- 입장 / 퇴장 ----
-    async def join(self, ws: Connection, session_id: str, nickname: str) -> Member | None:
+    async def join(
+        self, ws: Connection, session_id: str, nickname: str, character: str = DEFAULT_CHARACTER
+    ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
         async with self._lock:
             old = self._members.get(session_id)
             if old is not None:
-                member = Member(session_id, old.nickname, old.role, ws, old.x, old.y, old.dir)
+                member = Member(
+                    session_id, old.nickname, old.role, ws, old.x, old.y, old.dir, old.character
+                )  # 재접속은 처음 고른 캐릭터 유지(입장 후 변경 없음)
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
                 try:
@@ -188,7 +208,9 @@ class RoomManager:
                 )
                 return None
 
-            member = Member(session_id, nickname, role, ws)
+            member = Member(
+                session_id, nickname, role, ws, character=normalize_character(character)
+            )
             if role == "player":
                 member.x, member.y = self._spawn_tile()
             self._members[session_id] = member

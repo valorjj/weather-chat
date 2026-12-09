@@ -47,6 +47,8 @@ export interface BoardSnapshot {
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type Role = 'player' | 'spectator';
+/** 캐릭터 종류: 남 m · 여 f (ADR-041). 서버 허용값과 같다. */
+export type CharacterKind = 'm' | 'f';
 
 export interface Player {
   session_id: string;
@@ -54,12 +56,14 @@ export interface Player {
   x: number;
   y: number;
   dir: Dir;
+  character: CharacterKind;
 }
 
 export interface You {
   session_id: string;
   nickname: string;
   role: Role;
+  character: CharacterKind;
 }
 
 // ---- REST (§5.2)

@@ -9,7 +9,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.moderation.filter import is_allowed
 from app.nickname import valid_input_nickname
-from app.room.manager import Member, RoomManager, _error
+from app.room.manager import Member, RoomManager, _error, normalize_character
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -90,7 +90,12 @@ async def _handle_join(ws: WebSocket, room: RoomManager, msg: dict):
     if not valid_input_nickname(nick) or not is_allowed(nick):
         await ws.send_json(_error("invalid_nickname", "닉네임이 올바르지 않습니다"))
         return None
-    member = await room.join(ws, sid, ws.app.state.tagger.display_name(nick, sid))
+    member = await room.join(
+        ws,
+        sid,
+        ws.app.state.tagger.display_name(nick, sid),
+        normalize_character(msg.get("character")),
+    )
     if member is None:
         await ws.close()
         return _REJECTED

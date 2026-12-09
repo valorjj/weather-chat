@@ -13,10 +13,15 @@ def tag(client, sid):
 def test_welcome_and_join_leave_broadcast(client):
     cm1, a, w1, sid1 = join(client, "a")
     assert w1["type"] == "welcome"
-    assert w1["you"] == {"session_id": sid1, "nickname": f"a#{tag(client, sid1)}", "role": "player"}
+    assert w1["you"] == {
+        "session_id": sid1,
+        "nickname": f"a#{tag(client, sid1)}",
+        "role": "player",
+        "character": "m",
+    }
     assert w1["capacity"] == 2 and w1["player_count"] == 1
     assert [p["session_id"] for p in w1["players"]] == [sid1]
-    assert set(w1["players"][0]) == {"session_id", "nickname", "x", "y", "dir"}
+    assert set(w1["players"][0]) == {"session_id", "nickname", "x", "y", "dir", "character"}
     assert w1["board"]["region_code"] == "SEOUL_GANGNAM"
     assert (w1["players"][0]["x"], w1["players"][0]["y"]) in [(0, 0), (4, 4)]
 
