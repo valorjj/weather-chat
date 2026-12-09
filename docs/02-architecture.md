@@ -105,7 +105,7 @@ weather-chat/
 │  ├─ app/
 │  │  ├─ main.py           # create_app(), 라우터 등록, lifespan(의존 객체 조립)
 │  │  ├─ config.py         # pydantic-settings (§5.4)
-│  │  ├─ static.py         # 빌드된 client/dist 를 `/` 에 마운트 + 캐시 헤더 (API·WS 라우트가 우선)
+│  │  ├─ static.py         # 빌드된 client/dist 를 `/` 에 마운트 + 캐시 헤더 (API·WS 라우트가 우선). `/about`·`/about/` → `about.html`(no-cache, ADR-039)
 │  │  ├─ harness/          # weather_report.schema.json, schema.py, preprocess.py, providers/{base,mock,vllm}.py, pipeline.py
 │  │  ├─ store/            # sqlite_repo.py, realtime.py(RealtimeStore 인터페이스 + Redis 구현)
 │  │  ├─ aggregator.py     # 키워드·소품·무드 60분 집계 (ADR-009)

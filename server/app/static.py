@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ NOT_BUILT_MESSAGE = (
 
 def cache_control_for(path: str) -> str:
     path = path.lstrip("/")
-    if path in ("", ".", "index.html"):
+    if path in ("", ".", "index.html", "about.html"):
         return CACHE_NO_CACHE
     if HASHED_BUNDLE.match(path):
         return CACHE_IMMUTABLE
@@ -45,6 +45,14 @@ class ClientStaticFiles(StaticFiles):
 def mount_client(app: FastAPI, dist_path: Path) -> bool:
     """dist 가 있으면 `/` 에 마운트. 없으면 경고만 남기고 안내 404 를 돌려준다."""
     if (dist_path / "index.html").is_file():
+        about = dist_path / "about.html"
+        if about.is_file():
+            # 구조 소개 페이지(ADR-039): `/about` → about.html. 캐시는 index.html 과 같이 no-cache.
+            async def _about() -> FileResponse:
+                return FileResponse(about, headers={"Cache-Control": CACHE_NO_CACHE})
+
+            for route in ("/about", "/about/"):
+                app.add_api_route(route, _about, include_in_schema=False, methods=["GET", "HEAD"])
         # 디렉터리 목록은 없고(html=True 는 index.html 만 제공), StaticFiles 가 경로 탈출을 막는다.
         app.mount("/", ClientStaticFiles(directory=dist_path, html=True), name="client")
         return True

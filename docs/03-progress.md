@@ -132,6 +132,13 @@
    - **검증:** `tsc --noEmit` 통과, `vitest` 62개 통과(신규 shortcuts·bootScreen), `vite build` 통과(앱 11KB + Phaser 316KB gzip), 서버 `pytest` 214개 통과. 로컬 데모+dev(에셋 1.2초 지연 프록시)에서 로딩 화면이 보이다가 입장 모달이 뜨며 사라짐. 입장 후 `/`로 채팅 포커스(`/`가 입력창에 남지 않음), 채팅 중 `a/b` 입력·방향키가 캐릭터를 움직이지 않음, Esc로 포커스 해제, `Cmd+Enter`로 제보 모달 열기·입력 후 `Cmd+Enter` 제출, 쿨다운 중 `Ctrl/Alt+Enter`로 열어 제출하면 남은 시간 안내만 뜨고 제출 안 됨, Esc로 제보 모달 닫힘, 입장 모달은 Esc로 안 닫힘. 375px 터치 에뮬레이션: placeholder 기존 그대로, 버튼 title 없음, 가로 스크롤 없음.
    - **남은 이슈:** 느린 네트워크 스로틀 실측은 못 했고 용량 기준 추정이다. 에셋 로드 실패 화면은 강제로 재현하지 못함(코드 경로만). WASD 이동은 원래 없음(방향키만). `dist` 빌드물은 커밋·배포하지 않음.
 
+### T17 구조 소개 페이지 `/about` (2026-12-09, Sonnet 서브세션, ADR-039)
+   - **구현:** Vite 다중 페이지(`client/about.html` + `src/about/{main,diagram,data,about.css}`, Phaser 미사용: about JS 22KB·gzip 9.4KB, CSS gzip 1.7KB). `diagram.ts`가 SVG로 아이소메트릭 도해를 직접 그림(구역 판 5개: 내 기기·Cloudflare·Mac mini·Windows PC·모니터링 / 블록 11개 / 연결선 10개, 좌표 2px 단위·`crispEdges`·디더 무늬·Galmuri11 라벨, 외부 이미지 없음). `data.ts`에 시나리오 4개(제보 처리 9단계·광장 실시간 5·장애 대응 5·개인정보 4)와 기술 스택·ADR 요약. 단계마다 블록·연결선 하이라이트(+경고색), 데이터 점 애니메이션(SMIL), 이전/일시 정지/다음·←→ 키·목록 클릭, 자동 재생 4초, `prefers-reduced-motion`이면 자동 재생·점 애니메이션 끔. 375px에서는 현재 단계 블록 주변으로 viewBox를 확대(가로 스크롤 없음), 단계 목록·카드는 세로(카드 먼저). 서버 `static.py`: `/about`·`/about/` → `about.html`(`Cache-Control: no-cache`, `about.html`도 no-cache, `assets/about-<해시>.*`는 immutable), 개발 서버는 `vite.config.ts` 플러그인이 `/about` → `about.html`. 광장 현황판 제목 옆에 도트 ⓘ 아이콘(`#about-link`, `aria-label="이 서비스는 어떻게 만들어졌나요"`, 새 탭).
+   - **내용 근거:** 수치는 이 문서의 실측(프로브 p50 2009ms/p95 2191ms·26샘플, 동시 8건 p50 2555ms, 24건 폴백 0, 25명 부하 왕복 p50 3.7ms 등)과 코드(`api/reports.py` 처리 순서, `harness/pipeline.py`, `store/realtime.py`, `room/manager.py`)를 대조해 사용. 공개 안전: IP·포트·호스트명·내부 주소·비밀값 없음.
+   - **변경 파일:** `client/about.html`·`src/about/*`(신규), `client/vite.config.ts`, `client/index.html`, `client/src/style.css`, `server/app/static.py`, `server/tests/test_static.py`(+3), `docs/02-architecture.md`, `docs/03-progress.md`, `README.md`.
+   - **검증:** `tsc --noEmit` 통과, `vitest` 67개 통과(신규 `about/data.test.ts` 5개: id 중복·구역 포함·연결선 끝점·모든 단계의 블록/연결선 참조·금지 문자열 정규식), 서버 `pytest` 217 통과·`ruff` 무경고, `vite build` 통과. 내장 브라우저(vite dev)로 데스크톱 1280/1400·375px에서 시나리오 전환·단계 이동·일시 정지 확인, 가로 스크롤 없음(scrollWidth 375). 실제 uvicorn(fake Redis, 임시 포트)에서 `/about`·`/about/`·`/about.html` 모두 200 + no-cache 확인 후 종료. 빌드물에 `100.`·`127.0.0.1`·`:8000`·`:8080`·`<모델서버-호스트>`·`mac-mini`·`localhost` grep 0건.
+   - **남은 이슈:** `client/dist`를 재빌드했으므로 실서비스가 dist를 서빙하는 상태라면 `redeploy.sh`(앱 재시작) 전까지 `/about`이 404이고 광장 아이콘만 먼저 보일 수 있다(재시작하면 라우트 활성). 도해 라벨이 작은 화면에서 작아 모바일은 단계 주변 확대로 보완. 실기기 확인 안 함.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

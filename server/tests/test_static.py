@@ -13,6 +13,8 @@ def dist(tmp_path):
     (d / "assets/tiles").mkdir(parents=True)
     (d / "assets/maps").mkdir(parents=True)
     (d / "index.html").write_text("<html>plaza</html>")
+    (d / "about.html").write_text("<html>about</html>")
+    (d / "assets/about-Ab12Cd34.js").write_text("console.log(2)")
     (d / "assets/index-CWsZXrai.js").write_text("console.log(1)")
     (d / "assets/index-EMh83pvp.css").write_text("body{}")
     (d / "assets/tiles/placeholder_tiles.png").write_bytes(b"\x89PNG")
@@ -90,3 +92,26 @@ def test_dist_default_resolves_against_server_dir():
     from app.config import SERVER_DIR
 
     assert Settings(_env_file=None).CLIENT_DIST_PATH == (SERVER_DIR / "../client/dist").resolve()
+
+
+def test_about_page_served_without_extension_no_cache(web):
+    # ADR-039: /about 과 /about/ 모두 about.html, 캐시는 index.html 과 같이 no-cache
+    for path in ("/about", "/about/", "/about.html"):
+        r = web.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["content-type"].startswith("text/html")
+        assert r.headers["cache-control"] == "no-cache"
+        assert "about" in r.text
+
+
+def test_about_bundle_is_immutable(web):
+    r = web.get("/assets/about-Ab12Cd34.js")
+    assert r.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_about_missing_in_dist_is_404_not_index(dist):
+    (dist / "about.html").unlink()
+    s = Settings(_env_file=None, USE_FAKE_REDIS=True, CLIENT_DIST_PATH=dist)
+    with TestClient(create_app(s)) as c:
+        assert c.get("/about").status_code == 404
+        assert c.get("/").status_code == 200

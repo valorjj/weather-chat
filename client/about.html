@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>강남 체감날씨 — 어떻게 만들어졌나요</title>
+    <meta name="description" content="강남 체감날씨 광장의 구성과 동작 원리: 제보가 LLM으로 정형화되어 도트 광장에 나타나기까지." />
+    <link rel="preload" href="/assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="back" href="/">← 광장으로</a>
+        <h1>강남 체감날씨, 어떻게 만들어졌나요</h1>
+        <p class="lead">기상청 예보와 다른 "지금 내가 느끼는 날씨"를 가볍게 남기면, LLM이 정리해 도트 광장의 소품·말풍선·현황판으로 보여 줘요.</p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section aria-labelledby="h-purpose">
+        <h2 id="h-purpose">왜 만들었나요</h2>
+        <p>예보는 "강남구 3도"라고 말하지만 오늘 퇴근길이 정말 그런지는 다릅니다. 이 광장에서는 누구나 닉네임만으로 들어와 체감을 한 줄 남기고, 같은 소품을 서로 다른 두 사람이 말하면 광장에 우산이나 목도리가 나타납니다.</p>
+        <p>개인 서버로 운영하는 실험이에요. Mac mini가 앱 서버를, Windows PC(RTX 4060 Ti 8GB)가 모델 추론을 맡고, 클라우드 GPU나 이미지 생성은 쓰지 않습니다.</p>
+      </section>
+
+      <section aria-labelledby="h-diagram" class="player" id="player">
+        <h2 id="h-diagram">구성도와 흐름</h2>
+        <p class="hint">시나리오를 고르면 요청이 지나가는 순서대로 블록이 빛나요. 키보드 ← → 로도 넘길 수 있어요.</p>
+        <div class="tabs" role="tablist" aria-label="시나리오" id="tabs"></div>
+        <div class="stage">
+          <div id="diagram" class="diagram"></div>
+          <div class="controls" role="group" aria-label="재생 조작">
+            <button type="button" id="prev" class="ctl" aria-label="이전 단계">◀ 이전</button>
+            <button type="button" id="play" class="ctl" aria-pressed="false">일시 정지</button>
+            <button type="button" id="next" class="ctl" aria-label="다음 단계">다음 ▶</button>
+            <span id="counter" class="counter" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="split">
+          <aside id="card" class="card" aria-live="polite"></aside>
+          <ol id="steps" class="steps"></ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-stack">
+        <h2 id="h-stack">기술 스택</h2>
+        <table class="stack">
+          <tbody id="stack"></tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="h-adr">
+        <h2 id="h-adr">주요 설계 결정</h2>
+        <ul class="adr" id="adr"></ul>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <p>타일은 Kenney Tiny Town(CC0)을 바탕으로, 소품·캐릭터·도해는 직접 그렸어요. 글꼴은 갈무리 Galmuri11(SIL OFL 1.1). 자세한 출처는 <a href="/assets/CREDITS.md">에셋 출처</a>를 보세요.</p>
+      <p><a href="/">← 광장으로 돌아가기</a></p>
+    </footer>
+    <noscript><p class="wrap">도해와 흐름 재생은 JavaScript가 필요해요. 위 설명과 아래 표는 그대로 읽을 수 있어요.</p></noscript>
+    <script type="module" src="/src/about/main.ts"></script>
+  </body>
+</html>
