@@ -18,6 +18,11 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return e as T;
 }
 
+/** 터치가 주 입력인 기기인가 (안내 문구를 키보드/터치로 나누는 데 사용) */
+export function isTouchPrimary(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
 /** 열려 있는 모달 수. 0보다 크면 게임 키 입력을 막는다. */
 let openModals = 0;
 export function modalOpened(): void { openModals++; }

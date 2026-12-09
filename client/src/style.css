@@ -113,3 +113,15 @@ canvas { image-rendering: pixelated; display: block; }
   /* 말풍선은 단어 단위로 줄바꿈해 읽기 쉽게 한다(긴 단어만 강제로 자름) */
   .bubble { word-break: keep-all; overflow-wrap: anywhere; }
 }
+
+/* 터치 기기 (ADR-037): 입력창은 16px 이상이어야 iOS Safari가 포커스 때 화면을 확대하지 않고,
+   버튼·입력창은 손가락으로 누르기 쉽게 최소 44px 높이를 둔다. 캔버스는 더블탭 확대만 막고 스크롤은 허용한다. */
+@media (pointer: coarse) {
+  .field, #chat-input { font-size: 16px; min-height: 44px; }
+  textarea.field { min-height: 96px; }
+  .btn { min-height: 44px; padding-inline: 16px; }
+  .btn.small { min-height: 44px; padding-inline: 14px; }
+  #chat-bar { align-items: stretch; }
+  #game, canvas { touch-action: manipulation !important; }
+  #toast span { font-size: 15px; }
+}

@@ -103,7 +103,13 @@
    - **구현:** 960px 미만에서 내부 해상도 1440x960(카메라 줌 3)로 그리고 CSS로 폭에 맞춰 줄임. 이름표·말풍선은 DOM 그대로 두고 위치만 배율 연동, 스테이지 가장자리에서 안쪽으로 밀기, 단어 단위 줄바꿈. 모달은 화면 기준 `position: fixed`·`100dvh`·`max-height`, 채팅줄·패널 폭 100%, 가로 모드는 폭 ≤ 높이x1.5(지도 전체가 한 화면에). 960px 이상은 기존과 동일(960x640, `pixelated`).
    - **변경 파일:** `client/src/game/viewScale.ts`(신규), `client/src/game/viewScale.test.ts`(신규), `client/src/main.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/ui/entityLabels.ts`, `client/src/style.css`, `docs/02-architecture.md`, `docs/04-decisions.md`(ADR-034), `docs/03-progress.md`.
    - **검증:** `tsc --noEmit` 통과, `vitest` 35개 통과(신규 7개). 내장 브라우저 에뮬레이션(로컬 데모)으로 375x812·360x740·812x375·768x1024·데스크톱(1024) 확인: 가로 스크롤 없음, 입장·제보 모달 화면 안, 채팅줄 버튼 보임, 탭 이동 좌표 정확(타일 (24,9) 탭 → 발밑 x=306 = 예상 306.25), 말풍선이 오른쪽 가장자리에서도 잘리지 않음.
-   - **남은 이슈:** 실기기(iOS Safari·안드로이드 크롬)·화상 키보드 확인 안 함. 입력창 16px(iOS 자동 확대 방지)·터치 영역 44px·`touch-action`·모바일용 안내 문구(Enter/스페이스)는 미적용. 줌은 로드 시점 폭으로 정해져 회전 후 새로고침 전까지 유지됨(표시는 CSS로 따라감). `dist` 빌드·배포는 하지 않음(공개 사이트에는 아직 미반영).
+   - **남은 이슈:** 실기기(iOS Safari·안드로이드 크롬)·화상 키보드 확인 안 함. (입력 16px·44px·`touch-action`·안내 문구는 아래 "모바일 터치 보정"에서 처리.) 줌은 로드 시점 폭으로 정해져 회전 후 새로고침 전까지 유지됨(표시는 CSS로 따라감). `dist` 빌드·배포는 하지 않음(공개 사이트에는 아직 미반영).
+
+### 모바일 터치 보정 (2026-12-09, Sonnet 서브세션)
+   - **구현(ADR-037):** `pointer: coarse`에서 입력창·텍스트 영역 16px(iOS 자동 확대 방지), 입력창·버튼 최소 44px, 캔버스 `touch-action: manipulation`(Phaser 인라인 `none`은 `!important`로 덮음), 채팅 placeholder에서 Enter 안내 제거, 첫 입장 터치 안내 토스트("지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요."). 데스크톱(포인터 fine)은 변경 없음.
+   - **변경 파일:** `client/src/style.css`, `client/src/ui/dom.ts`(`isTouchPrimary`), `client/src/ui/chatBar.ts`, `client/src/scenes/PlazaScene.ts`, `docs/04-decisions.md`(ADR-037), `docs/03-progress.md`.
+   - **검증:** `tsc --noEmit` 통과, `vitest` 35개 통과. 375x812 터치 에뮬레이션: 채팅 입력 16px·높이 44, 보내기·제보하기·입장하기·닫기 버튼 44, 제보 모달 입력 16px(본문 96), `touch-action: manipulation`, 가로 스크롤 없음(scrollWidth 375), 제보 버튼 오른쪽 끝 375, 토스트 표시 확인. 데스크톱: 캔버스 960x640, 입력 14px·높이 35, 기존 안내 문구 유지.
+   - **남은 이슈:** 실기기·화상 키보드(키보드가 올라올 때 채팅줄이 가려지는지) 미확인. `touch-action`이 `manipulation`이라 캔버스 위 드래그는 페이지 스크롤이 된다(탭 이동은 정상). `dist` 빌드·배포 안 함.
 
 ## 이슈 / 메모
 

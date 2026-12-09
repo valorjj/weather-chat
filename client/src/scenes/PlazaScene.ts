@@ -12,7 +12,7 @@ import type { BoardSnapshot, Dir, GearProp, Player, Role, ServerMessageOf } from
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
-import { isModalOpen, isTyping } from '../ui/dom';
+import { isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { CHAT_REJECT_MESSAGE } from '../ui/labels';
@@ -216,7 +216,13 @@ export class PlazaScene extends Phaser.Scene {
     if (this.role === 'player') {
       this.chatBar.setMode('player');
       this.banner.hide();
+    // 터치 기기에는 키보드 안내가 없으므로 첫 입장 때 한 번만 조작법을 알려 준다
+    if (this.role === 'player' && isTouchPrimary() && !this.touchHintShown) {
+      this.touchHintShown = true;
+      showToast('지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요.', 4000);
+    }
     } else {
+  private touchHintShown = false;
       this.chatBar.setMode('spectator');
       this.showSpectatorBanner(playerCount, capacity, seat);
     }
@@ -232,7 +238,9 @@ export class PlazaScene extends Phaser.Scene {
     this.upsertPlayer(m.player);
     this.chatBar.setMode('player');
     this.banner.hide();
-    showToast('입장했어요! 방향키나 클릭으로 움직여 보세요.');
+    showToast(isTouchPrimary()
+      ? '입장했어요! 지도를 눌러 움직이고, 게시판을 눌러 제보해 보세요.'
+      : '입장했어요! 방향키나 클릭으로 움직여 보세요.', isTouchPrimary() ? 4000 : 2500);
   }
 
   // ---------------------------------------------------------------- 보드·소품
