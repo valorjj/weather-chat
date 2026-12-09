@@ -161,6 +161,13 @@
    - **검증:** client typecheck·test 74개·build, server pytest 231개, ruff 통과. 로컬 데모: 여자 캐릭터 입장 → 횡단보도로 광장 이동, 차도 클릭 시 이동 안 함, 출구 뒤 칸에서 몸이 가려짐, 게시판 클릭 시 제보 모달, 375px 레이아웃 확인(스크린샷은 메인 세션에 전달).
    - **남은 이슈:** 남자 캐릭터 이동·서버 충돌 거부(move_rejected)는 BFS 테스트로 대신 확인. 횡단보도 위·아래 경계 칸(12·16행)엔 흰 줄이 없다. 신호등·아래 인도 장식 그림은 없음.
 
+### T21 입장 후 외형(성별·옷 색) 바꾸기 (2026-12-09, Sonnet 서브세션, ADR-047)
+
+   - **완료:** 서버 `appearance` 메시지(값 검증·1초 1회·`player_updated` 브로드캐스트·`appearance_rejected`), `join`의 선택적 `color`, 스냅샷·재접속·관람자 승격 반영. 클라이언트 `꾸미기` 버튼(채팅줄)·내 캐릭터 클릭으로 16종 미리보기 창, 위치·이동 중 상태를 유지한 채 텍스처·걷기 애니메이션 교체, localStorage 기억(성별·색)을 join에 사용, Esc·바깥 클릭·닫기. 단축키(`/`, Alt/Cmd+Enter)는 모달 열림 중 기존 규칙대로 막힘.
+   - **변경 파일:** `server/app/room/{manager,ws}.py`, `server/tests/room/{test_appearance(신규),test_ws}.py`, `client/src/{protocol/*,net/{ws,characterKind}.ts,game/characterVariant.ts,ui/{appearanceModal(신규),chatBar}.ts,scenes/PlazaScene.ts,style.css}`, `client/index.html`, 테스트(`characterKind`·`net`·`characterVariant`), `docs/02·03·04`.
+   - **검증:** client typecheck·test 80개·build, server pytest 245개·ruff 통과. 로컬 데모 3탭: 한 탭에서 변경 → 다른 탭 즉시 반영, 이동 키 누른 채 변경해도 오류 없음, 새로고침 뒤 선택 유지, 새 탭 입장 때 저장된 외형 사용, 375px 레이아웃 확인.
+   - **남은 이슈:** 꾸미기 창은 DOM 테스트 환경이 없어 vitest로는 순수 로직(저장·join·`playerVariant`)만 확인. 같은 브라우저 탭들이 localStorage를 공유하므로 탭마다 다른 외형을 "기본값"으로 쓰진 못한다(마지막 선택이 기본). 실서비스는 재배포 전까지 옛 동작.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

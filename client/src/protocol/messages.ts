@@ -3,9 +3,10 @@ import type { BoardSnapshot, CharacterKind, Dir, Player, RecentReport, You } fro
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
-  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind }
+  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number }
   | { type: 'move'; x: number; y: number }
   | { type: 'chat'; text: string }
+  | { type: 'appearance'; kind: CharacterKind; color: number }
   | { type: 'promote' };
 
 // ---- 서버 → 클라이언트
@@ -21,6 +22,8 @@ export type ServerMessage =
   | { type: 'move_rejected'; x: number; y: number; dir: Dir }
   | { type: 'chat'; session_id: string; nickname: string; text: string }
   | { type: 'chat_rejected'; reason: 'banned' | 'rate_limited' | 'spectator' | 'invalid' }
+  | { type: 'player_updated'; player: Player }
+  | { type: 'appearance_rejected'; reason: 'rate_limited' }
   | { type: 'capacity'; player_count: number; capacity: number; seat_available: boolean }
   | { type: 'promoted'; you: You; player: Player }
   | { type: 'promote_rejected'; reason: 'full' | 'not_spectator' }

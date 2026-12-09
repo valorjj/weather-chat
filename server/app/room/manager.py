@@ -26,6 +26,18 @@ def normalize_character(value: object) -> str:
     return value if isinstance(value, str) and value in CHARACTER_KINDS else DEFAULT_CHARACTER
 
 
+# 옷 색 변형 수(시트 {m,f}_0..7, ADR-035·041). None 이면 클라이언트가 닉네임 태그로 자동 정한다.
+COLOR_COUNT = 8
+APPEARANCE_MIN_INTERVAL_MS = 1000
+
+
+def normalize_color(value: object) -> int | None:
+    """0..COLOR_COUNT-1 정수만 허용(bool 제외). 그 밖은 None(자동)."""
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < COLOR_COUNT:
+        return value
+    return None
+
+
 _DIRS = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
 
 
@@ -44,8 +56,10 @@ class Member:
     y: int = 0
     dir: str = "down"
     character: str = DEFAULT_CHARACTER
+    color: int | None = None
     last_move_ms: float | None = None
     last_chat_ms: float | None = None
+    last_appearance_ms: float | None = None
 
     def player_dict(self) -> dict:
         return {
@@ -55,6 +69,7 @@ class Member:
             "y": self.y,
             "dir": self.dir,
             "character": self.character,
+            "color": self.color,
         }
 
     def you(self) -> dict:
@@ -79,6 +94,7 @@ class RoomManager:
         spectator_capacity: int,
         move_min_interval_ms: int,
         chat_min_interval_ms: int,
+        appearance_min_interval_ms: int = APPEARANCE_MIN_INTERVAL_MS,
         board_provider: BoardProvider,
         chat_filter: ChatFilter,
         clock_ms: Callable[[], float] | None = None,
@@ -89,6 +105,7 @@ class RoomManager:
         self.spectator_capacity = spectator_capacity
         self.move_min_interval_ms = move_min_interval_ms
         self.chat_min_interval_ms = chat_min_interval_ms
+        self.appearance_min_interval_ms = appearance_min_interval_ms
         self._board_provider = board_provider
         self._chat_filter = chat_filter
         self._clock_ms = clock_ms or (lambda: time.monotonic() * 1000)
@@ -177,7 +194,12 @@ class RoomManager:
 
     # ---- 입장 / 퇴장 ----
     async def join(
-        self, ws: Connection, session_id: str, nickname: str, character: str = DEFAULT_CHARACTER
+        self,
+        ws: Connection,
+        session_id: str,
+        nickname: str,
+        character: str = DEFAULT_CHARACTER,
+        color: int | None = None,
     ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
@@ -185,9 +207,18 @@ class RoomManager:
             old = self._members.get(session_id)
             if old is not None:
                 member = Member(
-                    session_id, old.nickname, old.role, ws, old.x, old.y, old.dir, old.character
-                )  # 재접속은 처음 고른 캐릭터 유지(입장 후 변경 없음)
+                    session_id,
+                    old.nickname,
+                    old.role,
+                    ws,
+                    old.x,
+                    old.y,
+                    old.dir,
+                    old.character,
+                    old.color,
+                )  # 재접속은 서버가 가진 현재 외형을 유지(입장 후 변경은 appearance 메시지로만)
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
+                member.last_appearance_ms = old.last_appearance_ms
                 await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
                 try:
                     await old.ws.close()
@@ -209,7 +240,12 @@ class RoomManager:
                 return None
 
             member = Member(
-                session_id, nickname, role, ws, character=normalize_character(character)
+                session_id,
+                nickname,
+                role,
+                ws,
+                character=normalize_character(character),
+                color=normalize_color(color),
             )
             if role == "player":
                 member.x, member.y = self._spawn_tile()
@@ -304,6 +340,28 @@ class RoomManager:
                     "text": text,
                 }
             )
+
+    async def appearance(self, member: Member, character: object, color: object) -> None:
+        """외형(성별·옷 색) 변경 (ADR-047). 값이 잘못되면 무시, 너무 잦으면 거절."""
+        if character not in CHARACTER_KINDS or normalize_color(color) is None:
+            return
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            now = self._clock_ms()
+            last = member.last_appearance_ms
+            if last is not None and now - last < self.appearance_min_interval_ms:
+                await self._deliver(
+                    member, {"type": "appearance_rejected", "reason": "rate_limited"}
+                )
+                return
+            member.last_appearance_ms = now
+            member.character, member.color = character, normalize_color(color)
+            msg = {"type": "player_updated", "player": member.player_dict()}
+            if member.role == "player":
+                await self._send_all_locked(msg)  # 관람자는 화면에 그려지지 않으므로 본인에게만
+            else:
+                await self._deliver(member, msg)
 
     async def promote(self, member: Member) -> None:
         async with self._lock:

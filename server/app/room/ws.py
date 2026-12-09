@@ -9,7 +9,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.moderation.filter import is_allowed
 from app.nickname import valid_input_nickname
-from app.room.manager import Member, RoomManager, _error, normalize_character
+from app.room.manager import Member, RoomManager, _error, normalize_character, normalize_color
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -52,6 +52,8 @@ async def room_ws(ws: WebSocket) -> None:
                 await room.move(member, msg["x"], msg["y"])
             elif kind == "chat" and isinstance(msg.get("text"), str):
                 await room.chat(member, msg["text"])
+            elif kind == "appearance":
+                await room.appearance(member, msg.get("kind"), msg.get("color"))
             elif kind == "promote":
                 await room.promote(member)
             else:
@@ -95,6 +97,7 @@ async def _handle_join(ws: WebSocket, room: RoomManager, msg: dict):
         sid,
         ws.app.state.tagger.display_name(nick, sid),
         normalize_character(msg.get("character")),
+        normalize_color(msg.get("color")),
     )
     if member is None:
         await ws.close()

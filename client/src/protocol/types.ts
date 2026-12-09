@@ -57,6 +57,8 @@ export interface Player {
   y: number;
   dir: Dir;
   character: CharacterKind;
+  /** 옷 색 0~7. null이면 닉네임 태그로 자동(ADR-035). 구버전 서버는 필드가 없을 수 있다 */
+  color?: number | null;
 }
 
 export interface You {

@@ -34,7 +34,29 @@ STRIPE_COLOR = (232, 232, 232, 255)
 LINE_COLOR = (226, 178, 50, 255)
 
 
-def read_png(data):
+# 불투명 배경으로 생성된 그림 중 가장자리에 흰 여백이 붙은 것(카페·편의점 빌딩): 테두리에서 이어진
+# 거의 흰 픽셀을 투명으로 바꿔 주변 빌딩·보도와 어울리게 한다 (ADR-046 후속, 2026-12-09 사용자 피드백)
+MATTE_CLEANUP = {"bldg_b"}
+MATTE_MIN = 232
+
+
+def clear_border_matte(px):
+    h, w = len(px), len(px[0])
+    px = [[tuple(c) if len(c) == 4 else (*c, 255) for c in row] for row in px]
+    white = lambda c: min(c[:3]) >= MATTE_MIN and c[3] > 0
+    stack = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    seen = set()
+    while stack:
+        x, y = stack.pop()
+        if (x, y) in seen or not (0 <= x < w and 0 <= y < h) or not white(px[y][x]):
+            continue
+        seen.add((x, y))
+        px[y][x] = (0, 0, 0, 0)
+        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return px
+
+
+def read_png(data, size=(16, 16)):
     """8비트 RGBA(6)·RGB(2) PNG → 픽셀 2차원 리스트."""
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     pos, idat = 8, b""
@@ -67,7 +89,7 @@ def read_png(data):
                 line[i] = (line[i] + (a if pa <= pb and pa <= pc else (b if pb <= pc else c))) & 255
         prev = line
         px.append([tuple(line[x * ch:x * ch + ch]) + ((255,) if ch == 3 else ()) for x in range(w)])
-    assert (w, h) == (16, 16), (w, h)
+    assert size is None or (w, h) == size, (w, h)
     return px
 
 
@@ -123,7 +145,12 @@ def main():
     print(f"wrote {OUT.relative_to(ROOT)} ({16 * len(tiles)}x16)")
     DECOR_OUT.mkdir(parents=True, exist_ok=True)
     for n in DECOR_NAMES:
-        (DECOR_OUT / f"{n}.png").write_bytes((CITY / f"{n}.png").read_bytes())
+        src = (CITY / f"{n}.png").read_bytes()
+        if n in MATTE_CLEANUP:
+            px = clear_border_matte(read_png(src, size=None))
+            write_png(DECOR_OUT / f"{n}.png", len(px[0]), len(px), px)
+        else:
+            (DECOR_OUT / f"{n}.png").write_bytes(src)
     print(f"copied {len(DECOR_NAMES)} decor images to {DECOR_OUT.relative_to(ROOT)}")
 
 

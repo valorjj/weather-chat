@@ -1,22 +1,23 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, characterKey, decorKey, isCharacterKind, isDecorName, propKey, type CharacterKind, type Direction,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, decorKey, isCharacterKind, isDecorName, type CharacterKind, type Direction,
 } from '../assets/manifest';
-import { characterVariant } from '../game/characterVariant';
+import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { getBoard } from '../net/api';
 import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
 import { getSessionId } from '../net/session';
 import { RoomSocket } from '../net/ws';
-import type { BoardSnapshot, Dir, GearProp, Player, Role, ServerMessageOf } from '../protocol';
+import type { BoardSnapshot, Dir, Player, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
 import { hideBoot, setBootProgress } from '../ui/bootScreen';
 import { focusKind, isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
-import { loadCharacterKind } from '../net/characterKind';
+import { loadCharacterColor, loadCharacterKind, saveCharacterColor, saveCharacterKind } from '../net/characterKind';
+import { openAppearanceModal } from '../ui/appearanceModal';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { CHAT_REJECT_MESSAGE } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
@@ -27,7 +28,6 @@ const STEP_MS = 120;
 const KEY_DIRS: Record<string, Dir> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
 };
-type StandProp = Exclude<GearProp, 'NONE'>;
 
 /** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다 */
 const walkKey = (kind: CharacterKind, variant: number, dir: Direction): string => `walk_${kind}_${variant}_${dir}`;
@@ -49,7 +49,6 @@ const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_S
 export class PlazaScene extends Phaser.Scene {
   private grid!: Grid;
   private boardTile: Tile = { x: 14, y: 2 };
-  private propSprites = new Map<StandProp, Phaser.GameObjects.Sprite>();
   private entities = new Map<string, Entity>();
 
   private labels!: EntityLabels;
@@ -99,21 +98,14 @@ export class PlazaScene extends Phaser.Scene {
         const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
         img.setDepth(img.y + img.height);
       }
-      if (o.type === 'prop_stand' && o.name && (PROP_ORDER as string[]).includes(o.name)) {
-        const p = o.name as StandProp;
-        const pos = { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + TILE_SIZE / 2 };
-        // 받침은 항상 그리고, 활성 소품은 그 위(더 큰 depth)에 그린다
-        this.add.image(pos.x, pos.y, STAND_KEY).setDepth(pos.y);
-        const s = this.add.sprite(pos.x, pos.y - 6, propKey(p), 0).setDepth(pos.y + 0.5).setVisible(false);
-        this.propSprites.set(p, s);
-      }
+      // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '꺼내 든 소품'에만 보인다 (ADR-048)
     }
     this.createAnimations();
 
     this.labels = new EntityLabels();
     this.panel = new BoardPanel();
     this.banner = new Banner();
-    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport());
+    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
     this.panel.setStatus('입장 전');
     getBoard().then((b) => { if (!this.welcomed) this.applyBoard(b); }).catch(() => undefined);
 
@@ -151,7 +143,7 @@ export class PlazaScene extends Phaser.Scene {
     this.nickname = nickname;
     this.joinModal?.setBusy(true, '연결 중…');
     let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
-    const socket = new RoomSocket({ sessionId: this.myId, nickname, character });
+    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor() });
     this.socket = socket;
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
@@ -173,6 +165,8 @@ export class PlazaScene extends Phaser.Scene {
       else if (m.code === 'replaced') this.fatal('다른 탭에서 같은 세션으로 접속해 연결이 종료됐어요.');
     });
     socket.on('player_joined', (m) => this.upsertPlayer(m.player));
+    socket.on('player_updated', (m) => this.upsertPlayer(m.player));
+    socket.on('appearance_rejected', () => showToast('외형은 잠시 뒤에 다시 바꿀 수 있어요.'));
     socket.on('player_left', (m) => this.removeEntity(m.session_id));
     socket.on('player_moved', (m) => this.onPlayerMoved(m));
     socket.on('move_rejected', (m) => this.onMoveRejected(m));
@@ -266,7 +260,6 @@ export class PlazaScene extends Phaser.Scene {
 
   private applyBoard(board: BoardSnapshot): void {
     this.panel.update(board);
-    for (const [p, s] of this.propSprites) s.setVisible(board.active_props.includes(p));
   }
 
   private openReport(): void {
@@ -296,17 +289,44 @@ export class PlazaScene extends Phaser.Scene {
 
   private upsertPlayer(p: Player): void {
     const existing = this.entities.get(p.session_id);
+    const kind: CharacterKind = isCharacterKind(p.character) ? p.character : DEFAULT_CHARACTER_KIND; // 구버전 서버 응답 대비
+    const variant = playerVariant(p);
     if (existing) {
-      this.teleport(existing, { x: p.x, y: p.y }, p.dir);
+      // 외형만 바뀐 알림(player_updated)은 이동 중인 위치·방향을 건드리지 않는다
+      if (existing.kind !== kind || existing.variant !== variant) this.applyAppearance(existing, kind, variant);
       return;
     }
     const pos = feet({ x: p.x, y: p.y });
-    const kind: CharacterKind = isCharacterKind(p.character) ? p.character : DEFAULT_CHARACTER_KIND; // 구버전 서버 응답 대비
-    const variant = characterVariant(p.nickname);
     const sprite = this.add.sprite(pos.x, pos.y, characterKey(kind, variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
     const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0 };
     this.entities.set(p.session_id, ent);
     this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
+  }
+
+  /** 위치·이동 상태를 유지한 채 텍스처와 걷기 애니메이션만 바꾼다 (ADR-047) */
+  private applyAppearance(e: Entity, kind: CharacterKind, variant: number): void {
+    e.kind = kind;
+    e.variant = variant;
+    if (e.movingUntil) e.sprite.anims.play(walkKey(kind, variant, e.dir as Direction), true);
+    else {
+      e.sprite.anims.stop();
+      e.sprite.setTexture(characterKey(kind, variant), characterFrame(e.dir, CHARACTER.idleColumn));
+    }
+  }
+
+  private openAppearance(): void {
+    if (!this.welcomed || this.role === null || isModalOpen()) return;
+    this.releaseKeys();
+    const me = this.entities.get(this.myId);
+    openAppearanceModal(
+      { kind: me?.kind ?? loadCharacterKind(), color: me?.variant ?? loadCharacterColor() ?? characterVariant(this.nickname) },
+      (kind, color) => {
+        saveCharacterKind(kind);
+        saveCharacterColor(color);
+        this.socket?.setAppearance(kind, color);
+        this.socket?.send({ type: 'appearance', kind, color });
+      },
+    );
   }
 
   private removeEntity(id: string): void {
@@ -414,6 +434,7 @@ export class PlazaScene extends Phaser.Scene {
       return;
     }
     const me = this.entities.get(this.myId);
+    if (me && tile.x === me.tile.x && tile.y === me.tile.y) { this.openAppearance(); return; } // 내 캐릭터를 누르면 꾸미기
     if (this.role !== 'player' || !me) return;
     this.path = findPath(this.grid, me.tile, tile);
   }

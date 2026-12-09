@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { failBoot, setBootProgress } from '../ui/bootScreen';
-import { CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, STAND_KEY, STAND_URL, TILESET, characterKey, characterUrl, propKey, propUrl } from '../assets/manifest';
+import { CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, TILESET, characterKey, characterUrl, propKey, propUrl } from '../assets/manifest';
 
 /** 매니페스트 에셋을 로드한 뒤 PlazaScene으로 넘어간다. */
 export class BootScene extends Phaser.Scene {
@@ -29,7 +29,6 @@ export class BootScene extends Phaser.Scene {
     for (const p of PROP_ORDER) {
       this.load.spritesheet(propKey(p), propUrl(p), { frameWidth: PROP_SIZE, frameHeight: PROP_SIZE });
     }
-    this.load.image(STAND_KEY, STAND_URL);
   }
 
   create(): void {

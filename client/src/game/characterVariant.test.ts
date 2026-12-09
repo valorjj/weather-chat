@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_VARIANTS } from '../assets/manifest';
-import { characterVariant } from './characterVariant';
+import { characterVariant, playerVariant } from './characterVariant';
 
 describe('characterVariant', () => {
   it('uses the 4-hex tag modulo the variant count', () => {
@@ -46,5 +46,16 @@ describe('characterVariant', () => {
     const seen = new Set<number>();
     for (let t = 0; t < 64; t++) seen.add(characterVariant(`x#${t.toString(16).padStart(4, '0')}`));
     expect(seen.size).toBe(CHARACTER_VARIANTS);
+  });
+});
+
+describe('playerVariant (ADR-047)', () => {
+  it('uses the server color when valid, including 0', () => {
+    expect(playerVariant({ nickname: 'a#0001', color: 0 })).toBe(0);
+    expect(playerVariant({ nickname: 'a#0001', color: 7 })).toBe(7);
+  });
+  it('falls back to the nickname tag when color is null, missing or out of range', () => {
+    const auto = characterVariant('a#0005');
+    for (const color of [null, undefined, 8, -1, 1.5]) expect(playerVariant({ nickname: 'a#0005', color })).toBe(auto);
   });
 });

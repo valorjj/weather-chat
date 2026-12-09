@@ -21,7 +21,9 @@ def test_welcome_and_join_leave_broadcast(client):
     }
     assert w1["capacity"] == 2 and w1["player_count"] == 1
     assert [p["session_id"] for p in w1["players"]] == [sid1]
-    assert set(w1["players"][0]) == {"session_id", "nickname", "x", "y", "dir", "character"}
+    assert set(w1["players"][0]) == {
+        "session_id", "nickname", "x", "y", "dir", "character", "color",
+    }  # fmt: skip
     assert w1["board"]["region_code"] == "SEOUL_GANGNAM"
     assert (w1["players"][0]["x"], w1["players"][0]["y"]) in [(0, 0), (4, 4)]
 

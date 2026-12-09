@@ -16,3 +16,8 @@ export function characterVariant(displayName: string): number {
   }
   return h % CHARACTER_VARIANTS;
 }
+
+/** 서버가 정한 옷 색(0~7)이 있으면 그것을, 없으면 닉네임 태그로 자동 (ADR-035·047) */
+export function playerVariant(p: { nickname: string; color?: number | null }): number {
+  return Number.isInteger(p.color) && p.color! >= 0 && p.color! < CHARACTER_VARIANTS ? p.color! : characterVariant(p.nickname);
+}

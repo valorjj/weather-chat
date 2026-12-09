@@ -14,6 +14,8 @@ export interface RoomSocketOptions {
   sessionId: string;
   nickname: string;
   character: CharacterKind;
+  /** 옷 색 0~7. 없으면 서버가 자동(닉네임 태그) */
+  color?: number | null;
   url?: string;
   /** 테스트용 주입 */
   createSocket?: (url: string) => WebSocket;
@@ -37,7 +39,7 @@ export class RoomSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.attempts = 0;
-      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character });
+      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}) });
       this.openListeners.forEach((fn) => fn());
     };
     ws.onmessage = (ev) => {
@@ -70,6 +72,12 @@ export class RoomSocket {
     if (!set) this.handlers.set(type, (set = new Set()));
     set.add(handler as (m: never) => void);
     return () => set.delete(handler as (m: never) => void);
+  }
+
+  /** 재접속 때 다시 보낼 join 값을 현재 외형으로 맞춘다(서버가 재시작해 상태를 잃은 경우 대비) */
+  setAppearance(character: CharacterKind, color: number): void {
+    this.opts.character = character;
+    this.opts.color = color;
   }
 
   onOpen(fn: () => void): void { this.openListeners.add(fn); }

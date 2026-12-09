@@ -68,6 +68,22 @@ describe('RoomSocket', () => {
     expect(got).toHaveBeenCalledWith({ type: 'player_left', session_id: 'z' });
   });
 
+  it('sends color in join only when set, and appearance reconnects with the new look', () => {
+    const socks: FakeWS[] = [];
+    const rs = new RoomSocket({
+      sessionId: 'sid', nickname: 'n', character: 'm', color: 3, url: 'ws://x',
+      createSocket: () => { const s = new FakeWS(); socks.push(s); return s as unknown as WebSocket; },
+      setTimer: (fn) => { fn(); return 0; },
+    });
+    rs.connect();
+    socks[0]!.onopen?.();
+    expect(JSON.parse(socks[0]!.sent[0]!)).toMatchObject({ type: 'join', character: 'm', color: 3 });
+    rs.setAppearance('f', 6);
+    socks[0]!.onclose?.();
+    socks[1]!.onopen?.();
+    expect(JSON.parse(socks[1]!.sent[0]!)).toMatchObject({ type: 'join', character: 'f', color: 6 });
+  });
+
   it('reconnects with exponential backoff, max 5 times', () => {
     const delays: number[] = [];
     const socks: FakeWS[] = [];

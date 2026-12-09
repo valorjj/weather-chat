@@ -188,7 +188,8 @@ weather-chat/
 클라이언트 → 서버
 | type | 필드 | 규칙 |
 |---|---|---|
-| `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. 같은 `session_id` 재접속은 처음 값을 유지(입장 후 변경 없음) |
+| `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택), `color`(0~7 정수, 선택) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. `color`는 옷 색(ADR-047): 범위 밖·누락은 null=클라이언트가 닉네임 태그로 자동(ADR-035). 같은 `session_id` 재접속은 서버가 가진 현재 외형을 유지 |
+| `appearance` | `kind`(`"m"`\|`"f"`), `color`(0~7 정수) | 입장 후 외형 변경(ADR-047). 값이 잘못되면 조용히 무시. 1초에 1회(`APPEARANCE_MIN_INTERVAL_MS`), 초과 시 `appearance_rejected`. 관람자도 보낼 수 있고 승격 때 반영 |
 | `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 서버 최소 간격 100ms(클라이언트는 120ms 간격으로 전송 — 네트워크 지터 여유) (ADR-016) |
 | `chat` | `text`(앞뒤 공백 제거 후 1~40자) | player만, 1초 1회, 금칙어 필터 (ADR-018) |
 | `promote` | - | 관람자만. 빈자리 있으면 선착순 전환 (ADR-008) |
@@ -196,8 +197,10 @@ weather-chat/
 서버 → 클라이언트
 | type | 필드 | 비고 |
 |---|---|---|
-| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir, character}`(`character` = `m`·`f`, 클라이언트는 색 변형을 닉네임 태그로 정함). `role`이 `player`면 `players`에 본인 포함 |
+| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir, character, color}`(`character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
 | `player_joined` | `player: Player` | 입장 또는 관람자 전환 시 |
+| `player_updated` | `player: Player` | 외형 변경 알림(ADR-047). player는 방 전체에, 관람자는 본인에게만. 클라이언트는 위치·이동 상태를 유지한 채 텍스처·애니메이션만 교체 |
+| `appearance_rejected` | `reason: "rate_limited"` | 본인에게만 |
 | `player_left` | `session_id` | 퇴장 시 (관람자 퇴장은 알리지 않음) |
 | `player_moved` | `session_id`, `x`, `y`, `dir` | `dir`은 서버가 이동 방향으로 계산: `up`\|`down`\|`left`\|`right`. 본인에게도 보냄 |
 | `move_rejected` | `x`, `y`, `dir` | 서버가 확정한 현재 위치. 본인에게만 |

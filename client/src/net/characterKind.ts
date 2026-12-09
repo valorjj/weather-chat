@@ -29,3 +29,24 @@ export function saveCharacterKind(kind: CharacterKind, store: Store | undefined 
     /* 무시 */
   }
 }
+
+/** 마지막으로 고른 옷 색(0~7) 기억 (ADR-047). 없거나 잘못되면 null → 서버·클라이언트가 닉네임 태그로 자동 */
+export const CHARACTER_COLOR_KEY = 'weather_chat_color';
+
+export function loadCharacterColor(store: Store | undefined = defaultStore()): number | null {
+  try {
+    const v = store?.getItem(CHARACTER_COLOR_KEY);
+    if (v == null || !/^[0-7]$/.test(v)) return null;
+    return Number(v);
+  } catch {
+    return null;
+  }
+}
+
+export function saveCharacterColor(color: number, store: Store | undefined = defaultStore()): void {
+  try {
+    store?.setItem(CHARACTER_COLOR_KEY, String(color));
+  } catch {
+    /* 무시 */
+  }
+}
