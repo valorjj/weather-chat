@@ -12,6 +12,7 @@ from app.aggregator import RecentReport, _iso, build_board_snapshot
 from app.harness.pipeline import run_harness
 from app.harness.schema import WeatherReportHarnessOutput
 from app.moderation.filter import is_allowed
+from app.nickname import valid_input_nickname
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -44,6 +45,10 @@ async def post_report(body: ReportRequest, request: Request):
     s = request.app.state
     session_id = _session_id(request)
 
+    if not valid_input_nickname(body.nickname):  # ADR-029: '#' 금지
+        raise HTTPException(status_code=422, detail="invalid_nickname")
+    display_nick = s.tagger.display_name(body.nickname, session_id)
+
     # 금칙어: 닉네임·본문·위치 힌트 (422 는 쿨다운을 소모하지 않는다)
     for field, value in (
         ("nickname", body.nickname),
@@ -65,7 +70,7 @@ async def post_report(body: ReportRequest, request: Request):
     now = s.clock()
     report_id = await s.repo.insert_report(
         session_id=session_id,
-        nickname=body.nickname,
+        nickname=display_nick,
         location_hint_masked=harness.masked_location,
         text_masked=harness.masked_text,
         result=out.model_dump(),
@@ -82,7 +87,7 @@ async def post_report(body: ReportRequest, request: Request):
         board = await build_board_snapshot(s.store, s.repo, s.settings, now)
         recent = RecentReport(
             report_id=report_id,
-            nickname=body.nickname,
+            nickname=display_nick,
             weather_mood=out.weather_mood,
             summary_line=out.summary_line,
             board_callout=out.board_callout,

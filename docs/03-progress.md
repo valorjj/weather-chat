@@ -48,6 +48,17 @@
    - [x] 제보 7일 자동 삭제(ADR-026, 2026-12-09): `REPORT_RETENTION_DAYS`(기본 7), `SqliteReportRepo.delete_older_than`, lifespan 정리 태스크(기동 시 1회 + 1시간마다). `tests/store/test_retention.py` 4개(경계 정확히 7일 유지/+1초 삭제, 0·음수 비활성, 주입 시계). `pytest` 195 통과·`ruff` 무경고, client typecheck·test(24) 통과.
    - [x] Mac 상시 실행(ADR-028, 2026-12-09): `infra/launchd/{com.weatherchat.redis.plist,com.weatherchat.app.plist,install.sh,uninstall.sh,redeploy.sh}`·README '상시 실행' 절. 사용자가 `install.sh` 실행(수동 Redis 종료 후) — redis 등록은 직후 I/O 오류(bootout 직후 경합 추정)로 한 번 실패해 `launchctl bootstrap`을 수동으로 다시 실행해 해결. 검증: 두 서비스 `state = running`, 앱이 Redis보다 먼저 떠도 기동(Redis 연결 오류 로그만 남기고 이후 정상), 공개 `/api/health` = `{"status":"ok","llm_provider":"vllm"}`, `/` 200 text/html, `launchctl kickstart -k` 후 복구, 앱 프로세스 `kill` 후 KeepAlive 재기동(runs=3, 헬스 정상, 터널 경유도 정상). 자동 로그인 설정은 사용자 몫. 개선 후보: install.sh의 bootout 직후 bootstrap 재시도 로직.
 6. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
+   - [x] (2026-12-09, 서브세션 client-assets) ADR-031·032 구현: Galmuri11(woff2 505KB, OFL.txt) `client/public/assets/fonts/` + `manifest.ts`의 `FONT` + `assets/fonts.ts`(`loadGameFont`: FontFace 등록·`document.fonts.load`, 3초 제한·실패 시 시스템 폰트 폴백)를 `main.ts`에서 게임 시작 전에 대기. 이름표·말풍선(DOM 오버레이 `#labels`)에 `--pixel-font`·11px·line-height 14px·굵기 400(비트맵 폰트 가짜 볼드 제거). Kenney Tiny Town 1.1(CC0, 사용자가 직접 내려받음)에서 바닥(돌판 #109)·잔디(#0)·수풀(#5)·작은 나무(#28)·표지판(#83)을 `tools/build_cc0_tiles.py`로 조립해 `tiles/placeholder_tiles.png`(80x16, 규격 불변)를 교체 — 맵 JSON·충돌 레이어 변경 없음. 원본·License.txt는 `tools/third_party/kenney_tiny_town/`, 출처는 `client/public/assets/CREDITS.md`. `gen_placeholder_assets.py`는 `--tiles` 없이는 타일을 덮어쓰지 않음. 검증: client build·typecheck·test(28) 통과, 서버 pytest 202 통과/1 실패(`test_vllm_request_shape_and_success` — 다른 서브세션이 수정 중인 `harness/providers/vllm.py` 관련, 이 작업과 무관), 내장 브라우저(5173)에서 입장·이동으로 확인(폰트 `Galmuri11:loaded`, 타일·나무·표지판 선명). 날씨 소품 6종·거치대 받침·캐릭터는 Tiny Town에 해당 그림이 없어 플레이스홀더 유지.
+   - [x] (2026-12-09, 서브세션 server-tag-prompt) ADR-029 닉네임 자동 태그 + ADR-030 프롬프트 개선(서버). **A:** `app/nickname.py`, `config.py`(`NICKNAME_TAG_SECRET`·`_PATH`), `main.py`(lifespan에서 `app.state.tagger`), `room/ws.py`·`api/reports.py` 표시 이름 적용, 클라이언트 `net/nickname.ts`(`stripTag`·`nicknameError`)·`ui/joinModal.ts`·`ui/reportModal.ts`. 테스트 `tests/test_nickname.py` 8개(결정성·`#` 거부·재접속 동일 태그·비밀값 파일 생성·재사용 등), 클라 `nickname.test.ts` 3개 추가. **B:** `harness/providers/vllm.py` 프롬프트·few-shot, 프로브 `props_exclude` 키·샘플 5개. 결과: `pytest` 204 통과·`ruff` 무경고, client typecheck·test(28) 통과. 프로브 전후(같은 26개 샘플, vLLM `weather-harness`):
+
+     | 지표 | 수정 전 | 수정 후 |
+     |---|---|---|
+     | 성공률 / 폴백률 / 원시 스키마 유효율 | 100% / 0% / 100% | 100% / 0% / 100% |
+     | 기대치 일치율 | 80% (25개 판정) | 100% (25개 판정) |
+     | 지연 p50 / p95 / max | 2266 / 2564 / 2602ms | 2009 / 2191 / 2295ms |
+
+     개선: #11 미세먼지(`CHILLY_WIND`·마스크 없음 → `MILD_OK`+`MASK_OR_TISSUE`), #19·#26 욕설 `safety_flag` 검출, #20 "더워" `MILD_OK` → `HUMID_STUFFY`, 소나기에서 장갑·코트 제거, 영하에서 마스크 제거, 황사 신규 샘플 통과. 악화 없음. 남은 노이즈: 일부 추위 제보에 근거 없는 장갑·머플러(#13·#16).
+7. [ ] 날씨 소품 6종(우산·목도리·장갑·얇은 겉옷·두꺼운 외투·마스크/휴지) 의미가 읽히는 16x16 아이콘 확보 — Kenney 다른 CC0 팩 검토(사용자 허락 필요) 또는 유료 제작(ADR-012)
 
 ## 이슈 / 메모
 

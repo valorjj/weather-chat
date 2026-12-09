@@ -6,10 +6,14 @@ from starlette.websockets import WebSocketDisconnect
 from tests.room.conftest import join, new_sid
 
 
+def tag(client, sid):
+    return client.app.state.tagger.tag(sid)
+
+
 def test_welcome_and_join_leave_broadcast(client):
     cm1, a, w1, sid1 = join(client, "a")
     assert w1["type"] == "welcome"
-    assert w1["you"] == {"session_id": sid1, "nickname": "a", "role": "player"}
+    assert w1["you"] == {"session_id": sid1, "nickname": f"a#{tag(client, sid1)}", "role": "player"}
     assert w1["capacity"] == 2 and w1["player_count"] == 1
     assert [p["session_id"] for p in w1["players"]] == [sid1]
     assert set(w1["players"][0]) == {"session_id", "nickname", "x", "y", "dir"}
@@ -176,7 +180,7 @@ def test_chat_rules(client, clock):
     a.receive_json(), a.receive_json()  # player_joined, capacity
     a.send_json({"type": "chat", "text": "  안녕하세요  "})
     ca = a.receive_json()
-    assert ca["type"] == "chat" and ca["text"] == "안녕하세요" and ca["nickname"] == "a"
+    assert ca["type"] == "chat" and ca["text"] == "안녕하세요" and ca["nickname"].startswith("a#")
     assert b.receive_json() == ca
     a.send_json({"type": "chat", "text": "또"})
     assert a.receive_json() == {"type": "chat_rejected", "reason": "rate_limited"}
@@ -222,7 +226,7 @@ def test_join_required_invalid_message_and_join_errors(client):
             assert ws.receive_json()["code"] == "invalid_nickname"
         ws.send_json({"type": "join", "session_id": str(uuid.uuid4()), "nickname": " ok "})
         w = ws.receive_json()
-        assert w["type"] == "welcome" and w["you"]["nickname"] == "ok"
+        assert w["type"] == "welcome" and w["you"]["nickname"].startswith("ok#")
         # 입장 후 잘못된 메시지: 연결 유지
         ws.send_text("{bad")
         assert ws.receive_json()["code"] == "invalid_message"
@@ -238,17 +242,18 @@ def test_join_required_invalid_message_and_join_errors(client):
 
 def test_report_added_reaches_ws(client):
     cm, ws, *_ = join(client, "a")
+    rsid = new_sid()
     r = client.post(
         "/api/reports",
         json={"nickname": "제보", "location_hint": "", "text": "비가 갑자기 와요"},
-        headers={"X-Session-Id": new_sid()},
+        headers={"X-Session-Id": rsid},
     )
     assert r.status_code == 201
     msg = ws.receive_json()
     assert msg["type"] == "report_added"
     assert msg["report"]["report_id"] == r.json()["report_id"]
     assert msg["report"]["weather_mood"] == "SUDDEN_RAIN"
-    assert msg["board"]["recent_reports"][0]["nickname"] == "제보"
+    assert msg["board"]["recent_reports"][0]["nickname"] == f"제보#{tag(client, rsid)}"
     cm.__exit__(None, None, None)
 
 

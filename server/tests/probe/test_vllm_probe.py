@@ -24,7 +24,7 @@ def test_bundled_samples_use_valid_enums():
         moods = exp.get("mood", [])
         for m in moods if isinstance(moods, list) else [moods]:
             assert m in get_args(WeatherMood)
-        for p in exp.get("props_include", []):
+        for p in exp.get("props_include", []) + exp.get("props_exclude", []):
             assert p in get_args(GearProp)
 
 
@@ -61,6 +61,8 @@ def test_check_expect_variants():
     assert probe.check_expect({"mood": ["MILD_OK", "UNCLEAR"]}, r)[0] is True
     ok, fails = probe.check_expect({"props_include": ["UMBRELLA"], "safety_flag": True}, r)
     assert ok is False and len(fails) == 2
+    assert probe.check_expect({"props_exclude": ["NONE"]}, r)[0] is False
+    assert probe.check_expect({"props_exclude": ["GLOVES"]}, r)[0] is True
 
 
 def test_percentile_and_summary_empty():

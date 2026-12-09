@@ -49,6 +49,7 @@ def chat_response(content: str) -> httpx.Response:
 
 # ---- run_harness ----
 
+
 async def test_mock_end_to_end_not_fallback():
     r = await run_harness("  갑자기   비가 와요 ", "역삼역", MockLLMProvider())
     assert not r.is_fallback
@@ -95,6 +96,7 @@ async def test_failures_fall_back(stub):
 
 # ---- 후처리 보정 ----
 
+
 async def test_postprocess_region_forced_and_truncation():
     r = await run_harness(
         "비와요",
@@ -137,6 +139,7 @@ def test_postprocess_only_none_kept_and_empty_keywords():
 
 # ---- VllmProvider ----
 
+
 async def test_vllm_request_shape_and_success():
     seen = {}
 
@@ -157,7 +160,19 @@ async def test_vllm_request_shape_and_success():
     assert rf["json_schema"]["schema"] == load_schema()
     assert body["messages"][0]["role"] == "system"
     assert "safety_flag" in body["messages"][0]["content"]
-    assert "비와요" in body["messages"][1]["content"]
+    assert "비와요" in body["messages"][-1]["content"]  # 마지막이 실제 입력(앞은 few-shot)
+    roles = [m["role"] for m in body["messages"]]
+    assert roles[1:-1] == ["user", "assistant"] * ((len(roles) - 2) // 2)
+
+
+def test_few_shot_examples_match_schema():
+    from app.harness.providers.vllm import FEW_SHOT
+    from app.harness.schema import WeatherReportHarnessOutput
+
+    assert FEW_SHOT
+    for _user, answer in FEW_SHOT:
+        out = WeatherReportHarnessOutput.model_validate_json(answer)
+        assert out.gear_props == ["NONE"] or "NONE" not in out.gear_props
 
 
 @pytest.mark.parametrize(
@@ -185,6 +200,7 @@ async def test_vllm_timeout_falls_back():
 
 
 # ---- build_provider ----
+
 
 def test_build_provider():
     assert isinstance(build_provider(Settings(_env_file=None)), MockLLMProvider)

@@ -6,6 +6,7 @@
   --muted: #9a9ab0;
   --accent: #6cb6ff;
   --danger: #ff8a80;
+  --pixel-font: 'Galmuri11', var(--font);
   --font: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
 }
 * { box-sizing: border-box; }
@@ -20,11 +21,12 @@ canvas { image-rendering: pixelated; display: block; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 0; will-change: transform; }
 .label > * { white-space: nowrap; }
-.name { padding: 1px 6px; font-size: 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.55); color: #fff; }
-.name.me { background: rgba(60, 130, 220, 0.8); font-weight: 600; }
+.label { font-family: var(--pixel-font); font-size: 11px; font-weight: 400; line-height: 14px; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; font-smooth: never; }
+.name { padding: 1px 6px; font-size: 11px; border-radius: 8px; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.name.me { background: rgba(60, 130, 220, 0.8); }
 .bubble {
   width: max-content; max-width: 200px; white-space: normal !important; word-break: break-all; text-align: center;
-  padding: 4px 8px; font-size: 13px; line-height: 1.3; color: #222; background: #fff; border-radius: 8px;
+  padding: 4px 8px; font-size: 11px; line-height: 14px; color: #222; background: #fff; border-radius: 8px;
   border: 2px solid #222; order: -1; margin-bottom: 2px;
 }
 #banner {

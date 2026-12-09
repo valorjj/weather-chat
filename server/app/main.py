@@ -11,6 +11,7 @@ from app.api import board, health, reports
 from app.config import Settings
 from app.harness.providers import build_provider
 from app.moderation.filter import is_allowed
+from app.nickname import NicknameTagger, load_or_create_secret
 from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.manager import RoomManager
@@ -67,6 +68,9 @@ def create_app(
         app.state.repo = SqliteReportRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
+        app.state.tagger = NicknameTagger(
+            load_or_create_secret(settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH)
+        )
         tilemap = load_tilemap(settings.MAP_PATH)  # 규칙 위반 맵은 여기서 시작 실패
 
         async def board_provider() -> dict:

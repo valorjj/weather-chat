@@ -8,6 +8,7 @@ import uuid
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.moderation.filter import is_allowed
+from app.nickname import valid_input_nickname
 from app.room.manager import Member, RoomManager, _error
 
 logger = logging.getLogger(__name__)
@@ -86,10 +87,10 @@ async def _handle_join(ws: WebSocket, room: RoomManager, msg: dict):
         await ws.send_json(_error("invalid_session", "session_id 가 UUID 형식이 아닙니다"))
         return None
     nick = nickname.strip() if isinstance(nickname, str) else ""
-    if not 1 <= len(nick) <= 10 or not is_allowed(nick):
+    if not valid_input_nickname(nick) or not is_allowed(nick):
         await ws.send_json(_error("invalid_nickname", "닉네임이 올바르지 않습니다"))
         return None
-    member = await room.join(ws, sid, nick)
+    member = await room.join(ws, sid, ws.app.state.tagger.display_name(nick, sid))
     if member is None:
         await ws.close()
         return _REJECTED

@@ -2,7 +2,7 @@
 """임시 플레이스홀더 에셋 생성기 (표준 라이브러리만, 결정적 출력).
 
 생성물 (client/public/assets/):
-  tiles/placeholder_tiles.png            16x16 타일 5개 가로 배열 (80x16)
+  tiles/placeholder_tiles.png            (--tiles 옵션일 때만) 16x16 타일 5개 가로 배열 (80x16). 기본은 CC0 대체본 유지(ADR-032)
   characters/placeholder_character.png   16x32 프레임, 4행(하·좌·우·상) x 3열 = 48x128
   props/{umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue}.png   16x16 투명
   props/stand.png                        16x16 투명, 소품 거치대 받침 (맵 prop_stand 위치에 항상 표시)
@@ -10,6 +10,7 @@
 """
 import json
 import struct
+import sys
 import zlib
 from pathlib import Path
 
@@ -350,7 +351,9 @@ def write_map():
 
 
 def main():
-    write_tiles()
+    # 타일은 ADR-032로 CC0 에셋(tools/build_cc0_tiles.py)이 대체했다. 옛 플레이스홀더 타일이 필요할 때만 --tiles.
+    if "--tiles" in sys.argv:
+        write_tiles()
     write_character()
     write_props()
     write_map()

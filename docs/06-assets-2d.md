@@ -11,6 +11,9 @@
   - `characters/` : 기본 아바타 스프라이트 시트
   - `props/` : 날씨 소품 스프라이트 + 소품 거치대 받침(`stand.png`)
   - `ui/` : 현황판 프레임, 날씨 배지
+  - `fonts/` : 캔버스 위 월드 텍스트(이름표·말풍선) 폰트 `Galmuri11.woff2` + `OFL.txt` (ADR-031). 경로는 `manifest.ts`의 `FONT`에서만 관리하고 11px의 정수배로만 쓴다.
+  - `CREDITS.md` : 외부 에셋(Kenney Tiny Town CC0, 갈무리 OFL)의 출처·라이선스
+- **현재 에셋 상태 (ADR-032):** `tiles/placeholder_tiles.png`는 Kenney Tiny Town(CC0) 조립본(5타일 가로 80x16, 순서: 0 바닥·1 잔디·2 수풀(벽)·3 작은 나무(화단)·4 표지판(현황판), `tools/build_cc0_tiles.py`로 재생성). 소품 6종·`stand.png`·캐릭터 시트는 아직 `tools/gen_placeholder_assets.py` 플레이스홀더다.
 
 ## 2. `gear_props` ↔ 파일명 매핑 규칙
 

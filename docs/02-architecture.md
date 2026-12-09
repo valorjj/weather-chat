@@ -146,7 +146,8 @@ weather-chat/
 ### 5.1 세션 식별
 - 클라이언트는 최초 접속 시 `crypto.randomUUID()`로 `session_id`를 만들어 `sessionStorage`에 보관하고 REST 헤더 `X-Session-Id`와 WS `join`에 함께 보낸다. 서버는 UUID 형식이 아니면 거부한다(REST 422, WS `error invalid_session`). 같은 탭에서 새로고침하면 같은 세션, 새 탭이면 새 세션이다.
 - 알려진 한계(MVP): 세션은 클라이언트가 만든 값이라 새 탭으로 쿨다운을 우회할 수 있다. REST 제보는 WS 입장 없이도 호출할 수 있다.
-- 닉네임: 앞뒤 공백 제거 후 1~10자, 금칙어 필터 통과 필수. 중복은 허용한다(잠정, `07-tasks.md` 미결 사항).
+- 닉네임(입력): 앞뒤 공백 제거 후 1~10자, **`#` 금지**, 금칙어 필터 통과 필수. 중복은 허용한다.
+- 표시 이름(ADR-029): 서버가 `입력닉네임#태그`로 만든다. 태그 = HMAC-SHA256(서버 비밀값 `NICKNAME_TAG_SECRET`, `session_id`) 16진수 앞 4자리. 같은 `session_id`면 재접속해도 같다. 클라이언트는 태그를 붙이지 않고 입력 닉네임만 보낸다(`join`·`POST /api/reports`). 서버가 보내는 모든 `nickname`(`welcome.you`·`Player`·`chat`·`RecentReport`)과 SQLite에 저장되는 제보 닉네임은 표시 이름이다. `#`이 든 닉네임은 WS `invalid_nickname`, REST 422 `invalid_nickname`.
 
 ### 5.2 REST
 | Method / Path | 요청 | 응답 |
@@ -225,6 +226,8 @@ weather-chat/
 | `CHAT_MIN_INTERVAL_MS` | `1000` | ADR-018 |
 | `BOARD_REFRESH_SECONDS` | `60` | §5.3 `board_updated` |
 | `REPORT_RETENTION_DAYS` | `7` | ADR-026. `created_at` 기준 보관 일수, 초과 행은 기동 시 1회 + 1시간마다 삭제. 0 이하면 삭제 안 함 |
+| `NICKNAME_TAG_SECRET` | `""` | ADR-029. 비어 있으면 `NICKNAME_TAG_SECRET_PATH`의 파일 값을 쓰고, 파일이 없으면 무작위 값을 한 번 생성·저장 |
+| `NICKNAME_TAG_SECRET_PATH` | `data/nickname_tag_secret` | 상대 경로는 `server/` 기준. gitignore 대상(`server/data/`), 권한 0600 |
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | ADR-010·011 |
 | `USE_FAKE_REDIS` | `false` | 테스트·오프라인 |
 | `SQLITE_PATH` | `data/weather_chat.db` | ADR-010. 상대 경로는 `server/` 기준으로 해석하고 상위 폴더를 자동 생성 |

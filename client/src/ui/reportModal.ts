@@ -1,5 +1,6 @@
 import { ApiError, postReport } from '../net/api';
 import { formatCountdown } from '../game/time';
+import { stripTag } from '../net/nickname';
 import type { PostReportResponse } from '../protocol';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import { MOOD_LABEL } from './labels';
@@ -93,7 +94,7 @@ export function openReportModal(nickname: string, post: typeof postReport = post
     submit.disabled = true;
     submit.textContent = '정리 중…';
     try {
-      const res = await post({ nickname, location_hint: hint.value.trim(), text: body });
+      const res = await post({ nickname: stripTag(nickname), location_hint: hint.value.trim(), text: body });
       showResult(res);
     } catch (e) {
       submit.disabled = false;

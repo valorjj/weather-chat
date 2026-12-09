@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     CHAT_MIN_INTERVAL_MS: int = 1000
     BOARD_REFRESH_SECONDS: int = 60
     REPORT_RETENTION_DAYS: int = 7
+    NICKNAME_TAG_SECRET: str = ""
+    NICKNAME_TAG_SECRET_PATH: Path = Path("data/nickname_tag_secret")
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
     USE_FAKE_REDIS: bool = False
     SQLITE_PATH: Path = Path("data/weather_chat.db")
@@ -42,6 +44,7 @@ class Settings(BaseSettings):
             raise ValueError("LLM_PROVIDER=vllm 이면 VLLM_MODEL 이 필요합니다")
         # 상대 경로는 실행 위치가 아닌 server/ 기준 절대 경로로 해석
         self.SQLITE_PATH = _resolve(self.SQLITE_PATH)
+        self.NICKNAME_TAG_SECRET_PATH = _resolve(self.NICKNAME_TAG_SECRET_PATH)
         self.MAP_PATH = _resolve(self.MAP_PATH)
         self.CLIENT_DIST_PATH = _resolve(self.CLIENT_DIST_PATH)
         return self

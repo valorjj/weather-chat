@@ -80,6 +80,10 @@ def check_expect(expect: dict | None, result: dict) -> tuple[bool | None, list[s
         missing = [p for p in expect["props_include"] if p not in result["props"]]
         if missing:
             fails.append(f"props 누락 {missing}")
+    if "props_exclude" in expect:
+        extra = [p for p in expect["props_exclude"] if p in result["props"]]
+        if extra:
+            fails.append(f"props 불필요 {extra}")
     if "masked" in expect:
         masked = "***" in result["masked_text"]
         if masked != expect["masked"]:
