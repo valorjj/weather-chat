@@ -98,7 +98,7 @@ export class PlazaScene extends Phaser.Scene {
         const pos = { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + TILE_SIZE / 2 };
         // 받침은 항상 그리고, 활성 소품은 그 위(더 큰 depth)에 그린다
         this.add.image(pos.x, pos.y, STAND_KEY).setDepth(pos.y);
-        const s = this.add.sprite(pos.x, pos.y - 2, propKey(p), 0).setDepth(pos.y + 0.5).setVisible(false);
+        const s = this.add.sprite(pos.x, pos.y - 6, propKey(p), 0).setDepth(pos.y + 0.5).setVisible(false);
         this.propSprites.set(p, s);
       }
     }

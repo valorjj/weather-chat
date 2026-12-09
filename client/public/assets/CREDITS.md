@@ -7,7 +7,7 @@
 
 광장 타일은 ADR-042부터 Kenney Tiny Town을 쓰지 않는다(원본 폴더 `tools/third_party/kenney_tiny_town/`와 CC0 전문은 보관).
 
-`props/*.png`(날씨 소품 6종·받침)는 Kenney 에셋을 복사하지 않고 직접 그린 자체 제작 도트(`tools/build_props_tinytown.py`, 색만 Tiny Town 팔레트 참고)다.
+`props/*.png`(날씨 소품 6종·그루터기 받침)는 [PixelLab](https://www.pixellab.ai)으로 2026-12-09에 생성한 16x16 오브젝트(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정)다. 원본은 `tools/third_party/pixellab_props/`, 약관 근거는 아래 캐릭터 항목과 같다.
 
 ## 캐릭터 `characters/{m,f}_{0..7}.png` (ADR-040)
 

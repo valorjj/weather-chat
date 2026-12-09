@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""날씨 소품 6종 + 거치대 받침을 Tiny Town 화풍으로 직접 그린 16x16 아이콘으로 만든다 (표준 라이브러리만, 결정적 출력).
+"""[대체됨: ADR-044 PixelLab 소품] 날씨 소품 6종 + 거치대 받침을 Tiny Town 화풍으로 직접 그린 16x16 아이콘으로 만든다 (표준 라이브러리만, 결정적 출력).
 
 외부 에셋을 복사하지 않은 자체 제작 도트이며, 색만 Kenney Tiny Town(CC0)에서 쓰는 팔레트(외곽선 #3f2631 등)를 따른다.
 출력: client/public/assets/props/{umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue,stand}.png (docs/06 §2 파일명·16x16 투명)
@@ -184,4 +184,8 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+
+    if "--force" not in sys.argv:
+        raise SystemExit("PixelLab 소품(ADR-044, tools/third_party/pixellab_props/)으로 대체됨. 덮어쓰려면 --force")
     main()
