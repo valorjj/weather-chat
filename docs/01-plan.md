@@ -17,6 +17,8 @@
 
 ## 3. 단계별 마일스톤
 
+> 진행 상황(2026-12-09): Step 1~4 완료 — 강남구 단일 방이 `weather.markflowing.com`에 공개 운영 중. 세부는 `03-progress.md` '현재 상태'.
+
 - **Step 1 (인프라/문서):** Git 저장소 및 문서 세팅, Tailscale 연결 확인, Windows 11 vLLM 서버 테스트
 - **Step 2 (vLLM 하네스):** 제보 입력 → JSON Schema 출력 검증 → 키워드/소품 집계 로직 구현
 - **Step 3 (2D 룸 프로토타입):** 강남구 단일 방 타일맵, 캐릭터 이동/말풍선, 현황판 UI 구현

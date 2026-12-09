@@ -48,6 +48,7 @@ cd server && uv run uvicorn app.main:app --host 127.0.0.1 --port 8080
 - 반드시 `127.0.0.1`로 바인딩한다(ADR-024: 터널 Service도 `127.0.0.1:8080`). `0.0.0.0`으로 열지 않는다.
 - `client/dist`가 없으면 서버는 경고만 남기고 뜨며 `/`는 안내 404를 돌려준다. 경로는 `WC_CLIENT_DIST_PATH`로 바꾼다.
 - 개발 중에는 기존처럼 `npm run dev`(5173, `/api`·`/ws` 프록시)를 쓴다.
+- **주의(ADR-065):** 상시 실행 중인 운영 앱은 `client/dist`를 직접 서빙하므로, 이 저장소에서 `npm run build`를 돌리면 곧바로 운영 화면에 반영된다. 8080은 운영 서버다.
 
 ### 상시 실행 (Mac, ADR-028)
 
