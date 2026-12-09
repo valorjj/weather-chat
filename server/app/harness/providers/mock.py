@@ -39,9 +39,17 @@ _RULES: list[tuple[str, str, list[str], tuple[tuple[str, str], ...], str, str]] 
         "HUMID_STUFFY",
         "WARMER_OR_HUMIDER_THAN_FORECAST",
         ["NONE"],
-        (("습", "후덥지근"), ("덥", "후덥지근"), ("후덥", "후덥지근")),
+        (("습", "후덥지근"), ("후덥", "후덥지근"), ("끈적", "후덥지근")),
         "후덥지근하고 습해요",
         "꿉꿉한 중이에요",
+    ),
+    (
+        "HOT",
+        "WARMER_OR_HUMIDER_THAN_FORECAST",
+        ["NONE"],
+        (("더워", "더위"), ("덥", "더위"), ("더운", "더위"), ("쪄", "더위"), ("땀", "땀")),
+        "더워요, 땀이 나는 중이에요",
+        "더위 주의 중",
     ),
 ]
 _DEFAULT = ("MILD_OK", "MATCHES_FORECAST", ["NONE"], "무난한 날씨예요", "지내기 괜찮아요")

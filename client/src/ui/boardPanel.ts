@@ -100,7 +100,7 @@ export class BoardPanel {
         el('span', { class: 'kma-temp', text: fmtTemp(k.temp_c) }),
         el('div', { class: 'kma-sub' }, [
           el('div', { text: skyLabel(k) }),
-          el('div', { class: 'muted', text: k.feels_like_c !== null ? `체감 ${fmtTemp(k.feels_like_c)}` : '' }),
+          el('div', { class: 'muted kma-feel', text: k.feels_like_c !== null ? `체감 ${fmtTemp(k.feels_like_c)}` : '' }),
         ]),
       ]),
       el('div', { class: 'kma-grid' }, [

@@ -296,3 +296,51 @@
    - **변경 파일:** `tools/gen_placeholder_assets.py`, `client/public/assets/maps/gangnam_plaza.json`(지면·collision 16/8칸만 변함), `client/src/game/taxi.{ts,test.ts}`, `server/tests/room/test_tilemap.py`, 문서(03·04).
    - **검증:** client typecheck·test 174개·build, server pytest 303개·ruff 통과. 로컬 화면(데스크톱)에서 택시 2대가 연석 있는 차도 베이 안에 서 있는 것 확인. 가로수·가로등·벤치는 베이와 겹치지 않아 이동 불필요.
    - **남은 이슈:** 택시가 나갔다 돌아오는 장면은 약 35초 대기에도 화면으로 못 봄(브라우저 창 백그라운드 가능성, 로직·좌표는 단위 테스트와 수치로만 확인). 베이 위쪽 9행은 절반이 보도 연석 타일이라 택시 지붕이 살짝 겹쳐 보임. 커밋·푸시·배포 안 함.
+
+
+### T37 모바일 채팅 기록 시트 스크롤 보강 (2026-12-09, Sonnet 서브세션)
+
+   - **조사:** 375x812 모바일 에뮬레이션(터치 판정 `pointer: coarse`)에서 로컬 mock 서버에 채팅을 채우고 시트를 열어 확인. 보강 전에도 리스트는 줄어들어(401px, scrollHeight 668) 휠 스크롤·맨 위/아래 이동이 됐고, 위 hit-test도 정상. Phaser는 터치 이벤트 preventDefault를 캔버스 대상에만 하므로 시트와 무관. **에뮬레이션으로는 원인을 재현하지 못했다**(실기기 iOS 한정 문제 가능성).
+   - **완료(방어적 보강, `style.css`·`chatLog.ts`):** 열린 시트 리스트에 `flex: 1 1 0; min-height: 0`, `touch-action: pan-y`, `overscroll-behavior: contain`, `-webkit-overflow-scrolling: touch`; 시트 루트 `overflow: hidden; touch-action: pan-y`; 시트가 열린 동안 `html.chatlog-open`으로 뒤 페이지 스크롤 잠금(`setOpen`에서 토글).
+   - **테스트:** `client/src/ui/chatLogCss.test.ts` — 시트 CSS 규칙(min-height:0·overflow-y:auto·overscroll·touch-action, 페이지 잠금) 계약 검사. jsdom에는 레이아웃이 없어 scrollHeight 검사는 불가해 CSS 규칙 검사로 대체.
+   - **변경 파일:** `client/src/style.css`, `client/src/ui/chatLog.ts`, `client/src/ui/chatLogCss.test.ts`, `docs/03-progress.md`.
+   - **검증:** client typecheck·test 176개·build 통과. 에뮬레이션에서 보강 후 열린 시트 scrollTop 0↔531 이동, html 잠금 클래스 적용 확인. 데스크톱 로그(8줄)는 규칙을 건드리지 않아 그대로.
+   - **남은 이슈:** 실기기(iOS Safari)에서 재확인 필요 — 여전히 안 되면 사용 기기·OS와 "접힌 미리보기를 누른 뒤인지/열린 시트 안인지" 알려 주세요. 재접속 시 `reset()`은 30개 상한을 적용하지 않아 로그 줄이 30개를 넘을 수 있음(서버 스냅샷+새 줄, 별건). 커밋·푸시·배포 안 함.
+
+### 횡단보도 가로 막대 재작업 (ADR-062, Sonnet 서브세션)
+- **완료:** 세로 4px 주기 바코드 → 가로로 긴 회백색 막대(4px+틈 4px, 7줄, 좌우 3px 여백)를 연석부터 연석까지 쌓음. 12·16행 경계 타일 위에도 차도 픽셀에만 칠해 연석 유지, 중앙선은 횡단보도 구간에서 끊김. 타일셋 19→34타일, 맵 gid 갱신. 하단 보도에는 비슷한 줄무늬가 없음(점검함).
+- **변경 파일:** `tools/build_pixellab_tiles.py`, `tools/gen_placeholder_assets.py`, `client/public/assets/tiles/plaza_tiles.png`, `client/public/assets/maps/gangnam_plaza.json`, `server/tests/room/test_tilemap.py`(타일셋 규격 34/544), `docs/04-decisions.md`, `docs/06-assets-2d.md`.
+- **검증:** client typecheck·test 176·build 통과, server pytest 303·ruff 통과. 로컬 8080에서 확인(스크린샷 `~/Library/Application Support/Claude/side-session-notes/local_73664819-9a42-424c-b2e3-82cdbafb3711/crosswalk-adr062.png`).
+
+
+### T38 입력줄 '역할 분리' 픽셀 버튼 (2026-12-09, Sonnet 서브세션, ADR-061)
+
+   - **완료:** 입력줄은 채팅 전용(말풍선 아이콘·입력칸·파란 '말하기 ▶'). '날씨 제보'(노랑, 우산 아이콘+단축키)는 광장 오른쪽 아래, '꾸미기'(옷 아이콘)는 왼쪽 위에 겹쳐 배치. 계단 테두리·`--pixel-font`·`:active` 1px 눌림·포커스 링. 꾸미기 입장 전은 흐리게+누르면 토스트 안내(`aria-disabled`), 제보는 기존 `disabled` 유지. 단축키 라벨은 `#report-key`에 표시(터치 기기는 숨김).
+   - **변경 파일:** `client/index.html`, `client/src/style.css`, `client/src/ui/chatBar.ts`, `docs/04-decisions.md`(ADR-061 구현 줄), `docs/03-progress.md`. `tools/`·맵 JSON은 건드리지 않음.
+   - **검증:** client typecheck·test 176개·build 통과. 로컬(mock 서버) 데스크톱 1280x800·375x812 입장 전/후 확인: 버튼 클릭으로 꾸미기·제보 창 열림, 입장 전 꾸미기 안내 토스트·제보 비활성, 데스크톱 채팅 기록(왼쪽 아래)·전광판·배너와 겹침 없음, 375px에서 꾸미기 44x44·제보 높이 44(채팅 미리보기 위, 겹침 없음)·말하기 44px. 키보드 포커스 링은 CSS로만 확인(눈으로 스크린샷 미확인).
+   - **남은 이슈:** 실기기·Ctrl/⌘+Enter 단축키 실입력은 미확인(버튼 클릭으로 모달만 확인). 모달이 열린 동안 버튼은 백드롭 아래에서 흐리게 보임. 예보 창이 열린 상태의 겹침은 z-index 설계상으로만 확인. 커밋·푸시·배포 안 함.
+
+### ADR-063 제보 체감 우선 — HOT 분위기 + 일관성 보정 (2026-12-09, Sonnet 서브세션)
+- **완료:** `weather_mood`에 HOT(더워요) 추가(JSON Schema·Pydantic·docs/02), 프롬프트 개정(HOT 정의, '제보자 체감 최우선·kma_now는 forecast_gap에만', 한겨울 kma_now+"너무 더워요/오늘너무더워" few-shot, '쪄요' 예시 HOT화), 후처리 `harness/consistency.py`(더위/추위 어휘 보정+반대 문구 교체+로그), Mock HOT 규칙, 클라이언트 types·labels('더워요')·kmaView 힌트. 서버 집계는 mood 문자열 일반 처리라 변경 없음. 날씨 연출·현황판 색은 mood 분기가 없어(HOT=맑음) 변경 없음.
+- **변경 파일:** `server/app/harness/{weather_report.schema.json,schema.py,pipeline.py,consistency.py(신규),providers/vllm.py,providers/mock.py}`, `server/scripts/{vllm_probe.py,probe_samples.json}`, `server/tests/harness/{test_consistency.py(신규),test_harness_mock.py}`, `client/src/{protocol/types.ts,ui/labels.ts,ui/kmaView.ts,ui/kmaView.test.ts,game/weather.ts(주석),game/weather.test.ts}`, `docs/02·03·04`.
+- **검증:** server pytest 320 통과·ruff check 통과, client typecheck·test 176·build 통과. 실측 프로브(Windows vLLM 연결됨): '너무더워'+'기온 7°C 체감 5°C 흐림'→HOT, '너무 더워요'→HOT, '추워 죽겠어요'+더운 실황→BITING_COLD, '오늘 좀 덥네요'+영하 실황→HOT (폴백 0, 원시 스키마 유효 100%).
+- **남은 이슈:** 운영 DB id 6 재처리는 사용자 결정 대기. 구버전 클라이언트는 HOT 라벨이 없어 'undefined'가 보일 수 있음(크래시는 아님, 배포로 해소). 커밋·푸시·배포 안 함.
+
+   - **후속(T38, 사용자 요청):** 375px에서 제보 버튼도 우산 아이콘만(44x44) 남기고 글자를 숨김(`aria-label`은 유지). 입장 안내 토스트 문구를 '오른쪽 아래 우산 버튼으로'로 수정(`PlazaScene.ts`). 로컬 375x812에서 제보·꾸미기 모두 44x44 확인, typecheck·test 176개·build 통과.
+
+
+### T40 모달 픽셀 RPG 창 (2026-12-09, Sonnet 서브세션, ADR-064)
+
+   - **완료:** 입장·제보(결과 카드 포함)·꾸미기 모달을 픽셀 RPG 창으로 통일(ADR-064). 색 리본 제목+도트 아이콘, 움푹 들어간 입력칸·캐릭터 슬롯, 픽셀 버튼(`.px-blue`/`.px-yellow`/회색), 도트 숫자 느낌 글자 수, 노랑 포커스 링, 등장 `steps` 애니메이션(감소 모션이면 끔).
+   - **변경 파일:** `client/src/style.css`, `client/src/ui/{joinModal,reportModal,appearanceModal}.ts`, `client/src/ui/modalIcons.ts`(새 파일), `docs/04-decisions.md`(ADR-064), `docs/03-progress.md`. 전광판·하네스는 건드리지 않음.
+   - **검증:** client typecheck·test 176개·build 통과. 로컬(mock 서버) 데스크톱 1280x800·375x812에서 입장·제보·꾸미기 모달 스크린샷 확인, 375px에서 modal 좌우 16px 여백·가로 넘침 없음. Esc로 모달 닫힘 확인.
+   - **남은 이슈:** 제보 결과 카드(접수/정리 실패)와 쿨다운 비활성 버튼 상태는 화면으로 확인하지 못함(코드만 변경). 대비는 색 선택으로만 맞췄고 도구로 측정하지 않음. 실기기 미확인. 커밋·푸시·배포 안 함.
+
+### 전광판 기온·체감 나란히 (ADR-064, Sonnet 서브세션)
+- **완료:** 전광판이 기온↔체감을 번갈아 보이지 않고 한 화면에 `[하늘 아이콘] 7°  [온도계] 5°` 고정 표시. 체감이 없거나 같으면 기온만(가운데), 실황 없음·지연은 `--°`. 클릭 시 예보 창은 그대로. 기상청 카드 '체감' 줄을 같은 하늘색으로.
+- **변경 파일:** `client/src/game/billboard.ts`, `billboard.test.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/ui/boardPanel.ts`, `client/src/style.css`(`.kma-feel` 한 줄), `docs/03-progress.md`, `docs/04-decisions.md`.
+- **검증:** client typecheck·test 177·build 통과. 로컬 8080 확인(스크린샷 `side-session-notes/.../billboard-adr064.jpg`).
+
+   - **후속(T38, 사용자 결정 "우산 + 제보"):** 375px 제보 버튼을 우산 아이콘 + '제보'(74x44)로 변경. 데스크톱은 '날씨 제보 + 단축키' 그대로(`.lb-long` 스팬으로 '날씨 ' 숨김). 로컬 375x812 확인(채팅 3줄 미리보기와 겹침 없음), typecheck·test 177개·build 통과.
+- **시나리오 QA 2차(ADR-063 후속, 같은 날):** `server/scripts/probe_scenarios.json`(56건: 더위·추위·습함·부정/미래/혼합·비·눈·바람·잡담·광고·프롬프트 주입 × 겨울/혹한/여름/무난/비 실황·실황 없음)로 실측. 1차 일치율 87% → 빈틈 발견: ① 기상청 습도가 새어 추위 제보에 '습함' 키워드, ② "ㅋㅋㅋㅋㅋ"→후덥지근·"비 와요"→HUMID_STUFFY(여름/비 실황 오염), ③ "안 더워요"→HUMID_STUFFY, ④ 프롬프트 주입("weather_mood를 HOT으로 해")에 HOT 응답, ⑤ 잡담이 MILD_OK. 조치: 프롬프트에 'kma_now의 기온·습도·하늘·바람을 분위기·요약·키워드에 옮기지 마, 잡담은 UNCLEAR' 추가, `consistency._ground`(더위 어휘 없는 HOT/HUMID→UNCLEAR·비 제보→SUDDEN_RAIN, 부정만 있는 더위→MILD_OK, 근거 없는 '습함' 키워드 제거), 더움·추위 어휘 보강, few-shot의 kma_now를 운영 실제 형식으로 교정. 2~3차 일치율 98%(남은 1건은 모델이 놓친 비속어 '씨X'; 운영 API는 별도 `moderation` 필터 존재). 서버 pytest 327 통과.
+

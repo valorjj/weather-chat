@@ -4,6 +4,7 @@ export const MOOD_LABEL: Record<WeatherMood, string> = {
   BITING_COLD: '살을 에는 추위',
   CHILLY_WIND: '쌀쌀한 바람',
   MILD_OK: '무난해요',
+  HOT: '더워요',
   HUMID_STUFFY: '후텁지근해요',
   SUDDEN_RAIN: '갑작스러운 비',
   HEAVY_RAIN_WIND: '비바람',

@@ -46,6 +46,7 @@
         "BITING_COLD",
         "CHILLY_WIND",
         "MILD_OK",
+        "HOT",
         "HUMID_STUFFY",
         "SUDDEN_RAIN",
         "HEAVY_RAIN_WIND",
@@ -95,6 +96,8 @@
 - **정본(canonical) 스키마 파일:** 위 JSON을 `server/app/harness/weather_report.schema.json`에 그대로 두고, vLLM `response_format`에는 이 파일을 그대로 전달한다. Pydantic 모델은 응답 검증용이며, 둘의 일치는 테스트로 확인한다(Pydantic이 생성하는 `$defs`/`title`이 붙은 스키마를 vLLM에 보내지 않는다).
 - **폴백 카드(`UNCLEAR`)** 고정값: `region_label="강남구"`, `weather_mood="UNCLEAR"`, `forecast_gap="MATCHES_FORECAST"`, `summary_line="제보를 정리하지 못했어요"`, `keywords=["확인중"]`, `gear_props=[]`, `board_callout=""`, `safety_flag=false`. 폴백 제보는 SQLite에만 저장하고 **집계·현황판·`report_added` 브로드캐스트에서 제외**한다.
 - **후처리 보정:** `region_code="SEOUL_GANGNAM"`, `region_label="강남구"`로 강제. 길이 초과 문자열은 최대 길이로 자르고, `keywords`의 빈 문자열·중복은 제거(결과가 0개면 폴백). `gear_props`에 `NONE`이 다른 값과 섞이면 `NONE` 제거, 중복 제거. 보정 후에도 Pydantic 검증 실패 시 폴백.
+- **제보 일관성 보정 (ADR-063, `harness/consistency.py`):** 원문에 뚜렷한 더위 표현(더워·덥·더운·쪄·찜통·땀. '더워지'·'안 더워'·'덥지 않' 제외)만 있는데 분위기가 BITING_COLD/CHILLY_WIND/MILD_OK/UNCLEAR면 HOT(습함 표현이 있으면 HUMID_STUFFY)로, `forecast_gap`이 COLDER 계열이면 MATCHES_FORECAST로 되돌린다. 뚜렷한 추위 표현(추워·춥·추운·시려·얼어)만 있는데 HOT/HUMID_STUFFY면 BITING_COLD로. 더위·추위가 함께 있거나 `safety_flag=true`면 손대지 않는다. `summary_line`·`board_callout`·`keywords`가 반대 의미면 분위기별 기본 문구로 교체. 보정하면 INFO 로그 한 줄.
+- **`weather_mood` HOT(더워요):** 그냥 덥다/더워/쪄/땀 → HOT, 습하다·끈적·후덥지근 → HUMID_STUFFY. 광장 날씨 연출은 맑음 취급(효과 없음). 제보자 체감이 최우선이고 `kma_now`는 `forecast_gap` 판단에만 쓴다.
 
 ## 4. 저장소 디렉터리 구조 (프로토타입)
 

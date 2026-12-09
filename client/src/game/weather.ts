@@ -28,7 +28,7 @@ export const WIND_MS = 7;
 /** 기상청 1시간 강수량(mm) 굵은 비 기준 */
 export const HEAVY_RAIN_MM = 10;
 
-/** 연출 대상 분위기별 효과. 나머지 분위기(추위·무난·후텁)는 눈에 보이는 날씨가 없다 */
+/** 연출 대상 분위기별 효과. 나머지 분위기(추위·무난·더위·후텁)는 눈에 보이는 날씨가 없다 */
 const MOOD_FX: Partial<Record<WeatherMood, { precip: PrecipFx; windy: boolean }>> = {
   HEAVY_RAIN_WIND: { precip: 'heavy_rain', windy: true },
   SUDDEN_RAIN: { precip: 'rain', windy: false },

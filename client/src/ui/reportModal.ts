@@ -4,6 +4,7 @@ import { stripTag } from '../net/nickname';
 import type { PostReportResponse } from '../protocol';
 import { byId, el, focusKind, isTouchPrimary, modalClosed, modalOpened } from './dom';
 import { MOOD_LABEL } from './labels';
+import { modalIcon } from './modalIcons';
 import { decideShortcut } from './shortcuts';
 
 export const HINT_MAX = 30;
@@ -33,10 +34,10 @@ export function openReportModal(nickname: string, post: typeof postReport = post
   });
   const textCount = el('span', { class: 'counter', text: `0/${TEXT_MAX}` });
   const error = el('p', { class: 'form-error', attrs: { role: 'alert' } });
-  const submit = el('button', { class: 'btn primary', text: '제보하기', attrs: { type: 'submit' } });
-  const cancel = el('button', { class: 'btn', text: '닫기', attrs: { type: 'button' } });
-  const form = el('form', { class: 'modal wide' }, [
-    el('h2', { text: '체감날씨 제보' }),
+  const submit = el('button', { class: 'px-btn px-yellow', text: '제보하기', attrs: { type: 'submit' } });
+  const cancel = el('button', { class: 'px-btn', text: '닫기', attrs: { type: 'button' } });
+  const form = el('form', { class: 'modal wide m-report' }, [
+    el('h2', {}, [modalIcon('report'), '체감날씨 제보']),
     el('p', { class: 'muted', text: `${nickname} 님으로 제보해요. 5분에 한 번 제보할 수 있어요.` }),
     el('label', {}, [el('span', { text: '위치 힌트 ' }), hintCount, hint]),
     el('label', {}, [el('span', { text: '본문 ' }), textCount, text]),
@@ -118,10 +119,10 @@ export function openReportModal(nickname: string, post: typeof postReport = post
 
   function showResult(res: PostReportResponse): void {
     const r = res.result;
-    const done = el('button', { class: 'btn primary', text: '확인', attrs: { type: 'button' } });
+    const done = el('button', { class: 'px-btn px-yellow', text: '확인', attrs: { type: 'button' } });
     done.addEventListener('click', close);
-    const card = el('div', { class: 'modal wide result' }, [
-      el('h2', { text: res.is_fallback ? '정리하지 못했어요' : '제보가 접수됐어요' }),
+    const card = el('div', { class: 'modal wide m-report result' }, [
+      el('h2', {}, [modalIcon('report'), res.is_fallback ? '정리하지 못했어요' : '제보가 접수됐어요']),
       ...(res.is_fallback
         ? [el('p', { class: 'muted', text: '날씨 내용을 정리하지 못해서 현황판에는 반영되지 않았어요. 다음에 조금 더 구체적으로 적어 보세요.' })]
         : [

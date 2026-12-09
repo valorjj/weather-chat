@@ -55,15 +55,32 @@
             <p id="chatlog-foot">채팅은 저장되지 않아요 · 최근 30개만 보여요</p>
             <span id="chatlog-badge" hidden></span>
           </section>
+          <button id="look-btn" class="px-btn px-look" type="button" aria-disabled="true" aria-label="꾸미기" title="꾸미기 (내 캐릭터를 눌러도 열려요)">
+            <svg viewBox="-1 -1 14 12" width="28" height="24" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+              <path d="M3 0h2v1h2V0h2v1h1v1h1v1h1v3h-2V5H9v5H3V5H2v1H0V3h1V2h1V1h1z" fill="#ff8a80" stroke="#0a0d13" stroke-width="1" />
+              <path d="M5 1h2v1H5z" fill="#0a0d13" />
+            </svg>
+            <span class="px-label">꾸미기</span>
+          </button>
+          <button id="report-btn" class="px-btn px-report" type="button" aria-label="날씨 제보">
+            <svg viewBox="-1 -1 14 12" width="28" height="24" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+              <path d="M4 0h4v1h2v1h1v1h1v3H0V3h1V2h1V1h2z" fill="#4aa3ff" stroke="#0a0d13" stroke-width="1" />
+              <path d="M3 2h2v1H3z" fill="#bfe0ff" />
+              <path d="M5 6h2v3H6v1H3V8h1v1h1z" fill="#3a2400" />
+            </svg>
+            <span class="px-label"><span class="lb-long">날씨 </span>제보</span><kbd id="report-key" class="px-key"></kbd>
+          </button>
           <div id="banner" hidden></div>
           <div id="toast" hidden></div>
           <div id="modal-root"></div>
         </div>
         <form id="chat-bar" autocomplete="off">
+          <svg class="chat-ico" viewBox="0 0 12 11" width="24" height="22" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+            <path d="M2 1h8v1h1v5h-1v1H5v1H4v1H3V8H2V7H1V2h1z" fill="#ececf2" stroke="#0a0d13" stroke-width="1" />
+            <path d="M3 4h1v1H3zM5 4h1v1H5zM7 4h1v1H7z" fill="#4a5a7a" />
+          </svg>
           <input id="chat-input" type="text" aria-label="채팅" />
-          <button id="chat-send" class="btn" type="submit">보내기</button>
-          <button id="look-btn" class="btn" type="button" title="꾸미기 (내 캐릭터를 눌러도 열려요)" disabled>꾸미기</button>
-          <button id="report-btn" class="btn primary" type="button">제보하기</button>
+          <button id="chat-send" class="px-btn px-send" type="submit">말하기 ▶</button>
         </form>
       </div>
       <aside id="panel" aria-label="현황판">

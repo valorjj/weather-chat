@@ -2,6 +2,7 @@ import { CHARACTER_KINDS, characterUrl, type CharacterKind } from '../assets/man
 import { loadCharacterKind, saveCharacterKind } from '../net/characterKind';
 import { NICK_MAX, nicknameError } from '../net/nickname';
 import { byId, el, modalClosed, modalOpened } from './dom';
+import { modalIcon } from './modalIcons';
 
 export interface JoinModal {
   setError(message: string): void;
@@ -51,9 +52,9 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
   });
   const picker = characterPicker(loadCharacterKind());
   const error = el('p', { class: 'form-error', attrs: { role: 'alert' } });
-  const button = el('button', { class: 'btn primary', text: '입장하기', attrs: { type: 'submit' } });
-  const form = el('form', { class: 'modal' }, [
-    el('h2', { text: '강남 체감날씨 광장' }),
+  const button = el('button', { class: 'px-btn px-blue', text: '입장하기', attrs: { type: 'submit' } });
+  const form = el('form', { class: 'modal m-join' }, [
+    el('h2', {}, [modalIcon('join'), '강남 체감날씨 광장']),
     el('p', { class: 'muted', text: '로그인 없이 닉네임만으로 입장해요. 닉네임 뒤에 #태그가 자동으로 붙어요.' }),
     input,
     el('p', { class: 'muted', text: '캐릭터를 골라 주세요 (입장 후에는 바꿀 수 없어요)' }),

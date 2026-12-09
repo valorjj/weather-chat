@@ -53,3 +53,12 @@ async def test_mock_long_word_does_not_leak_into_keywords():
     out = await MockLLMProvider().generate("비" + "가" * 30, "")
     assert out["keywords"] == ["비"]
     WeatherReportHarnessOutput.model_validate(out)
+
+
+async def test_mock_hot_vs_humid():
+    from app.harness.providers.mock import MockLLMProvider
+
+    hot = await MockLLMProvider().generate("너무 더워요", "")
+    assert hot["weather_mood"] == "HOT" and hot["keywords"] == ["더위"]
+    humid = await MockLLMProvider().generate("덥고 습해요", "")
+    assert humid["weather_mood"] == "HUMID_STUFFY"

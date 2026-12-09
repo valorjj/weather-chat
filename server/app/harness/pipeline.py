@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from app.harness.consistency import reconcile
 from app.harness.preprocess import mask_pii, normalize
 from app.harness.providers.base import LLMHarnessProvider
 from app.harness.providers.limited import ProviderBusy
@@ -92,6 +93,9 @@ async def run_harness(
         if data is None:
             logger.warning("하네스 후처리: 유효한 keywords 없음 → 폴백")
             return fallback()
+        data, changes = reconcile(data, masked_text)
+        if changes:
+            logger.info("하네스 제보 일관성 보정: %s", ", ".join(changes))
         output = WeatherReportHarnessOutput.model_validate(data)
     except ValidationError as exc:
         logger.warning("하네스 스키마 검증 실패 → 폴백: %s", exc)

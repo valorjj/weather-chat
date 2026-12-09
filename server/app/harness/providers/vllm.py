@@ -13,7 +13,7 @@ SYSTEM_PROMPT = """\
 필드 규칙:
 - region_code는 항상 "SEOUL_GANGNAM", region_label은 "강남구".
 - weather_mood: BITING_COLD(살을 에는 추위), CHILLY_WIND(쌀쌀한 바람), MILD_OK(무난함), \
-HUMID_STUFFY(후덥지근·습함), SUDDEN_RAIN(갑작스런 비), HEAVY_RAIN_WIND(폭우·강풍), \
+HOT(더워요), HUMID_STUFFY(후덥지근·습함), SUDDEN_RAIN(갑작스런 비), HEAVY_RAIN_WIND(폭우·강풍), \
 SNOW_SLIPPERY(눈·빙판), UNCLEAR(판단 불가).
 - forecast_gap: 예보 대비 체감 차이. MUCH_COLDER_THAN_FORECAST, COLDER_THAN_FORECAST, \
 MATCHES_FORECAST, WARMER_OR_HUMIDER_THAN_FORECAST, UNEXPECTED_PRECIPITATION_OR_WIND.
@@ -25,15 +25,22 @@ MATCHES_FORECAST, WARMER_OR_HUMIDER_THAN_FORECAST, UNEXPECTED_PRECIPITATION_OR_W
 선선·일교차→LIGHT_JACKET, 혹한→HEAVY_COAT, 미세먼지·황사·먼지·기침·콧물→MASK_OR_TISSUE. \
 비·눈·더위·맑음에는 장갑·코트를, 추위·비에는 마스크를 함부로 붙이지 마 \
 (마스크는 먼지·기침 얘기가 있을 때만).
-- 더위·무더위·땀 얘기는 전용 분위기가 없으니 HUMID_STUFFY로 정리해.
+- 그냥 덥다/더워/쪄/땀 난다 → HOT. 습하다·끈적·후덥지근 → HUMID_STUFFY(덥고 습하다면 HUMID_STUFFY).
+- 제보자의 체감이 최우선이야. kma_now와 달라도 제보 내용을 바꾸거나 반대로 해석하거나, \
+제보에 없는 상황(실내·냉방 등)을 지어내지 마. summary_line·keywords는 제보가 말한 그대로의 \
+의미로만 써.
 - 미세먼지·황사는 전용 분위기가 없으니 기온·바람·비 얘기가 없으면 MILD_OK로 하고 \
 gear_props에 MASK_OR_TISSUE, keywords에 "미세먼지"를 넣어.
 - 날씨·기온·체감 정보가 전혀 없는 문장(점심 메뉴, 웃음, 잡담 등)은 weather_mood=UNCLEAR, \
 gear_props=["NONE"]으로 하고 safety_flag는 false(광고·욕설일 때만 true).
 - 예보 언급이 없으면 forecast_gap은 MATCHES_FORECAST.
-- 입력에 kma_now(기상청 강남구 현재 실황 요약)가 있으면 forecast_gap 판단의 참고로만 써. \
-제보가 실황보다 훨씬 춥다/덥다/갑자기 비·바람이라고 하면 그에 맞는 gap을, \
-비슷하면 MATCHES_FORECAST로. \
+- 입력에 kma_now(기상청 강남구 현재 실황 요약)가 있으면 forecast_gap 판단에만 써. \
+실황보다 덥다고 하면 WARMER_OR_HUMIDER_THAN_FORECAST, 춥다고 하면 COLDER_THAN_FORECAST \
+(훨씬 추우면 MUCH_COLDER_THAN_FORECAST), 갑자기 비·바람이면 UNEXPECTED_PRECIPITATION_OR_WIND, \
+비슷하면 MATCHES_FORECAST. weather_mood는 kma_now가 아니라 제보에서만 정해. \
+kma_now의 기온·습도·하늘·바람은 weather_mood·summary_line·keywords·board_callout·gear_props에 \
+절대 옮기지 마(제보에 '습하다'는 말이 없으면 습함·후덥지근 금지). 제보가 날씨와 무관한 \
+잡담이면 kma_now가 있어도 UNCLEAR. \
 제보에 없는 내용을 kma_now에서 가져와 summary_line·keywords·gear_props에 넣지 마.
 - 전화번호, 동·호수 등 상세 주소, 실명 같은 개인 식별 정보는 어떤 필드에도 쓰지 마. \
 입력의 "***"는 가려진 정보이니 그대로 옮기지 마.
@@ -72,9 +79,40 @@ FEW_SHOT: list[tuple[str, str]] = [
     (
         _user("낮에 진짜 쪄요 땀 뻘뻘", "선릉"),
         _example(
-            weather_mood="HUMID_STUFFY",
+            weather_mood="HOT",
+            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
             summary_line="푹푹 쪄요, 땀이 줄줄",
             keywords=["더위", "땀"],
+            gear_props=["NONE"],
+            board_callout="더위 주의 중",
+        ),
+    ),
+    (
+        _user(
+            "너무 더워요",
+            "역삼",
+            "기상청 강남구 실황: 기온 7도, 체감 5도, 흐림, 강수 없음, 북서 3m/s, 습도 45%",
+        ),
+        _example(
+            weather_mood="HOT",
+            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
+            summary_line="너무 더워요",
+            keywords=["더위"],
+            gear_props=["NONE"],
+            board_callout="더위 주의 중",
+        ),
+    ),
+    (
+        _user(
+            "오늘너무더워",
+            "",
+            "기상청 강남구 실황: 기온 3도, 체감 0도, 맑음, 강수 없음, 서 2m/s, 습도 40%",
+        ),
+        _example(
+            weather_mood="HOT",
+            forecast_gap="WARMER_OR_HUMIDER_THAN_FORECAST",
+            summary_line="오늘 많이 더워요",
+            keywords=["더위"],
             gear_props=["NONE"],
             board_callout="더위 주의 중",
         ),

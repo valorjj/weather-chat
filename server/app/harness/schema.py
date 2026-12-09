@@ -12,6 +12,7 @@ WeatherMood = Literal[
     "BITING_COLD",
     "CHILLY_WIND",
     "MILD_OK",
+    "HOT",
     "HUMID_STUFFY",
     "SUDDEN_RAIN",
     "HEAVY_RAIN_WIND",

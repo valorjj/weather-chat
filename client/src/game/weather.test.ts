@@ -21,6 +21,8 @@ describe('reportMood', () => {
   it('최다가 날씨 효과 없는 분위기면 null', () => {
     expect(reportMood({ MILD_OK: 4, SUDDEN_RAIN: 2 })).toBeNull();
     expect(reportMood({ BITING_COLD: 3 })).toBeNull();
+    expect(reportMood({ HOT: 4 })).toBeNull(); // 더위는 맑음 취급(새 효과 없음)
+    expect(reportMood({ FUTURE_MOOD: 4 } as never)).toBeNull(); // 모르는 분위기도 안 깨진다
   });
   it('동률: dominant_mood가 후보면 그것, 아니면 눈에 띄는 순서', () => {
     expect(reportMood({ SUDDEN_RAIN: 2, SNOW_SLIPPERY: 2 }, 'SUDDEN_RAIN')).toBe('SUDDEN_RAIN');

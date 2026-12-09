@@ -9,7 +9,7 @@
   tools/third_party/pixellab_plaza/sign.png: 게시판 표지판(투명 16x16)
   tools/third_party/pixellab_city/{bldg_a,bldg_b,bldg_c,station_exit,streetlight,bench,bus_stop,planter_tree,trash_bin}.png: 여러 칸 장식 그림
 출력:
-  client/public/assets/tiles/plaza_tiles.png (16x16 타일 19개 가로 배열 = 304x16)
+  client/public/assets/tiles/plaza_tiles.png (16x16 타일 34개 가로 배열 = 544x16)
     gid-1: 0~15 Wang 바닥 타일, 인덱스 = NW*8 + NE*4 + SW*2 + SE (코너가 보도블록이면 1) — 0 전부 차도, 15 전부 보도블록,
            16 횡단보도(차도 + 세로 흰 줄, 4px 주기라 칸 경계에서 이어진다), 17 중앙선(차도 + 노란 점선, 16px 주기),
            18 게시판 표지판(투명 오버레이, decor 레이어).
@@ -32,7 +32,7 @@ DECOR_NAMES = ["street_row", "foot_strip", "streetlight", "bench", "bus_stop", "
 OUT = ROOT / "client" / "public" / "assets" / "tiles" / "plaza_tiles.png"
 CORNER_BIT = {"NW": 8, "NE": 4, "SW": 2, "SE": 1}
 PAVING_NAME = "lower"
-STRIPE_COLOR = (232, 232, 232, 255)
+STRIPE_COLOR = (212, 210, 200, 255)  # 살짝 바랜 회백색
 LINE_COLOR = (226, 178, 50, 255)
 
 
@@ -126,13 +126,28 @@ def make_street(name):
     return [row[:] for row in strip] + [[(0, 0, 0, 0)] * 480 for _ in range(8)]
 
 
-def make_crosswalk(road):
-    """차도 타일 위에 세로 흰 줄: x%4 in {0,1}(4px 주기, 칸 경계에서 끊기지 않음), 위아래 2px는 비워 칸 사이에 틈을 둔다."""
-    t = [row[:] for row in road]
-    for y in range(2, 14):
+CW_ROWS = range(12, 17)  # 횡단보도가 깔리는 맵 행(12·16은 절반이 보도블록인 경계 칸)
+CW_BASE = {12: 12, 13: 0, 14: 0, 15: 0, 16: 3}  # 행 -> 바탕 Wang 타일 인덱스
+CW_ROAD_Y = (204, 261)  # 12행 y12 ~ 16행 y5: 연석부터 연석까지 차도 픽셀(행*16+칸 안 y). 이 안에만 칠한다
+CW_BAR_START, CW_BAR_H, CW_GAP_H, CW_BARS = 207, 4, 4, 7  # 막대 4px + 틈 4px 7줄 -> 위아래 여백 3px씩
+CW_MARGIN = 3  # 횡단보도 폭(4칸 64px) 좌우 여백
+
+
+def make_crosswalk(road, row, colkind):
+    """ADR-062: 횡단보도 한 칸. 도로가 가로로 달리므로 흰 막대는 가로로 길고, 세로로 4px 막대+4px 틈을 쌓는다.
+    row = 맵 행(12~16), colkind = 0 왼쪽 끝 / 1 가운데 / 2 오른쪽 끝(좌우 여백 3px). 차도 픽셀에만 칠해 연석은 그대로 둔다."""
+    t = [row_[:] for row_ in road]
+    for y in range(16):
+        gy = row * 16 + y
+        if not CW_ROAD_Y[0] <= gy <= CW_ROAD_Y[1]:
+            continue
+        k, r = divmod(gy - CW_BAR_START, CW_BAR_H + CW_GAP_H)
+        if gy < CW_BAR_START or k >= CW_BARS or r >= CW_BAR_H:
+            continue
         for x in range(16):
-            if x % 4 < 2:
-                t[y][x] = STRIPE_COLOR
+            if (colkind == 0 and x < CW_MARGIN) or (colkind == 2 and x >= 16 - CW_MARGIN):
+                continue
+            t[y][x] = STRIPE_COLOR
     return t
 
 
@@ -153,7 +168,9 @@ def main():
         tiles[idx] = read_png(base64.b64decode(t["image"]["base64"]))
     assert all(t is not None for t in tiles), "Wang 타일 16개가 모두 있어야 한다"
     sign = read_png((PLAZA / "sign.png").read_bytes())
-    tiles += [make_crosswalk(tiles[0]), make_centerline(tiles[0]), sign]
+    # 16: 옛 횡단보도 자리(가운데 칸 14행 모양으로 대체, 맵은 쓰지 않음), 17 중앙선, 18 표지판, 19~33 횡단보도 (행 12~16) x (왼끝·가운데·오른끝)
+    tiles += [make_crosswalk(tiles[0], 14, 1), make_centerline(tiles[0]), sign]
+    tiles += [make_crosswalk(tiles[CW_BASE[r]], r, c) for r in CW_ROWS for c in range(3)]
     out = [[(0, 0, 0, 0)] * (16 * len(tiles)) for _ in range(16)]
     for i, t in enumerate(tiles):
         for y in range(16):

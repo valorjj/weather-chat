@@ -1,5 +1,6 @@
 import { CHARACTER_KINDS, CHARACTER_VARIANTS, characterUrl, type CharacterKind } from '../assets/manifest';
 import { byId, el, modalClosed, modalOpened } from './dom';
+import { modalIcon } from './modalIcons';
 
 const KIND_NAME: Record<CharacterKind, string> = { m: '남자', f: '여자' };
 
@@ -41,9 +42,9 @@ export function openAppearanceModal(
     }
   }
   const grid = el('div', { class: 'look-grid', attrs: { role: 'radiogroup', 'aria-label': '외형 선택' } }, choices);
-  const closeBtn = el('button', { class: 'btn', text: '닫기', attrs: { type: 'button' } });
-  const dialog = el('div', { class: 'modal wide', attrs: { role: 'dialog', 'aria-label': '꾸미기' } }, [
-    el('h2', { text: '꾸미기' }),
+  const closeBtn = el('button', { class: 'px-btn', text: '닫기', attrs: { type: 'button' } });
+  const dialog = el('div', { class: 'modal wide m-look', attrs: { role: 'dialog', 'aria-label': '꾸미기' } }, [
+    el('h2', {}, [modalIcon('look'), '꾸미기']),
     el('p', { class: 'muted', text: '남자·여자 8가지 색 중에서 골라 주세요. 모두에게 바로 보여요.' }),
     grid,
     el('div', { class: 'modal-actions' }, [closeBtn]),

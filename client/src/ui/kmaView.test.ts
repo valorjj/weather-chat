@@ -31,5 +31,7 @@ describe('kmaView', () => {
     expect(compareLine({ ...base, feels_like_c: 14 }, 'BITING_COLD')).toContain('수치보다 춥게');
     expect(compareLine(base, 'BITING_COLD')).toContain('수치와 같은 느낌');
     expect(compareLine(base, 'SUDDEN_RAIN')).toContain('아직 강수 없음');
+    expect(compareLine({ ...base, feels_like_c: 5 }, 'HOT')).toContain('수치보다 덥게');
+    expect(compareLine({ ...base, feels_like_c: 30 }, 'HOT')).toContain('수치와 같은 느낌');
   });
 });

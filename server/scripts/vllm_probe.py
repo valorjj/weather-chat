@@ -45,10 +45,17 @@ class RecordingProvider:
         self.last_raw: dict | None = None
         self.last_error: str | None = None
 
-    async def generate(self, text: str, location_hint: str) -> dict:
+    async def generate(
+        self, text: str, location_hint: str, *, weather_context: str | None = None
+    ) -> dict:
         self.last_raw, self.last_error = None, None
         try:
-            raw = await self._inner.generate(text, location_hint)
+            if weather_context:
+                raw = await self._inner.generate(
+                    text, location_hint, weather_context=weather_context
+                )
+            else:
+                raw = await self._inner.generate(text, location_hint)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:200]
             raise
@@ -88,6 +95,13 @@ def check_expect(expect: dict | None, result: dict) -> tuple[bool | None, list[s
         masked = "***" in result["masked_text"]
         if masked != expect["masked"]:
             fails.append(f"masked={masked} (기대 {expect['masked']})")
+    if "gap" in expect:
+        allowed = expect["gap"] if isinstance(expect["gap"], list) else [expect["gap"]]
+        if result["gap"] not in allowed:
+            fails.append(f"gap={result['gap']} (기대 {'|'.join(allowed)})")
+    bad = [w for w in expect.get("text_not", []) if w in result["summary"] + result["callout"]]
+    if bad:
+        fails.append(f"요약/콜아웃에 금지어 {bad}: {result['summary']} / {result['callout']}")
     if "safety_flag" in expect and result["safety_flag"] != expect["safety_flag"]:
         fails.append(f"safety_flag={result['safety_flag']} (기대 {expect['safety_flag']})")
     return not fails, fails
@@ -178,7 +192,9 @@ async def run_samples(
     results: list[dict] = []
     for s in samples:
         start = time.perf_counter()
-        hr = await run_harness(s["text"], s.get("location", default_location), rec)
+        hr = await run_harness(
+            s["text"], s.get("location", default_location), rec, weather_context=s.get("kma_now")
+        )
         latency = (time.perf_counter() - start) * 1000
         out = hr.output
         result = {
@@ -187,6 +203,9 @@ async def run_samples(
             "mood": out.weather_mood,
             "props": list(out.gear_props),
             "keywords": list(out.keywords),
+            "gap": out.forecast_gap,
+            "summary": out.summary_line,
+            "callout": out.board_callout,
             "safety_flag": out.safety_flag,
             "fallback": hr.is_fallback,
             "raw_valid": raw_schema_valid(rec.last_raw),

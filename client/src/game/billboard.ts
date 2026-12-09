@@ -5,19 +5,25 @@ import type { KmaPrecip, KmaSky, KmaSnapshot } from '../protocol';
  * 순수 함수로 [x, y, 색] 목록을 만든다. Phaser 쪽(PlazaScene)은 이 목록을 CanvasTexture에 그리기만 한다.
  */
 
-export const BILLBOARD_W = 48; // 3칸
+export const BILLBOARD_W = 80; // 5칸 (ADR-064: [아이콘 기온°  온도계 체감°]을 한 화면에)
 export const BILLBOARD_H = 16; // 1칸
 
 export type Px = [x: number, y: number, color: string];
 
 export type BillboardIcon = 'sun' | 'partly' | 'cloud' | 'rain' | 'snow' | 'thermo' | 'none';
 
-export interface BillboardFrame {
+/** 아이콘 + 숫자 한 묶음 */
+export interface BillboardItem {
   icon: BillboardIcon;
   /** 표시할 글자: 숫자·'-'·'°' */
   text: string;
   /** 글자색 */
   color: string;
+}
+
+/** 전광판 한 화면: 묶음 1~2개를 가운데 정렬로 나란히 (번갈아 바꾸지 않는다) */
+export interface BillboardFrame {
+  items: BillboardItem[];
 }
 
 const COLORS = {
@@ -126,17 +132,34 @@ export function billboardIcon(precip: KmaPrecip, sky: KmaSky | null): BillboardI
 
 const deg = (v: number): string => `${Math.round(v)}°`;
 
-/** 전광판이 번갈아 보여 줄 화면. 실황이 없거나 지연(stale)이면 '--°' 한 장 */
-export function billboardFrames(kma: KmaSnapshot | null | undefined): BillboardFrame[] {
-  if (!kma || kma.stale || kma.temp_c === null) return [{ icon: 'none', text: '--°', color: COLORS.off }];
-  const frames: BillboardFrame[] = [{ icon: billboardIcon(kma.precip, kma.sky), text: deg(kma.temp_c), color: COLORS.temp }];
+/** 전광판 화면. 기온(하늘 아이콘·노랑) + 체감(온도계·하늘색)을 나란히. 체감이 없거나 기온과 같으면 기온만, 실황 없음·지연이면 '--°' */
+export function billboardFrame(kma: KmaSnapshot | null | undefined): BillboardFrame {
+  if (!kma || kma.stale || kma.temp_c === null) return { items: [{ icon: 'none', text: '--°', color: COLORS.off }] };
+  const items: BillboardItem[] = [{ icon: billboardIcon(kma.precip, kma.sky), text: deg(kma.temp_c), color: COLORS.temp }];
   if (kma.feels_like_c !== null && Math.round(kma.feels_like_c) !== Math.round(kma.temp_c)) {
-    frames.push({ icon: 'thermo', text: deg(kma.feels_like_c), color: COLORS.feel });
+    items.push({ icon: 'thermo', text: deg(kma.feels_like_c), color: COLORS.feel });
   }
-  return frames;
+  return { items };
 }
 
-/** 한 화면을 [x, y, 색] 픽셀 목록으로 만든다 (패널 BILLBOARD_W x BILLBOARD_H) */
+/** 화면 낭독용 문구: "기온 7도, 체감 5도" */
+export function billboardLabel(kma: KmaSnapshot | null | undefined): string {
+  if (!kma || kma.stale || kma.temp_c === null) return '기온 정보 없음';
+  const f = billboardFrame(kma);
+  const t = Math.round(kma.temp_c);
+  return f.items.length > 1 ? `기온 ${t}도, 체감 ${Math.round(kma.feels_like_c as number)}도` : `기온 ${t}도`;
+}
+
+const ICON_W = 8;
+const ICON_GAP = 3; // 아이콘과 숫자 사이
+const ITEM_GAP = 7; // 두 묶음 사이
+
+/** 묶음 하나의 가로 폭(아이콘이 없으면 숫자만) */
+export function itemWidth(item: BillboardItem): number {
+  return (item.icon === 'none' ? 0 : ICON_W + ICON_GAP) + textWidth(item.text);
+}
+
+/** 한 화면을 [x, y, 색] 픽셀 목록으로 만든다 (패널 BILLBOARD_W x BILLBOARD_H). 묶음들은 안쪽 영역 가운데에 모은다 */
 export function renderBillboard(frame: BillboardFrame): Px[] {
   const px: Px[] = [];
   const rect = (x: number, y: number, w: number, h: number, c: string): void => {
@@ -146,21 +169,24 @@ export function renderBillboard(frame: BillboardFrame): Px[] {
   rect(1, 1, BILLBOARD_W - 2, 1, COLORS.frameHi); // 윗변 하이라이트
   rect(2, 2, BILLBOARD_W - 4, BILLBOARD_H - 4, COLORS.bg);
 
-  const icon = frame.icon === 'none' ? null : ICONS[frame.icon];
-  if (icon) {
-    icon.forEach((row, j) => [...row].forEach((ch, i) => {
-      const c = ICON_COLORS[ch];
-      if (c) px.push([6 + i, 4 + j, c]);
-    }));
-  }
-  // 글자: 아이콘 오른쪽 영역(x 16~45)에서 가운데 정렬
-  const w = textWidth(frame.text);
-  let x = 16 + Math.floor((30 - w) / 2);
-  for (const ch of frame.text) {
-    const g = GLYPHS[ch];
-    if (!g) continue;
-    g.forEach((row, j) => [...row].forEach((bit, i) => { if (bit === '1') px.push([x + i, 4 + j, frame.color]); }));
-    x += g[0].length + 1;
+  const total = frame.items.reduce((sum, it) => sum + itemWidth(it), 0) + ITEM_GAP * Math.max(0, frame.items.length - 1);
+  let x = Math.floor((BILLBOARD_W - total) / 2);
+  for (const item of frame.items) {
+    if (item.icon !== 'none') {
+      ICONS[item.icon].forEach((row, j) => [...row].forEach((ch, i) => {
+        const c = ICON_COLORS[ch];
+        if (c) px.push([x + i, 4 + j, c]);
+      }));
+      x += ICON_W + ICON_GAP;
+    }
+    for (const ch of item.text) {
+      const g = GLYPHS[ch];
+      if (!g) continue;
+      g.forEach((row, j) => [...row].forEach((bit, i) => { if (bit === '1') px.push([x + i, 4 + j, item.color]); }));
+      x += g[0].length + 1;
+    }
+    x -= 1; // 마지막 글자 뒤 간격 제거
+    x += ITEM_GAP;
   }
   return px;
 }

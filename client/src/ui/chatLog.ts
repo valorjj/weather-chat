@@ -81,6 +81,7 @@ export class ChatLog {
     if (open && !this.isMobile()) return;
     this.open = open;
     this.root.classList.toggle('open', open);
+    document.documentElement.classList.toggle('chatlog-open', open);
     if (open) { this.unread = 0; this.renderBadge(); }
     this.scrollToBottom();
   }

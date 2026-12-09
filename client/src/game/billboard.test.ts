@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KmaSnapshot } from '../protocol';
-import { BILLBOARD_H, BILLBOARD_W, billboardFrames, billboardIcon, renderBillboard, textWidth } from './billboard';
+import { BILLBOARD_H, BILLBOARD_W, type BillboardItem, billboardFrame, billboardIcon, billboardLabel, itemWidth, renderBillboard } from './billboard';
 
 const kma = (over: Partial<KmaSnapshot> = {}): KmaSnapshot => ({
   source: '기상청', observed_at: '2026-12-09T14:00:00+09:00', temp_c: 7.4, feels_like_c: 4.6,
@@ -19,36 +19,45 @@ describe('billboard', () => {
     expect(billboardIcon('NONE', 'CLOUDY')).toBe('cloud');
     expect(billboardIcon('NONE', null)).toBe('none');
   });
-  it('화면: 기온(정수 반올림) → 체감 번갈아', () => {
-    const f = billboardFrames(kma());
-    expect(f.map((x) => x.text)).toEqual(['7°', '5°']);
-    expect(f[0].icon).toBe('cloud');
-    expect(f[1].icon).toBe('thermo');
+  it('화면: 기온(정수 반올림)과 체감을 한 장에 나란히', () => {
+    const f = billboardFrame(kma());
+    expect(f.items.map((x) => x.text)).toEqual(['7°', '5°']);
+    expect(f.items[0]).toMatchObject({ icon: 'cloud', color: '#ffcf5a' });
+    expect(f.items[1]).toMatchObject({ icon: 'thermo', color: '#6fd8ff' });
   });
-  it('체감이 같거나 없으면 한 장, 음수도 표시', () => {
-    expect(billboardFrames(kma({ feels_like_c: 7.2 }))).toHaveLength(1);
-    expect(billboardFrames(kma({ feels_like_c: null }))).toHaveLength(1);
-    expect(billboardFrames(kma({ temp_c: -3.4, feels_like_c: -3.4 }))[0].text).toBe('-3°');
+  it('체감이 같거나 없으면 기온만(가운데), 음수도 표시', () => {
+    expect(billboardFrame(kma({ feels_like_c: 7.2 })).items).toHaveLength(1);
+    expect(billboardFrame(kma({ feels_like_c: null })).items).toHaveLength(1);
+    expect(billboardFrame(kma({ temp_c: -3.4, feels_like_c: -3.4 })).items[0].text).toBe('-3°');
+  });
+  it('낭독 문구', () => {
+    expect(billboardLabel(kma())).toBe('기온 7도, 체감 5도');
+    expect(billboardLabel(kma({ feels_like_c: null }))).toBe('기온 7도');
+    expect(billboardLabel(null)).toBe('기온 정보 없음');
   });
   it('실황 없음·stale·기온 null이면 --°', () => {
     for (const k of [null, undefined, kma({ stale: true }), kma({ temp_c: null })]) {
-      const f = billboardFrames(k);
-      expect(f).toHaveLength(1);
-      expect(f[0]).toMatchObject({ text: '--°', icon: 'none' });
+      const f = billboardFrame(k);
+      expect(f.items).toHaveLength(1);
+      expect(f.items[0]).toMatchObject({ text: '--°', icon: 'none' });
     }
   });
-  it('픽셀은 패널 안 정수 좌표, 글자 폭이 아이콘 영역과 겹치지 않음', () => {
-    for (const text of ['--°', '7°', '-12°', '38°']) {
-      expect(textWidth(text)).toBeLessThanOrEqual(26);
-      const px = renderBillboard({ icon: 'sun', text, color: '#fff' });
+  it('픽셀은 패널 안 정수 좌표, 영하·두 자리도 겹침 없이 들어간다', () => {
+    for (const [t, f] of [['--', ''], ['7', '5'], ['-12', '-15'], ['38', '-9'], ['-12', '']] as const) {
+      const items: BillboardItem[] = [{ icon: 'sun', text: `${t}°`, color: '#fff' }];
+      if (f) items.push({ icon: 'thermo', text: `${f}°`, color: '#0ff' });
+      const total = items.reduce((s, i) => s + itemWidth(i), 0) + 7 * (items.length - 1);
+      expect(total).toBeLessThanOrEqual(BILLBOARD_W - 8);
+      const px = renderBillboard({ items });
       expect(px.length).toBeGreaterThan(BILLBOARD_W * BILLBOARD_H * 0.8);
       for (const [x, y] of px) {
         expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
         expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThan(BILLBOARD_W);
         expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThan(BILLBOARD_H);
       }
-      const glyph = px.filter((p) => p[2] === '#fff');
-      expect(Math.min(...glyph.map((p) => p[0]))).toBeGreaterThanOrEqual(15);
+      const glyph = px.filter((p) => p[2] === '#fff' || p[2] === '#0ff');
+      expect(Math.min(...glyph.map((p) => p[0]))).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...glyph.map((p) => p[0]))).toBeLessThan(BILLBOARD_W - 2);
     }
   });
 });

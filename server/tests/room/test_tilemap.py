@@ -86,7 +86,7 @@ def test_real_map_tileset_spec():
 
     raw = json.loads(Settings(_env_file=None).MAP_PATH.read_text(encoding="utf-8"))
     ts = raw["tilesets"][0]
-    assert (ts["name"], ts["tilecount"], ts["imagewidth"]) == ("plaza_tiles", 19, 304)
+    assert (ts["name"], ts["tilecount"], ts["imagewidth"]) == ("plaza_tiles", 34, 544)
     objs = next(layer for layer in raw["layers"] if layer["name"] == "objects")["objects"]
     assert any(o["type"] == "decor_image" for o in objs)
 

@@ -66,7 +66,8 @@ def rgb(h):
 # 타일셋 plaza_tiles.png (tools/build_pixellab_tiles.py, ADR-042·046): 인덱스 0~15 = Wang 바닥 타일(코너 비트
 # NW*8+NE*4+SW*2+SE, 1 = 보도블록, 0 = 차도), 16 횡단보도, 17 중앙선, 18 게시판 표지판(투명). gid = index + 1.
 TILE_CROSSWALK, TILE_CENTERLINE, TILE_SIGN = 16, 17, 18
-TILE_COUNT = 19
+TILE_CROSSWALK_BASE = 19  # 19~33 = 횡단보도 (행 12~16) x (왼끝·가운데·오른끝), ADR-062
+TILE_COUNT = 34
 COLLISION_GID = 3  # collision 레이어는 gid != 0 이면 통과 불가. 값은 이전 맵과 바이트 단위로 같게 유지한다.
 
 
@@ -243,8 +244,9 @@ def write_map():
                 c = True  # 택시 베이(차도): 사람은 못 걷는다
             if y in ROAD_ROWS:
                 c = c or x not in CROSSWALK_COLS
-                if x in CROSSWALK_COLS and y == CENTER_ROW or (x in CROSSWALK_COLS and y in (CENTER_ROW - 1, CENTER_ROW + 1)):
-                    g = TILE_CROSSWALK
+                if x in CROSSWALK_COLS:  # 차도 5행 전체에 가로 막대(중앙선도 이 구간에서는 끊김)
+                    kind = 0 if x == CROSSWALK_COLS[0] else 2 if x == CROSSWALK_COLS[-1] else 1
+                    g = TILE_CROSSWALK_BASE + (y - ROAD_ROWS[0]) * 3 + kind
                 elif y == CENTER_ROW:
                     g = TILE_CENTERLINE
             d = 0  # 게시판 표지판은 없앴다(ADR-055). board 오브젝트는 서버 호환용으로만 남긴다

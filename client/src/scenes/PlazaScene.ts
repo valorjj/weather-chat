@@ -6,7 +6,7 @@ import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
 import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
-import { BILLBOARD_H, BILLBOARD_W, billboardFrames, renderBillboard, type BillboardFrame } from '../game/billboard';
+import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { WeatherFx } from '../game/weatherFx';
 import { Traffic } from '../game/traffic';
@@ -57,8 +57,7 @@ interface Entity {
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
 // 전광판은 날씨 연출(100_000)보다도 앞에 그린다: 비·눈 톤이 덮지 않게 (2026-12-09 사용자 피드백)
-const BILLBOARD = { x: 416, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
-const BILLBOARD_CYCLE_MS = 4000;
+const BILLBOARD = { x: 396, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
 
@@ -71,8 +70,7 @@ export class PlazaScene extends Phaser.Scene {
   private taxiStand!: TaxiStand;
   private weather: WeatherDecision = NO_WEATHER;
   private billboardTex!: Phaser.Textures.CanvasTexture;
-  private billboardFrames: BillboardFrame[] = billboardFrames(null);
-  private billboardShown = -1;
+  private billboardFrame: BillboardFrame = billboardFrame(null);
 
   private labels!: EntityLabels;
   private panel!: BoardPanel;
@@ -276,7 +274,7 @@ export class PlazaScene extends Phaser.Scene {
     // 터치 기기에는 키보드 안내가 없으므로 첫 입장 때 한 번만 조작법을 알려 준다
     if (this.role === 'player' && isTouchPrimary() && !this.touchHintShown) {
       this.touchHintShown = true;
-      showToast('지도를 눌러 움직이고, 아래 "제보하기"로 날씨를 알려 주세요.', 4000);
+      showToast('지도를 눌러 움직이고, 오른쪽 아래 우산 버튼으로 날씨를 알려 주세요.', 4000);
     }
   }
   private touchHintShown = false;
@@ -302,7 +300,7 @@ export class PlazaScene extends Phaser.Scene {
     this.chatBar.setMode('player');
     this.banner.hide();
     showToast(isTouchPrimary()
-      ? '입장했어요! 지도를 눌러 움직이고, 아래 "제보하기"로 날씨를 알려 주세요.'
+      ? '입장했어요! 지도를 눌러 움직이고, 오른쪽 아래 우산 버튼으로 날씨를 알려 주세요.'
       : '입장했어요! 방향키나 클릭으로 움직여 보세요.', isTouchPrimary() ? 4000 : 2500);
   }
 
@@ -313,8 +311,8 @@ export class PlazaScene extends Phaser.Scene {
     if (!sameWeather(decision, this.weather)) this.fx.set(decision);
     this.weather = decision;
     this.panel.update(board, decision);
-    this.billboardFrames = billboardFrames(board.kma);
-    this.billboardShown = -1; // 다음 update에서 다시 그린다
+    this.billboardFrame = billboardFrame(board.kma);
+    this.drawBillboard(this.billboardFrame);
   }
 
   // ---------------------------------------------------------------- 전광판 (ADR-050)
@@ -322,22 +320,17 @@ export class PlazaScene extends Phaser.Scene {
   private createBillboard(): void {
     this.billboardTex = this.textures.createCanvas('billboard', BILLBOARD_W, BILLBOARD_H)!;
     this.add.image(BILLBOARD.x, BILLBOARD.y, 'billboard').setOrigin(0, 0).setDepth(BILLBOARD.depth);
-    this.drawBillboard(this.billboardFrames[0]);
+    this.drawBillboard(this.billboardFrame);
   }
 
   private drawBillboard(frame: BillboardFrame): void {
+    if (!this.billboardTex) return;
     const ctx = this.billboardTex.getContext();
     ctx.clearRect(0, 0, BILLBOARD_W, BILLBOARD_H);
     for (const [x, y, c] of renderBillboard(frame)) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
     this.billboardTex.refresh();
   }
 
-  private updateBillboard(time: number): void {
-    const idx = Math.floor(time / BILLBOARD_CYCLE_MS) % this.billboardFrames.length;
-    if (idx === this.billboardShown) return;
-    this.billboardShown = idx;
-    this.drawBillboard(this.billboardFrames[idx]);
-  }
 
   /** 전광판 탭 판정은 터치를 위해 사방 4px 넉넉하게 */
   private onBillboard(p: Phaser.Input.Pointer): boolean {
@@ -637,7 +630,6 @@ export class PlazaScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.stepLocal(time);
-    this.updateBillboard(time);
     this.fx.update(time, delta);
     const busy = this.crosswalkBusy();
     this.traffic.update(delta, busy);

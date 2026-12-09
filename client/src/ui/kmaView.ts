@@ -59,6 +59,7 @@ export function compareLine(k: KmaSnapshot, mood: WeatherMood): string {
   const plaza = `광장은 '${MOOD_LABEL[mood]}'`;
   let hint = '';
   if (feel !== null && COLD.includes(mood)) hint = feel >= 10 ? ' — 수치보다 춥게 느끼는 중' : ' — 수치와 같은 느낌';
+  else if (mood === 'HOT' && feel !== null) hint = feel >= 25 ? ' — 수치와 같은 느낌' : ' — 수치보다 덥게 느끼는 중';
   else if (mood === 'HUMID_STUFFY' && feel !== null) hint = feel >= 25 ? ' — 수치와 같은 느낌' : ' — 수치보다 후텁지근';
   else if (WET.includes(mood)) hint = k.precip === 'NONE' ? ' — 기상청엔 아직 강수 없음' : ' — 기상청도 강수 중';
   return `${kmaPart} · ${plaza}${hint}`;

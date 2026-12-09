@@ -2,7 +2,7 @@
 export type RegionCode = 'SEOUL_GANGNAM';
 
 export type WeatherMood =
-  | 'BITING_COLD' | 'CHILLY_WIND' | 'MILD_OK' | 'HUMID_STUFFY'
+  | 'BITING_COLD' | 'CHILLY_WIND' | 'MILD_OK' | 'HOT' | 'HUMID_STUFFY'
   | 'SUDDEN_RAIN' | 'HEAVY_RAIN_WIND' | 'SNOW_SLIPPERY' | 'UNCLEAR';
 
 export type ForecastGap =
