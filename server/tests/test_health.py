@@ -138,3 +138,22 @@ async def test_null_broadcaster():
 def test_app_state_broadcaster(client):
     # T5: lifespan 에서 NullBroadcaster 가 room manager 로 교체된다
     assert client.app.state.broadcaster is client.app.state.room
+
+
+def test_board_has_player_count_and_capacity(client):
+    """입장 전 '현관'용 읽기 전용 필드(ADR-070). 기존 BoardSnapshot 필드는 그대로."""
+    b = client.get("/api/board").json()
+    assert b["player_count"] == 0
+    assert b["capacity"] >= 1
+    assert "dominant_mood" in b and "top_keywords" in b
+
+
+def test_board_player_count_follows_join(client):
+    import uuid
+
+    with client.websocket_connect("/ws/room") as ws:
+        join = {"type": "join", "session_id": str(uuid.uuid4()), "nickname": "현관"}
+        join["character"] = "m"
+        ws.send_json(join)
+        assert ws.receive_json()["type"] == "welcome"
+        assert client.get("/api/board").json()["player_count"] == 1

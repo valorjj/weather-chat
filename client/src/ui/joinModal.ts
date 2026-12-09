@@ -2,9 +2,13 @@ import { CHARACTER_KINDS, characterUrl, type CharacterKind } from '../assets/man
 import { loadCharacterKind, saveCharacterKind } from '../net/characterKind';
 import { NICK_MAX, nicknameError } from '../net/nickname';
 import { byId, el, modalClosed, modalOpened } from './dom';
+import { PORCH_INTRO, porchStatus } from './frontPorchModel';
 import { modalIcon } from './modalIcons';
+import type { BoardResponse } from '../protocol';
 
 export interface JoinModal {
+  /** 현관 현황 줄(지금 N명·분위기). 데이터가 없거나 알 수 없으면 줄을 숨긴다 (ADR-070) */
+  setPorch(board: Pick<BoardResponse, 'player_count' | 'dominant_mood'> | null | undefined): void;
   setError(message: string): void;
   setBusy(busy: boolean, label?: string): void;
   close(): void;
@@ -53,8 +57,16 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
   const picker = characterPicker(loadCharacterKind());
   const error = el('p', { class: 'form-error', attrs: { role: 'alert' } });
   const button = el('button', { class: 'px-btn px-blue', text: '입장하기', attrs: { type: 'submit' } });
+  const status = el('p', { class: 'porch-status', attrs: { 'aria-live': 'polite' } });
+  status.hidden = true;
+  const logo = el('img', { class: 'porch-logo', attrs: { src: '/favicon-32.png', alt: '', width: '56', height: '56', 'aria-hidden': 'true' } });
+  const porch = el('div', { class: 'porch' }, [
+    logo,
+    el('div', { class: 'porch-text' }, [el('p', { class: 'porch-intro', text: PORCH_INTRO }), status]),
+  ]);
   const form = el('form', { class: 'modal m-join' }, [
     el('h2', {}, [modalIcon('join'), '강남 체감날씨 광장']),
+    porch,
     el('p', { class: 'muted', text: '로그인 없이 닉네임만으로 입장해요. 닉네임 뒤에 #태그가 자동으로 붙어요.' }),
     input,
     el('p', { class: 'muted', text: '캐릭터를 골라 주세요 (입장 후에는 바꿀 수 없어요)' }),
@@ -83,6 +95,11 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
   });
 
   return {
+    setPorch(board) {
+      const text = porchStatus(board);
+      status.textContent = text ?? '';
+      status.hidden = text === null;
+    },
     setError(message) { error.textContent = message; input.focus(); },
     setBusy(busy, label) {
       button.disabled = busy;

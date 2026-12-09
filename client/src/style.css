@@ -59,6 +59,13 @@ canvas { image-rendering: pixelated; display: block; }
 .modal.m-look { --sec: #5fd6c4; --sec-fg: #04312b; }
 @media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
 .modal h2 { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin: -14px 0 2px -8px; max-width: calc(100% + 8px); height: 28px; padding: 0 14px 0 8px; background: var(--sec); color: var(--sec-fg); font-family: var(--pixel-font); font-size: 14px; font-weight: 400; line-height: 28px; white-space: nowrap; -webkit-font-smoothing: none; box-shadow: 0 0 0 2px var(--fc-edge), inset 0 -2px 0 rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+.porch { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--fc-slot); box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.porch-logo { flex: none; width: 56px; height: 56px; image-rendering: pixelated; }
+.porch-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.porch-intro { margin: 0; font-size: 13px; line-height: 1.4; color: var(--fc-text); }
+.porch-status { margin: 0; font-family: var(--pixel-font); font-size: 12px; line-height: 1.4; color: var(--fc-amber); -webkit-font-smoothing: none; }
+.porch-status[hidden] { display: none; }
+@media (max-width: 480px) { .porch { gap: 10px; padding: 6px 8px; } .porch-logo { width: 48px; height: 48px; } .porch-intro { font-size: 12px; } }
 .modal-ico { display: inline-flex; flex: none; line-height: 0; }
 .modal.wide { width: 440px; }
 .char-picker { display: flex; justify-content: center; gap: 16px; }

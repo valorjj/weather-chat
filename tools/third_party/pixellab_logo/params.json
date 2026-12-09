@@ -1,0 +1,91 @@
+{
+ "1": {
+  "endpoint": "/v2/create-image-pro-flash",
+  "request": {
+   "description": "pixel art app icon, a rounded square speech bubble with a small tail at the bottom left, containing a round yellow sun peeking out behind a small sky blue cloud, very thick dark outline, flat colors, no shading, high contrast, simple bold shapes, centered, no text, no letters, white speech bubble, sun at upper right, cloud at lower left",
+   "image_size": {
+    "width": 32,
+    "height": 32
+   },
+   "no_background": true,
+   "target_palette": {
+    "colors": [
+     "#0a0d13",
+     "#ffffff",
+     "#ffcf5a",
+     "#6cb6ff"
+    ],
+    "max_colors": 4
+   }
+  },
+  "usage": null,
+  "estimated_generations": 5
+ },
+ "2": {
+  "endpoint": "/v2/create-image-pro-flash",
+  "request": {
+   "description": "pixel art app icon, a rounded square speech bubble with a small tail at the bottom left, containing a round yellow sun peeking out behind a small sky blue cloud, very thick dark outline, flat colors, no shading, high contrast, simple bold shapes, centered, no text, no letters, sky blue speech bubble, sun at upper left, white cloud at lower right",
+   "image_size": {
+    "width": 32,
+    "height": 32
+   },
+   "no_background": true,
+   "target_palette": {
+    "colors": [
+     "#0a0d13",
+     "#6cb6ff",
+     "#ffcf5a",
+     "#ffffff"
+    ],
+    "max_colors": 4
+   }
+  },
+  "usage": null,
+  "estimated_generations": 5
+ },
+ "3": {
+  "endpoint": "/v2/create-image-pro-flash",
+  "request": {
+   "description": "pixel art app icon, a rounded square speech bubble with a small tail at the bottom left, containing a round yellow sun peeking out behind a small sky blue cloud, very thick dark outline, flat colors, no shading, high contrast, simple bold shapes, centered, no text, no letters, cream speech bubble, big sun in the center with a small cloud covering its lower half, 2px outline",
+   "image_size": {
+    "width": 32,
+    "height": 32
+   },
+   "no_background": true,
+   "target_palette": {
+    "colors": [
+     "#0a0d13",
+     "#f4ecd8",
+     "#ffcf5a",
+     "#8ec9ff"
+    ],
+    "max_colors": 4
+   }
+  },
+  "usage": null,
+  "estimated_generations": 5
+ },
+ "4": {
+  "endpoint": "/v2/create-image-pro-flash",
+  "request": {
+   "description": "pixel art app icon, a rounded square speech bubble with a small tail at the bottom left, containing a round yellow sun peeking out behind a small sky blue cloud, very thick dark outline, flat colors, no shading, high contrast, simple bold shapes, centered, no text, no letters, dark navy speech bubble with a light outline, bright yellow sun at top, white cloud at bottom",
+   "image_size": {
+    "width": 32,
+    "height": 32
+   },
+   "no_background": true,
+   "target_palette": {
+    "colors": [
+     "#0a0d13",
+     "#2f3442",
+     "#ffcf5a",
+     "#ffffff",
+     "#6cb6ff"
+    ],
+    "max_colors": 5
+   }
+  },
+  "usage": null,
+  "estimated_generations": 5
+ }
+}

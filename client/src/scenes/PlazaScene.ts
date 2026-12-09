@@ -16,7 +16,7 @@ import { getBoard } from '../net/api';
 import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
 import { getSessionId } from '../net/session';
 import { RoomSocket } from '../net/ws';
-import type { BoardSnapshot, Dir, Player, Role, ServerMessageOf } from '../protocol';
+import type { BoardResponse, BoardSnapshot, Dir, Player, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
@@ -80,6 +80,7 @@ export class PlazaScene extends Phaser.Scene {
   private chatLog!: ChatLog;
   private banner!: Banner;
   private joinModal: JoinModal | null = null;
+  private porchBoard: BoardResponse | null = null;
 
   private socket: RoomSocket | null = null;
   private nickname = '';
@@ -140,7 +141,11 @@ export class PlazaScene extends Phaser.Scene {
     this.banner = new Banner();
     this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
     this.panel.setStatus('입장 전');
-    getBoard().then((b) => { if (!this.welcomed) this.applyBoard(b); }).catch(() => undefined);
+    getBoard().then((b) => {
+      this.porchBoard = b;
+      this.joinModal?.setPorch(b); // 현관 현황(ADR-070): 모달이 먼저 떴어도 응답이 오면 채운다
+      if (!this.welcomed) this.applyBoard(b);
+    }).catch(() => undefined);
 
     // 캔버스가 CSS로 줄어들면(ADR-034) 탭 좌표 변환 배율을 다시 계산한다
     const stageObserver = typeof ResizeObserver !== 'undefined'
@@ -168,7 +173,10 @@ export class PlazaScene extends Phaser.Scene {
   }
 
   private openJoinModal(prefill: string): JoinModal {
-    this.joinModal ??= showJoinModal((nick, kind) => this.join(nick, kind), prefill);
+    if (!this.joinModal) {
+      this.joinModal = showJoinModal((nick, kind) => this.join(nick, kind), prefill);
+      this.joinModal.setPorch(this.porchBoard);
+    }
     hideBoot(); // 입장 모달이 떴으니 로딩 화면을 치운다
     return this.joinModal;
   }

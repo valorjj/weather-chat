@@ -1,5 +1,5 @@
 import type {
-  BoardSnapshot, CooldownResponse, KmaForecast, PostReportRequest, PostReportResponse,
+  BoardResponse, CooldownResponse, KmaForecast, PostReportRequest, PostReportResponse,
 } from '../protocol';
 import { getSessionId } from './session';
 
@@ -32,8 +32,8 @@ export function postReport(req: PostReportRequest, fetchImpl?: typeof fetch): Pr
   );
 }
 
-export function getBoard(fetchImpl?: typeof fetch): Promise<BoardSnapshot> {
-  return request<BoardSnapshot>('/api/board', {}, fetchImpl);
+export function getBoard(fetchImpl?: typeof fetch): Promise<BoardResponse> {
+  return request<BoardResponse>('/api/board', {}, fetchImpl);
 }
 
 export function getKmaForecast(fetchImpl?: typeof fetch): Promise<KmaForecast> {

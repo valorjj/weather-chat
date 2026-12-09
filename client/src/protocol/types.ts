@@ -108,6 +108,12 @@ export interface BoardSnapshot {
   kma?: KmaSnapshot | null;
 }
 
+/** `GET /api/board` 응답: BoardSnapshot + 입장 전 '현관' 표시용 읽기 전용 필드(ADR-070). 구버전 서버에는 없다 */
+export interface BoardResponse extends BoardSnapshot {
+  player_count?: number;
+  capacity?: number;
+}
+
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type Role = 'player' | 'spectator';
 /** 캐릭터 종류: 남 m · 여 f (ADR-041). 서버 허용값과 같다. */

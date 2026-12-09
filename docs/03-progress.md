@@ -6,6 +6,7 @@
 - **광장:** 강남역 사거리 30x20 한 화면 — 이어진 거리 외벽(Lumé·카페·편의점·약국)+빌딩 하늘+보도 띠, 거리 소품, 앉을 수 있는 4칸 벤치·버스 정류장, 시내버스 2대(정류장 정차·횡단보도 양보), 택시 베이(연석 차도), 실제 모양 횡단보도, 전광판(기온·체감온도 나란히, 숫자 아래 글자 라벨 ADR-068), 날씨 연출(비·굵은 비·눈·바람).
 - **UI:** 현황판·모달·예보 창 모두 픽셀 RPG 창(갈무리 폰트), 입력줄은 채팅 전용(픽셀 창, ADR-069) + 광장 위 '날씨 제보'(휴대폰은 우산+제보)·꾸미기 버튼, 채팅 기록 창(최근 100개, ADR-069), 시간대별 예보 창.
 - **하네스:** `weather_mood`에 HOT 추가, 제보자 체감 우선 일관성 보정(`consistency.py`), 기상청 실황은 모델에 주지 않고 `forecast_gap`만 서버가 계산(`gap.py`, ADR-067). 프로브 56건 일치율 98%.
+- **로고·현관(ADR-070, 2026-12-09, 미배포):** 후보 2번(하늘색 말풍선+해+구름)을 파비콘·apple-touch-icon·og-image로 적용하고 입장 모달 위 '현관'(로고·한 줄 소개·지금 N명·분위기)을 넣었다. `GET /api/board`에 읽기 전용 `player_count`·`capacity` 추가.
 - **남은 확인(선택):** 실제 휴대폰에서 날씨 연출 성능, 택시 복귀·버스 양보 장면 육안 확인, Windows 재부팅 복구 테스트, 부팅 지연 재측정, 지인 피드백 라운드.
 - **운영 주의(ADR-065):** 운영 앱이 `client/dist`를 직접 서빙하므로 `npm run build`는 곧 운영 화면 반영이다. 8080은 운영 서버다.
 
@@ -376,3 +377,21 @@
 - **검증:** server `pytest` 358 passed, `ruff` 통과. client `typecheck` 통과, `test` 178 passed(billboard 라벨 테스트 추가), `build` 성공(검증용; `client/dist`=운영 화면이라 반영됨). 데모 서버(8081)+Vite(5174) 내장 브라우저: 데스크톱 폭에서 상단 빈 박스 없음·전광판 라벨·카드 라벨·채팅 입력줄(포커스 포함) 확인, 375px 폭에서 가로 스크롤 없음(scrollWidth 375)·라벨 겹침/잘림 없음·입력줄 한 줄 확인. 서버 정리 완료, 운영(8080) 접속 없음.
 - **남은 이슈:** 폰에서 전광판 자체가 작아(약 62px) 라벨이 8px로 작다 — 필요하면 폰 전용 확대 검토. 전광판 라벨은 DOM이라 광장 밖으로 스크롤되는 일은 없지만 `기온` 라벨이 약국 십자 간판 오른쪽 끝에 살짝 닿는다(가리지는 않음). 배포는 메인 세션 승인 후.
 
+
+## 2026-12-09 — 로고 후보 4종 생성 (ADR-070)
+
+- **완료:** `tools/build_logo_pixellab.py`(표준 라이브러리만)로 PixelLab `POST /v2/create-image-pro-flash`(32x32, 투명 배경, `target_palette`로 4~5색 고정, 굵은 `#0a0d13` 외곽선, 글자 없음)를 후보당 1회 호출해 '말풍선 + 해·구름' 후보 4개를 만들었다. 1 = 흰 말풍선(해 오른쪽 위·구름 왼쪽 아래), 2 = 하늘색 말풍선, 3 = 크림 말풍선(해 가운데·구름이 아래 절반을 가림), 4 = 남색 말풍선+밝은 외곽선. 원본 `tools/third_party/pixellab_logo/candidate_{1..4}.png`, 생성 파라미터 `params.json`, 비교 시트 `contact_sheet.png`(후보별 16·32·128px 최근접 확대, 밝은/어두운 배경 나란히). 사이트에는 적용하지 않았다(후보만).
+- **비용:** API 호출 4회(작업 1건당 5회 차감 = 20회), 재생성 없음. Tier 1 잔여는 약 1,640회 이하(기존 잔여에서 20 차감; 정확한 잔액은 미조회).
+- **검증:** 시트를 직접 열어 확인. 네 후보 모두 16px에서 말풍선 모양·노란 해·푸른/흰 구름 구분이 됨(3·4번이 대비가 가장 뚜렷). 서버·클라이언트 코드는 건드리지 않아 테스트·빌드는 실행하지 않았다.
+- **남은 이슈:** 사용자 선택 후 favicon(16·32)·apple-touch-icon(180)·og 이미지 변환이 필요하다. 16px는 32px 원본을 최근접 축소한 것이라 실제 적용 때는 16px 전용 손질이 필요할 수 있다(1번 구름이 해를 가려 형태가 겹침, 4번은 어두운 탭 배경에서 외곽이 밝아 유리).
+
+## 2026-12-09 — 파비콘·링크 미리보기 메타·입장 모달 '현관' (ADR-070)
+
+- **완료:**
+  - 아이콘: `build_logo_pixellab.py icons` 서브커맨드(표준 라이브러리만, API 호출 없음)가 `candidate_2.png`에서 `client/public/`의 `favicon-32.png`, `favicon-16.png`, `favicon.ico`(PNG 내장 16+32), `apple-touch-icon.png`(180, 로고 4배+여백, 불투명 남색 `#26324d`), `og-image.png`(1200x630, 로고 16배를 가운데, 남색+줄무늬, 글자 없음, 약 6KB)를 재현 가능하게 만든다. 16px는 2x2 블록 다수결(동률은 어두운 외곽선 우선)로 줄였다(단순 최근접 2종과 비교해 외곽선이 가장 또렷했다).
+  - `client/index.html`: `<meta name="description">`, `theme-color`(#1b1b24), icon 3종·apple-touch-icon 링크, `og:type/title/description/url/image(+width·height)/locale`, `twitter:card=summary_large_image`. 도메인은 `og:url`·`og:image` 두 곳뿐(`/about`에는 아이콘 링크만, 도메인 없음).
+  - 현관: `ui/joinModal.ts`에 로고(48~56px, `image-rendering: pixelated`)·소개 한 줄·현황 줄 추가. 현황 문구는 순수 함수 `ui/frontPorchModel.ts`의 `porchStatus`(인원 없으면 분위기만, 분위기 UNCLEAR면 인원만, 인원 0이면 '지금 광장이 비어 있어요', 데이터 없으면 null→줄 숨김). `PlazaScene`이 이미 하던 `getBoard()` 응답을 모달에 전달(모달이 먼저 떠도 응답이 오면 채움, 실패해도 모달은 정상).
+  - 서버: `GET /api/board`가 `BoardResponse`(BoardSnapshot + `player_count`·`capacity`)를 돌려준다. WS의 BoardSnapshot은 변경 없음(기존 필드 호환). 클라이언트 `BoardResponse` 타입은 두 필드를 선택으로 둔다.
+- **변경 파일:** `tools/build_logo_pixellab.py`, `client/public/{favicon-16.png,favicon-32.png,favicon.ico,apple-touch-icon.png,og-image.png}`, `client/index.html`, `client/about.html`, `client/src/ui/{joinModal.ts,frontPorchModel.ts,frontPorchModel.test.ts}`, `client/src/scenes/PlazaScene.ts`, `client/src/net/api.ts`, `client/src/protocol/types.ts`, `client/src/style.css`, `server/app/api/board.py`, `server/tests/test_health.py`, `docs/02-architecture.md`, `docs/04-decisions.md`.
+- **검증:** server `uv run pytest` 360 passed(신규 2: 보드 응답 필드·입장 후 인원 1), `ruff check` 통과. client `typecheck` 통과, `test` 183 passed(신규 5), `build` 성공. 내장 브라우저(`demo` 8081 + `client-demo` 5174): 탭 아이콘·og 메타가 DOM에 정상, 현관이 데스크톱과 375px에서 잘림 없이 표시되고 375x812에서 닉네임 입력·'입장하기'가 첫 화면 안에 있음. 16/32/180 아이콘·og-image를 직접 열어 확인. `client/dist`를 키·IP·이메일 패턴으로 grep해도 해당 없음(`/about` 번들의 'Tailscale' 단어만 기존 소개 문구). 서버·뷰포트 원복.
+- **남은 이슈:** 16px 아이콘은 해·구름이 작게 붙어 보임(외곽선 위주로 읽힘). 현관 분위기 줄은 데모(제보 없음)에서만 확인해 '분위기:' 표시는 단위 테스트로 검증. og-image는 카카오·슬랙 등 실제 크롤러 캐시 미확인(배포 후 확인 필요). 빌드로 `client/dist`가 갱신되었으나 커밋·배포는 하지 않았다.
