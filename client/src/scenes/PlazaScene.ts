@@ -6,6 +6,7 @@ import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
 import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
+import { BillboardLabels } from '../ui/billboardLabels';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { WeatherFx } from '../game/weatherFx';
@@ -69,6 +70,7 @@ export class PlazaScene extends Phaser.Scene {
   private traffic!: Traffic;
   private taxiStand!: TaxiStand;
   private weather: WeatherDecision = NO_WEATHER;
+  private billboardLabels!: BillboardLabels;
   private billboardTex!: Phaser.Textures.CanvasTexture;
   private billboardFrame: BillboardFrame = billboardFrame(null);
 
@@ -320,6 +322,7 @@ export class PlazaScene extends Phaser.Scene {
   private createBillboard(): void {
     this.billboardTex = this.textures.createCanvas('billboard', BILLBOARD_W, BILLBOARD_H)!;
     this.add.image(BILLBOARD.x, BILLBOARD.y, 'billboard').setOrigin(0, 0).setDepth(BILLBOARD.depth);
+    this.billboardLabels = new BillboardLabels(BILLBOARD);
     this.drawBillboard(this.billboardFrame);
   }
 
@@ -329,6 +332,7 @@ export class PlazaScene extends Phaser.Scene {
     ctx.clearRect(0, 0, BILLBOARD_W, BILLBOARD_H);
     for (const [x, y, c] of renderBillboard(frame)) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
     this.billboardTex.refresh();
+    this.billboardLabels?.set(frame);
   }
 
 

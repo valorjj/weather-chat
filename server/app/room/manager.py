@@ -39,8 +39,8 @@ def normalize_color(value: object) -> int | None:
     return None
 
 
-# 채팅 기록(ADR-051): 통과한 채팅 최근 30개를 30분 동안만 메모리에 보관한다(재시작 시 사라짐).
-CHAT_LOG_MAX = 30
+# 채팅 기록(ADR-051): 통과한 채팅 최근 100개를 30분 동안만 메모리에 보관한다(재시작 시 사라짐).
+CHAT_LOG_MAX = 100
 CHAT_LOG_TTL_S = 30 * 60
 
 

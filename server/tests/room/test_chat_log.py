@@ -1,4 +1,4 @@
-"""채팅 기록 (ADR-051): 최근 30개·30분 메모리 링버퍼, welcome.recent_chat."""
+"""채팅 기록 (ADR-051): 최근 100개·30분 메모리 링버퍼, welcome.recent_chat."""
 
 from app.room.manager import CHAT_LOG_MAX, CHAT_LOG_TTL_S
 from tests.room.conftest import join

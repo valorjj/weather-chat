@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KmaSnapshot } from '../protocol';
-import { BILLBOARD_H, BILLBOARD_W, type BillboardItem, billboardFrame, billboardIcon, billboardLabel, itemWidth, renderBillboard } from './billboard';
+import { BILLBOARD_H, BILLBOARD_W, type BillboardItem, billboardFrame, billboardIcon, billboardLabel, billboardLabels, itemWidth, renderBillboard } from './billboard';
 
 const kma = (over: Partial<KmaSnapshot> = {}): KmaSnapshot => ({
   source: '기상청', observed_at: '2026-12-09T14:00:00+09:00', temp_c: 7.4, feels_like_c: 4.6,
@@ -31,9 +31,18 @@ describe('billboard', () => {
     expect(billboardFrame(kma({ temp_c: -3.4, feels_like_c: -3.4 })).items[0].text).toBe('-3°');
   });
   it('낭독 문구', () => {
-    expect(billboardLabel(kma())).toBe('기온 7도, 체감 5도');
+    expect(billboardLabel(kma())).toBe('기온 7도, 체감온도 5도');
     expect(billboardLabel(kma({ feels_like_c: null }))).toBe('기온 7도');
     expect(billboardLabel(null)).toBe('기온 정보 없음');
+  });
+  it('숫자 아래 라벨: 두 개면 기온·체감온도, 같으면 기온만, 실황 없음은 없음', () => {
+    const two = billboardLabels(billboardFrame(kma()));
+    expect(two.map((l) => l.text)).toEqual(['기온', '체감온도']);
+    expect(two.map((l) => l.color)).toEqual(['#ffcf5a', '#6fd8ff']);
+    expect(two[0].cx).toBeLessThan(two[1].cx);
+    for (const l of two) { expect(l.cx).toBeGreaterThan(2); expect(l.cx).toBeLessThan(BILLBOARD_W - 2); }
+    expect(billboardLabels(billboardFrame(kma({ feels_like_c: 7 }))).map((l) => l.text)).toEqual(['기온']);
+    expect(billboardLabels(billboardFrame(null))).toEqual([]);
   });
   it('실황 없음·stale·기온 null이면 --°', () => {
     for (const k of [null, undefined, kma({ stale: true }), kma({ temp_c: null })]) {

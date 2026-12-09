@@ -256,12 +256,12 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: '채팅은 말풍선으로 바로 퍼져요. 금칙어와 길이(40자)·간격(1초)만 검사하고, GPU는 쓰지 않아요. 통과한 최근 30개는 서버 메모리에만 잠깐 기억해요.',
+        text: '채팅은 말풍선으로 바로 퍼져요. 금칙어와 길이(40자)·간격(1초)만 검사하고, GPU는 쓰지 않아요. 통과한 최근 100개는 서버 메모리에만 잠깐 기억해요.',
         blocks: ['app', 'chatmem', 'browser'],
         links: [{ id: 'app-chatmem' }, ...ENTRY_REV],
         card: {
           title: '채팅 (ADR-018·051)',
-          lines: ['vLLM을 부르지 않고 집계에도 넣지 않아요', '링 버퍼 30개·30분, DB·Redis 저장 없음 — 서버가 재시작되면 사라져요', '왕복 p50 4.6ms / p95 10.6ms (로컬)'],
+          lines: ['vLLM을 부르지 않고 집계에도 넣지 않아요', '링 버퍼 100개·30분, DB·Redis 저장 없음 — 서버가 재시작되면 사라져요', '왕복 p50 4.6ms / p95 10.6ms (로컬)'],
         },
       },
       {
@@ -430,7 +430,7 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: '채팅은 DB에도 Redis에도 저장하지 않아요. 최근 30개를 30분 동안 서버 메모리에만 두었다가 사라지고, 재시작하면 모두 지워져요.',
+        text: '채팅은 DB에도 Redis에도 저장하지 않아요. 최근 100개를 30분 동안 서버 메모리에만 두었다가 사라지고, 재시작하면 모두 지워져요.',
         blocks: ['app', 'chatmem'],
         links: [{ id: 'app-chatmem' }],
         card: {
@@ -454,7 +454,7 @@ export const SCENARIOS: Scenario[] = [
 export const TECH: Array<{ area: string; stack: string }> = [
   { area: '클라이언트', stack: 'Phaser 3 · Vite · TypeScript · 바닐라 DOM UI' },
   { area: '앱 서버', stack: 'Python 3.12 · FastAPI(REST·WebSocket) · uv' },
-  { area: '저장', stack: 'SQLite(제보 7일) · Redis(집계·쿨다운·기상청 캐시, 메모리 상한 64MB) · 채팅은 서버 메모리(30개·30분)' },
+  { area: '저장', stack: 'SQLite(제보 7일) · Redis(집계·쿨다운·기상청 캐시, 메모리 상한 64MB) · 채팅은 서버 메모리(100개·30분)' },
   { area: '추론', stack: 'vLLM · Qwen3-4B-Instruct-2507 FP8 · Structured Outputs' },
   { area: '외부 데이터', stack: '기상청 단기예보 조회서비스(공공데이터포털) · 서버가 10분마다 수집' },
   { area: '네트워크', stack: 'Cloudflare Tunnel(공개) · Tailscale(서버 간 사설망)' },
@@ -474,6 +474,6 @@ export const DECISIONS: Array<{ adr: string; title: string; why: string }> = [
   { adr: 'ADR-045', title: '맵은 한 화면 크기 유지', why: '모두가 서로를 항상 보고 휴대폰에서도 그대로 — 확장은 구역 이동으로' },
   { adr: 'ADR-047', title: '입장 후에도 외형 바꾸기', why: '16가지(성별 2 × 색 8) 중 고르고 모두의 화면에 바로 반영' },
   { adr: 'ADR-050', title: '기상청 실황을 현황판·전광판에 함께', why: '"예보 vs 사람들 체감"이 이 서비스의 핵심이라 예보 쪽 기준값이 필요' },
-  { adr: 'ADR-051', title: '채팅은 최근 30개·30분만 메모리에', why: '들어온 사람이 대화 흐름을 보되 대화 내용은 저장하지 않기' },
+  { adr: 'ADR-051', title: '채팅은 최근 100개·30분만 메모리에', why: '들어온 사람이 대화 흐름을 보되 대화 내용은 저장하지 않기' },
   { adr: 'ADR-052', title: '날씨 연출은 제보 다수 우선, 기상청이 기본값', why: '실제로 사람들이 느끼는 날씨가 중심, 제보가 없을 때만 기상청으로 채움' },
 ];

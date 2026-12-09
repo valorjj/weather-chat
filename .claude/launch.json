@@ -64,6 +64,18 @@
         "dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--directory", "server", "python", "../tools/demo_server.py"],
+      "port": 8081
+    },
+    {
+      "name": "client-demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["WC_DEV_BACKEND=127.0.0.1:8081", "npm", "--prefix", "client", "run", "dev", "--", "--port", "5174"],
+      "port": 5174
     }
   ]
 }

@@ -97,10 +97,13 @@ export class BoardPanel {
     this.kma.replaceChildren(
       el('div', { class: 'kma-main' }, [
         this.kmaIcon(k),
-        el('span', { class: 'kma-temp', text: fmtTemp(k.temp_c) }),
+        el('div', { class: 'kma-tempbox' }, [
+          el('span', { class: 'kma-temp', text: fmtTemp(k.temp_c) }),
+          el('span', { class: 'kma-tlabel', text: '기온' }),
+        ]),
         el('div', { class: 'kma-sub' }, [
           el('div', { text: skyLabel(k) }),
-          el('div', { class: 'muted kma-feel', text: k.feels_like_c !== null ? `체감 ${fmtTemp(k.feels_like_c)}` : '' }),
+          el('div', { class: 'muted kma-feel', text: k.feels_like_c !== null ? `체감온도 ${fmtTemp(k.feels_like_c)}` : '' }),
         ]),
       ]),
       el('div', { class: 'kma-grid' }, [

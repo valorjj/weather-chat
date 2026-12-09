@@ -142,12 +142,20 @@ export function billboardFrame(kma: KmaSnapshot | null | undefined): BillboardFr
   return { items };
 }
 
-/** 화면 낭독용 문구: "기온 7도, 체감 5도" */
+/** 화면 낭독용 문구: "기온 7도, 체감온도 5도" */
 export function billboardLabel(kma: KmaSnapshot | null | undefined): string {
   if (!kma || kma.stale || kma.temp_c === null) return '기온 정보 없음';
   const f = billboardFrame(kma);
   const t = Math.round(kma.temp_c);
-  return f.items.length > 1 ? `기온 ${t}도, 체감 ${Math.round(kma.feels_like_c as number)}도` : `기온 ${t}도`;
+  return f.items.length > 1 ? `기온 ${t}도, 체감온도 ${Math.round(kma.feels_like_c as number)}도` : `기온 ${t}도`;
+}
+
+/** 숫자 아래 글자 라벨 (ADR-068): 기온 묶음은 '기온', 체감 묶음(온도계 아이콘)은 '체감온도' */
+export interface BillboardLabel {
+  text: string;
+  /** 패널 왼쪽 위 기준, 숫자 글자 가운데 x (원본 픽셀) */
+  cx: number;
+  color: string;
 }
 
 const ICON_W = 8;
@@ -157,6 +165,25 @@ const ITEM_GAP = 7; // 두 묶음 사이
 /** 묶음 하나의 가로 폭(아이콘이 없으면 숫자만) */
 export function itemWidth(item: BillboardItem): number {
   return (item.icon === 'none' ? 0 : ICON_W + ICON_GAP) + textWidth(item.text);
+}
+
+/** 묶음별 시작 x (renderBillboard와 같은 가운데 정렬 규칙) */
+function itemStarts(frame: BillboardFrame): number[] {
+  const total = frame.items.reduce((sum, it) => sum + itemWidth(it), 0) + ITEM_GAP * Math.max(0, frame.items.length - 1);
+  let x = Math.floor((BILLBOARD_W - total) / 2);
+  return frame.items.map((it) => { const start = x; x += itemWidth(it) + ITEM_GAP; return start; });
+}
+
+/** 숫자 아래에 붙일 글자 라벨. 실황이 없어 '--°'만 있을 때는 없음 */
+export function billboardLabels(frame: BillboardFrame): BillboardLabel[] {
+  const starts = itemStarts(frame);
+  const out: BillboardLabel[] = [];
+  frame.items.forEach((it, i) => {
+    if (it.text === '--°') return;
+    const tx = starts[i] + (it.icon === 'none' ? 0 : ICON_W + ICON_GAP);
+    out.push({ text: it.icon === 'thermo' ? '체감온도' : '기온', cx: tx + textWidth(it.text) / 2, color: it.color });
+  });
+  return out;
 }
 
 /** 한 화면을 [x, y, 색] 픽셀 목록으로 만든다 (패널 BILLBOARD_W x BILLBOARD_H). 묶음들은 안쪽 영역 가운데에 모은다 */

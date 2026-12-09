@@ -24,6 +24,8 @@ canvas { image-rendering: pixelated; display: block; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 0; will-change: transform; }
 .label > * { white-space: nowrap; }
+/* 전광판 숫자 아래 글자 라벨 (ADR-068): 광장 위 DOM 오버레이, 색은 전광판 숫자색(기온 노랑·체감온도 하늘색) */
+.bb-label { position: absolute; left: 0; top: 0; padding: 0 2px; background: rgba(10, 13, 19, 0.85); font-family: var(--pixel-font); font-size: 10px; line-height: 12px; white-space: nowrap; text-shadow: 1px 1px 0 #0a0d13, -1px 0 0 #0a0d13, 0 -1px 0 #0a0d13, 0 1px 0 #0a0d13; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; will-change: transform; }
 .label { font-family: var(--pixel-font); font-size: 11px; font-weight: 400; line-height: 14px; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; font-smooth: never; }
 .name { padding: 1px 6px; font-size: 11px; border-radius: 8px; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .name.me { background: rgba(60, 130, 220, 0.8); }
@@ -38,6 +40,7 @@ canvas { image-rendering: pixelated; display: block; }
   z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: center;
   padding: 6px 12px; background: rgba(40, 40, 60, 0.92); color: #fff; border-radius: 10px;
 }
+#banner[hidden] { display: none; }
 #banner.fatal { background: rgba(140, 40, 40, 0.94); }
 #toast { position: absolute; bottom: 16px; left: 0; right: 0; z-index: 6; text-align: center; pointer-events: none; }
 #toast span { display: inline-block; padding: 8px 14px; border-radius: 16px; background: rgba(0, 0, 0, 0.8); color: #fff; }
@@ -93,12 +96,21 @@ canvas { image-rendering: pixelated; display: block; }
 .result .summary { margin: 0; font-size: 16px; font-weight: 600; }
 .result .callout { margin: 0; color: var(--fc-muted); }
 
-/* 채팅 입력줄 (ADR-061): 채팅 전용 — 말풍선 아이콘 + 입력칸 + 말하기 버튼 */
-#chat-bar { display: flex; align-items: center; gap: 8px; width: 960px; padding: 8px 0 0; }
+/* 채팅 입력줄 (ADR-061·069): 현황판·모달과 같은 픽셀 RPG 창 — 각진 계단 테두리(안쪽 box-shadow라 화면 밖으로 안 나감),
+   말풍선 아이콘 + 움푹 들어간 입력칸 + 말하기 버튼 */
+#chat-bar {
+  display: flex; align-items: center; gap: 10px; width: 960px; padding: 12px 12px; background: var(--fc-bg);
+  box-shadow: inset 0 0 0 2px var(--fc-edge), inset 0 0 0 4px var(--fc-mid), inset 0 4px 0 4px var(--fc-hi);
+}
 .chat-ico { flex: none; }
-#chat-input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #50506a; border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; }
-#chat-input:disabled { opacity: 0.6; }
-#chat-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#chat-input {
+  flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-text);
+  font-family: var(--pixel-font); font-size: 14px; -webkit-font-smoothing: none;
+  box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid);
+}
+#chat-input::placeholder { color: #7c869b; }
+#chat-input:disabled { opacity: 0.55; }
+#chat-input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--fc-amber), inset 0 0 0 4px var(--fc-edge); }
 
 /* 픽셀 버튼 (ADR-061): 현황판(ADR-055)과 같은 계단 테두리·갈무리 폰트. 눌리면 1px 내려간다 */
 .px-btn {
@@ -350,6 +362,8 @@ html.chatlog-open, html.chatlog-open body { overflow: hidden; overscroll-behavio
 .kma-card .rpg-empty { padding-top: 0; }
 .kma-icon { flex: none; }
 .kma-card .kma-feel { color: #6fd8ff; } /* 전광판 체감색(ADR-064), 어두운 카드 배경 대비 약 10:1 */
+.kma-tempbox { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.kma-tlabel { font-family: var(--pixel-font); font-size: 11px; line-height: 1; color: var(--fc-amber); -webkit-font-smoothing: none; }
 .kma-temp { font-family: var(--pixel-font); font-size: 33px; font-weight: 400; line-height: 1; color: var(--fc-amber); text-shadow: 3px 3px 0 var(--fc-edge); -webkit-font-smoothing: none; }
 .kma-cell .k { font-family: var(--pixel-font); font-size: 11px; }
 .kma-compare { border-top: 2px dotted var(--fc-mid); }

@@ -150,7 +150,7 @@ weather-chat/
 - 캐릭터(16x32)는 발밑 타일 기준으로 그리고 `depth = y`로 정렬한다.
 
 ### 4.3 광장 전광판과 날씨 연출 (ADR-050·052, 클라이언트 전용·에셋 없음)
-- **전광판:** 오른쪽 약국 지붕 위(월드 x396,y2, 80x16 = 5칸x1칸, depth 200000 — 날씨 연출보다 앞, ADR-054·064)에 `CanvasTexture`로 그린다. 5x7 숫자·8x8 아이콘(해·구름·구름많음·비·눈·체감 온도계)은 `game/billboard.ts`가 코드로 정의한 비트맵이며 외부 폰트·이미지 없음. 한 화면에 `[하늘/강수 아이콘] 기온°(노랑)  [온도계] 체감°(하늘색 #6fd8ff)`를 고정 표시한다(번갈아 바꾸지 않음, ADR-064). 체감이 반올림 기온과 같거나 없으면 기온만 가운데, `kma` 없음·`stale`·기온 null이면 `--°`. 현황판 기상청 카드의 '체감'도 같은 하늘색. 전광판(사방 4px 여유)을 누르면 시간대별 예보 창(ADR-053)이 열린다.
+- **전광판:** 오른쪽 약국 지붕 위(월드 x396,y2, 80x16 = 5칸x1칸, depth 200000 — 날씨 연출보다 앞, ADR-054·064)에 `CanvasTexture`로 그린다. 5x7 숫자·8x8 아이콘(해·구름·구름많음·비·눈·체감 온도계)은 `game/billboard.ts`가 코드로 정의한 비트맵이며 외부 폰트·이미지 없음. 한 화면에 `[하늘/강수 아이콘] 기온°(노랑)  [온도계] 체감°(하늘색 #6fd8ff)`를 고정 표시한다(번갈아 바꾸지 않음, ADR-064). 체감이 반올림 기온과 같거나 없으면 기온만 가운데, `kma` 없음·`stale`·기온 null이면 `--°`. 현황판 기상청 카드의 '체감'도 같은 하늘색. 숫자 아래 글자 라벨 `기온`·`체감온도`(ADR-068)는 도트가 아니라 `#labels` 위 DOM 오버레이(`ui/billboardLabels.ts`, 갈무리 폰트·숫자와 같은 색, 위치만 화면 배율에 맞추고 폰에서는 8px로 줄여 스테이지 안으로 clamp)이며 체감이 같아 기온만 보이면 `기온`만, `--°`이면 없다. 기상청 카드도 `기온`/`체감온도` 글자를 쓴다. 전광판(사방 4px 여유)을 누르면 시간대별 예보 창(ADR-053)이 열린다.
 - **결정 규칙 (`game/weather.ts`, 순수 함수):** 입력 `mood_counts`·`dominant_mood`·`kma`(stale이면 무시).
 
 | 순서 | 조건 | 결과 |
@@ -239,7 +239,7 @@ weather-chat/
 | `board_updated` | `board: BoardSnapshot` | 60초 주기 재계산에서 `active_props`·`top_keywords`·`dominant_mood`가 바뀌었을 때 |
 | `error` | `code`, `message` | `join_required`, `invalid_message`, `invalid_session`, `invalid_nickname`, `room_full`(관람자 정원도 초과 → 전송 후 연결 종료), `replaced`(같은 세션의 새 연결이 들어와 이 연결을 종료) |
 
-- 채팅 기록(ADR-051, T26): `chat` 브로드캐스트에 `ts`(ISO8601 UTC)가 추가되었다. 서버는 검증을 통과한 채팅만 최근 30개·30분 동안 메모리 링버퍼(`RoomManager._chat_log`, DB·Redis 저장 없음, 재시작 시 소실)에 보관하고, `welcome.recent_chat`에 오래된 것부터 `ChatEntry = {ts, session_id, nickname(표시 이름), text}`로 담아 보낸다. 퇴장한 사람의 글도 닉네임으로 남는다. 입장·제보 알림 줄은 서버가 따로 저장하지 않고 클라이언트가 기존 `player_joined`·`report_added`로 만들어 기록 창에 붙인다(재입장 시 알림 줄은 사라짐). 클라이언트는 최대 100줄을 보관하고 입장(재입장) 시 스냅샷으로 통째로 다시 채운다. 순수 로직은 `client/src/ui/chatLogModel.ts`, DOM은 `ui/chatLog.ts`.
+- 채팅 기록(ADR-051, T26): `chat` 브로드캐스트에 `ts`(ISO8601 UTC)가 추가되었다. 서버는 검증을 통과한 채팅만 최근 100개(ADR-069, 기존 30)·30분 동안 메모리 링버퍼(`RoomManager._chat_log`, DB·Redis 저장 없음, 재시작 시 소실)에 보관하고, `welcome.recent_chat`에 오래된 것부터 `ChatEntry = {ts, session_id, nickname(표시 이름), text}`로 담아 보낸다. 퇴장한 사람의 글도 닉네임으로 남는다. 입장·제보 알림 줄은 서버가 따로 저장하지 않고 클라이언트가 기존 `player_joined`·`report_added`로 만들어 기록 창에 붙인다(재입장 시 알림 줄은 사라짐). 클라이언트는 최대 100줄을 보관하고 입장(재입장) 시 스냅샷으로 통째로 다시 채운다. 순수 로직은 `client/src/ui/chatLogModel.ts`, DOM은 `ui/chatLog.ts`.
 - 구현 메모(T5): `capacity`·`player_joined`는 입장·승격한 본인을 제외한 연결에 보낸다(본인은 `welcome`/`promoted`로 받음). 관람자의 `move`는 `error invalid_message`. `BOARD_REFRESH_SECONDS=0`이면 주기 작업을 끈다(테스트용). `report_added`로 이미 보낸 보드는 `board_updated` 비교 기준에 반영된다.
 - 같은 `session_id`로 다시 접속하면 이전 연결에 `error replaced`를 보내고 닫은 뒤, 새 연결이 그 자리(역할·위치)를 이어받는다.
 - 잘못된 JSON이나 알 수 없는 `type`은 `error invalid_message`로 응답하고 연결은 유지한다.
