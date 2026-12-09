@@ -154,7 +154,7 @@ export class BoardPanel {
   private ghostRow(list: Exclude<GearProp, 'NONE'>[]): HTMLElement {
     const imgs = list.map((p) => el('img', {
       class: 'prop-ghost',
-      attrs: { src: propUrl(p), alt: PROP_LABEL[p], title: `${PROP_LABEL[p]} (아직 꺼내지 않음)`, width: '32', height: '32', 'data-key': propKey(p) },
+      attrs: { src: propUrl(p), alt: PROP_LABEL[p], title: `${PROP_LABEL[p]} (아직 안 켜짐)`, width: '32', height: '32', 'data-key': propKey(p) },
     }));
     return el('li', { class: 'props-ghosts' }, imgs);
   }
