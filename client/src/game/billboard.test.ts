@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KmaSnapshot } from '../protocol';
-import { BILLBOARD_H, BILLBOARD_W, type BillboardItem, billboardFrame, billboardIcon, billboardLabel, billboardLabels, itemWidth, renderBillboard } from './billboard';
+import { BILLBOARD_H, BILLBOARD_LABEL_BOTTOM, BILLBOARD_LABEL_TOP, BILLBOARD_W, type BillboardItem, billboardFrame, billboardIcon, billboardLabel, billboardLabels, itemWidth, renderBillboard } from './billboard';
 
 const kma = (over: Partial<KmaSnapshot> = {}): KmaSnapshot => ({
   source: '기상청', observed_at: '2026-12-09T14:00:00+09:00', temp_c: 7.4, feels_like_c: 4.6,
@@ -35,12 +35,15 @@ describe('billboard', () => {
     expect(billboardLabel(kma({ feels_like_c: null }))).toBe('기온 7도');
     expect(billboardLabel(null)).toBe('기온 정보 없음');
   });
-  it('숫자 아래 라벨: 두 개면 기온·체감온도, 같으면 기온만, 실황 없음은 없음', () => {
+  it('전광판 안 라벨: 두 개면 기온·체감온도, 같으면 기온만, 실황 없음은 없음', () => {
     const two = billboardLabels(billboardFrame(kma()));
     expect(two.map((l) => l.text)).toEqual(['기온', '체감온도']);
     expect(two.map((l) => l.color)).toEqual(['#ffcf5a', '#6fd8ff']);
     expect(two[0].cx).toBeLessThan(two[1].cx);
     for (const l of two) { expect(l.cx).toBeGreaterThan(2); expect(l.cx).toBeLessThan(BILLBOARD_W - 2); }
+    expect(billboardLabels(billboardFrame(kma({ feels_like_c: 7 })))[0].cx).toBe(BILLBOARD_W / 2); // 기온만이면 가운데
+    expect(BILLBOARD_LABEL_TOP).toBeGreaterThan(5 + 14); // 숫자 줄 아래
+    expect(BILLBOARD_LABEL_BOTTOM).toBeLessThanOrEqual(BILLBOARD_H - 2); // 테두리 안
     expect(billboardLabels(billboardFrame(kma({ feels_like_c: 7 }))).map((l) => l.text)).toEqual(['기온']);
     expect(billboardLabels(billboardFrame(null))).toEqual([]);
   });
@@ -55,10 +58,11 @@ describe('billboard', () => {
     for (const [t, f] of [['--', ''], ['7', '5'], ['-12', '-15'], ['38', '-9'], ['-12', '']] as const) {
       const items: BillboardItem[] = [{ icon: 'sun', text: `${t}°`, color: '#fff' }];
       if (f) items.push({ icon: 'thermo', text: `${f}°`, color: '#0ff' });
-      const total = items.reduce((s, i) => s + itemWidth(i), 0) + 7 * (items.length - 1);
-      expect(total).toBeLessThanOrEqual(BILLBOARD_W - 8);
+      for (const it of items) expect(itemWidth(it)).toBeLessThanOrEqual(50); // 칸 폭
       const px = renderBillboard({ items });
       expect(px.length).toBeGreaterThan(BILLBOARD_W * BILLBOARD_H * 0.8);
+      // 글자 라벨 띠(숫자 아래)에는 숫자·아이콘 픽셀이 없다
+      for (const [, y, c] of px) if (c === '#fff' || c === '#0ff') expect(y).toBeLessThan(BILLBOARD_LABEL_TOP);
       for (const [x, y] of px) {
         expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
         expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThan(BILLBOARD_W);

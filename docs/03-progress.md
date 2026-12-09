@@ -402,3 +402,10 @@
 - **변경 파일:** `client/index.html`, `client/about.html`, `client/src/ui/{panelModel.ts,panelModel.test.ts,boardPanel.ts}`, `client/src/style.css`, `client/src/scenes/PlazaScene.ts`, `client/src/about/data.ts`, `docs/{03-progress,04-decisions,06-assets-2d}.md`.
 - **검증:** client `typecheck` 통과, `test` 187 passed(신규 4), `build` 성공(검증용). 내장 브라우저 demo(8081)+client-demo(5174): 빈 상태 데스크톱(1024)·375px에서 아이콘 6개+문구, 높이 56px, 가로 스크롤 없음(scrollWidth 375). `--seed` 후 6종 모두 켜진 상태에서 배지 6개 선명 표시 확인. 서버·뷰포트 정리 완료.
 - **남은 이슈:** 일부만 켜진 혼합 상태는 시드 도구가 항상 6종을 켜서 화면 확인 못 함(단위 테스트로만 검증). 운영 반영은 메인 세션 승인 후 재배포 필요.
+
+## 2026-12-09 — 전광판 확대·'기온'/'체감온도' 글자를 전광판 안으로 (ADR-072)
+
+- **완료:** 전광판 80x16 → 108x36(면적 약 5배, 가로 1.35배·세로 2.25배), x 370(오른쪽 끝 2px 여유)·y 2. 숫자는 5x7 비트맵을 2배(10x14)로 키우고 하늘 아이콘/온도계(8x8)를 숫자 왼쪽에 둔다. 한 칸 폭 50px(최악 `-12°` 약 48px), 두 칸이면 좌·우, 하나면 가운데. 숫자 아래 안쪽 띠(원본 y 21~33)에 DOM 라벨 '기온'·'체감온도'를 얹었다(바깥 떠 있는 라벨 제거, 배경 박스 없음). 색은 기온 노랑·체감 하늘색 유지, 체감이 같으면 기온만, `--°`은 라벨 없이 숫자만 세로 가운데. 글자 크기 `round(배율*5.5)`를 8~11px로 제한(데스크톱 11px, 375px 8px).
+- **변경 파일:** `client/src/game/billboard.ts`, `billboard.test.ts`, `client/src/ui/billboardLabels.ts`, `client/src/scenes/PlazaScene.ts`(BILLBOARD x 370), `client/src/style.css`(`.bb-label`), `docs/{02-architecture,03-progress,04-decisions}.md`.
+- **검증:** client `typecheck` 통과, `test` 187 passed(전광판 테스트를 새 레이아웃으로 수정: 칸 폭·라벨 띠에 숫자 픽셀 없음·기온만이면 라벨 가운데), `build` 성공(검증용). 내장 브라우저 client-demo(5174)·demo(8081): 데스크톱에서 패널 안에 숫자와 라벨이 모두 들어가고 약국 간판 일부만 가림, 375px에서 패널 289~373px(스테이지 안), 라벨 8px(`체감온도` 32px 폭)이 프레임 안, scrollWidth 375(가로 스크롤 없음). 서버 정지·뷰포트 원복.
+- **남은 이슈:** `-12° -15°` 같은 최악 값은 화면이 아니라 단위 테스트(칸 폭 50px 이내)로만 확인(데모 데이터는 7°/5° 고정). 전광판이 약국 지붕 간판 위 약 36px이라 건물 윗부분 일부(약국 십자 간판)를 가림(의도). 운영 반영은 재배포 필요(`client/dist`는 검증용 빌드로 갱신됨, 커밋·배포 안 함).

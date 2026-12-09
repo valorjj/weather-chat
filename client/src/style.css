@@ -25,7 +25,7 @@ canvas { image-rendering: pixelated; display: block; }
 .label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 0; will-change: transform; }
 .label > * { white-space: nowrap; }
 /* 전광판 숫자 아래 글자 라벨 (ADR-068): 광장 위 DOM 오버레이, 색은 전광판 숫자색(기온 노랑·체감온도 하늘색) */
-.bb-label { position: absolute; left: 0; top: 0; padding: 0 2px; background: rgba(10, 13, 19, 0.85); font-family: var(--pixel-font); font-size: 10px; line-height: 12px; white-space: nowrap; text-shadow: 1px 1px 0 #0a0d13, -1px 0 0 #0a0d13, 0 -1px 0 #0a0d13, 0 1px 0 #0a0d13; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; will-change: transform; }
+.bb-label { position: absolute; left: 0; top: 0; padding: 0; background: none; font-family: var(--pixel-font); font-size: 11px; white-space: nowrap; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; will-change: transform; pointer-events: none; }
 .label { font-family: var(--pixel-font); font-size: 11px; font-weight: 400; line-height: 14px; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; font-smooth: never; }
 .name { padding: 1px 6px; font-size: 11px; border-radius: 8px; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .name.me { background: rgba(60, 130, 220, 0.8); }

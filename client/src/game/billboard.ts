@@ -5,8 +5,8 @@ import type { KmaPrecip, KmaSky, KmaSnapshot } from '../protocol';
  * 순수 함수로 [x, y, 색] 목록을 만든다. Phaser 쪽(PlazaScene)은 이 목록을 CanvasTexture에 그리기만 한다.
  */
 
-export const BILLBOARD_W = 80; // 5칸 (ADR-064: [아이콘 기온°  온도계 체감°]을 한 화면에)
-export const BILLBOARD_H = 16; // 1칸
+export const BILLBOARD_W = 108; // ADR-072: 숫자 2배·글자 라벨 줄을 안에 넣으려 80x16 → 108x36
+export const BILLBOARD_H = 36;
 
 export type Px = [x: number, y: number, color: string];
 
@@ -150,43 +150,57 @@ export function billboardLabel(kma: KmaSnapshot | null | undefined): string {
   return f.items.length > 1 ? `기온 ${t}도, 체감온도 ${Math.round(kma.feels_like_c as number)}도` : `기온 ${t}도`;
 }
 
-/** 숫자 아래 글자 라벨 (ADR-068): 기온 묶음은 '기온', 체감 묶음(온도계 아이콘)은 '체감온도' */
+/** 전광판 안 글자 라벨 (ADR-072): 기온 묶음은 '기온', 체감 묶음(온도계 아이콘)은 '체감온도' */
 export interface BillboardLabel {
   text: string;
-  /** 패널 왼쪽 위 기준, 숫자 글자 가운데 x (원본 픽셀) */
+  /** 패널 왼쪽 위 기준, 라벨 가운데 x (원본 픽셀) */
   cx: number;
   color: string;
 }
 
 const ICON_W = 8;
-const ICON_GAP = 3; // 아이콘과 숫자 사이
-const ITEM_GAP = 7; // 두 묶음 사이
+const ICON_GAP = 2; // 아이콘과 숫자 사이
+const NUM_SCALE = 2; // 숫자는 5x7 비트맵을 2배(10x14)로 키워 그린다
+const NUM_GAP = 2; // 2배 글자 사이 간격
+const COL_W = 50; // 묶음 하나의 칸 폭
+const COL_GAP = 4; // 두 칸 사이
+const NUM_TOP = 5; // 숫자 줄 윗변
+const NUM_H = GLYPH_H * NUM_SCALE; // 14
+/** 글자 라벨 줄: 패널 안쪽 아래 (윗변·아랫변 원본 픽셀). DOM 라벨이 이 띠 가운데에 놓인다 */
+export const BILLBOARD_LABEL_TOP = NUM_TOP + NUM_H + 2; // 21
+export const BILLBOARD_LABEL_BOTTOM = BILLBOARD_H - 3; // 33
+
+/** 2배 숫자 글자열의 가로 폭 */
+export function textWidth2x(text: string): number {
+  let w = 0;
+  for (const ch of text) { const g = GLYPHS[ch]; if (g) w += g[0].length * NUM_SCALE + NUM_GAP; }
+  return Math.max(0, w - NUM_GAP);
+}
 
 /** 묶음 하나의 가로 폭(아이콘이 없으면 숫자만) */
 export function itemWidth(item: BillboardItem): number {
-  return (item.icon === 'none' ? 0 : ICON_W + ICON_GAP) + textWidth(item.text);
+  return (item.icon === 'none' ? 0 : ICON_W + ICON_GAP) + textWidth2x(item.text);
 }
 
-/** 묶음별 시작 x (renderBillboard와 같은 가운데 정렬 규칙) */
-function itemStarts(frame: BillboardFrame): number[] {
-  const total = frame.items.reduce((sum, it) => sum + itemWidth(it), 0) + ITEM_GAP * Math.max(0, frame.items.length - 1);
-  let x = Math.floor((BILLBOARD_W - total) / 2);
-  return frame.items.map((it) => { const start = x; x += itemWidth(it) + ITEM_GAP; return start; });
+/** 묶음별 칸 시작 x: 묶음이 1개면 가운데 한 칸, 2개면 좌·우 칸 */
+function columnStarts(count: number): number[] {
+  const total = count * COL_W + COL_GAP * Math.max(0, count - 1);
+  const first = Math.floor((BILLBOARD_W - total) / 2);
+  return Array.from({ length: count }, (_, i) => first + i * (COL_W + COL_GAP));
 }
 
-/** 숫자 아래에 붙일 글자 라벨. 실황이 없어 '--°'만 있을 때는 없음 */
+/** 전광판 안에 넣을 글자 라벨. 실황이 없어 '--°'만 있을 때는 없음 */
 export function billboardLabels(frame: BillboardFrame): BillboardLabel[] {
-  const starts = itemStarts(frame);
+  const cols = columnStarts(frame.items.length);
   const out: BillboardLabel[] = [];
   frame.items.forEach((it, i) => {
     if (it.text === '--°') return;
-    const tx = starts[i] + (it.icon === 'none' ? 0 : ICON_W + ICON_GAP);
-    out.push({ text: it.icon === 'thermo' ? '체감온도' : '기온', cx: tx + textWidth(it.text) / 2, color: it.color });
+    out.push({ text: it.icon === 'thermo' ? '체감온도' : '기온', cx: cols[i] + COL_W / 2, color: it.color });
   });
   return out;
 }
 
-/** 한 화면을 [x, y, 색] 픽셀 목록으로 만든다 (패널 BILLBOARD_W x BILLBOARD_H). 묶음들은 안쪽 영역 가운데에 모은다 */
+/** 한 화면을 [x, y, 색] 픽셀 목록으로 만든다 (패널 BILLBOARD_W x BILLBOARD_H). 묶음은 칸 안 가운데, 글자 라벨 띠는 비워 둔다 */
 export function renderBillboard(frame: BillboardFrame): Px[] {
   const px: Px[] = [];
   const rect = (x: number, y: number, w: number, h: number, c: string): void => {
@@ -196,25 +210,26 @@ export function renderBillboard(frame: BillboardFrame): Px[] {
   rect(1, 1, BILLBOARD_W - 2, 1, COLORS.frameHi); // 윗변 하이라이트
   rect(2, 2, BILLBOARD_W - 4, BILLBOARD_H - 4, COLORS.bg);
 
-  const total = frame.items.reduce((sum, it) => sum + itemWidth(it), 0) + ITEM_GAP * Math.max(0, frame.items.length - 1);
-  let x = Math.floor((BILLBOARD_W - total) / 2);
-  for (const item of frame.items) {
+  const cols = columnStarts(frame.items.length);
+  const noLabel = frame.items.every((it) => it.text === '--°');
+  const top = noLabel ? NUM_TOP + 4 : NUM_TOP; // 라벨이 없으면 숫자를 세로 가운데로
+  frame.items.forEach((item, n) => {
+    let x = cols[n] + Math.floor((COL_W - itemWidth(item)) / 2);
     if (item.icon !== 'none') {
+      const iy = top + Math.floor((NUM_H - 8) / 2);
       ICONS[item.icon].forEach((row, j) => [...row].forEach((ch, i) => {
         const c = ICON_COLORS[ch];
-        if (c) px.push([x + i, 4 + j, c]);
+        if (c) px.push([x + i, iy + j, c]);
       }));
       x += ICON_W + ICON_GAP;
     }
     for (const ch of item.text) {
       const g = GLYPHS[ch];
       if (!g) continue;
-      g.forEach((row, j) => [...row].forEach((bit, i) => { if (bit === '1') px.push([x + i, 4 + j, item.color]); }));
-      x += g[0].length + 1;
+      g.forEach((row, j) => [...row].forEach((bit, i) => { if (bit === '1') rect(x + i * NUM_SCALE, top + j * NUM_SCALE, NUM_SCALE, NUM_SCALE, item.color); }));
+      x += g[0].length * NUM_SCALE + NUM_GAP;
     }
-    x -= 1; // 마지막 글자 뒤 간격 제거
-    x += ITEM_GAP;
-  }
+  });
   return px;
 }
 
