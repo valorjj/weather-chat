@@ -139,7 +139,8 @@ weather-chat/
 
 ### 4.2 화면 구성
 - Phaser 게임 해상도 480x320(= 맵 30x20 x 16px), `zoom: 2` → 캔버스 960x640. `pixelArt: true`, `roundPixels: true`, `scale.mode = NONE`, `autoCenter` 미사용(정수 배율 유지, ADR-012). 카메라 스크롤 없음(맵 전체가 한 화면).
-- 페이지 레이아웃: 좌측 캔버스 960x640 + 우측 DOM 현황판 패널 폭 320px, 캔버스 아래 채팅 입력줄. 모달(입장·제보)과 관람 배너는 캔버스 위 오버레이. 모바일 대응은 MVP 범위 밖.
+- 페이지 레이아웃: 좌측 캔버스 960x640 + 우측 DOM 현황판 패널 폭 320px, 캔버스 아래 채팅 입력줄. 모달(입장·제보)과 관람 배너는 캔버스 위 오버레이.
+- **좁은 화면(뷰포트 960px 미만, ADR-034):** 내부 해상도를 정수 3배(1440x960)로 그리고(`main.ts`: 480x320 x 줌, Phaser zoom 1; `PlazaScene`: 카메라 줌 = 내부 폭/480) CSS로 폭 100%에 맞춰 줄이며 `image-rendering: auto`. 960px 이상은 줌 2(960x640, `pixelated`). 이름표·말풍선 DOM은 캔버스 표시 폭/480 배율로 위치만 맞추고 글자는 줄이지 않는다(`EntityLabels`, `game/viewScale.ts`). 모달은 `position: fixed`로 화면 전체 기준. 줌은 로드 시점의 `innerWidth`로 정한다.
 - 캐릭터(16x32)는 발밑 타일 기준으로 그리고 `depth = y`로 정렬한다.
 
 ## 5. 통신 규격 (REST / WebSocket)
@@ -153,7 +154,7 @@ weather-chat/
 ### 5.2 REST
 | Method / Path | 요청 | 응답 |
 |---|---|---|
-| `GET /api/health` | - | `200 {"status":"ok","llm_provider":"mock"\|"vllm"}` (vLLM을 호출하지 않음) |
+| `GET /api/health` | - | `200 {"status":"ok"\|"degraded","llm_provider":"mock"\|"vllm","llm":"ok"\|"down"\|"mock"}`. `mock`이면 `llm:"mock"`. `vllm`이면 `GET {VLLM_BASE_URL}/models`(타임아웃 2초)로 확인하고 결과를 **30초 캐시**(동시 호출은 락으로 1회만 확인)해 외부 감시가 자주 불러도 vLLM에 부담이 없다. LLM이 죽어도 HTTP는 **200**(`status:"degraded"`, `llm:"down"`) — 외부 감시는 본문 키워드 `"llm":"down"`/`"degraded"`로 구분하고, 앱이 죽으면 응답 자체가 없다. 내부 주소·모델명은 응답·로그에 싣지 않는다 |
 | `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
 | `GET /api/board` | - | `200 BoardSnapshot` |
 

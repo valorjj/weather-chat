@@ -65,6 +65,7 @@ def rgb(h):
 # ---------------------------------------------------------------- tiles
 # 타일셋 인덱스(0 기반) → gid = index + 1
 TILE_FLOOR, TILE_SIDEWALK, TILE_WALL, TILE_FLOWERBED, TILE_BOARD = range(5)
+TILE_SHADOW = 5  # CC0 타일셋(build_cc0_tiles.py)에만 있는 6번째 칸
 
 
 def make_tiles():
@@ -298,6 +299,8 @@ def write_map():
             d = 0
             if (x, y) in FLOWERBEDS:  # 바닥은 그대로 두고 투명 나무를 decor 레이어에 겹친다(ADR-032)
                 d, c = gid(TILE_FLOWERBED), True
+            elif (x, y - 1) in FLOWERBEDS:  # 나무 바로 아래 칸에 그림자 한 줄(반투명 타일)
+                d = gid(TILE_SHADOW)
             if (x, y) == BOARD_TILE:  # 현황판 표지판은 잔디 위
                 g, d, c = TILE_SIDEWALK, gid(TILE_BOARD), True
             decor.append(d)
@@ -341,9 +344,9 @@ def write_map():
         "tiledversion": "1.10.2",
         "tileheight": 16,
         "tilesets": [
-            {"columns": 5, "firstgid": 1, "image": "../tiles/placeholder_tiles.png",
-             "imageheight": 16, "imagewidth": 80, "margin": 0, "name": "placeholder_tiles",
-             "spacing": 0, "tilecount": 5, "tileheight": 16, "tilewidth": 16}
+            {"columns": 6, "firstgid": 1, "image": "../tiles/placeholder_tiles.png",
+             "imageheight": 16, "imagewidth": 96, "margin": 0, "name": "placeholder_tiles",
+             "spacing": 0, "tilecount": 6, "tileheight": 16, "tilewidth": 16}
         ],
         "tilewidth": 16,
         "type": "map",

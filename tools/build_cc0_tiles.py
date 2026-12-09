@@ -2,10 +2,11 @@
 """Kenney Tiny Town(CC0)에서 광장 타일셋을 조립한다 (ADR-032). 표준 라이브러리만 사용, 결정적 출력.
 
 입력:  tools/third_party/kenney_tiny_town/tilemap_packed.png  (16x16, 간격 없음, 12열 x 11행)
-출력:  client/public/assets/tiles/placeholder_tiles.png       (16x16 타일 5개 가로 배열 = 80x16)
-규격(파일명·크기·타일 순서)은 docs/06-assets-2d.md 그대로라 맵 JSON은 바뀌지 않는다.
+출력:  client/public/assets/tiles/placeholder_tiles.png       (16x16 타일 6개 가로 배열 = 96x16)
+파일명·타일 크기·앞 5칸 순서는 docs/06-assets-2d.md 그대로이고, 6번째 칸(그림자)과 맵 decor 레이어는 ADR-032 추가분이다.
 타일 순서(gid-1): 0 광장 바닥(포장석, 자체 제작), 1 바깥 잔디밭, 2 외곽 벽(수풀, 잔디 배경 포함),
-3 작은 나무(투명 배경 오버레이), 4 현황판 표지판(투명 배경 오버레이). 3·4는 맵의 decor 레이어에서 바닥·잔디 위에 겹쳐 그린다.
+3 작은 나무(투명 배경 오버레이), 4 현황판 표지판(투명 배경 오버레이), 5 나무 그림자(반투명, 나무 바로 아래 칸에 놓는다).
+3~5는 맵의 decor 레이어에서 바닥·잔디 위에 겹쳐 그린다.
 """
 import struct
 import zlib
@@ -106,6 +107,14 @@ def make_paving():
     return t
 
 
+def make_shadow():
+    """나무 밑동 그림자 한 줄: 타일 맨 윗줄(나무가 선 칸의 바로 아래 칸)에 외곽선색 반투명 띠."""
+    t = [[(0, 0, 0, 0)] * 16 for _ in range(16)]
+    for x in range(2, 14):
+        t[0][x] = (0x3F, 0x26, 0x31, 150)
+    return t
+
+
 def main():
     _, _, px = read_png(str(SRC))
     grass = tile(px, GRASS)
@@ -115,6 +124,7 @@ def main():
         over(grass, tile(px, BUSH)),            # TILE_WALL: 외곽 수풀
         tile(px, SMALL_TREE),                   # 투명 오버레이: 작은 나무 (decor 레이어)
         tile(px, SIGNPOST),                     # 투명 오버레이: 현황판 표지판 (decor 레이어)
+        make_shadow(),                          # 반투명 그림자: 나무 바로 아래 칸 (decor 레이어)
     ]
     out = [[(0, 0, 0, 0)] * (16 * len(tiles)) for _ in range(16)]
     for i, t in enumerate(tiles):

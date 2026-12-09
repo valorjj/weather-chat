@@ -208,5 +208,19 @@
 - **결정:** 광장 타일(바닥·건물·장식)과 날씨 소품을 CC0 16x16 에셋(1순위 후보 Kenney "Tiny Town")으로 교체한다. 캐릭터(16x32)는 현재 플레이스홀더를 유지하고, 이후 유료 구매 또는 직접 제작으로 바꾼다. 에셋 규격(`docs/06-assets-2d.md`)은 바꾸지 않는다. (2026-12-09 사용자 확정)
 - **이유:** 공유 전 첫인상을 개선하되 규격 변경 없이 `manifest.ts` 경로 교체로 끝낼 수 있다(ADR-012 교체 원칙). CC0 16x32 캐릭터는 드물다.
 - **조건:** 실제 파일의 라이선스가 CC0인지 확인하고 라이선스 파일·출처를 저장소에 함께 둔다. 필요한 소품 키(`docs/06-assets-2d.md`)에 맞는 그림이 없으면 해당 소품만 플레이스홀더로 남기고 목록을 보고한다. 에셋 다운로드 전 파일명·출처·크기를 사용자에게 확인받는다.
-- **구현:** (2026-12-09) Kenney Tiny Town 1.1(CC0, License.txt 확인)에서 타일 5종을 조립해 `tiles/placeholder_tiles.png`를 같은 파일명·80x16·타일 순서로 교체(`tools/build_cc0_tiles.py`), 맵 JSON·충돌 레이어는 불변. 날씨 소품 6종·거치대 받침은 Tiny Town을 포함한 Kenney 팩(Tiny Dungeon·Ski·City·Farm·Battle, RPG Urban, 1-Bit)을 살펴봐도 의미가 읽히는 그림이 없어, 같은 16x16 규격·파일명으로 Tiny Town 팔레트(외곽선 #3f2631 등)를 쓴 자체 제작 도트로 새로 그렸다(`tools/build_props_tinytown.py`, 외부 에셋 복사 없음). 캐릭터는 플레이스홀더 유지. 출처는 `client/public/assets/CREDITS.md`, 원본은 `tools/third_party/kenney_tiny_town/`. (추가, 2026-12-09) 광장 바닥은 무늬 없는 돌판(#109) 대신 Tiny Town 청회색 팔레트로 자체 제작한 엇갈림 포장석 타일로 교체했고, 작은 나무·표지판은 배경을 투명하게 만들어 맵의 새 `decor` 레이어(ground 위)에 겹쳐 그린다(타일 시트 5칸·파일명·크기 불변, 충돌·오브젝트 불변).
+- **구현:** (2026-12-09) Kenney Tiny Town 1.1(CC0, License.txt 확인)에서 타일 5종을 조립해 `tiles/placeholder_tiles.png`를 같은 파일명·80x16·타일 순서로 교체(`tools/build_cc0_tiles.py`), 맵 JSON·충돌 레이어는 불변. 날씨 소품 6종·거치대 받침은 Tiny Town을 포함한 Kenney 팩(Tiny Dungeon·Ski·City·Farm·Battle, RPG Urban, 1-Bit)을 살펴봐도 의미가 읽히는 그림이 없어, 같은 16x16 규격·파일명으로 Tiny Town 팔레트(외곽선 #3f2631 등)를 쓴 자체 제작 도트로 새로 그렸다(`tools/build_props_tinytown.py`, 외부 에셋 복사 없음). 캐릭터는 플레이스홀더 유지. 출처는 `client/public/assets/CREDITS.md`, 원본은 `tools/third_party/kenney_tiny_town/`. (추가, 2026-12-09) 광장 바닥은 무늬 없는 돌판(#109) 대신 Tiny Town 청회색 팔레트로 자체 제작한 엇갈림 포장석 타일로 교체했고, 작은 나무·표지판은 배경을 투명하게 만들어 맵의 새 `decor` 레이어(ground 위)에 겹쳐 그린다(파일명·타일 크기 불변, 시트는 나무 그림자 1칸을 더해 6칸 96x16, 충돌·오브젝트 불변; 그림자는 나무 바로 아래 칸의 반투명 한 줄).
 - **Cloudflare 캐시 설정(2026-12-09):** 대시보드 Caching → Browser Cache TTL을 기본 4시간에서 **Respect Existing Headers**로 변경(사용자). 그 전에는 Cloudflare가 앱의 `max-age=300`을 `max-age=14400`으로 덮어써 에셋 교체가 방문자 브라우저에 최대 4시간 늦게 반영됐다. 변경 후 확인: `/` no-cache, `/assets/props/*` max-age=300, 해시 번들 max-age=31536000 immutable.
+
+## ADR-033: 장애 알림은 UptimeRobot(외부 감시) + Cloudflare 터널 알림
+
+- **결정:** Mac 밖에서 감시한다. UptimeRobot 무료 계정으로 5분마다 `https://weather.markflowing.com/api/health`를 확인해 (1) 사이트 응답 없음, (2) 응답 본문의 LLM 상태가 `ok`가 아님(키워드 감시)을 휴대폰 앱·이메일로 받는다. 추가로 Cloudflare 대시보드의 무료 터널 상태 알림(Tunnel Health)을 켠다. 계정 가입·알림 설정은 사용자가 직접 한다. (2026-12-09 사용자 확정)
+- **이유:** 공유 후 사용자가 원격 접속 중일 때 Mac·모델 서버 PC·vLLM 장애를 바로 알아야 한다. Mac 안에서 감시하면 Mac이 꺼졌을 때 알 수 없다.
+- **적용:** Cloudflare 터널 상태 알림(Tunnel Health Alert, 이메일) 설정 완료(2026-12-09, 사용자). 새 대시보드에서는 ⌘K → Settings › Alerts. UptimeRobot은 T13 후 설정.
+- **의존:** `/api/health`에 LLM 상태 필드 추가(T13). 감시 키워드는 T13 응답 형식 확정 후 정한다. 감시 주소에는 개인정보가 없고 health는 내부 주소를 노출하지 않는다.
+
+## ADR-034: 좁은 화면(960px 미만)은 지도 전체를 소수 배율로 맞춘다
+
+- **결정:** 뷰포트 폭이 960px 미만이면 지도 전체(30x20타일)를 화면 폭에 맞춰 줄여 보여 준다(소수 배율 허용). 내부 해상도는 정수 3배(1440x960, 카메라 줌 3)로 그린 뒤 CSS로 줄이고 `image-rendering: auto`로 부드럽게 보이게 한다. 960px 이상은 기존대로 정수 2배(960x640, `pixelated`)다. 이름표·말풍선·모달 글자는 줄이지 않는다. (2026-12-09 사용자 확정: "도트가 어떤 상황에서도 깨져 보이면 안 됨, 말풍선을 읽을 수 있어야 함")
+- **이유:** 휴대폰에서 공유 링크를 열면 960px 고정 레이아웃 때문에 입장 모달·제보 버튼이 화면 밖으로 잘렸다(모바일 점검, 2026-12-09). 정수 배율로는 어떤 휴대폰에도 지도 전체가 들어가지 않아(1배도 480px) ADR-012의 "정수 배율 표시"는 휴대폰에서 예외로 한다. 정수 배로 그린 뒤 줄이므로 도트 폭이 들쭉날쭉해 보이지 않는다(최근접 확대 대비 약간 부드러움).
+- **구현:** `client/src/game/viewScale.ts`(`pickZoom`·`displayScale`·`clampLabel`), `main.ts`(내부 해상도 = 480x320 x 줌, Phaser zoom 1), `PlazaScene`(카메라 줌·`ResizeObserver`로 `scale.refresh()` → 탭 좌표 보정), `EntityLabels`(캔버스 표시 폭/480 배율로 위치, 스테이지 가장자리에서 말풍선을 안쪽으로 밀기), `style.css`(`max-width: 959px`: 폭 100%, 모달은 `position: fixed`·`100dvh`, 가로 모드는 폭 ≤ 높이x1.5).
+- **한계/후속:** 줌 값은 페이지 로드 시점의 폭으로 고른다(회전·창 크기 변경 시 새로고침 전까지 유지, 표시는 CSS로 따라감). 입력창 16px·터치 영역 44px·모바일용 안내 문구는 별도 작업.

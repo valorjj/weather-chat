@@ -60,7 +60,50 @@
      개선: #11 미세먼지(`CHILLY_WIND`·마스크 없음 → `MILD_OK`+`MASK_OR_TISSUE`), #19·#26 욕설 `safety_flag` 검출, #20 "더워" `MILD_OK` → `HUMID_STUFFY`, 소나기에서 장갑·코트 제거, 영하에서 마스크 제거, 황사 신규 샘플 통과. 악화 없음. 남은 노이즈: 일부 추위 제보에 근거 없는 장갑·머플러(#13·#16).
 7. [x] 날씨 소품 6종·받침을 Tiny Town 화풍 자체 제작 도트로 교체(2026-12-09, 서브세션): 사용자가 내려받은 Kenney 팩(Tiny Dungeon·Ski·City·Farm·Battle, RPG Urban, 1-Bit)을 번호 시트로 훑었으나 우산·목도리·외투 등 날씨 소품이 없어(1-Bit에 장갑 비슷한 손 아이콘만 있으나 단색풍) 복사하지 않고 `tools/build_props_tinytown.py`(ASCII 도트→PNG, 팔레트만 Tiny Town)로 새로 그림. 우산(파랑)·목도리(빨강 줄무늬)·장갑(주황+파랑 단)·얇은 겉옷(초록)·두꺼운 외투(청회색+흰 털)·마스크(흰 주름)·그루터기 받침. `gen_placeholder_assets.py`는 `--props` 없이는 덮어쓰지 않음. client build·typecheck·test(28) 통과, 확대 미리보기 확인(소품이 켜진 실제 광장 화면은 제보가 필요해 미확인). 남은 것: 캐릭터 16x32 교체, 이후 유료 제작 에셋(ADR-012)
    - 소품 6종이 켜진 광장 로컬 데모(2026-12-09): `tools/demo_server.py`(포트 8081, fake Redis·mock·임시 SQLite, 실서비스 8080·launchd 무관)를 `cd server && uv run python ../tools/demo_server.py`로 띄우고 `python3 tools/demo_server.py --seed`로 제보 5건 주입(활성 소품 6종 확인), 클라이언트는 `WC_DEV_BACKEND=127.0.0.1:8081 npm --prefix client run dev -- --port 5174`(`vite.config.ts`가 `WC_DEV_BACKEND` 환경변수로 프록시 대상을 바꿈, 기본 8080). 내장 브라우저에서 거치대 6곳 소품·현황판 아이콘 확인.
-   - 광장 바닥·나무 배경 다듬기(2026-12-09): 바닥을 자체 제작 포장석(`tools/build_cc0_tiles.py`의 `make_paving`)으로, 나무·표지판 타일을 투명 배경으로 바꾸고 맵에 `decor` 레이어(맨 끝, `gen_placeholder_assets.py`가 생성)를 추가해 바닥·잔디 위에 겹침(`PlazaScene`이 depth 1로 그림, `manifest.ts` `MAP.layers.decor`, `assets.test.ts` 레이어 목록 갱신). 충돌 레이어·오브젝트 JSON은 이전과 동일함을 비교 확인. 검증: client build·typecheck·test(28), `uv run pytest` 204 통과, 데모(5174)에서 돌바닥 위 초록 네모·표지판 돌 네모가 사라진 것을 확인.
+   - 광장 바닥·나무 배경 다듬기(2026-12-09): 바닥을 자체 제작 포장석(`tools/build_cc0_tiles.py`의 `make_paving`)으로, 나무·표지판 타일을 투명 배경으로 바꾸고 맵에 `decor` 레이어(맨 끝, `gen_placeholder_assets.py`가 생성)를 추가해 바닥·잔디 위에 겹침(`PlazaScene`이 depth 1로 그림, `manifest.ts` `MAP.layers.decor`, `assets.test.ts` 레이어 목록 갱신). 나무 밑동 그림자 한 줄(6번째 타일, 나무 바로 아래 칸 decor)도 추가해 시트는 96x16. 충돌 레이어·오브젝트 JSON은 이전과 동일함을 비교 확인. 검증: client build·typecheck·test(28), `uv run pytest` 204 통과, 데모(5174)에서 돌바닥 위 초록 네모·표지판 돌 네모가 사라진 것을 확인.
+
+8. [x] 공개 전 안정화 1단계 — 헬스체크 강화·부하 점검 (2026-12-09, 서브세션 healthcheck-loadtest)
+   - **헬스체크:** `/api/health` 응답에 `llm` 추가 → `{"status":"ok"|"degraded","llm_provider":"mock"|"vllm","llm":"ok"|"down"|"mock"}`. vLLM이면 `GET {base_url}/models`(2초 타임아웃)를 30초 캐시(락으로 동시 호출 1회만 확인). vLLM이 죽어도 HTTP 200 유지, 외부 감시는 본문 `"llm":"down"`/`"degraded"` 키워드로 구분. 주소·모델명은 응답·로그에 노출하지 않음(`app/api/health.py`). 기존 필드(`status`·`llm_provider`)는 그대로라 `install.sh`·`redeploy.sh`의 curl, 테스트 호환 확인(정확 일치 단언 1곳 `test_static.py` 갱신). 테스트 `test_health.py` 추가: mock·vllm 정상·다운(200+degraded)·30초 캐시·재확인·주소 비노출·`probe_vllm` 실HTTP(MockTransport). 문서 `02-architecture.md` §5.2 갱신. 외부 감시 설정 제안: UptimeRobot 등 키워드 모니터로 `"status":"ok"` 존재 확인, LLM 장애 알림은 `"llm":"down"` 키워드 존재 시 알림 모니터를 별도로.
+   - **방 WebSocket 부하(로컬 데모 서버 8081, fake Redis·mock, `tools/loadtest_room.py`):** 가상 사용자 25명(순서 입장), 120ms마다 이동, 평균 20초마다 채팅, 180초.
+
+     | 항목 | 결과 |
+     |---|---|
+     | 역할 분포 | player 20 / spectator 5 (정원 초과 21~25번째는 관람 모드 — 확인) |
+     | 이동 전송 / 서버 거절 | 29,596 / 1,791 (6%: 무작위 보행이 벽·타일 경계에 부딪힘 — 정상 동작) |
+     | 이동 왕복(본인 `player_moved` 수신까지) | n=27,805, p50 3.7ms / p95 9.9ms / p99 13.0ms / max 83.8ms |
+     | 채팅 왕복(본인 echo) | n=182, p50 4.6ms / p95 10.6ms / max 13.0ms (거절 0) |
+     | 수신 메시지(브로드캐스트 포함, 전 클라이언트 합) | 약 70만 건 (~3.9k/s) |
+     | 끊김·오류 | 0 |
+     | 서버 CPU(ps, 5초 샘플) | 평균 11.8% / 최대 18.1% (코어 1개 기준) |
+     | 서버 RSS | 69MB 일정(누수 징후 없음) |
+
+     한계: 같은 Mac 안 로컬 루프백이라 네트워크 지연(Cloudflare·모바일)은 제외된 순수 서버 처리 시간. 정원 20명 기준 입력 약 170 msg/s, 브로드캐스트 팬아웃 ~3.9k/s가 코어 1개의 1/8 수준 → 여유가 크다. (첫 시도는 8081에 이미 떠 있던 다른 세션의 데모 서버에 붙어 중간에 끊겨 무효 처리했고, 포트를 비운 뒤 새 서버로 재측정했다.)
+   - **vLLM 동시 처리(`server/scripts/vllm_concurrency.py`, Mac→vLLM 직접, `run_harness` 경로, 타임아웃 8초, `--max-num-seqs 8`):** 동시 N건을 한꺼번에 시작하는 라운드를 반복(라운드 사이 2초).
+
+     | 동시 제보 | 건수 | p50 | p95 | max | 폴백(>8초) |
+     |---|---|---|---|---|---|
+     | 1 | 24 | 2144ms | 2447ms | 2452ms | 0% |
+     | 4 | 24 | 2328ms | 2556ms | 2571ms | 0% |
+     | 8 | 24 | 2555ms | 2804ms | 2811ms | 0% |
+     | 12 | 24 | 2751ms | 4908ms | 5027ms | 0% |
+     | 16 | 32 | 3877ms | 5353ms | 5415ms | 0% |
+     | 20 | 40 | 5023ms | 7273ms | 7327ms | 0% |
+     | 24 | 24 | 5183ms | 7692ms | 7695ms | 0% |
+
+     해석: 8건까지는 한 배치로 처리돼 지연이 거의 일정(~2.5초). 8을 넘으면 8건씩 대기열 파도가 생겨 약 2.5초 × ceil(N/8)로 늘어난다. 폴백은 **동시 24건까지 0건**이었으나 24건의 max가 7.7초라 8초 벽에 거의 닿아 있어, **동시 약 25~26건부터 폴백이 나기 시작**할 것으로 추정(25건 이상은 측정하지 않음).
+   - **권장·제안(구현하지 않음):**
+     1. 현재 설정으로 조치 불필요: 정원 20명 + 제보 쿨다운 5분(ADR-019)이라 20명이 같은 순간 제보해도 max ≈ 7.3초로 폴백이 나지 않고, 실제 동시 제보는 보통 1~3건. 다만 `POST /api/reports`는 관람자(최대 100명)도 호출 가능해 이론상 동시 상한은 정원보다 크다.
+     2. (선택, 저비용) 서버측 동시 호출 상한: `asyncio.Semaphore(8)`(= vLLM `max-num-seqs`)로 호출을 제한하고, 대기가 길면(예: 대기 16건 초과) 즉시 폴백 카드를 반환해 8초 타임아웃에 몰리는 것을 방지. 근거: 8 초과분은 어차피 vLLM 안에서 대기하므로 총 처리량은 같다.
+     3. (선택) 타임아웃 8→12초 상향: 24건 동시에도 7.7초라 마진이 작다. 단 사용자는 최대 12초를 기다리게 됨(UX) → 실사용 동시성이 낮은 지금은 보류 권장.
+     4. 외부 감시 5분 간격이면 vLLM 부하는 30초 캐시 덕에 무시할 수준. 공유 직후 몇 시간은 `llm:"down"` 알림을 켜 두길 권장.
+   - 변경 파일: `server/app/api/health.py`, `server/tests/test_health.py`, `server/tests/test_static.py`, `server/scripts/vllm_concurrency.py`(신규), `tools/loadtest_room.py`(신규), `docs/02-architecture.md`, `docs/03-progress.md`. 검증: `uv run pytest` 208 통과, `ruff` 무경고. 측정 중 vLLM 호출 약 330건(공개 서비스와 공유), 공개 사이트 부하 없음, 데모 서버 종료 확인.
+
+### 모바일 레이아웃 A1' (2026-12-09, Sonnet 서브세션)
+   - **배경:** 모바일 점검에서 960px 고정 레이아웃 때문에 휴대폰에서 입장 모달·제보 버튼이 화면 밖으로 잘리는 문제 확인. 사용자가 "전체 지도를 소수 배율로 보여 주는 A1'"로 확정(ADR-034). 요구: 도트가 깨져 보이지 않을 것, 말풍선을 읽을 수 있을 것.
+   - **구현:** 960px 미만에서 내부 해상도 1440x960(카메라 줌 3)로 그리고 CSS로 폭에 맞춰 줄임. 이름표·말풍선은 DOM 그대로 두고 위치만 배율 연동, 스테이지 가장자리에서 안쪽으로 밀기, 단어 단위 줄바꿈. 모달은 화면 기준 `position: fixed`·`100dvh`·`max-height`, 채팅줄·패널 폭 100%, 가로 모드는 폭 ≤ 높이x1.5(지도 전체가 한 화면에). 960px 이상은 기존과 동일(960x640, `pixelated`).
+   - **변경 파일:** `client/src/game/viewScale.ts`(신규), `client/src/game/viewScale.test.ts`(신규), `client/src/main.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/ui/entityLabels.ts`, `client/src/style.css`, `docs/02-architecture.md`, `docs/04-decisions.md`(ADR-034), `docs/03-progress.md`.
+   - **검증:** `tsc --noEmit` 통과, `vitest` 35개 통과(신규 7개). 내장 브라우저 에뮬레이션(로컬 데모)으로 375x812·360x740·812x375·768x1024·데스크톱(1024) 확인: 가로 스크롤 없음, 입장·제보 모달 화면 안, 채팅줄 버튼 보임, 탭 이동 좌표 정확(타일 (24,9) 탭 → 발밑 x=306 = 예상 306.25), 말풍선이 오른쪽 가장자리에서도 잘리지 않음.
+   - **남은 이슈:** 실기기(iOS Safari·안드로이드 크롬)·화상 키보드 확인 안 함. 입력창 16px(iOS 자동 확대 방지)·터치 영역 44px·`touch-action`·모바일용 안내 문구(Enter/스페이스)는 미적용. 줌은 로드 시점 폭으로 정해져 회전 후 새로고침 전까지 유지됨(표시는 CSS로 따라감). `dist` 빌드·배포는 하지 않음(공개 사이트에는 아직 미반영).
 
 ## 이슈 / 메모
 

@@ -52,7 +52,7 @@ def test_public_assets_short_cache(web):
 def test_api_takes_priority(web):
     r = web.get("/api/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "llm_provider": "mock"}
+    assert r.json() == {"status": "ok", "llm_provider": "mock", "llm": "mock"}
 
 
 def test_unknown_api_path_is_404_not_index(web):

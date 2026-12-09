@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, MAP, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, propKey, type Direction,
+  CHARACTER, MAP, MAP_COLS, MAP_ROWS, PROP_ORDER, STAND_KEY, TILE_SIZE, characterFrame, propKey, type Direction,
 } from '../assets/manifest';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
@@ -65,6 +65,9 @@ export class PlazaScene extends Phaser.Scene {
   }
 
   create(): void {
+    // 내부 해상도가 원본(480x320)의 정수 배이므로 카메라를 그만큼 확대해 지도 전체를 채운다(ADR-034)
+    const zoom = this.scale.width / (MAP_COLS * TILE_SIZE);
+    this.cameras.main.setZoom(zoom).centerOn((MAP_COLS * TILE_SIZE) / 2, (MAP_ROWS * TILE_SIZE) / 2);
     const map = this.make.tilemap({ key: MAP.key });
     const tileset = map.addTilesetImage(MAP.tilesetName, 'tiles');
     if (!tileset) throw new Error('tileset not found in map');
@@ -98,11 +101,18 @@ export class PlazaScene extends Phaser.Scene {
     this.panel.setStatus('입장 전');
     getBoard().then((b) => { if (!this.welcomed) this.applyBoard(b); }).catch(() => undefined);
 
+    // 캔버스가 CSS로 줄어들면(ADR-034) 탭 좌표 변환 배율을 다시 계산한다
+    const stageObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => this.scale.refresh())
+      : null;
+    stageObserver?.observe(this.game.canvas);
+
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.releaseKeys);
     this.events.once('shutdown', () => {
+      stageObserver?.disconnect();
       window.removeEventListener('keydown', this.onKeyDown);
       window.removeEventListener('keyup', this.onKeyUp);
       window.removeEventListener('blur', this.releaseKeys);
