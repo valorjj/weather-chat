@@ -44,6 +44,13 @@ describe('api', () => {
     await expect(postReport({ nickname: 'a', location_hint: '', text: 'x' }, f as unknown as typeof fetch))
       .rejects.toMatchObject({ status: 429, retryAfterSeconds: 42 });
   });
+
+  it('handles a non-JSON 429 from Cloudflare rate limiting', async () => {
+    vi.stubGlobal('sessionStorage', new FakeStorage());
+    const f = vi.fn(async () => new Response('<html>rate limited</html>', { status: 429 }));
+    await expect(postReport({ nickname: 'a', location_hint: '', text: 'x' }, f as unknown as typeof fetch))
+      .rejects.toMatchObject({ status: 429, retryAfterSeconds: null });
+  });
 });
 
 describe('RoomSocket', () => {

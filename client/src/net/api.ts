@@ -10,7 +10,8 @@ export class ApiError extends Error {
   /** 429 쿨다운이면 남은 초, 아니면 null */
   get retryAfterSeconds(): number | null {
     if (this.status !== 429) return null;
-    return (this.body as CooldownResponse).retry_after_seconds ?? null;
+    // Cloudflare 요청 제한(ADR-027)의 429는 JSON 본문이 없어 body 가 null 이다
+    return (this.body as CooldownResponse | null)?.retry_after_seconds ?? null;
   }
 }
 

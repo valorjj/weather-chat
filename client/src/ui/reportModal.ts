@@ -101,6 +101,8 @@ export function openReportModal(nickname: string, post: typeof postReport = post
       if (e instanceof ApiError && e.retryAfterSeconds !== null) {
         cooldownUntil = Date.now() + e.retryAfterSeconds * 1000;
         startCooldownUi();
+      } else if (e instanceof ApiError && e.status === 429) {
+        error.textContent = '요청이 너무 잦아요. 10초쯤 뒤에 다시 시도해 주세요.';
       } else if (e instanceof ApiError && e.status === 422) {
         error.textContent = '입력을 확인해 주세요. 쓸 수 없는 표현이 있거나 글자 수가 맞지 않아요.';
       } else {
