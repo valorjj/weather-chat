@@ -13,11 +13,13 @@ import type { BoardSnapshot, Dir, GearProp, Player, Role, ServerMessageOf } from
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
-import { isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
+import { hideBoot, setBootProgress } from '../ui/bootScreen';
+import { focusKind, isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { CHAT_REJECT_MESSAGE } from '../ui/labels';
-import { openReportModal } from '../ui/reportModal';
+import { isReportModalOpen, openReportModal } from '../ui/reportModal';
+import { decideShortcut } from '../ui/shortcuts';
 import { showToast } from '../ui/toast';
 
 const STEP_MS = 120;
@@ -125,12 +127,13 @@ export class PlazaScene extends Phaser.Scene {
     });
 
     const start = planStart();
-    if (start.autoJoin) this.join(start.autoJoin); // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
+    if (start.autoJoin) { setBootProgress('connect', 0.5); this.join(start.autoJoin); } // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
     else this.openJoinModal(start.prefill);
   }
 
   private openJoinModal(prefill: string): JoinModal {
     this.joinModal ??= showJoinModal((nick) => this.join(nick), prefill);
+    hideBoot(); // 입장 모달이 떴으니 로딩 화면을 치운다
     return this.joinModal;
   }
 
@@ -193,6 +196,7 @@ export class PlazaScene extends Phaser.Scene {
   }
 
   private fatal(message: string): void {
+    hideBoot();
     this.panel.setStatus('연결 종료');
     this.banner.showFatal(message);
     this.chatBar.setMode('disabled');
@@ -202,6 +206,7 @@ export class PlazaScene extends Phaser.Scene {
   private onWelcome(m: ServerMessageOf<'welcome'>): void {
     // 재접속 시 상태를 서버 기준으로 다시 만든다
     this.welcomed = true;
+    hideBoot();
     this.entities.forEach((e) => e.sprite.destroy());
     this.entities.clear();
     this.labels.clear();
@@ -345,6 +350,17 @@ export class PlazaScene extends Phaser.Scene {
   }
 
   private onKeyDown = (ev: KeyboardEvent): void => {
+    // 단축키(ADR-038): / 채팅, Cmd·Ctrl·Alt+Enter 제보, Esc 입력 해제. 모달 안의 Esc·제출은 reportModal이 처리
+    const act = decideShortcut(ev, {
+      touch: isTouchPrimary(),
+      welcomed: this.welcomed,
+      role: this.welcomed ? this.role : null,
+      focus: focusKind(),
+      modal: isReportModalOpen() ? 'report' : isModalOpen() ? 'other' : 'none',
+    });
+    if (act === 'focus-chat') { ev.preventDefault(); this.chatBar.focus(); return; }
+    if (act === 'open-report') { ev.preventDefault(); this.openReport(); return; }
+    if (act === 'blur-input') { ev.preventDefault(); (document.activeElement as HTMLElement).blur(); return; }
     if (this.inputBlocked() || !this.welcomed) return;
     const dir = KEY_DIRS[ev.key];
     if (dir) {

@@ -4,8 +4,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>강남 체감날씨 광장</title>
+    <!-- 폰트를 JS 번들과 병렬로 내려받는다(FontFace 로딩과 같은 CORS 모드라 crossorigin 필요) -->
+    <link rel="preload" href="/assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* 첫 로딩 화면(JS·CSS 번들보다 먼저 보이도록 인라인). ADR-038 */
+      #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #1b1b24; color: #ececf2; font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; transition: opacity 0.25s; }
+      #boot.done { opacity: 0; pointer-events: none; }
+      #boot h1 { margin: 0; font-size: 22px; font-weight: 700; }
+      #boot-bar { width: min(240px, 70vw); height: 12px; padding: 2px; border: 2px solid #6cb6ff; background: #262633; }
+      #boot-fill { width: 4%; height: 100%; background: repeating-linear-gradient(90deg, #6cb6ff 0 6px, #3c84c6 6px 8px); transition: width 0.2s steps(8); }
+      #boot-msg { margin: 0; min-height: 1.4em; font-size: 13px; color: #9a9ab0; }
+      #boot-retry { display: none; padding: 8px 16px; border: 0; border-radius: 6px; background: #2f7dd1; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+      #boot.failed #boot-retry { display: block; }
+      #boot.failed #boot-bar { border-color: #ff8a80; }
+      #boot.failed #boot-fill { background: #ff8a80; }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-live="polite">
+      <h1>강남 체감날씨</h1>
+      <div id="boot-bar"><div id="boot-fill"></div></div>
+      <p id="boot-msg">불러오는 중…</p>
+      <button id="boot-retry" type="button" onclick="location.reload()">새로고침</button>
+      <noscript><p id="boot-noscript">JavaScript를 켜야 광장을 볼 수 있어요.</p></noscript>
+    </div>
+    <script>
+      // 번들 로딩 실패·무한 대기 대비: 스크립트 로드 오류 또는 15초 넘게 화면이 남으면 안내와 새로고침 버튼을 보인다
+      (function () {
+        function fail(msg) {
+          var b = document.getElementById('boot');
+          if (!b || b.className.indexOf('done') >= 0) return;
+          b.className = 'failed';
+          document.getElementById('boot-msg').textContent = msg;
+        }
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') fail('불러오지 못했어요. 네트워크를 확인하고 새로고침해 주세요.');
+        }, true);
+        setTimeout(function () { fail('시간이 오래 걸리고 있어요. 새로고침해 보세요.'); }, 15000);
+      })();
+    </script>
     <div id="app">
       <div id="main">
         <div id="stage">

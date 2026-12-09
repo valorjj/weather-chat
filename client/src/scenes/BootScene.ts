@@ -1,13 +1,20 @@
 import Phaser from 'phaser';
+import { failBoot, setBootProgress } from '../ui/bootScreen';
 import { CHARACTER, MAP, PROP_ORDER, PROP_SIZE, STAND_KEY, STAND_URL, TILESET, characterKey, characterUrl, propKey, propUrl } from '../assets/manifest';
 
 /** 매니페스트 에셋을 로드한 뒤 PlazaScene으로 넘어간다. */
 export class BootScene extends Phaser.Scene {
+  private failed: string[] = [];
+
   constructor() {
     super('BootScene');
   }
 
   preload(): void {
+    // 실제 로딩 진행도를 첫 로딩 화면 막대에 반영한다(ADR-038)
+    this.failed = [];
+    this.load.on('progress', (v: number) => setBootProgress('assets', v));
+    this.load.on('loaderror', (file: Phaser.Loader.File) => this.failed.push(file.key));
     this.load.image(TILESET.key, TILESET.url);
     this.load.tilemapTiledJSON(MAP.key, MAP.url);
     for (let v = 0; v < CHARACTER.variants; v++) {
@@ -23,6 +30,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (this.failed.length > 0) {
+      // 에셋이 빠진 채로 시작하면 광장 장면이 깨지므로, 안내와 새로고침 버튼을 보인다
+      failBoot('그림을 불러오지 못했어요. 새로고침해 주세요.');
+      return;
+    }
+    setBootProgress('connect', 0);
     this.scene.start('PlazaScene');
   }
 }

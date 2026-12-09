@@ -1,4 +1,5 @@
 import { byId, isTouchPrimary } from './dom';
+import { reportShortcutLabel } from './shortcuts';
 
 export const CHAT_MAX = 40;
 
@@ -21,6 +22,10 @@ export class ChatBar {
     this.input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') this.input.blur();
     });
+    if (!isTouchPrimary()) {
+      const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+      this.reportBtn.title = `제보하기 (${reportShortcutLabel(nav.userAgentData?.platform ?? navigator.platform ?? '')})`;
+    }
     this.reportBtn.addEventListener('click', () => { this.reportBtn.blur(); onReport(); });
   }
 
@@ -29,7 +34,7 @@ export class ChatBar {
     this.input.disabled = !on;
     byId<HTMLButtonElement>('chat-send').disabled = !on;
     this.input.placeholder = on
-      ? (isTouchPrimary() ? '채팅 (최대 40자)' : '채팅 (Enter로 전송, 최대 40자)')
+      ? (isTouchPrimary() ? '채팅 (최대 40자)' : '채팅 (/ 로 열기, Enter로 전송, 최대 40자)')
       : mode === 'spectator' ? '관람 중에는 채팅할 수 없어요' : '입장 후 채팅할 수 있어요';
     this.reportBtn.disabled = mode === 'disabled';
   }

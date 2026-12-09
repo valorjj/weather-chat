@@ -2,8 +2,9 @@ import { ApiError, postReport } from '../net/api';
 import { formatCountdown } from '../game/time';
 import { stripTag } from '../net/nickname';
 import type { PostReportResponse } from '../protocol';
-import { byId, el, modalClosed, modalOpened } from './dom';
+import { byId, el, focusKind, isTouchPrimary, modalClosed, modalOpened } from './dom';
 import { MOOD_LABEL } from './labels';
+import { decideShortcut } from './shortcuts';
 
 export const HINT_MAX = 30;
 export const TEXT_MAX = 120;
@@ -57,7 +58,10 @@ export function openReportModal(nickname: string, post: typeof postReport = post
     modalClosed();
   };
   const onKey = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') close();
+    if (ev.key === 'Escape') { close(); return; }
+    // Cmd/Ctrl/Alt+Enter: 입력란에 포커스가 있으면 제출. 쿨다운·처리 중이면 버튼이 비활성이라 click이 무시된다
+    const act = decideShortcut(ev, { touch: isTouchPrimary(), welcomed: true, role: null, focus: focusKind(), modal: 'report' });
+    if (act === 'submit-report') { ev.preventDefault(); submit.click(); }
   };
   window.addEventListener('keydown', onKey, true);
   cancel.addEventListener('click', close);

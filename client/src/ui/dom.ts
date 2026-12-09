@@ -29,6 +29,13 @@ export function modalOpened(): void { openModals++; }
 export function modalClosed(): void { openModals = Math.max(0, openModals - 1); }
 export function isModalOpen(): boolean { return openModals > 0; }
 
+/** 포커스된 입력 종류: 채팅 입력창 / 그 밖의 입력창·텍스트 영역 / 없음 (단축키 판정용) */
+export function focusKind(): 'none' | 'chat' | 'field' {
+  const a = document.activeElement;
+  if (a instanceof HTMLInputElement && a.id === 'chat-input') return 'chat';
+  return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement ? 'field' : 'none';
+}
+
 /** 입력창에 포커스가 있는가 (게임 키 입력 차단용) */
 export function isTyping(): boolean {
   const a = document.activeElement;

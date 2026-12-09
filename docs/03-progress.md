@@ -126,6 +126,12 @@
    - **검증:** `tsc --noEmit` 통과, `vitest` 45개 통과(신규: 변형 함수 6개 — 태그·대소문자·태그만 의존·해시 폴백·결정성/범위·8종 분포, 시트 4개 — 크기 48x128 x8·사람 위치/발 위치·변형 간 실루엣 동일·빌더 재생성이 커밋된 PNG와 일치), `vite build` 통과, 서버 `pytest` 214개 통과. 로컬 데모(8081)+dev(5174)에서 닉네임 3개 탭 입장: 주황·분홍·빨강으로 다르게 보이고(태그 4e0c→4번 주황 일치), 위·오른쪽 이동 시 후면·옆모습 걷기 확인, 375x812 모바일 폭에서도 구분됨. 콘솔 오류 없음. 데모·dev 서버 종료.
    - **남은 이슈:** 태그 4자리 % 8이라 두 사람이 같은 색일 수 있다(8명 중 겹침 확률 높음, 이름표로 구분). 걷기 팔 흔들기는 정면·후면에서 손 높이 1px 차이만 있다.
 
+### T16 첫 로딩 표시 + 키보드 단축키 (2026-12-09, Sonnet 서브세션, ADR-038)
+   - **원인(측정/추정):** 빌드 결과 JS 1,221KB(gzip 329KB) 단일 파일, 폰트 505KB, 에셋(맵·소품·캐릭터) 약 84KB. 순서가 HTML → JS 다운로드·파싱 → 그제서야 폰트 요청 → 폰트 완료 후 Phaser 시작 → 에셋 로드 → WS 접속으로 **직렬**이었고 그동안 화면에 아무것도 없었다. 로컬 루프백은 지연이 거의 없어 실측이 의미 없으므로 용량 기준 추정: 10Mbps에서 JS 0.26초 + 폰트 0.40초 직렬 ≈ 0.7초(+왕복), 5Mbps(모바일)에서 ≈ 1.3초. 폰트 preload 후 둘이 병렬이라 max(JS, 폰트) ≈ 0.4초(5Mbps에서 0.8초)로 줄고, 재방문·재배포 때는 Phaser(316KB) 청크가 캐시에 남는다. preload한 폰트는 `FontFace` 로딩이 같은 요청을 재사용(리소스 항목 1건 확인).
+   - **구현:** `index.html`(인라인 로딩 화면 + preload + 스크립트 오류/15초 대비 스크립트), `ui/bootScreen.ts`(`setBootProgress`·`hideBoot`·`failBoot`·`bootPercent`), `main.ts`(폰트 단계·예외 처리), `BootScene`(loader `progress`, `loaderror` 시 실패 화면), `PlazaScene`(입장 모달·welcome·fatal에서 `hideBoot`, 단축키 연결), `ui/shortcuts.ts`(판정 순수 함수), `ui/dom.ts`(`focusKind`), `ui/chatBar.ts`(placeholder·버튼 title), `ui/reportModal.ts`(Cmd/Ctrl/Alt+Enter 제출), `vite.config.ts`(Phaser 청크 분리).
+   - **검증:** `tsc --noEmit` 통과, `vitest` 62개 통과(신규 shortcuts·bootScreen), `vite build` 통과(앱 11KB + Phaser 316KB gzip), 서버 `pytest` 214개 통과. 로컬 데모+dev(에셋 1.2초 지연 프록시)에서 로딩 화면이 보이다가 입장 모달이 뜨며 사라짐. 입장 후 `/`로 채팅 포커스(`/`가 입력창에 남지 않음), 채팅 중 `a/b` 입력·방향키가 캐릭터를 움직이지 않음, Esc로 포커스 해제, `Cmd+Enter`로 제보 모달 열기·입력 후 `Cmd+Enter` 제출, 쿨다운 중 `Ctrl/Alt+Enter`로 열어 제출하면 남은 시간 안내만 뜨고 제출 안 됨, Esc로 제보 모달 닫힘, 입장 모달은 Esc로 안 닫힘. 375px 터치 에뮬레이션: placeholder 기존 그대로, 버튼 title 없음, 가로 스크롤 없음.
+   - **남은 이슈:** 느린 네트워크 스로틀 실측은 못 했고 용량 기준 추정이다. 에셋 로드 실패 화면은 강제로 재현하지 못함(코드 경로만). WASD 이동은 원래 없음(방향키만). `dist` 빌드물은 커밋·배포하지 않음.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요
