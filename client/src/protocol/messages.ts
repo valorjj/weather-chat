@@ -7,6 +7,7 @@ export type ClientMessage =
   | { type: 'move'; x: number; y: number }
   | { type: 'chat'; text: string }
   | { type: 'appearance'; kind: CharacterKind; color: number }
+  | { type: 'sit'; sitting: boolean }
   | { type: 'promote' };
 
 // ---- 서버 → 클라이언트
@@ -23,6 +24,8 @@ export type ServerMessage =
   | { type: 'chat'; session_id: string; nickname: string; text: string }
   | { type: 'chat_rejected'; reason: 'banned' | 'rate_limited' | 'spectator' | 'invalid' }
   | { type: 'player_updated'; player: Player }
+  | { type: 'player_sat'; session_id: string; sitting: boolean; x: number; y: number; dir: Dir }
+  | { type: 'sit_rejected'; reason: 'no_bench' | 'taken' }
   | { type: 'appearance_rejected'; reason: 'rate_limited' }
   | { type: 'capacity'; player_count: number; capacity: number; seat_available: boolean }
   | { type: 'promoted'; you: You; player: Player }

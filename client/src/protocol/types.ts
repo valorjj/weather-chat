@@ -34,6 +34,31 @@ export interface RecentReport {
   created_at: string; // ISO8601 UTC
 }
 
+/** 기상청 실황 (ADR-050, docs/02-architecture.md §5.6). 서버가 정규화한 값만 온다. */
+export type KmaPrecip =
+  | 'NONE' | 'RAIN' | 'RAIN_SNOW' | 'SNOW' | 'SHOWER' | 'DRIZZLE' | 'DRIZZLE_SNOW' | 'SNOW_FLURRY';
+export type KmaSky = 'CLEAR' | 'PARTLY_CLOUDY' | 'CLOUDY';
+export interface KmaHourly { time: string; sky: KmaSky | null; precip: KmaPrecip; temp_c: number | null }
+export interface KmaSnapshot {
+  source: string;
+  observed_at: string;
+  temp_c: number | null;
+  feels_like_c: number | null;
+  rain_mm: number | null;
+  precip: KmaPrecip;
+  sky: KmaSky | null;
+  humidity: number | null;
+  wind_speed: number | null;
+  wind_dir_deg: number | null;
+  wind_dir_label: string | null;
+  temp_min: number | null;
+  temp_max: number | null;
+  pop: number | null;
+  hourly: KmaHourly[];
+  fetched_at: string;
+  stale: boolean;
+}
+
 export interface BoardSnapshot {
   region_code: RegionCode;
   window_minutes: number;
@@ -43,6 +68,8 @@ export interface BoardSnapshot {
   recent_reports: RecentReport[];
   dominant_mood: WeatherMood;
   generated_at: string;
+  /** 기상청 실황. 비활성·아직 수집 전이면 null (구버전 서버에는 필드 자체가 없다) */
+  kma?: KmaSnapshot | null;
 }
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
@@ -59,6 +86,8 @@ export interface Player {
   character: CharacterKind;
   /** 옷 색 0~7. null이면 닉네임 태그로 자동(ADR-035). 구버전 서버는 필드가 없을 수 있다 */
   color?: number | null;
+  /** 벤치에 앉은 상태 (ADR-048). 구버전 서버는 필드가 없을 수 있다 */
+  sitting?: boolean;
 }
 
 export interface You {

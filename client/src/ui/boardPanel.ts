@@ -3,6 +3,9 @@ import { propKey, propUrl, PROP_ORDER } from '../assets/manifest';
 import type { BoardSnapshot, GearProp, RecentReport } from '../protocol';
 import { byId, el } from './dom';
 import { MOOD_LABEL, PROP_LABEL } from './labels';
+import {
+  compareLine, fmtTemp, observedLabel, precipText, skyIcon, skyLabel, windText,
+} from './kmaView';
 
 const BADGE_SCALE = 3; // 16px 원본 → 48px (정수 배율, pixelated)
 
@@ -13,6 +16,7 @@ export class BoardPanel {
   private props = byId('board-props');
   private reports = byId('board-reports');
   private status = byId('conn-status');
+  private kma = byId('board-kma');
   private last: BoardSnapshot | null = null;
 
   constructor() {
@@ -24,6 +28,7 @@ export class BoardPanel {
 
   update(board: BoardSnapshot): void {
     this.last = board;
+    this.renderKma(board);
     this.mood.textContent = MOOD_LABEL[board.dominant_mood];
     this.mood.dataset.mood = board.dominant_mood;
 
@@ -38,6 +43,41 @@ export class BoardPanel {
       ...(active.length ? active.map((p) => this.badge(p, board)) : [el('li', { class: 'empty', text: '활성 소품이 없어요' })]),
     );
     this.renderReports(board.recent_reports);
+  }
+
+  /** 기상청 실황 카드. 데이터가 없으면 '정보 없음', 마지막 성공이 오래됐으면 '지연' 표시 */
+  private renderKma(board: BoardSnapshot): void {
+    const k = board.kma;
+    this.kma.classList.toggle('stale', !!k?.stale);
+    if (!k || k.temp_c === null) {
+      this.kma.replaceChildren(el('div', { class: 'kma-empty', text: '기상청 정보 없음' }));
+      return;
+    }
+    const range = k.temp_min !== null && k.temp_max !== null ? `오늘 ${fmtTemp(k.temp_min)} / ${fmtTemp(k.temp_max)}` : '';
+    const pop = k.pop !== null ? `강수확률 ${k.pop}%` : '';
+    const cell = (label: string, value: string): HTMLElement =>
+      el('div', { class: 'kma-cell' }, [el('span', { class: 'k', text: label }), el('span', { text: value })]);
+    this.kma.replaceChildren(
+      el('div', { class: 'kma-main' }, [
+        el('span', { class: 'kma-icon', text: skyIcon(k.precip, k.sky), attrs: { 'aria-hidden': 'true' } }),
+        el('span', { class: 'kma-temp', text: fmtTemp(k.temp_c) }),
+        el('div', { class: 'kma-sub' }, [
+          el('div', { text: skyLabel(k) }),
+          el('div', { class: 'muted', text: k.feels_like_c !== null ? `체감 ${fmtTemp(k.feels_like_c)}` : '' }),
+        ]),
+      ]),
+      el('div', { class: 'kma-grid' }, [
+        cell('강수', precipText(k)),
+        cell('바람', windText(k)),
+        cell('습도', k.humidity !== null ? `${k.humidity}%` : '-'),
+        cell('오늘', [range.replace('오늘 ', ''), pop].filter(Boolean).join(' · ') || '-'),
+      ]),
+      el('div', { class: 'kma-compare', text: compareLine(k, board.dominant_mood) }),
+      el('div', { class: 'kma-foot muted' }, [
+        el('span', { text: k.stale ? '⚠ 업데이트 지연 중' : observedLabel(k.observed_at) }),
+        el('span', { text: '출처: 기상청' }),
+      ]),
+    );
   }
 
   private badge(p: Exclude<GearProp, 'NONE'>, board: BoardSnapshot): HTMLElement {

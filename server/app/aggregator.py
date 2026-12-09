@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel
 
 from app.config import Settings
+from app.kma.models import KmaSnapshot
 from app.store.realtime import RealtimeStore
 from app.store.sqlite_repo import SqliteReportRepo
 
@@ -37,6 +38,7 @@ class BoardSnapshot(BaseModel):
     recent_reports: list[RecentReport]
     dominant_mood: str
     generated_at: str
+    kma: KmaSnapshot | None = None  # 기상청 실황 (ADR-050). 비활성·데이터 없음이면 null
 
 
 def _iso(epoch: int) -> str:
@@ -44,7 +46,8 @@ def _iso(epoch: int) -> str:
 
 
 async def build_board_snapshot(
-    store: RealtimeStore, repo: SqliteReportRepo, settings: Settings, now: int
+    store: RealtimeStore, repo: SqliteReportRepo, settings: Settings, now: int,
+    kma: KmaSnapshot | None = None,
 ) -> BoardSnapshot:
     counts = await store.prop_reporter_counts(now)
     ordered_counts = {p: counts[p] for p in PROP_ORDER if counts.get(p, 0) >= 1}
@@ -78,4 +81,5 @@ async def build_board_snapshot(
         recent_reports=[RecentReport(**{**r, "created_at": _iso(r["created_at"])}) for r in recent],
         dominant_mood=dominant,
         generated_at=_iso(now),
+        kma=kma,
     )

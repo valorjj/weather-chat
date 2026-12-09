@@ -168,6 +168,28 @@
    - **검증:** client typecheck·test 80개·build, server pytest 245개·ruff 통과. 로컬 데모 3탭: 한 탭에서 변경 → 다른 탭 즉시 반영, 이동 키 누른 채 변경해도 오류 없음, 새로고침 뒤 선택 유지, 새 탭 입장 때 저장된 외형 사용, 375px 레이아웃 확인.
    - **남은 이슈:** 꾸미기 창은 DOM 테스트 환경이 없어 vitest로는 순수 로직(저장·join·`playerVariant`)만 확인. 같은 브라우저 탭들이 localStorage를 공유하므로 탭마다 다른 외형을 "기본값"으로 쓰진 못한다(마지막 선택이 기본). 실서비스는 재배포 전까지 옛 동작.
 
+### T22 벤치에 앉기 (2026-12-09, Sonnet 서브세션, ADR-048)
+
+   - **완료:** `build_character_pixellab.py`가 PixelLab 앉은 프레임(44x44)을 창(14~29, 0~31)으로 잘라 8색 재채색한 `characters/{m,f}_{0..7}_sit.png`(16x32) 16장 생성(기존 시트 112x128 불변). 서버: `Tilemap.benches`/`can_sit_at`, `sit` 메시지·`player_sat`·`sit_rejected`, `Player.sitting`(스냅샷·재접속·외형 변경 유지, `move` 수락 시 해제, 칸마다 1명). 클라이언트: `game/sit.ts`(밑동 칸·판정·`SitIntent` 연속 2회/0.4초), 위 방향키 막힘 → 앉기, 다른 방향키 → 일어서기, 벤치 탭 → 걸어가 앉기(터치), 앉은 그림 +18px·벤치 위 depth·이름표 위치 보정.
+   - **변경 파일:** `tools/build_character_pixellab.py`, `server/app/room/{tilemap,manager,ws}.py`, `server/tests/room/{test_sit(신규),test_ws}.py`, `client/src/{game/sit(.test).ts(신규),protocol/*,assets/manifest.ts,scenes/{BootScene,PlazaScene}.ts}`, `client/public/assets/characters/*_sit.png`(16장 신규), `docs/{02-architecture,06-assets-2d,04-decisions}.md`, `client/public/assets/CREDITS.md`.
+   - **검증:** client typecheck·test 91개·build, server pytest 279개·ruff 통과(기존 시트 16장 바이트 동일). 로컬 데모 2탭: 벤치 탭→걷고 앉기, 방향키 위 2회→앉기, 한 벤치 2칸에 2명, 다른 탭에 즉시 반영, 앉은 채 꾸미기로 색 변경 시 앉은 상태 유지, 아래 키로 일어서기, 새로고침·재입장 시 앉은 모습 유지, 375px에서 탭으로 앉기. 스크린샷은 세션 노트 `T22-screens/`.
+   - **남은 이슈:** 앉은 상태에서 방향키 위는 그대로 앉아 있음(일어서려면 다른 방향). Vite 개발 서버는 다른 세션이 `client/`를 수정하면 전체 리로드되어 확인은 `vite preview`로 했다. 휴대폰 테스트에서 첫 탭 1회는 걷기 시작이 안 먹었다가 두 번째 탭에서 동작(에뮬레이션 초기 포커스 문제로 추정, 재현 안 됨). 같은 벤치 칸에 두 명이 서 있을 수 있어(서버는 점유를 막지 않음) 뒤에 앉으려는 사람은 `sit_rejected: taken`.
+
+### T23 강남역다운 빌딩 후보 생성 (2026-12-09, Sonnet 서브세션, ADR-049)
+
+   - **완료:** PixelLab `create-image-pro-flash`(160x48, 기존 빌딩과 같은 프롬프트 꼬리)로 화장품·헬스 스토어(회색 금속 패널+초록 원형 잎 마크, 가상 간판 'LARA'·'Lumé'), 카페(2층 통유리·나무·검정 톤), 메디컬(의원 간판 띠+유리 커튼월+약국) 각 2후보. 카페·메디컬은 첫 시도에서 좁은 건물 옆으로 하늘·마을 배경이 보여 '벽에서 벽까지 꽉 찬 폭' 문구로 프롬프트를 고쳐 다시 뽑음(이전본은 `candidates/_old_*.png`).
+   - **사용량:** 시작 잔여 1,895회 → 끝 1,835회(총 60회, 한도 이내). 누적 Tier 1 사용 165회.
+   - **변경 파일:** `tools/third_party/pixellab_city/candidates/{cosmetics,cafe,medical}_{1,2}.png`, `_compare.png`, `_mock_*.png`(3배, bldg_b·bldg_c 옆 + 회색 보도), `_old_*.png`, 문서. 기존 `bldg_*.png`·`client/`는 건드리지 않음.
+   - **검증:** 6장 모두 160x48 확인, 가장자리 흰색 비율 점검, 모형 PNG 육안 확인.
+   - **남은 이슈(흰 여백, 고치지 않음):** cosmetics_1은 위·좌·우 가장자리가 흰색(위 약 82%, 좌우 100%), cosmetics_2는 위 100%·좌 약 12%·우 약 77%, medical_2는 가장자리 일부(4~8%)가 흰색. cafe_1·cafe_2·medical_1은 없음. 빌더가 처리 필요. 선택은 사용자 몫 → **사용자 확정: cosmetics_2·cafe_2·medical_2**(ADR-049).
+
+### T24 기상청 실황 연동 — 서버 수집기 + 현황판 카드 (2026-12-09, Sonnet 서브세션, ADR-050)
+
+   - **완료:** `server/app/kma/`(발표시각 순수 함수, 체감온도, 실제/Mock 제공자, 서비스: 10분 주기·지수 백오프·Redis 캐시·stale), `BoardSnapshot.kma` + 보드 서명에 실황 포함(WS로 푸시), 하네스 `weather_context`→vLLM `kma_now`(스키마 불변), 현황판 '기상청 실황' 카드와 '기상청 vs 광장' 한 줄, 문서·`.env.example`.
+   - **변경 파일:** `server/app/{config,aggregator,main}.py`, `server/app/kma/*`(신규), `server/app/api/{board,reports}.py`, `server/app/harness/{pipeline.py,providers/{base,limited,mock,vllm}.py}`, `server/app/room/manager.py`(서명 한 줄), `server/app/store/realtime.py`(cache_get/set), `server/tests/kma/test_kma.py`(신규), `client/src/{protocol/types.ts,ui/{boardPanel,kmaView(신규),kmaView.test(신규)}.ts,style.css}`, `client/index.html`, `server/.env.example`, 문서.
+   - **검증:** server pytest 279개·ruff, client typecheck·test 91개·build 통과. 실제 API로 강남구 정규화 확인(기온 7.1℃·체감 4.4℃·흐림·동풍 4.1m/s·오늘 6/8℃·강수확률 30%, 호출 총 약 8회). 로컬 데모(포트 8082, 실제 API 사용)에서 데스크톱·375px 카드 확인.
+   - **남은 이슈:** 운영(launchd) — 루트 `.env`의 `WEATHER_OPEN_API_KEY`·`WEATHER_OPEN_API_ENDPOINT`가 서버 프로세스에서 읽히는지(작업 디렉터리 무관, 경로는 파일 기준) 재시작 후 `/api/board`의 `kma` 확인 필요. 광장 전광판·날씨 연출은 미착수.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

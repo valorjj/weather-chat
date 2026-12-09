@@ -54,6 +54,8 @@ async def room_ws(ws: WebSocket) -> None:
                 await room.chat(member, msg["text"])
             elif kind == "appearance":
                 await room.appearance(member, msg.get("kind"), msg.get("color"))
+            elif kind == "sit":
+                await room.sit(member, msg.get("sitting", True) is True)
             elif kind == "promote":
                 await room.promote(member)
             else:

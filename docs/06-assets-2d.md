@@ -9,7 +9,7 @@
 - **날씨 소품 아이콘/오브젝트:** `16x16` px 투명 배경 PNG (ADR-014, 현황판에서는 정수 배율 확대)
 - **파일 저장 경로:** `client/public/assets/`
   - `tiles/` : 바닥, 보도블록, 광장, 강남역 출구 느낌의 배경 오브젝트
-  - `characters/` : 아바타 스프라이트 시트 남(`m_0~7.png`)·여(`f_0~7.png`) 각 8종 (옷·머리 색만 다른 변형, ADR-035)
+  - `characters/` : 아바타 스프라이트 시트 남(`m_0~7.png`)·여(`f_0~7.png`) 각 8종 (옷·머리 색만 다른 변형, ADR-035). 벤치에 앉은 자세는 시트와 별도로 정면 1프레임 16x32 `m_0~7_sit.png`·`f_0~7_sit.png`(ADR-048): 시트(112x128) 규격을 바꾸지 않고 로드 키(`character_{kind}_{v}_sit`)를 분리했다. 원본 `tools/third_party/pixellab_sit/{m,f}_sit_south.png`(44x44 캔버스)에서 창(가로 14~29, 세로 0~31)을 잘라 같은 8색 규칙으로 재채색하며(`build_character_pixellab.py`, 결정적, 창 밖으로 나가면 오류), 머리 꼭대기는 프레임 y=10(`CHARACTER.sitHeadTop`), 발 끝은 y=30·31이다. 클라이언트는 앉으면 스프라이트 발을 서 있는 위치보다 18px 올려(`SEAT_RISE_PX`) 벤치 좌석에 맞추고 depth를 벤치 그림 아래 가장자리 +1로 둔다.
   - `props/` : 날씨 소품 스프라이트 + 소품 거치대 받침(`stand.png`)
   - `ui/` : 현황판 프레임, 날씨 배지
   - `fonts/` : 캔버스 위 월드 텍스트(이름표·말풍선) 폰트 `Galmuri11.woff2` + `OFL.txt` (ADR-031). 경로는 `manifest.ts`의 `FONT`에서만 관리하고 11px의 정수배로만 쓴다.

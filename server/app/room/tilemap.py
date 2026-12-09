@@ -25,12 +25,17 @@ class Tilemap:
     spawns: tuple[tuple[int, int], ...]
     board: tuple[int, int]
     stands: dict[str, tuple[int, int]]
+    benches: frozenset[tuple[int, int]] = frozenset()  # 벤치 밑동 칸 (ADR-048)
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
 
     def is_walkable(self, x: int, y: int) -> bool:
         return self.in_bounds(x, y) and (x, y) not in self.blocked
+
+    def can_sit_at(self, x: int, y: int) -> bool:
+        """(x, y) 칸에 서서 위(벤치 쪽)를 보고 앉을 수 있는가: 바로 위 칸이 벤치 밑동 칸."""
+        return (x, y - 1) in self.benches
 
     def spawn_points(self) -> list[tuple[int, int]]:
         return list(self.spawns)
@@ -88,8 +93,19 @@ def parse_tilemap(raw: dict) -> Tilemap:
     spawns: list[tuple[int, int]] = []
     boards: list[tuple[int, int]] = []
     stands: dict[str, tuple[int, int]] = {}
+    benches: set[tuple[int, int]] = set()
     for obj in objects.get("objects", []):
         kind = obj.get("type") or obj.get("class")
+        if kind == "decor_image" and obj.get("name") == "bench":
+            ox, oy, ow, oh = obj.get("x"), obj.get("y"), obj.get("width"), obj.get("height")
+            if not all(isinstance(v, int | float) for v in (ox, oy, ow, oh)):
+                raise TilemapError("bench 오브젝트 좌표·크기가 숫자가 아닙니다")
+            if ox % TILE_SIZE or oy % TILE_SIZE or ow % TILE_SIZE or oh % TILE_SIZE:
+                raise TilemapError(f"bench 오브젝트는 {TILE_SIZE}의 배수여야 합니다")
+            base_y = int(oy + oh) // TILE_SIZE - 1
+            for i in range(int(ow) // TILE_SIZE):
+                benches.add((int(ox) // TILE_SIZE + i, base_y))
+            continue
         if kind not in ("spawn", "board", "prop_stand"):
             continue
         label = f"오브젝트 {obj.get('name') or obj.get('id')}"
@@ -119,4 +135,4 @@ def parse_tilemap(raw: dict) -> Tilemap:
         raise TilemapError("spawn 오브젝트가 하나도 없습니다")
     if len(boards) != 1:
         raise TilemapError(f"board 오브젝트는 정확히 1개여야 합니다 (현재 {len(boards)}개)")
-    return Tilemap(width, height, blocked, tuple(spawns), boards[0], stands)
+    return Tilemap(width, height, blocked, tuple(spawns), boards[0], stands, frozenset(benches))

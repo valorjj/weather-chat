@@ -28,7 +28,7 @@ class LimitedProvider:
     def waiting(self) -> int:
         return self._waiting
 
-    async def generate(self, text: str, location_hint: str) -> dict:
+    async def generate(self, text: str, location_hint: str, **kwargs) -> dict:
         if self._sem.locked():  # 빈 슬롯이 없으면 대기열로
             if self._waiting >= self._max_queue:
                 raise ProviderBusy("vLLM 대기열이 가득 찼습니다")
@@ -40,7 +40,7 @@ class LimitedProvider:
         else:
             await self._sem.acquire()
         try:
-            return await self._inner.generate(text, location_hint)
+            return await self._inner.generate(text, location_hint, **kwargs)
         finally:
             self._sem.release()
 

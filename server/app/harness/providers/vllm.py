@@ -31,6 +31,10 @@ gear_props에 MASK_OR_TISSUE, keywords에 "미세먼지"를 넣어.
 - 날씨·기온·체감 정보가 전혀 없는 문장(점심 메뉴, 웃음, 잡담 등)은 weather_mood=UNCLEAR, \
 gear_props=["NONE"]으로 하고 safety_flag는 false(광고·욕설일 때만 true).
 - 예보 언급이 없으면 forecast_gap은 MATCHES_FORECAST.
+- 입력에 kma_now(기상청 강남구 현재 실황 요약)가 있으면 forecast_gap 판단의 참고로만 써. \
+제보가 실황보다 훨씬 춥다/덥다/갑자기 비·바람이라고 하면 그에 맞는 gap을, \
+비슷하면 MATCHES_FORECAST로. \
+제보에 없는 내용을 kma_now에서 가져와 summary_line·keywords·gear_props에 넣지 마.
 - 전화번호, 동·호수 등 상세 주소, 실명 같은 개인 식별 정보는 어떤 필드에도 쓰지 마. \
 입력의 "***"는 가려진 정보이니 그대로 옮기지 마.
 - 날씨와 무관하거나 광고·도배·욕설·비속어·폭언·협박이면 safety_flag=true, weather_mood=UNCLEAR, \
@@ -46,8 +50,11 @@ def _example(**kw) -> str:
     return json.dumps({**base, **kw}, ensure_ascii=False)
 
 
-def _user(text: str, hint: str = "") -> str:
-    return json.dumps({"location_hint": hint, "text": text}, ensure_ascii=False)
+def _user(text: str, hint: str = "", kma_now: str | None = None) -> str:
+    data = {"location_hint": hint, "text": text}
+    if kma_now:
+        data["kma_now"] = kma_now
+    return json.dumps(data, ensure_ascii=False)
 
 
 # few-shot 예시 (user/assistant 쌍). 프로브 샘플과 다른 문장을 쓴다.
@@ -141,7 +148,7 @@ class VllmProvider:
         self._timeout = timeout
         self._client = client
 
-    def _body(self, text: str, location_hint: str) -> dict:
+    def _body(self, text: str, location_hint: str, weather_context: str | None = None) -> dict:
         shots = [
             m
             for u, a in FEW_SHOT
@@ -152,7 +159,7 @@ class VllmProvider:
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 *shots,
-                {"role": "user", "content": _user(text, location_hint)},
+                {"role": "user", "content": _user(text, location_hint, weather_context)},
             ],
             "temperature": 0.2,
             "max_tokens": 400,
@@ -162,8 +169,10 @@ class VllmProvider:
             },
         }
 
-    async def generate(self, text: str, location_hint: str) -> dict:
-        body = self._body(text, location_hint)
+    async def generate(
+        self, text: str, location_hint: str, *, weather_context: str | None = None
+    ) -> dict:
+        body = self._body(text, location_hint, weather_context)
         if self._client is not None:
             resp = await self._client.post(self._url, json=body, timeout=self._timeout)
         else:

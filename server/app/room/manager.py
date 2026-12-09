@@ -57,6 +57,7 @@ class Member:
     dir: str = "down"
     character: str = DEFAULT_CHARACTER
     color: int | None = None
+    sitting: bool = False  # 벤치에 앉은 상태 (ADR-048). 이동하면 자동으로 일어난다.
     last_move_ms: float | None = None
     last_chat_ms: float | None = None
     last_appearance_ms: float | None = None
@@ -70,6 +71,7 @@ class Member:
             "dir": self.dir,
             "character": self.character,
             "color": self.color,
+            "sitting": self.sitting,
         }
 
     def you(self) -> dict:
@@ -83,6 +85,13 @@ class Member:
 
 BoardProvider = Callable[[], Awaitable[dict]]
 ChatFilter = Callable[[str], bool]
+
+
+def _kma_sig(kma: dict | None) -> tuple | None:
+    """기상청 실황이 눈에 띄게 바뀌면(기온·하늘·강수·지연 여부·관측 시각) 보드를 다시 보낸다."""
+    if not kma:
+        return None
+    return (kma["observed_at"], kma["temp_c"], kma["sky"], kma["precip"], kma["stale"])
 
 
 class RoomManager:
@@ -216,6 +225,7 @@ class RoomManager:
                     old.dir,
                     old.character,
                     old.color,
+                    old.sitting,
                 )  # 재접속은 서버가 가진 현재 외형을 유지(입장 후 변경은 appearance 메시지로만)
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 member.last_appearance_ms = old.last_appearance_ms
@@ -300,6 +310,7 @@ class RoomManager:
                 )
                 return
             member.x, member.y, member.dir, member.last_move_ms = x, y, step, now
+            member.sitting = False  # 이동하면 자동으로 일어남(클라이언트는 player_moved 로 처리)
             await self._send_all_locked(
                 {
                     "type": "player_moved",
@@ -307,6 +318,42 @@ class RoomManager:
                     "x": x,
                     "y": y,
                     "dir": step,
+                }
+            )
+
+    async def sit(self, member: Member, sitting: bool) -> None:
+        """벤치에 앉기/일어나기 (ADR-048). 앉기는 벤치 바로 아래 칸에서만, 한 칸에 1명."""
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            if member.role != "player":
+                await self._deliver(
+                    member, _error("invalid_message", "관람자는 앉을 수 없습니다")
+                )
+                return
+            if member.sitting == sitting:
+                return
+            if sitting:
+                taken = any(
+                    m is not member and m.sitting and (m.x, m.y) == (member.x, member.y)
+                    for m in self._players()
+                )
+                if not self.tilemap.can_sit_at(member.x, member.y) or taken:
+                    await self._deliver(
+                        member,
+                        {"type": "sit_rejected", "reason": "taken" if taken else "no_bench"},
+                    )
+                    return
+                member.dir = "down"
+            member.sitting = sitting
+            await self._send_all_locked(
+                {
+                    "type": "player_sat",
+                    "session_id": member.session_id,
+                    "sitting": sitting,
+                    "x": member.x,
+                    "y": member.y,
+                    "dir": member.dir,
                 }
             )
 
@@ -393,6 +440,7 @@ class RoomManager:
             tuple(board["active_props"]),
             tuple((k["keyword"], k["count"]) for k in board["top_keywords"]),
             board["dominant_mood"],
+            _kma_sig(board.get("kma")),
         )
 
     async def refresh_board(self) -> bool:

@@ -6,7 +6,9 @@
 시트: 112x128, 행 = 하(south)·좌(west)·우(east)·상(north), 열 = 대기(rotations) + 걷기 6(frame_000~005).
 8색: 원본의 재킷(머스터드)·바지(남색)·머리(남: 검정, 여: 갈색)를 색상 그룹으로 찾아 명암(밝기 비율)을 유지한 채 색만 바꾼다.
      피부·셔츠(흰색)·외곽선·눈 등은 그대로. 0번은 원본 색 그대로.
-출력: client/public/assets/characters/{m,f}_{0..7}.png (16개)
+앉은 프레임(ADR-048): tools/third_party/pixellab_sit/{m,f}_sit_south.png (44x44 캔버스, 정면 1프레임)에서 창(가로 14~29, 세로 0~31)을 잘라
+     16x32로 만들고 같은 8색 규칙으로 재채색한다. 시트(112x128)는 건드리지 않고 별도 파일 {m,f}_{0..7}_sit.png 로 낸다(규격 불변, 로드 키도 분리).
+출력: client/public/assets/characters/{m,f}_{0..7}.png (16개) + {m,f}_{0..7}_sit.png (16개)
 실행:  python3 tools/build_character_pixellab.py --write      (client/public/assets/characters/ 덮어쓰기)
        python3 tools/build_character_pixellab.py <출력 폴더>  (다른 폴더에 쓰기, 덮어쓰기 아님)
 """
@@ -21,6 +23,8 @@ SRCS = {
     "m": ROOT / "tools" / "third_party" / "pixellab_chibi24" / "Idle",
     "f": ROOT / "tools" / "third_party" / "pixellab_chibi24_female" / "Idle",
 }
+SIT_SRC = ROOT / "tools" / "third_party" / "pixellab_sit"
+SIT_WIN_X, SIT_WIN_Y = 14, 0  # 44x44 캔버스에서 창의 왼쪽 위 (그림 x 16~27, y 10~31 → 가로 중앙, 발·엉덩이 쪽이 프레임 아래)
 OUT = ROOT / "client" / "public" / "assets" / "characters"
 
 DIRS = ["south", "west", "east", "north"]  # 행 순서: 하·좌·우·상
@@ -164,6 +168,17 @@ def crop(frame, label):
     return [[tuple(p) for p in rows[y][WIN_X:WIN_X + FRAME_W]] for y in range(WIN_Y, WIN_Y + FRAME_H)]
 
 
+def crop_sit(frame, label):
+    w, h, rows = frame
+    assert (w, h) == (44, 44), label
+    for y in range(h):
+        for x in range(w):
+            inside = SIT_WIN_X <= x < SIT_WIN_X + FRAME_W and SIT_WIN_Y <= y < SIT_WIN_Y + FRAME_H
+            if rows[y][x][3] and not inside:
+                raise SystemExit(f"{label}: 불투명 픽셀 ({x},{y})이 16x32 창 밖이라 잘립니다")
+    return [[tuple(p) for p in rows[y][SIT_WIN_X:SIT_WIN_X + FRAME_W]] for y in range(SIT_WIN_Y, SIT_WIN_Y + FRAME_H)]
+
+
 def clean_alpha(px):
     """반투명 픽셀은 알파 128 기준으로 완전 불투명/투명으로 정리한다."""
     return px[:3] + (255,) if px[3] >= 128 else (0, 0, 0, 0)
@@ -188,6 +203,20 @@ def sheet_rows(frames, kind, variant):
     return out
 
 
+def recolor_cell(cell, kind, variant):
+    jacket, pants, hair = VARIANTS[variant]
+    spec = {"jacket": jacket, "pants": pants, "hair": hair}
+    for y in range(FRAME_H):
+        for x in range(FRAME_W):
+            p = clean_alpha(cell[y][x])
+            if p[3]:
+                g = group(p, kind, y)
+                if g:
+                    p = recolor(p, spec[g], g)
+            cell[y][x] = p
+    return cell
+
+
 def main():
     args = sys.argv[1:]
     if args == ["--write"]:
@@ -200,7 +229,10 @@ def main():
         frames = load_frames(kind)
         for v in range(len(VARIANTS)):
             write_png(out / f"{kind}_{v}.png", FRAME_W * COLS, FRAME_H * len(DIRS), sheet_rows(frames, kind, v))
-    print(f"wrote {len(SRCS) * len(VARIANTS)} character sheets ({FRAME_W * COLS}x{FRAME_H * len(DIRS)}) to {out}")
+        sit = crop_sit(read_png(SIT_SRC / f"{kind}_sit_south.png"), f"{kind}_sit_south")
+        for v in range(len(VARIANTS)):
+            write_png(out / f"{kind}_{v}_sit.png", FRAME_W, FRAME_H, recolor_cell([row[:] for row in sit], kind, v))
+    print(f"wrote {len(SRCS) * len(VARIANTS)} character sheets ({FRAME_W * COLS}x{FRAME_H * len(DIRS)}) + sit frames ({FRAME_W}x{FRAME_H}) to {out}")
 
 
 if __name__ == "__main__":

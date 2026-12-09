@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, decorKey, isCharacterKind, isDecorName, type CharacterKind, type Direction,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, isCharacterKind, isDecorName, type CharacterKind, type Direction,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids, isAdjacent } from '../game/grid';
+import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { getBoard } from '../net/api';
 import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
@@ -42,6 +43,8 @@ interface Entity {
   variant: number;
   /** 이 시각(Phaser time, ms)까지 이동 트윈 중 */
   movingUntil: number;
+  /** 벤치에 앉은 상태(ADR-048). 논리 칸(tile)은 벤치 바로 아래 그대로이고 그림만 좌석 위치로 올린다 */
+  sitting: boolean;
 }
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
@@ -50,6 +53,7 @@ export class PlazaScene extends Phaser.Scene {
   private grid!: Grid;
   private boardTile: Tile = { x: 14, y: 2 };
   private entities = new Map<string, Entity>();
+  private benches: Tile[] = [];
 
   private labels!: EntityLabels;
   private panel!: BoardPanel;
@@ -68,6 +72,9 @@ export class PlazaScene extends Phaser.Scene {
   private queuedDir: Dir | null = null;
   private path: Tile[] = [];
   private lastMoveAt = -Infinity;
+  private sitIntent = new SitIntent();
+  /** 터치: 벤치를 눌러 그 앞 칸까지 걸어간 뒤 앉으려는 좌석 칸 */
+  private pendingSeat: Tile | null = null;
 
   constructor() {
     super('PlazaScene');
@@ -100,6 +107,7 @@ export class PlazaScene extends Phaser.Scene {
       }
       // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '꺼내 든 소품'에만 보인다 (ADR-048)
     }
+    this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
 
     this.labels = new EntityLabels();
@@ -166,6 +174,8 @@ export class PlazaScene extends Phaser.Scene {
     });
     socket.on('player_joined', (m) => this.upsertPlayer(m.player));
     socket.on('player_updated', (m) => this.upsertPlayer(m.player));
+    socket.on('player_sat', (m) => this.onPlayerSat(m));
+    socket.on('sit_rejected', () => { const me = this.entities.get(this.myId); if (me?.sitting) this.standUp(me); });
     socket.on('appearance_rejected', () => showToast('외형은 잠시 뒤에 다시 바꿀 수 있어요.'));
     socket.on('player_left', (m) => this.removeEntity(m.session_id));
     socket.on('player_moved', (m) => this.onPlayerMoved(m));
@@ -298,8 +308,9 @@ export class PlazaScene extends Phaser.Scene {
     }
     const pos = feet({ x: p.x, y: p.y });
     const sprite = this.add.sprite(pos.x, pos.y, characterKey(kind, variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
-    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0 };
+    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0, sitting: false };
     this.entities.set(p.session_id, ent);
+    if (p.sitting) this.sitDown(ent);
     this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
   }
 
@@ -307,7 +318,8 @@ export class PlazaScene extends Phaser.Scene {
   private applyAppearance(e: Entity, kind: CharacterKind, variant: number): void {
     e.kind = kind;
     e.variant = variant;
-    if (e.movingUntil) e.sprite.anims.play(walkKey(kind, variant, e.dir as Direction), true);
+    if (e.sitting) e.sprite.setTexture(characterSitKey(kind, variant));
+    else if (e.movingUntil) e.sprite.anims.play(walkKey(kind, variant, e.dir as Direction), true);
     else {
       e.sprite.anims.stop();
       e.sprite.setTexture(characterKey(kind, variant), characterFrame(e.dir, CHARACTER.idleColumn));
@@ -329,6 +341,45 @@ export class PlazaScene extends Phaser.Scene {
     );
   }
 
+  /** 벤치에 앉은 모습: 같은 칸에서 그림만 좌석 높이로 올리고 앉은 프레임을 보인다 */
+  private sitDown(e: Entity): void {
+    this.tweens.killTweensOf(e.sprite);
+    const pos = feet(e.tile);
+    e.sprite.anims.stop();
+    e.sprite.setTexture(characterSitKey(e.kind, e.variant));
+    e.sprite.setPosition(pos.x, pos.y - SEAT_RISE_PX);
+    e.sitting = true;
+    e.dir = 'down';
+    e.movingUntil = 0;
+  }
+
+  /** 일어서기: 원래 칸(벤치 아래)으로 돌아와 대기 프레임 */
+  private standUp(e: Entity): void {
+    if (!e.sitting) return;
+    e.sitting = false;
+    const pos = feet(e.tile);
+    e.sprite.setTexture(characterKey(e.kind, e.variant), characterFrame(e.dir, CHARACTER.idleColumn));
+    e.sprite.setPosition(pos.x, pos.y);
+  }
+
+  private onPlayerSat(m: ServerMessageOf<'player_sat'>): void {
+    const e = this.entities.get(m.session_id);
+    if (!e || e.sitting === m.sitting) return;
+    if (m.sitting) {
+      if (e.tile.x !== m.x || e.tile.y !== m.y) this.teleport(e, { x: m.x, y: m.y }, m.dir);
+      this.sitDown(e);
+    } else this.standUp(e);
+  }
+
+  private requestSit(me: Entity): void {
+    if (me.sitting || this.role !== 'player' || !canSitAt(this.benches, me.tile.x, me.tile.y)) return;
+    if (!this.socket?.send({ type: 'sit', sitting: true })) return;
+    this.sitIntent.reset();
+    this.path = [];
+    this.pendingSeat = null;
+    this.sitDown(me);
+  }
+
   private removeEntity(id: string): void {
     const e = this.entities.get(id);
     if (!e) return;
@@ -341,6 +392,7 @@ export class PlazaScene extends Phaser.Scene {
   /** 트윈 없이 즉시 위치 설정 (서버 기준 복귀) */
   private teleport(e: Entity, tile: Tile, dir: Dir): void {
     this.tweens.killTweensOf(e.sprite);
+    e.sitting = false;
     const pos = feet(tile);
     e.sprite.setPosition(pos.x, pos.y);
     e.tile = { ...tile };
@@ -352,6 +404,7 @@ export class PlazaScene extends Phaser.Scene {
 
   /** 120ms 트윈 + 방향별 걷기 애니메이션 */
   private moveEntity(e: Entity, tile: Tile, dir: Dir): void {
+    this.standUp(e); // 앉아 있었다면 원래 칸에서 일어난 뒤 걷는다
     this.tweens.killTweensOf(e.sprite);
     const pos = feet(tile);
     e.tile = { ...tile };
@@ -371,6 +424,7 @@ export class PlazaScene extends Phaser.Scene {
     const me = this.entities.get(this.myId);
     this.path = [];
     this.queuedDir = null;
+    this.pendingSeat = null;
     if (me) this.teleport(me, { x: m.x, y: m.y }, m.dir);
   }
 
@@ -436,6 +490,16 @@ export class PlazaScene extends Phaser.Scene {
     const me = this.entities.get(this.myId);
     if (me && tile.x === me.tile.x && tile.y === me.tile.y) { this.openAppearance(); return; } // 내 캐릭터를 누르면 꾸미기
     if (this.role !== 'player' || !me) return;
+    this.pendingSeat = null;
+    const bench = this.benches.find((b) => b.x === tile.x && b.y === tile.y);
+    if (bench) {
+      // 벤치를 누르면 그 앞 칸까지 걸어가 앉는다(터치용, ADR-048)
+      const seat = seatTileFor(bench);
+      if (me.tile.x === seat.x && me.tile.y === seat.y) { this.requestSit(me); return; }
+      this.path = findPath(this.grid, me.tile, seat);
+      if (this.path.length) this.pendingSeat = seat;
+      return;
+    }
     this.path = findPath(this.grid, me.tile, tile);
   }
 
@@ -444,6 +508,13 @@ export class PlazaScene extends Phaser.Scene {
     const me = this.entities.get(this.myId);
     if (!me || this.role !== 'player' || this.inputBlocked()) return;
     if (time - this.lastMoveAt < STEP_MS) return;
+
+    if (this.pendingSeat && !this.path.length) {
+      // 터치: 벤치 앞 칸에 도착했으면 앉는다
+      const seat = this.pendingSeat;
+      this.pendingSeat = null;
+      if (me.tile.x === seat.x && me.tile.y === seat.y && time >= me.movingUntil) { this.requestSit(me); return; }
+    }
 
     let dir: Dir | null = this.queuedDir ?? this.held[this.held.length - 1] ?? null;
     this.queuedDir = null;
@@ -455,12 +526,23 @@ export class PlazaScene extends Phaser.Scene {
       if (!dir) { this.path = []; return; } // 어긋남(서버 복귀 등): 경로 취소
     }
     if (!dir) return;
+    if (dir !== 'up') this.sitIntent.reset();
+    const wasSitting = me.sitting;
+    if (me.sitting) {
+      if (dir === 'up') { this.queuedDir = null; return; } // 앉은 채 벤치 쪽 키는 그대로 앉아 있는다
+      this.standUp(me);
+    }
 
     const d = DIR_DELTA[dir];
     const target = { x: me.tile.x + d.x, y: me.tile.y + d.y };
     if (this.grid.blocked(target.x, target.y)) {
       // 벽: 이동하지 않고 그 방향을 바라본다
       if (fromPath) this.path = [];
+      if (dir === 'up' && !fromPath && canSitAt(this.benches, me.tile.x, me.tile.y) && this.sitIntent.blockedUp(time)) {
+        this.requestSit(me); // 벤치 쪽(위) 방향키를 계속 누르면 앉는다
+        return;
+      }
+      if (wasSitting) this.socket?.send({ type: 'sit', sitting: false }); // 막힌 쪽으로는 못 걷지만 일어서기는 알린다
       me.dir = dir;
       if (time >= me.movingUntil) me.sprite.setFrame(characterFrame(dir, CHARACTER.idleColumn));
       return;
@@ -474,13 +556,14 @@ export class PlazaScene extends Phaser.Scene {
   update(time: number): void {
     this.stepLocal(time);
     for (const e of this.entities.values()) {
-      e.sprite.setDepth(e.sprite.y); // depth = y (발밑 기준 정렬)
+      // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
+      e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);
       if (e.movingUntil && time >= e.movingUntil) {
         e.movingUntil = 0;
         e.sprite.anims.stop();
         e.sprite.setFrame(characterFrame(e.dir, CHARACTER.idleColumn));
       }
-      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - CHARACTER.headTop) - 2);
+      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - (e.sitting ? CHARACTER.sitHeadTop : CHARACTER.headTop)) - 2);
     }
   }
 }

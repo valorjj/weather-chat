@@ -91,6 +91,18 @@ canvas { image-rendering: pixelated; display: block; }
 #panel ul { list-style: none; margin: 0; padding: 0; }
 .mood { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); font-size: 18px; font-weight: 700; color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kma-card { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); display: flex; flex-direction: column; gap: 8px; }
+.kma-card.stale { opacity: 0.7; }
+.kma-empty { color: var(--muted); font-size: 13px; }
+.kma-main { display: flex; align-items: center; gap: 10px; }
+.kma-icon { font-size: 34px; line-height: 1; }
+.kma-temp { font-size: 34px; font-weight: 700; line-height: 1; }
+.kma-sub { font-size: 13px; line-height: 1.35; }
+.kma-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12px; }
+.kma-cell { display: flex; gap: 6px; min-width: 0; }
+.kma-cell .k { color: var(--muted); flex: none; }
+.kma-compare { padding-top: 6px; border-top: 1px solid #44445a; font-size: 12px; line-height: 1.4; color: var(--accent); }
+.kma-foot { display: flex; justify-content: space-between; font-size: 11px; }
 .chip { padding: 3px 10px; border-radius: 12px; background: var(--panel-2); font-size: 13px; }
 .badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .badge { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; border-radius: 8px; background: var(--panel-2); font-size: 11px; }

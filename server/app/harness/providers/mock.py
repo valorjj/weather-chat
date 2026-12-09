@@ -48,7 +48,9 @@ _DEFAULT = ("MILD_OK", "MATCHES_FORECAST", ["NONE"], "무난한 날씨예요", "
 
 
 class MockLLMProvider:
-    async def generate(self, text: str, location_hint: str) -> dict:
+    async def generate(
+        self, text: str, location_hint: str, *, weather_context: str | None = None
+    ) -> dict:  # weather_context 는 결정적 규칙에 쓰지 않는다
         mood, gap, gear, summary, callout = _DEFAULT
         keywords: list[str] = []
         for r_mood, r_gap, r_gear, triggers, r_summary, r_callout in _RULES:

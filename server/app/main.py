@@ -10,6 +10,7 @@ from app.aggregator import build_board_snapshot
 from app.api import board, health, reports
 from app.config import Settings
 from app.harness.providers import build_provider
+from app.kma import KmaService, build_kma_provider
 from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
 from app.room import ws as room_ws
@@ -73,9 +74,26 @@ def create_app(
         )
         tilemap = load_tilemap(settings.MAP_PATH)  # 규칙 위반 맵은 여기서 시작 실패
 
+        kma_provider = build_kma_provider(settings)
+        kma = None
+        if kma_provider is not None:
+            kma = KmaService(
+                kma_provider,
+                app.state.store,
+                interval=settings.KMA_REFRESH_SECONDS,
+                max_backoff=settings.KMA_MAX_BACKOFF_SECONDS,
+                stale_seconds=settings.KMA_STALE_SECONDS,
+                clock=lambda: app.state.clock(),
+            )
+            await kma.load_cache()
+            if settings.KMA_REFRESH_SECONDS > 0:
+                kma.start()
+        app.state.kma = kma
+
         async def board_provider() -> dict:
             snap = await build_board_snapshot(
-                app.state.store, app.state.repo, settings, app.state.clock()
+                app.state.store, app.state.repo, settings, app.state.clock(),
+                kma.current() if kma else None,
             )
             return snap.model_dump()
 
@@ -118,6 +136,8 @@ def create_app(
                 refresh_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await refresh_task
+            if kma is not None:
+                await kma.aclose()
             await app.state.store.aclose()
             closer = getattr(app.state.provider, "aclose", None)
             if closer is not None:
@@ -126,6 +146,7 @@ def create_app(
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
     app.state.settings = settings
+    app.state.kma = None  # lifespan 에서 KmaService 로 교체(비활성이면 None)
     app.state.broadcaster = NullBroadcaster()  # lifespan 에서 room manager 로 교체
     app.state.clock = lambda: int(time.time())  # 테스트에서 고정 시계로 교체
     app.include_router(health.router)

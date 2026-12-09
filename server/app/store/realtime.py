@@ -18,6 +18,8 @@ class RealtimeStore(Protocol):
     async def prop_reporter_counts(self, now: int) -> dict[str, int]: ...
     async def keyword_events(self, now: int) -> list[tuple[int, str, int]]: ...
     async def mood_events(self, now: int) -> list[tuple[int, str, int]]: ...
+    async def cache_set(self, key: str, value: str, ttl: int) -> None: ...
+    async def cache_get(self, key: str) -> str | None: ...
     async def aclose(self) -> None: ...
 
 
@@ -82,6 +84,12 @@ class RedisRealtimeStore:
 
     async def mood_events(self, now: int) -> list[tuple[int, str, int]]:
         return await self._events(MOOD_KEY, now)
+
+    async def cache_set(self, key: str, value: str, ttl: int) -> None:
+        await self._r.set(PREFIX + key, value, ex=ttl)
+
+    async def cache_get(self, key: str) -> str | None:
+        return await self._r.get(PREFIX + key)
 
     async def aclose(self) -> None:
         await self._r.aclose()

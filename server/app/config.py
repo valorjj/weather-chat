@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
@@ -12,7 +12,8 @@ SERVER_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="WC_",
-        env_file=SERVER_DIR / ".env",
+        # 루트 .env 에 기상청 키가 있다(ADR-050). 뒤의 server/.env 가 우선.
+        env_file=(SERVER_DIR.parent / ".env", SERVER_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -39,6 +40,22 @@ class Settings(BaseSettings):
     SQLITE_PATH: Path = Path("data/weather_chat.db")
     MAP_PATH: Path = Path("../client/public/assets/maps/gangnam_plaza.json")
     CLIENT_DIST_PATH: Path = Path("../client/dist")
+    # 기상청 단기예보 실황 (ADR-050). auto = 키가 있으면 real, 없으면 off.
+    KMA_PROVIDER: Literal["auto", "real", "mock", "off"] = "auto"
+    KMA_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("WEATHER_OPEN_API_KEY", "WC_KMA_API_KEY"),
+    )
+    KMA_ENDPOINT: str = Field(
+        default="https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0",
+        validation_alias=AliasChoices("WEATHER_OPEN_API_ENDPOINT", "WC_KMA_ENDPOINT"),
+    )
+    KMA_NX: int = 61  # 강남구 격자
+    KMA_NY: int = 126
+    KMA_REFRESH_SECONDS: int = 600  # 0 이면 주기 작업 끔
+    KMA_MAX_BACKOFF_SECONDS: int = 1800
+    KMA_STALE_SECONDS: int = 5400  # 마지막 성공이 이보다 오래되면 '지연'
+    KMA_TIMEOUT_SECONDS: float = 8
 
     @model_validator(mode="after")
     def _validate(self) -> "Settings":

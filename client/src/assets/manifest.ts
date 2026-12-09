@@ -58,6 +58,15 @@ export function characterUrl(kind: CharacterKind, variant: number): string {
   return `${BASE}/characters/${kind}_${variant}.png`;
 }
 
+/** 벤치에 앉은 자세 프레임(정면 1장, 16x32, 변형마다 {kind}_{v}_sit.png, ADR-048) */
+export function characterSitKey(kind: CharacterKind, variant: number): string {
+  return `character_${kind}_${variant}_sit`;
+}
+
+export function characterSitUrl(kind: CharacterKind, variant: number): string {
+  return `${BASE}/characters/${kind}_${variant}_sit.png`;
+}
+
 /** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기 6프레임 (docs/06 §1, ADR-040). 변형마다 같은 규격의 시트가 하나씩 있다. */
 export const CHARACTER = {
   variants: CHARACTER_VARIANTS,
@@ -65,6 +74,8 @@ export const CHARACTER = {
   frameHeight: 32,
   /** 프레임 위쪽 투명 여유(px). 머리 꼭대기는 프레임 y=2(여)·3(남)이다 (PixelLab 치비, ADR-040·041). 이름표 위치 계산용. */
   headTop: 2,
+  /** 앉은 프레임({kind}_{v}_sit.png)에서 머리 꼭대기 행(ADR-048) */
+  sitHeadTop: 10,
   directions: ['down', 'left', 'right', 'up'] as const,
   columns: 7,
   idleColumn: 0,

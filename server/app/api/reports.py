@@ -65,7 +65,9 @@ async def post_report(body: ReportRequest, request: Request):
             content={"detail": "cooldown", "retry_after_seconds": retry_after},
         )
 
-    harness = await run_harness(body.text, body.location_hint, s.provider)
+    harness = await run_harness(
+        body.text, body.location_hint, s.provider, s.kma.summary() if s.kma else None
+    )
     out = harness.output
     now = s.clock()
     report_id = await s.repo.insert_report(
@@ -84,7 +86,9 @@ async def post_report(body: ReportRequest, request: Request):
         await s.store.record_props(session_id, list(out.gear_props), now)
         await s.store.record_keywords(report_id, list(out.keywords), now)
         await s.store.record_mood(report_id, out.weather_mood, now)
-        board = await build_board_snapshot(s.store, s.repo, s.settings, now)
+        board = await build_board_snapshot(
+            s.store, s.repo, s.settings, now, s.kma.current() if s.kma else None
+        )
         recent = RecentReport(
             report_id=report_id,
             nickname=display_nick,

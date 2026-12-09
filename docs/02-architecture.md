@@ -135,7 +135,7 @@ weather-chat/
   - `decor`: 타일 레이어(표시용, 맨 끝 배열). 투명 배경 타일(현황판 표지판)을 `ground` 위에 겹쳐 그린다(클라이언트 depth 1, 캐릭터·받침보다 아래). 서버는 읽지 않으며 충돌은 `collision`만 따른다. 근거: 배경이 포함된 타일은 바닥 종류가 바뀔 때마다 색 네모가 비쳐 보이기 때문(ADR-032).
   - `collision`: 타일 레이어. gid가 0이 아니면 통과 불가. 클라이언트에서는 보이지 않게 둔다.
   - `objects`: 오브젝트 레이어. 각 오브젝트는 `type` 필드로 구분하고(`spawn` 8개, `board` 1개, `prop_stand` 6개), 좌표는 **타일 좌상단 픽셀**(16의 배수)이며 서버·클라이언트는 `x/16, y/16`으로 타일 좌표를 얻는다. `prop_stand`는 `name`에 `gear_props` 값(`UMBRELLA` 등)을 넣어 소품별 위치를 고정한다.
-  - **`decor_image` 오브젝트(표시 전용, ADR-046):** 빌딩 외벽 10x3칸·출구 3x3·버스 정류장 3x2·벤치 2x1·가로등/가로수 화분 1x2 등 여러 칸 그림은 `decor/{name}.png`를 별도 이미지로 로드해 `type: "decor_image"`, `name`(이미지 이름), `x/y`(그림 **왼쪽 위** 픽셀, 16의 배수), `width/height`(픽셀)로 배치한다. 클라이언트는 그림 아래 가장자리 y를 depth로 써서 캐릭터(depth = 발밑 y)가 그림 앞/뒤로 지나가게 한다(가로등·출구 뒤로 걸으면 가려짐). 충돌은 `collision` 레이어에 그림 **밑동 줄만** 칠한다. 서버 파서(`tilemap.py`)는 `spawn/board/prop_stand` 외의 type을 무시한다(테스트로 고정). 타일로 잘라 decor 레이어에 넣는 방식은 쓰지 않았다: 장식이 한 장의 그림이라 정렬(depth)·교체가 쉽고 타일셋에 타일이 불어나지 않는다.
+  - **`decor_image` 오브젝트(표시 전용, ADR-046):** 빌딩 외벽 10x3칸·출구 3x3·버스 정류장 3x2·벤치 2x1·가로등/가로수 화분 1x2 등 여러 칸 그림은 `decor/{name}.png`를 별도 이미지로 로드해 `type: "decor_image"`, `name`(이미지 이름), `x/y`(그림 **왼쪽 위** 픽셀, 16의 배수), `width/height`(픽셀)로 배치한다. 클라이언트는 그림 아래 가장자리 y를 depth로 써서 캐릭터(depth = 발밑 y)가 그림 앞/뒤로 지나가게 한다(가로등·출구 뒤로 걸으면 가려짐). 충돌은 `collision` 레이어에 그림 **밑동 줄만** 칠한다. 서버 파서(`tilemap.py`)는 `spawn/board/prop_stand` 외의 type을 무시하되, 이름이 `bench`인 `decor_image`만 읽어 **밑동 칸**(그림 맨 아랫줄, 2x1이면 2칸)을 `Tilemap.benches`로 보관한다(앉기 검증용, ADR-048; 테스트로 고정). 타일로 잘라 decor 레이어에 넣는 방식은 쓰지 않았다: 장식이 한 장의 그림이라 정렬(depth)·교체가 쉽고 타일셋에 타일이 불어나지 않는다.
 - 플레이어끼리는 겹칠 수 있다(플레이어 간 충돌 없음).
 - 실제 에셋으로 교체할 때는 같은 레이어·오브젝트 규칙으로 Tiled에서 맵을 다시 만든다(타일 인덱스는 에셋마다 달라지므로 맵 파일도 함께 교체).
 
@@ -172,9 +172,11 @@ weather-chat/
   "prop_reporter_counts": {"UMBRELLA": 3, "MUFFLER": 1},
   "recent_reports": [{"report_id": 1, "nickname": "a", "weather_mood": "CHILLY_WIND", "summary_line": "...", "board_callout": "...", "gear_props": ["MUFFLER"], "created_at": "ISO8601(UTC)"}],
   "dominant_mood": "CHILLY_WIND",
-  "generated_at": "ISO8601(UTC)"
+  "generated_at": "ISO8601(UTC)",
+  "kma": null
 }
 ```
+- `kma`: 기상청 실황(§5.6, ADR-050). 기능이 꺼져 있거나 아직 한 번도 수집 못 했으면 `null`. WebSocket `welcome`·`report_added`·`board_updated`의 `board`에도 같은 필드가 실린다.
 - 집계 대상(`top_keywords`·`active_props`·`prop_reporter_counts`·`dominant_mood`): 60분 윈도우 안의, 폴백이 아니고 `safety_flag=false`인 제보.
 - `top_keywords`: 제보 단위 빈도 내림차순(동률은 최근 등장 순), 최대 8개.
 - `active_props`: 고유 제보자 수 ≥ `PROP_MIN_DISTINCT_REPORTERS` (ADR-009), `06-assets-2d.md` §2 목록 순서로 정렬. `prop_reporter_counts`는 1명 이상인 소품만.
@@ -189,6 +191,7 @@ weather-chat/
 | type | 필드 | 규칙 |
 |---|---|---|
 | `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택), `color`(0~7 정수, 선택) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. `color`는 옷 색(ADR-047): 범위 밖·누락은 null=클라이언트가 닉네임 태그로 자동(ADR-035). 같은 `session_id` 재접속은 서버가 가진 현재 외형을 유지 |
+| `sit` | `sitting`(bool, 기본 true) | 벤치에 앉기/일어나기(ADR-048). 앉기는 서버가 플레이어의 **현재 칸 바로 위가 벤치 밑동 칸**인지(`Tilemap.can_sit_at`)와 같은 칸에 이미 앉은 사람이 없는지 검증한다(칸마다 1명, 2칸 벤치는 2명). 실패하면 본인에게 `sit_rejected`. 관람자는 `invalid_message`. 앉으면 `dir`은 `down` |
 | `appearance` | `kind`(`"m"`\|`"f"`), `color`(0~7 정수) | 입장 후 외형 변경(ADR-047). 값이 잘못되면 조용히 무시. 1초에 1회(`APPEARANCE_MIN_INTERVAL_MS`), 초과 시 `appearance_rejected`. 관람자도 보낼 수 있고 승격 때 반영 |
 | `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 서버 최소 간격 100ms(클라이언트는 120ms 간격으로 전송 — 네트워크 지터 여유) (ADR-016) |
 | `chat` | `text`(앞뒤 공백 제거 후 1~40자) | player만, 1초 1회, 금칙어 필터 (ADR-018) |
@@ -197,12 +200,14 @@ weather-chat/
 서버 → 클라이언트
 | type | 필드 | 비고 |
 |---|---|---|
-| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir, character, color}`(`character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
+| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int` | `Player = {session_id, nickname, x, y, dir, character, color, sitting}`(`sitting` = 벤치에 앉은 상태, ADR-048 — 스냅샷·재접속·외형 변경(`player_updated`)에도 유지, 이동하면 서버가 false로 되돌린다; `character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
 | `player_joined` | `player: Player` | 입장 또는 관람자 전환 시 |
 | `player_updated` | `player: Player` | 외형 변경 알림(ADR-047). player는 방 전체에, 관람자는 본인에게만. 클라이언트는 위치·이동 상태를 유지한 채 텍스처·애니메이션만 교체 |
+| `player_sat` | `session_id`, `sitting`, `x`, `y`, `dir` | 앉기/일어나기 알림(ADR-048). 방 전체에 전송. 논리 칸(x,y)은 벤치 바로 아래 칸 그대로이고 그림만 좌석 위치로 올린다 |
+| `sit_rejected` | `reason: "no_bench"\|"taken"` | 본인에게만 |
 | `appearance_rejected` | `reason: "rate_limited"` | 본인에게만 |
 | `player_left` | `session_id` | 퇴장 시 (관람자 퇴장은 알리지 않음) |
-| `player_moved` | `session_id`, `x`, `y`, `dir` | `dir`은 서버가 이동 방향으로 계산: `up`\|`down`\|`left`\|`right`. 본인에게도 보냄 |
+| `player_moved` | `session_id`, `x`, `y`, `dir` | `dir`은 서버가 이동 방향으로 계산: `up`\|`down`\|`left`\|`right`. 본인에게도 보냄. 앉아 있던 플레이어의 이동이면 이 메시지가 곧 일어서기(별도 `player_sat` 없음, ADR-048) |
 | `move_rejected` | `x`, `y`, `dir` | 서버가 확정한 현재 위치. 본인에게만 |
 | `chat` | `session_id`, `nickname`, `text` | 필터 통과 후 브로드캐스트 |
 | `chat_rejected` | `reason: "banned"\|"rate_limited"\|"spectator"\|"invalid"` | 본인에게만 |
@@ -241,4 +246,21 @@ weather-chat/
 | `USE_FAKE_REDIS` | `false` | 테스트·오프라인 |
 | `SQLITE_PATH` | `data/weather_chat.db` | ADR-010. 상대 경로는 `server/` 기준으로 해석하고 상위 폴더를 자동 생성 |
 | `MAP_PATH` | `../client/public/assets/maps/gangnam_plaza.json` | ADR-016. 상대 경로는 `server/` 기준으로 해석(실행 위치와 무관) |
+| `KMA_PROVIDER` | `auto` | ADR-050. `auto`=키가 있으면 `real`, 없으면 `off`. `mock`=오프라인·데모용 고정값. `real`인데 키가 없으면 시작 시 오류 |
+| `WEATHER_OPEN_API_KEY` / `WEATHER_OPEN_API_ENDPOINT` | `""` / 공공데이터포털 `VilageFcstInfoService_2.0` | ADR-050. `WC_` 접두사 **없음**, 루트 `.env`(+ `server/.env`)에서 읽는다. 키는 `SecretStr`, 로그·응답·예외에 쓰지 않음 |
+| `KMA_NX` / `KMA_NY` | `61` / `126` | 강남구 격자 |
+| `KMA_REFRESH_SECONDS` | `600` | 수집 주기(0이면 주기 작업 끔). 실패 시 `interval×2^연속실패` 지수 백오프, 최대 `KMA_MAX_BACKOFF_SECONDS`(1800) |
+| `KMA_STALE_SECONDS` | `5400` | 마지막 성공이 이보다 오래되면 `stale=true`(클라이언트 '지연') |
+| `KMA_TIMEOUT_SECONDS` | `8` | |
 | `CLIENT_DIST_PATH` | `../client/dist` | 빌드된 클라이언트 서빙(단일 출처, ADR-023). 상대 경로는 `server/` 기준. 없으면 경고 로그만 남기고 `/` 는 안내 404. 해시 번들 `/assets/index-*.js·css` 는 immutable 1년, `index.html` 은 no-cache, 그 외 `/assets/**` 는 `max-age=300` |
+
+### 5.6 기상청 실황 수집 (`server/app/kma/`, ADR-050)
+- **구성:** `KmaProvider`(Protocol, `fetch(now)->KmaSnapshot`) ← `KmaApiProvider`(httpx, 실제) / `MockKmaProvider`(고정 겨울값). `KmaService`가 주기 작업(기본 10분)·지수 백오프·마지막 성공값 보관(메모리 + Redis `wc:kma:latest`, TTL 6시간, 재시작 시 복구)을 맡고, `app.state.kma`(비활성이면 `None`)로 노출한다. LLM 호출부와 같은 Provider+Mock 원칙(CLAUDE.md §2).
+- **호출(강남구 nx=61, ny=126, `dataType=JSON`):** `getUltraSrtNcst`(실황: T1H·RN1·PTY·REH·WSD·VEC)는 매 주기, `getUltraSrtFcst`(SKY·PTY·T1H 다음 5시간)는 발표시각이 바뀔 때만, `getVilageFcst`(오늘 TMN·TMX·POP)는 발표시각이 바뀔 때만(TMN/TMX가 늦은 발표분에 없으면 오늘 02시 발표분을 1회 더) → 하루 약 200회. 예보 두 종이 실패해도 실황만으로 카드를 내고 이전 성공값을 유지한다.
+- **발표시각(`times.py`, KST 순수 함수·테스트):** 실황 = 정시, 10분 전이면 직전 시각 / 초단기예보 = HH30, 45분 이후 제공 / 단기예보 = 02·05·…·23시, 10분 이후 제공.
+- **정규화(`models.KmaSnapshot`):** `observed_at`(KST ISO), `temp_c`, `feels_like_c`, `rain_mm`, `precip`(NONE·RAIN·RAIN_SNOW·SNOW·SHOWER·DRIZZLE·DRIZZLE_SNOW·SNOW_FLURRY, PTY 코드표), `sky`(CLEAR·PARTLY_CLOUDY·CLOUDY — 실황에는 하늘이 없어 초단기예보 가장 가까운 시각 값), `humidity`, `wind_speed`(m/s), `wind_dir_deg`·`wind_dir_label`(8방위 '북서풍'), `temp_min`·`temp_max`·`pop`, `hourly`(다음 5시간), `fetched_at`, `stale`, `source:"기상청"`. `stale`은 읽는 시점에 `now - 마지막 성공 > KMA_STALE_SECONDS`로 계산.
+- **체감온도(`feel.py`):** 기온 ≤10℃ & 풍속 ≥1.3m/s → 기상청 겨울 공식(V=km/h), 기온 ≥25℃ & 습도 있음 → 기상청 여름(Stull 습구) 공식, 그 외 기온 그대로.
+- **키 처리:** 인코딩 키(`%2B` 등)면 한 번 풀어 httpx 이중 인코딩을 막는다. XML 오류 응답(SERVICE_KEY_IS_NOT_REGISTERED 등)·HTTP 오류·`resultCode≠00`은 `KmaError`로 바꾸며, 메시지에 URL·키가 들어가지 않는다(httpx 로거도 WARNING으로 올려 요청 URL 로그 차단).
+- **API:** 별도 엔드포인트 없이 `BoardSnapshot.kma`로 제공(§5.2). 현황판 서명(`RoomManager._signature`)에 `(observed_at, temp_c, sky, precip, stale)`을 포함해, 실황이 바뀌면 `board_updated`로 밀어 준다.
+- **하네스 입력:** `run_harness(..., weather_context)`가 최신 실황 한 줄(예: "기상청 강남구 실황: 기온 7도, 체감 4.4도, 흐림, 강수 없음, 동풍 4.1m/s, 습도 69%")을 제공자 `generate(..., weather_context=)`로 넘기고, vLLM은 마지막 user 메시지 JSON의 `kma_now` 필드로 싣는다(시스템 프롬프트: forecast_gap 판단 참고용, 제보에 없는 내용은 가져오지 말 것). 스키마·few-shot은 그대로. stale이거나 데이터가 없으면 넘기지 않고(기존 호출 시그니처 유지), Mock LLM은 무시한다.
+- **클라이언트:** 현황판 '기상청 실황 · 강남구' 카드(`ui/kmaView.ts` 순수 문구 함수 + `boardPanel.ts`): 큰 기온·체감·하늘 아이콘(이모지)·강수·바람·습도·오늘 최저/최고·강수확률·관측 시각·'출처: 기상청', '기상청 체감 vs 광장 분위기(dominant_mood)' 한 줄. 없으면 '기상청 정보 없음', `stale`이면 흐리게 + '⚠ 업데이트 지연 중'.

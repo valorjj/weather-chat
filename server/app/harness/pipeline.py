@@ -65,8 +65,12 @@ def postprocess(raw: dict) -> dict | None:
 
 
 async def run_harness(
-    text: str, location_hint: str, provider: LLMHarnessProvider
+    text: str,
+    location_hint: str,
+    provider: LLMHarnessProvider,
+    weather_context: str | None = None,
 ) -> HarnessResult:
+    """weather_context: 기상청 실황 한 줄 요약(ADR-050). 있을 때만 제공자에 넘긴다."""
     masked_text = _clean(text, MAX_TEXT_LEN)
     masked_location = _clean(location_hint, MAX_LOCATION_LEN)
 
@@ -76,7 +80,12 @@ async def run_harness(
     if not masked_text:
         return fallback()
     try:
-        raw = await provider.generate(masked_text, masked_location)
+        if weather_context:
+            raw = await provider.generate(
+                masked_text, masked_location, weather_context=weather_context
+            )
+        else:
+            raw = await provider.generate(masked_text, masked_location)
         if not isinstance(raw, dict):
             raise TypeError("제공자 응답이 dict가 아닙니다")
         data = postprocess(raw)

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { failBoot, setBootProgress } from '../ui/bootScreen';
-import { CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, TILESET, characterKey, characterUrl, propKey, propUrl } from '../assets/manifest';
+import { CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, TILESET, characterKey, characterSitKey, characterSitUrl, characterUrl, propKey, propUrl } from '../assets/manifest';
 
 /** 매니페스트 에셋을 로드한 뒤 PlazaScene으로 넘어간다. */
 export class BootScene extends Phaser.Scene {
@@ -24,6 +24,7 @@ export class BootScene extends Phaser.Scene {
           frameWidth: CHARACTER.frameWidth,
           frameHeight: CHARACTER.frameHeight,
         });
+        this.load.image(characterSitKey(kind, v), characterSitUrl(kind, v)); // 벤치에 앉은 자세 (ADR-048)
       }
     }
     for (const p of PROP_ORDER) {
