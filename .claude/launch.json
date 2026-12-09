@@ -72,6 +72,12 @@
       "port": 8081
     },
     {
+      "name": "demo-cold",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["DEMO_KMA_TEMP=-18", "DEMO_KMA_WIND=10", "uv", "run", "--directory", "server", "python", "../tools/demo_server.py"],
+      "port": 8081
+    },
+    {
       "name": "client-demo",
       "runtimeExecutable": "env",
       "runtimeArgs": ["WC_DEV_BACKEND=127.0.0.1:8081", "npm", "--prefix", "client", "run", "dev", "--", "--port", "5174"],

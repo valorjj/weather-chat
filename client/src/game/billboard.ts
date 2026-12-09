@@ -5,7 +5,7 @@ import type { KmaPrecip, KmaSky, KmaSnapshot } from '../protocol';
  * 순수 함수로 [x, y, 색] 목록을 만든다. Phaser 쪽(PlazaScene)은 이 목록을 CanvasTexture에 그리기만 한다.
  */
 
-export const BILLBOARD_W = 108; // ADR-072: 숫자 2배·글자 라벨 줄을 안에 넣으려 80x16 → 108x36
+export const BILLBOARD_W = 116; // ADR-072: 숫자 2배·글자 라벨 줄을 안에 넣으려 80x16 → 116x36 (최악 '-18° -31°'도 테두리와 4px 여유)
 export const BILLBOARD_H = 36;
 
 export type Px = [x: number, y: number, color: string];
@@ -162,7 +162,7 @@ const ICON_W = 8;
 const ICON_GAP = 2; // 아이콘과 숫자 사이
 const NUM_SCALE = 2; // 숫자는 5x7 비트맵을 2배(10x14)로 키워 그린다
 const NUM_GAP = 2; // 2배 글자 사이 간격
-const COL_W = 50; // 묶음 하나의 칸 폭
+const COL_W = 52; // 묶음 하나의 칸 폭 (가장 넓은 묶음 '-18°' 48px + 좌우 2px)
 const COL_GAP = 4; // 두 칸 사이
 const NUM_TOP = 5; // 숫자 줄 윗변
 const NUM_H = GLYPH_H * NUM_SCALE; // 14

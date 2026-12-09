@@ -58,7 +58,7 @@ interface Entity {
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
 // 전광판은 날씨 연출(100_000)보다도 앞에 그린다: 비·눈 톤이 덮지 않게 (2026-12-09 사용자 피드백)
-const BILLBOARD = { x: 370, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
+const BILLBOARD = { x: 362, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
 

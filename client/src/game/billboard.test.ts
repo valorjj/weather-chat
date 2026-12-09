@@ -58,7 +58,7 @@ describe('billboard', () => {
     for (const [t, f] of [['--', ''], ['7', '5'], ['-12', '-15'], ['38', '-9'], ['-12', '']] as const) {
       const items: BillboardItem[] = [{ icon: 'sun', text: `${t}°`, color: '#fff' }];
       if (f) items.push({ icon: 'thermo', text: `${f}°`, color: '#0ff' });
-      for (const it of items) expect(itemWidth(it)).toBeLessThanOrEqual(50); // 칸 폭
+      for (const it of items) expect(itemWidth(it)).toBeLessThanOrEqual(52); // 칸 폭
       const px = renderBillboard({ items });
       expect(px.length).toBeGreaterThan(BILLBOARD_W * BILLBOARD_H * 0.8);
       // 글자 라벨 띠(숫자 아래)에는 숫자·아이콘 픽셀이 없다
@@ -71,6 +71,23 @@ describe('billboard', () => {
       const glyph = px.filter((p) => p[2] === '#fff' || p[2] === '#0ff');
       expect(Math.min(...glyph.map((p) => p[0]))).toBeGreaterThanOrEqual(2);
       expect(Math.max(...glyph.map((p) => p[0]))).toBeLessThan(BILLBOARD_W - 2);
+    }
+  });
+  it('가장 넓은 값(두 자리 음수 둘)도 아이콘·숫자가 안쪽 테두리와 3px 이상 떨어진다', () => {
+    // 실제 화면 확인(2026-12-10, 데모 -18°/-31°)에서 108px 판은 여유 1px로 테두리에 붙어 보였다
+    const cases = [
+      kma({ temp_c: -18, feels_like_c: -30.9 }), kma({ temp_c: -28, feels_like_c: -39 }),
+      kma({ temp_c: -10, feels_like_c: -10 }), kma({ temp_c: 38, feels_like_c: 45 }),
+    ];
+    for (const k of cases) {
+      const px = renderBillboard(billboardFrame(k));
+      const chrome = new Set(px.filter(([x, y]) => (x === 0 && y === 0) || (x === 1 && y === 1) || (x === 2 && y === 2)).map((p) => p[2]));
+      const content = px.filter((p) => !chrome.has(p[2]));
+      expect(content.length).toBeGreaterThan(0);
+      const xs = content.map((p) => p[0]);
+      // 안쪽 배경은 x 2..W-3 → 내용은 x ≥ 5, x ≤ W-6
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(5);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(BILLBOARD_W - 6);
     }
   });
 });

@@ -409,3 +409,5 @@
 - **변경 파일:** `client/src/game/billboard.ts`, `billboard.test.ts`, `client/src/ui/billboardLabels.ts`, `client/src/scenes/PlazaScene.ts`(BILLBOARD x 370), `client/src/style.css`(`.bb-label`), `docs/{02-architecture,03-progress,04-decisions}.md`.
 - **검증:** client `typecheck` 통과, `test` 187 passed(전광판 테스트를 새 레이아웃으로 수정: 칸 폭·라벨 띠에 숫자 픽셀 없음·기온만이면 라벨 가운데), `build` 성공(검증용). 내장 브라우저 client-demo(5174)·demo(8081): 데스크톱에서 패널 안에 숫자와 라벨이 모두 들어가고 약국 간판 일부만 가림, 375px에서 패널 289~373px(스테이지 안), 라벨 8px(`체감온도` 32px 폭)이 프레임 안, scrollWidth 375(가로 스크롤 없음). 서버 정지·뷰포트 원복.
 - **남은 이슈:** `-12° -15°` 같은 최악 값은 화면이 아니라 단위 테스트(칸 폭 50px 이내)로만 확인(데모 데이터는 7°/5° 고정). 전광판이 약국 지붕 간판 위 약 36px이라 건물 윗부분 일부(약국 십자 간판)를 가림(의도). 운영 반영은 재배포 필요(`client/dist`는 검증용 빌드로 갱신됨, 커밋·배포 안 함).
+
+- (2026-12-10, 메인 세션) 전광판 최악 값 화면 테스트: `tools/demo_server.py`에 `DEMO_KMA_TEMP`/`DEMO_KMA_WIND`(기상청 mock 값 지정, 설정 없으면 기존 동작) + launch.json `demo-cold`(-18°, 체감 -31°). 108px 판은 여유 1px로 붙어 보여 116x36·칸 52px·x 362로 넓힘(ADR-072 메모). 회귀 테스트 추가(테두리와 3px 이상). client typecheck·test·build 통과, 데스크톱·375px 확인.

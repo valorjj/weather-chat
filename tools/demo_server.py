@@ -54,6 +54,13 @@ def serve() -> None:
         "WC_CLIENT_DIST_PATH": f"{tmp}/none",
     })
     sys.path.insert(0, os.getcwd())  # server/ 에서 실행해야 app 패키지를 찾는다
+    if os.environ.get("DEMO_KMA_TEMP"):  # 전광판 긴 숫자 확인용: DEMO_KMA_TEMP=-12 DEMO_KMA_WIND=9
+        from app.kma import provider as kp
+
+        os.environ["WC_KMA_PROVIDER"] = "mock"
+        kp.MockKmaProvider.__init__.__defaults__ = (
+            float(os.environ["DEMO_KMA_TEMP"]), float(os.environ.get("DEMO_KMA_WIND", "4")), 55,
+        )
     from app.harness.providers import mock
 
     mock._RULES.extend([
