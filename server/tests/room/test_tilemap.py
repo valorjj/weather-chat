@@ -78,3 +78,24 @@ def test_app_start_fails_on_bad_map(make_client, tmp_path):
     bad.write_text(json.dumps(make_map(objects=[])))
     with pytest.raises(TilemapError):
         make_client(MAP_PATH=bad)
+
+
+def test_real_map_collision_and_objects_unchanged_by_art_swap():
+    """ADR-042: 그림만 교체했으므로 충돌·오브젝트 레이어는 교체 전과 바이트 단위로 같아야 한다."""
+    import hashlib
+    import json
+
+    raw = json.loads(Settings(_env_file=None).MAP_PATH.read_text(encoding="utf-8"))
+    layers = {layer["name"]: layer for layer in raw["layers"]}
+
+    def digest(x):
+        blob = json.dumps(x, sort_keys=True, separators=(",", ":")).encode()
+        return hashlib.sha256(blob).hexdigest()
+
+    collision = "895cdb711bed5fe6da228aec9e9a46561136f13462bb096ba68999a4e836bab9"
+    objects = "be2c7a0ab9d7edaca556b31755e8f8689cb654499c79f07469644e457e9babbf"
+    assert digest(layers["collision"]["data"]) == collision
+    assert digest(layers["objects"]["objects"]) == objects
+    # 타일셋 규격: Wang 16 + 나무·표지판·그림자
+    ts = raw["tilesets"][0]
+    assert (ts["name"], ts["tilecount"], ts["imagewidth"]) == ("plaza_tiles", 19, 304)

@@ -2,7 +2,7 @@
 """임시 플레이스홀더 에셋 생성기 (표준 라이브러리만, 결정적 출력).
 
 생성물 (client/public/assets/):
-  tiles/placeholder_tiles.png            (--tiles 옵션일 때만) 16x16 타일 5개 가로 배열 (80x16). 기본은 CC0 대체본 유지(ADR-032)
+  (타일셋 그림 tiles/plaza_tiles.png는 tools/build_pixellab_tiles.py가 만든다, ADR-042)
   (캐릭터 시트는 ADR-035로 tools/build_character_tinytown.py가 만든다. 여기서는 만들지 않는다)
   props/(--props 옵션일 때만; 기본은 build_props_tinytown.py 결과 유지) {umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue}.png   16x16 투명
   props/stand.png                        16x16 투명, 소품 거치대 받침 (맵 prop_stand 위치에 항상 표시)
@@ -63,54 +63,16 @@ def rgb(h):
 
 
 # ---------------------------------------------------------------- tiles
-# 타일셋 인덱스(0 기반) → gid = index + 1
-TILE_FLOOR, TILE_SIDEWALK, TILE_WALL, TILE_FLOWERBED, TILE_BOARD = range(5)
-TILE_SHADOW = 5  # CC0 타일셋(build_cc0_tiles.py)에만 있는 6번째 칸
+# 타일셋 plaza_tiles.png (tools/build_pixellab_tiles.py, ADR-042): 인덱스 0~15 = Wang 바닥 타일(코너 비트
+# NW*8+NE*4+SW*2+SE, 1 = 보도블록), 16 나무(투명), 17 표지판(투명), 18 나무 그림자(반투명). gid = index + 1.
+TILE_WANG0 = 0
+TILE_TREE, TILE_SIGN, TILE_SHADOW = 16, 17, 18
+TILE_COUNT = 19
+COLLISION_GID = 3  # collision 레이어는 gid != 0 이면 통과 불가. 값은 이전 맵과 바이트 단위로 같게 유지한다.
 
 
-def make_tiles():
-    tiles = []
-    t = canvas(16, 16, rgb("#c9c2b0"))
-    for i in (3, 11):
-        for j in (4, 12):
-            t[j][i] = rgb("#b8b19e")
-    tiles.append(t)
-    t = canvas(16, 16, rgb("#9aa0a6"))
-    rect(t, 0, 7, 16, 1, rgb("#7d838a"))
-    rect(t, 7, 0, 1, 8, rgb("#7d838a"))
-    rect(t, 3, 8, 1, 8, rgb("#7d838a"))
-    rect(t, 11, 8, 1, 8, rgb("#7d838a"))
-    tiles.append(t)
-    t = canvas(16, 16, rgb("#5c4f4a"))
-    rect(t, 0, 0, 16, 2, rgb("#7a6a63"))
-    rect(t, 0, 8, 16, 1, rgb("#3f3532"))
-    rect(t, 8, 0, 1, 8, rgb("#3f3532"))
-    rect(t, 4, 9, 1, 7, rgb("#3f3532"))
-    tiles.append(t)
-    t = canvas(16, 16, rgb("#c9c2b0"))
-    rect(t, 1, 3, 14, 11, rgb("#6b4a2f"))
-    rect(t, 2, 4, 12, 9, rgb("#3f8a3c"))
-    for x, y, c in ((4, 6, "#e85d75"), (8, 8, "#f2c14e"), (11, 6, "#e85d75"), (6, 10, "#f2c14e")):
-        rect(t, x, y, 2, 2, rgb(c))
-    tiles.append(t)
-    t = canvas(16, 16, rgb("#c9c2b0"))
-    rect(t, 1, 1, 14, 11, rgb("#8a5a2b"))
-    rect(t, 2, 2, 12, 9, rgb("#f1e6c8"))
-    rect(t, 4, 4, 4, 3, rgb("#7fb3e8"))
-    rect(t, 9, 4, 3, 2, rgb("#e8a07f"))
-    rect(t, 4, 8, 7, 1, rgb("#888888"))
-    rect(t, 7, 12, 2, 4, rgb("#6b4a1f"))
-    tiles.append(t)
-    return tiles
-
-
-def write_tiles():
-    tiles = make_tiles()
-    px = canvas(16 * len(tiles), 16)
-    for i, t in enumerate(tiles):
-        blit(px, t, i * 16, 0)
-    write_png(OUT / "tiles" / "placeholder_tiles.png", 16 * len(tiles), 16, px)
-    return len(tiles)
+def wang_index(nw, ne, sw, se):
+    return (nw << 3) | (ne << 2) | (sw << 1) | se
 
 
 # ---------------------------------------------------------------- props
@@ -233,27 +195,32 @@ def write_map():
     def gid(idx):
         return idx + 1
 
+    # 보도블록 영역 = 옛 맵의 포장석 칸(x 6~23, y 4~15). 정점(칸 모서리)은 둘러싼 4칸이 모두 포장석이면 보도블록 코너다.
+    def paved_cell(x, y):
+        return 6 <= x <= 23 and 4 <= y <= 15
+
+    def paved_vertex(vx, vy):
+        return all(paved_cell(vx + dx, vy + dy) for dx in (-1, 0) for dy in (-1, 0))
+
+    trees = set(FLOWERBEDS)
     ground = []
     collision = []
     decor = []
     for y in range(H):
         for x in range(W):
-            if x in (0, W - 1) or y in (0, H - 1):
-                g, c = TILE_WALL, True
-            elif 6 <= x <= 23 and 4 <= y <= 15:
-                g, c = TILE_FLOOR, False
-            else:
-                g, c = TILE_SIDEWALK, False
+            forest = x in (0, W - 1) or y in (0, H - 1)  # 외곽 숲: 잔디 바닥 + decor 나무
+            c = forest
+            g = wang_index(paved_vertex(x, y), paved_vertex(x + 1, y), paved_vertex(x, y + 1), paved_vertex(x + 1, y + 1))
             d = 0
-            if (x, y) in FLOWERBEDS:  # 바닥은 그대로 두고 투명 나무를 decor 레이어에 겹친다(ADR-032)
-                d, c = gid(TILE_FLOWERBED), True
-            elif (x, y - 1) in FLOWERBEDS:  # 나무 바로 아래 칸에 그림자 한 줄(반투명 타일)
+            if forest or (x, y) in trees:
+                d, c = gid(TILE_TREE), True
+            elif (x, y - 1) in trees:  # 나무 바로 아래 칸에 그림자 한 줄(반투명 타일)
                 d = gid(TILE_SHADOW)
             if (x, y) == BOARD_TILE:  # 현황판 표지판은 잔디 위
-                g, d, c = TILE_SIDEWALK, gid(TILE_BOARD), True
+                d, c = gid(TILE_SIGN), True
             decor.append(d)
             ground.append(gid(g))
-            collision.append(gid(TILE_WALL) if c else 0)
+            collision.append(COLLISION_GID if c else 0)
 
     objects = []
     nid = 1
@@ -292,9 +259,9 @@ def write_map():
         "tiledversion": "1.10.2",
         "tileheight": 16,
         "tilesets": [
-            {"columns": 6, "firstgid": 1, "image": "../tiles/placeholder_tiles.png",
-             "imageheight": 16, "imagewidth": 96, "margin": 0, "name": "placeholder_tiles",
-             "spacing": 0, "tilecount": 6, "tileheight": 16, "tilewidth": 16}
+            {"columns": TILE_COUNT, "firstgid": 1, "image": "../tiles/plaza_tiles.png",
+             "imageheight": 16, "imagewidth": 16 * TILE_COUNT, "margin": 0, "name": "plaza_tiles",
+             "spacing": 0, "tilecount": TILE_COUNT, "tileheight": 16, "tilewidth": 16}
         ],
         "tilewidth": 16,
         "type": "map",
@@ -307,9 +274,7 @@ def write_map():
 
 
 def main():
-    # 타일은 ADR-032로 CC0 에셋(tools/build_cc0_tiles.py)이 대체했다. 옛 플레이스홀더 타일이 필요할 때만 --tiles.
-    if "--tiles" in sys.argv:
-        write_tiles()
+    # 타일셋 그림은 tools/build_pixellab_tiles.py가 만든다(ADR-042). 여기서는 맵 JSON만 만든다.
     # 소품·받침은 Tiny Town 화풍 자체 제작 도트(tools/build_props_tinytown.py)로 대체했다. 옛 플레이스홀더가 필요할 때만 --props.
     if "--props" in sys.argv:
         write_props()

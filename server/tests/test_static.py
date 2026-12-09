@@ -17,7 +17,7 @@ def dist(tmp_path):
     (d / "assets/about-Ab12Cd34.js").write_text("console.log(2)")
     (d / "assets/index-CWsZXrai.js").write_text("console.log(1)")
     (d / "assets/index-EMh83pvp.css").write_text("body{}")
-    (d / "assets/tiles/placeholder_tiles.png").write_bytes(b"\x89PNG")
+    (d / "assets/tiles/plaza_tiles.png").write_bytes(b"\x89PNG")
     (d / "assets/maps/gangnam_plaza.json").write_text("{}")
     return d
 
@@ -45,7 +45,7 @@ def test_hashed_bundle_immutable(web):
 
 
 def test_public_assets_short_cache(web):
-    for path in ("/assets/tiles/placeholder_tiles.png", "/assets/maps/gangnam_plaza.json"):
+    for path in ("/assets/tiles/plaza_tiles.png", "/assets/maps/gangnam_plaza.json"):
         r = web.get(path)
         assert r.status_code == 200
         assert r.headers["cache-control"] == "public, max-age=300"

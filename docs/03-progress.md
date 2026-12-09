@@ -147,6 +147,13 @@
    - **T18 추가(ADR-041, 남·여 2종 + 입장 선택):** 빌더가 남(`m`)·여(`f`) 원본을 모두 처리해 `characters/{m,f}_{0..7}.png` 16장 생성(기존 `character_N.png` 제거, 여자 머리 갈색은 색상·행 기준으로 재채색). `manifest.ts`: `CHARACTER_KINDS`·`characterKey/Url(kind, v)`·`headTop` 2. 입장 모달 라디오 그룹(남·여 정면 그림, 방향키·터치, localStorage `weather_chat_character` 기억), `join.character`, 서버 `Member.character`(`m`/`f`만, 기본 `m`, 재접속 시 유지)와 `welcome.you`·`Player` 포함. 서버 pytest +11(228), 클라이언트 +6. 입장 후 변경은 없음.
    - **남은 이슈:** 약관 §4.1 Open RAIL-M 전문 미확인. 머리 재채색은 어두운 무채색 픽셀 기준이라 일부 머리 그림자 단계가 원본 외곽선 색과 가까움(육안 이상 없음).
 
+### T19 PixelLab 광장 타일 적용 (2026-12-09, Sonnet 서브세션, ADR-042)
+
+   - **완료:** `tools/build_pixellab_tiles.py`(결정적)가 타일셋 JSON의 코너 값으로 16장 Wang 타일(인덱스 NW×8+NE×4+SW×2+SE, 'lower'=보도블록)을 정렬하고 나무·표지판·자동 생성 나무 그림자를 붙여 `tiles/plaza_tiles.png`(304x16, 19타일)를 만든다. 파일명은 더 이상 플레이스홀더가 아니므로 `placeholder_tiles` → `plaza_tiles`로 바꿨다(manifest·맵·서버 정적 테스트·docs). `gen_placeholder_assets.py`의 맵 생성: 보도블록 영역(x 6~23, y 4~15)의 정점(둘러싼 4칸이 모두 보도블록) 규칙으로 ground를 Wang 인덱스로 계산, 외곽 숲은 잔디 + decor 나무. 보도블록이 옛 포장석보다 사방 반 칸(8px) 작게 보이고 경계석이 잔디 쪽으로 이어진다.
+   - **변경 파일:** `tools/build_pixellab_tiles.py`(신규), `tools/build_cc0_tiles.py`(삭제, 더 안 쓰는 Kenney 조립 스크립트), `tools/gen_placeholder_assets.py`, `client/public/assets/tiles/plaza_tiles.png`(신규)·`placeholder_tiles.png`(삭제), `maps/gangnam_plaza.json`, `client/src/assets/manifest.ts`, `server/tests/test_static.py`, `server/tests/room/test_tilemap.py`(+1), `CREDITS.md`, `docs/02`·`06`·`03`·`04`.
+   - **검증:** collision 데이터·objects 오브젝트가 이전 맵과 동일(JSON 비교 True, 해시를 `test_real_map_collision_and_objects_unchanged_by_art_swap`에 고정). typecheck·client test 73개·build·server pytest 229개·ruff 통과. 로컬 데모+시드 제보로 데스크톱·375px 확인: 경계 이음매 정상, 나무 겹침 없음, 소품 거치대·표지판 표시, 캐릭터 이동 정상.
+   - **남은 이슈:** 나무 클릭 이동 불가는 확인했으나 키보드로 외곽 숲에 연속 진입하는 시험은 입력 속도 때문에 못 했다(충돌 데이터가 동일해 위험 낮음). 나무 그림자는 한 줄 반투명이라 눈에 잘 안 띈다. 실서비스는 재배포 전까지 옛 그림.
+
 ## 이슈 / 메모
 
 - Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요

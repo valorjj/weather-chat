@@ -12,13 +12,13 @@ const BASE = '/assets';
 export const MAP = {
   key: 'gangnam_plaza',
   url: `${BASE}/maps/gangnam_plaza.json`,
-  tilesetName: 'placeholder_tiles',
+  tilesetName: 'plaza_tiles',
   layers: { ground: 'ground', collision: 'collision', objects: 'objects', decor: 'decor' },
 } as const;
 
 export const TILESET = {
   key: 'tiles',
-  url: `${BASE}/tiles/placeholder_tiles.png`,
+  url: `${BASE}/tiles/plaza_tiles.png`,
   frameWidth: TILE_SIZE,
   frameHeight: TILE_SIZE,
 } as const;

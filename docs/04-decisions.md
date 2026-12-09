@@ -267,3 +267,10 @@
 - **결정:** PixelLab 치비 24로 여자 캐릭터(어깨 길이 갈색 머리, 같은 옷·설정)를 추가해 캐릭터 종류를 남(`m`)·여(`f`) 2종으로 한다(원본 `tools/third_party/pixellab_chibi24_female/`). 입장 모달에서 두 캐릭터 그림 중 하나를 눌러 고르고, 브라우저(localStorage)에 기억해 다음 입장 때 기본값으로 쓴다. 입장 메시지에 캐릭터 종류 필드를 추가하고 서버는 허용값만 받아 방 상태·다른 사람에게 전달한다(잘못된 값·누락은 기본값). 옷·머리 8색은 ADR-035대로 닉네임 태그로 자동 배정한다. 입장 후 변경은 하지 않는다. (2026-12-09 사용자 확정: "입장 때 선택". 지인에게 먼저 공유할 예정이고 여성 사용자가 더 많음)
 - **비용:** 무료 체험 생성 5회 추가 사용(4방향 1 + 걷기 4), 누적 13회, 27회 남음.
 - **구현(T18, 2026-12-09):** `build_character_pixellab.py`가 `m`·`f` 시트 16장 생성, `join.character`(허용값 `m`/`f`, 외는 `m`)를 서버 `Member`·`welcome`·`player_joined`·`promoted`에 포함, 클라이언트 입장 모달에 라디오 선택(localStorage `weather_chat_character`). 자동 재입장(sessionStorage)도 저장된 종류를 쓴다.
+
+## ADR-042: 광장 바닥·나무·표지판을 PixelLab 생성물로 교체한다 (배치 유지)
+
+- **결정:** 맵 배치·충돌은 그대로 두고 그림만 바꾼다. 바닥은 PixelLab 타일셋(`create-tileset`, standard, 16px, square, 아래 = 밝은 잔디 / 위 = 베이지·회색 보도블록, 얇은 회색 경계석) 16장(코너 기반 Wang 타일)으로, 잔디↔보도블록 경계를 코너 규칙으로 자동 배치한다. 나무·표지판은 `create-object-pro-flash`(16x16, 투명)로 만들고 외곽 숲(수풀 벽)도 잔디 위 나무로 바꾼다. 원본은 `tools/third_party/pixellab_plaza/`. (2026-12-09 사용자 확정: "지금 배치 유지" → 바닥 "B 베이지 + 밝은 잔디")
+- **이유:** 기존 Kenney 조립 타일은 잔디·바닥 경계가 각져 있고 화풍이 캐릭터(PixelLab)와 달랐다. 배치를 유지하면 맵·충돌 위험 없이 바꿀 수 있다.
+- **비용:** 무료 체험 누적 28회 사용, 12회 남음(바닥 타일셋 2회, bitforge 물건 3회 = 품질 부족으로 폐기, Pro Flash 물건 2개 × 5회). Pro Flash 물건은 1개당 5회라 날씨 소품 7종은 무료 체험으로 부족하다(유료 결제 필요).
+- **구현(T19, 2026-12-09):** `tools/build_pixellab_tiles.py`가 `tiles/plaza_tiles.png`(Wang 16 + 나무 + 표지판 + 그림자 = 19타일)를 만들고 `gen_placeholder_assets.py`가 보도블록 영역의 정점 규칙으로 ground를 다시 계산한다. 외곽 숲은 잔디 + decor 나무(충돌 유지). 충돌·오브젝트 레이어는 이전과 동일(테스트로 고정). 파일명을 `placeholder_tiles.png` → `plaza_tiles.png`로 변경, Kenney 조립 스크립트 삭제(원본 폴더는 보관).

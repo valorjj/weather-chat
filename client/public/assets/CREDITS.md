@@ -2,8 +2,10 @@
 
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
-| `tiles/placeholder_tiles.png` | [Kenney "Tiny Town" 1.1](https://kenney.nl/assets/tiny-town) (www.kenney.nl) 의 `tilemap_packed.png` 에서 타일 6종(잔디 0, 돌판 109, 수풀 5, 작은 나무 28, 표지판 83)을 골라 `tools/build_cc0_tiles.py` 로 조립(바닥(돌판)·잔디·수풀·작은 나무·표지판) | CC0 1.0 — 전문 `tools/third_party/kenney_tiny_town/License.txt` |
+| `tiles/plaza_tiles.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09 생성한 바닥 타일셋(잔디↔보도블록 Wang 16장)·나무·표지판(원본 `tools/third_party/pixellab_plaza/`)을 `tools/build_pixellab_tiles.py` 로 조립(나무 그림자는 직접 생성) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |
 | `fonts/Galmuri11.woff2` | [갈무리 Galmuri v2.40.4](https://github.com/quiple/galmuri) (Lee Minseo) | SIL OFL 1.1 — 전문 `fonts/OFL.txt` |
+
+광장 타일은 ADR-042부터 Kenney Tiny Town을 쓰지 않는다(원본 폴더 `tools/third_party/kenney_tiny_town/`와 CC0 전문은 보관).
 
 `props/*.png`(날씨 소품 6종·받침)는 Kenney 에셋을 복사하지 않고 직접 그린 자체 제작 도트(`tools/build_props_tinytown.py`, 색만 Tiny Town 팔레트 참고)다.
 
