@@ -150,3 +150,33 @@
 - **이유:** Mac mini를 옮긴 뒤 매번 수동 실행 없이 `weather.markflowing.com`이 유지되게 하기 위함. `cloudflared` 자체 메모리 부담은 작다.
 - **메모:** 터널이 떠 있어도 앱 서버(`localhost:8080`)가 꺼져 있으면 방문자는 Cloudflare 502 오류를 본다. 앱 서버 상시 실행 여부는 별도 결정. 서비스 해제는 `sudo cloudflared service uninstall`.
 - **주의(2026-12-08 확인):** 공개 호스트명의 Service를 `localhost:8080`으로 두면 cloudflared가 IPv6 `[::1]:8080`으로 접속을 시도한다. 앱 서버는 `127.0.0.1`(IPv4)에만 바인딩하므로 Service를 **`http://127.0.0.1:8080`**으로 지정해야 한다.
+
+## ADR-025: 전체 공개 + 익명성 보장
+
+- **결정:** `weather.markflowing.com`은 Cloudflare Access 없이 **누구나 접속 가능한 전체 공개**로 운영한다. 어느 정도 완성되면 사용자가 자주 가는 커뮤니티·지인 단체방 등에 링크를 공유해 사용을 요청한다. 서비스는 **익명성 보장**을 원칙으로 한다. (2026-12-09 사용자 확정)
+- **이유:** 로그인 없이 닉네임만으로 들어와 체감날씨를 가볍게 남기는 경험이 핵심이고, 지인이 부담 없이 쓰려면 신원이 드러나지 않아야 한다.
+- **현재 상태(2026-12-09 확인):** 앱은 IP를 저장·기록하지 않는다(터널 경유라 uvicorn 접근 로그에는 `127.0.0.1`만 남고, `CF-Connecting-IP` 등 헤더를 읽지 않음). 로그인·쿠키 없음, `session_id`는 탭마다 브라우저가 만든 임의 UUID. 본문·위치 힌트는 PII 마스킹 후 저장. Cloudflare는 구조상 방문자 IP를 볼 수 있다.
+- **후속:** 원문 보관 기간, 남용 대비책(세션 UUID는 클라이언트가 새로 만들 수 있어 쿨다운 우회 가능), 공유 전 점검 항목은 사용자에게 하나씩 확인해 별도 ADR로 기록한다.
+
+## ADR-026: 제보 원문 7일 후 자동 삭제
+
+- **결정:** SQLite `reports`의 행(마스킹된 본문·위치 힌트·닉네임·session_id·분석 결과)은 `created_at` 기준 **7일이 지나면 자동 삭제**한다. (2026-12-09 사용자 확정)
+- **이유:** 익명성 보장(ADR-025). 현황판은 최근 60분 집계와 최신 10건(ADR-020)만 쓰므로 7일이면 서비스 동작에 영향이 없고, 1주일치는 프롬프트·모델 개선용 표본으로 충분하다.
+- **영향:** 7일 넘게 제보가 없으면 '최근 제보'가 비어 보일 수 있다(ADR-020의 "시간 제한 없음"은 보관 기간 안에서의 이야기). Redis 집계는 원래 TTL 3900초라 별도 조치 불필요. 프로브 결과 파일(`server/data/probe-*.json`)은 샘플 문장만 담겨 대상 아님.
+- **구현:** 완료(2026-12-09) — `REPORT_RETENTION_DAYS`(기본 7, 0 이하면 비활성), `SqliteReportRepo.delete_older_than`, lifespan에서 기동 시 1회 + 1시간마다 정리 태스크(삭제 건수만 info 로그). 경계값(정확히 7일 유지·7일+1초 삭제)·비활성·주입 시계 테스트 `server/tests/store/test_retention.py`.
+
+## ADR-027: 제보 남용은 Cloudflare 요청 제한 규칙으로 막는다
+
+- **결정:** Cloudflare 무료 플랜의 Rate limiting 규칙 1개로 `POST /api/reports`를 **IP 기준**으로 제한한다. IP 판단은 Cloudflare에서만 하고, 앱 서버는 계속 IP를 읽거나 저장하지 않는다. 설정은 사용자가 Cloudflare 대시보드에서 직접 한다. (2026-12-09 사용자 확정)
+- **이유:** 서버 쿨다운(5분 1회, ADR 쿨다운 정책)은 탭마다 새로 만들어지는 `session_id` 기준이라 새 탭으로 우회할 수 있고, 제보 1건마다 GPU가 약 2.4초 일한다. 익명성(ADR-025)을 해치지 않으면서 도배를 막는 가장 가벼운 방법.
+- **설정안(무료 플랜 한도: 규칙 1개, 기간·차단 시간 10초):** Security → WAF → Rate limiting rules → 식 `(http.request.uri.path eq "/api/reports" and http.request.method eq "POST")`, 기준 IP, **10초에 2회 초과 시 Block 10초**.
+- **한계:** 무료 플랜은 기간이 10초라 스크립트성 연타는 막지만, 사람이 새 탭을 열어 몇 분 간격으로 반복하는 것은 막지 못한다. 문제가 실제로 생기면 서버 전체 제보량 상한(ADR 후보)을 추가 검토한다.
+
+## ADR-028: Mac 앱 서버와 Windows vLLM 모두 상시 자동 실행
+
+- **결정:** 공유 후에는 두 기기를 계속 켜 두고 부팅 시 자동으로 서비스가 올라오게 한다. (2026-12-09 사용자 확정)
+  - **Mac mini:** Redis(`infra/redis.conf`)와 앱 서버(uvicorn `127.0.0.1:8080`)를 launchd로 등록, 비정상 종료 시 자동 재시작. 클라이언트는 배포 시 `npm run build`로 미리 빌드. cloudflared는 이미 서비스(ADR-024).
+  - **Windows PC:** WSL2 안의 vLLM을 systemd 서비스로 등록(tailscaled 이후 기동, 실패 시 재시작). Windows 부팅 시 WSL이 자동으로 뜨고 유휴 상태에서도 내려가지 않게 하며, 절전 모드는 끈다.
+- **이유:** 카페·단체방 공유 후 방문자가 언제 와도 접속과 실제 모델 분류가 되어야 한다.
+- **구현(Mac):** 스크립트·plist 작성 완료(2026-12-09) — `infra/launchd/{com.weatherchat.redis.plist,com.weatherchat.app.plist,install.sh,uninstall.sh,redeploy.sh}`, 사용자 LaunchAgent(sudo 없음, RunAtLoad·KeepAlive·ThrottleInterval 10). 설치·재시작·KeepAlive 검증 완료(2026-12-09, `docs/03-progress.md` 참고). LaunchAgent는 로그인 상태에서만 동작하므로 전원 복구 후 자동 로그인(시스템 설정 → 사용자 및 그룹, FileVault 켜져 있으면 불가)을 사용자가 직접 설정해야 한다.
+- **비고:** Windows 업데이트 재부팅 후에도 자동 복구되는지 확인 필요. vLLM이 내려가 있으면 제보는 폴백 카드로 처리되어 서비스 자체는 유지된다.

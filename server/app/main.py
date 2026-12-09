@@ -30,6 +30,29 @@ async def _board_refresh_loop(room: RoomManager, interval: float) -> None:
             logger.exception("현황판 주기 갱신 실패")
 
 
+PURGE_INTERVAL_SECONDS = 3600
+
+
+async def purge_expired_reports(app: FastAPI, retention_days: int) -> int:
+    """보관 기간(ADR-026)이 지난 제보를 삭제한다. 0 이하면 안 함. 본문은 로그 금지."""
+    if retention_days <= 0:
+        return 0
+    cutoff = app.state.clock() - retention_days * 86400
+    deleted = await app.state.repo.delete_older_than(cutoff)
+    if deleted:
+        logger.info("보관 기간 지난 제보 %d건 삭제", deleted)
+    return deleted
+
+
+async def _purge_loop(app: FastAPI, retention_days: int, interval: float) -> None:
+    while True:
+        try:
+            await purge_expired_reports(app, retention_days)
+        except Exception:
+            logger.exception("제보 보관 기간 정리 실패")
+        await asyncio.sleep(interval)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -75,9 +98,18 @@ def create_app(
             refresh_task = asyncio.create_task(
                 _board_refresh_loop(room, settings.BOARD_REFRESH_SECONDS)
             )
+        purge_task = None
+        if settings.REPORT_RETENTION_DAYS > 0:  # 기동 시 1회 + 1시간마다
+            purge_task = asyncio.create_task(
+                _purge_loop(app, settings.REPORT_RETENTION_DAYS, PURGE_INTERVAL_SECONDS)
+            )
         try:
             yield
         finally:
+            if purge_task is not None:
+                purge_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await purge_task
             if refresh_task is not None:
                 refresh_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

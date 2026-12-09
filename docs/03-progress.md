@@ -45,6 +45,8 @@
    - [x] T6 클라이언트 기반+플레이스홀더 / [x] T7 광장 씬·UI / [x] T8 통합 점검 (fake Redis + 실제 Redis 모두 확인)
 5. [ ] 외부 공개 준비: ~~FastAPI가 빌드된 클라이언트까지 단일 출처로 서빙~~ ✅(T9, 아래), 앱 서버 상시 실행 여부·공개 범위(Access) 결정
    - [x] T9 단일 출처 서빙: `app/static.py`(`ClientStaticFiles`, `WC_CLIENT_DIST_PATH` 기본 `../client/dist`), API·WS 라우트 우선, 해시 번들 immutable·index.html no-cache·그 외 `/assets/**` max-age=300, dist 없으면 경고+`/` 안내 404. `test_static.py` 9개. pytest 182개·ruff 통과, client build·typecheck·test(24) 통과. fake Redis로 127.0.0.1:8080 실행 후 `curl -I https://weather.markflowing.com/` 200 text/html, 내장 브라우저로 입장→캐릭터 표시→제보 1건 접수 확인(서버 종료, 임시 SQLite 삭제). README "공개 실행" 절·`.claude/launch.json` `app` 구성 추가.
+   - [x] 제보 7일 자동 삭제(ADR-026, 2026-12-09): `REPORT_RETENTION_DAYS`(기본 7), `SqliteReportRepo.delete_older_than`, lifespan 정리 태스크(기동 시 1회 + 1시간마다). `tests/store/test_retention.py` 4개(경계 정확히 7일 유지/+1초 삭제, 0·음수 비활성, 주입 시계). `pytest` 195 통과·`ruff` 무경고, client typecheck·test(24) 통과.
+   - [x] Mac 상시 실행(ADR-028, 2026-12-09): `infra/launchd/{com.weatherchat.redis.plist,com.weatherchat.app.plist,install.sh,uninstall.sh,redeploy.sh}`·README '상시 실행' 절. 사용자가 `install.sh` 실행(수동 Redis 종료 후) — redis 등록은 직후 I/O 오류(bootout 직후 경합 추정)로 한 번 실패해 `launchctl bootstrap`을 수동으로 다시 실행해 해결. 검증: 두 서비스 `state = running`, 앱이 Redis보다 먼저 떠도 기동(Redis 연결 오류 로그만 남기고 이후 정상), 공개 `/api/health` = `{"status":"ok","llm_provider":"vllm"}`, `/` 200 text/html, `launchctl kickstart -k` 후 복구, 앱 프로세스 `kill` 후 KeepAlive 재기동(runs=3, 헬스 정상, 터널 경유도 정상). 자동 로그인 설정은 사용자 몫. 개선 후보: install.sh의 bootout 직후 bootstrap 재시도 로직.
 6. [ ] 실제 CC0 16x16 에셋으로 교체(사용자 선정) → 이후 유료 제작 에셋으로 교체 (ADR-012)
 
 ## 이슈 / 메모

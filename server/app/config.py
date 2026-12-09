@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     MOVE_MIN_INTERVAL_MS: int = 100
     CHAT_MIN_INTERVAL_MS: int = 1000
     BOARD_REFRESH_SECONDS: int = 60
+    REPORT_RETENTION_DAYS: int = 7
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
     USE_FAKE_REDIS: bool = False
     SQLITE_PATH: Path = Path("data/weather_chat.db")

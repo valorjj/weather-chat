@@ -76,6 +76,17 @@ class SqliteReportRepo:
         async with self._lock:
             return await asyncio.to_thread(_do)
 
+    async def delete_older_than(self, cutoff: int) -> int:
+        """created_at 이 cutoff 보다 작은(오래된) 행을 삭제하고 삭제 건수를 돌려준다 (ADR-026)."""
+
+        def _do() -> int:
+            cur = self._conn.execute("DELETE FROM reports WHERE created_at < ?", (cutoff,))
+            self._conn.commit()
+            return int(cur.rowcount)
+
+        async with self._lock:
+            return await asyncio.to_thread(_do)
+
     async def recent_reports(self, limit: int = 10) -> list[dict[str, Any]]:
         """폴백·safety_flag 제외 최신순. 시간 제한 없음 (ADR-020)."""
 

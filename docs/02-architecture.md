@@ -224,6 +224,7 @@ weather-chat/
 | `MOVE_MIN_INTERVAL_MS` | `100` | ADR-016 |
 | `CHAT_MIN_INTERVAL_MS` | `1000` | ADR-018 |
 | `BOARD_REFRESH_SECONDS` | `60` | §5.3 `board_updated` |
+| `REPORT_RETENTION_DAYS` | `7` | ADR-026. `created_at` 기준 보관 일수, 초과 행은 기동 시 1회 + 1시간마다 삭제. 0 이하면 삭제 안 함 |
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | ADR-010·011 |
 | `USE_FAKE_REDIS` | `false` | 테스트·오프라인 |
 | `SQLITE_PATH` | `data/weather_chat.db` | ADR-010. 상대 경로는 `server/` 기준으로 해석하고 상위 폴더를 자동 생성 |
