@@ -76,7 +76,7 @@ export class BoardPanel {
 
   update(board: BoardSnapshot, weather: WeatherDecision = NO_WEATHER): void {
     this.last = board;
-    this.weatherLine.textContent = weather.label ? `광장 날씨: ${weather.label}` : '광장 날씨: 맑음';
+    this.weatherLine.textContent = weather.label ? `지금 날씨: ${weather.label}` : '지금 날씨: 맑음';
     this.renderKma(board);
     this.mood.textContent = MOOD_LABEL[board.dominant_mood];
     this.mood.dataset.mood = board.dominant_mood;

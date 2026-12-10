@@ -12,7 +12,7 @@ describe('porchStatus', () => {
     expect(porchStatus({ dominant_mood: 'HOT' })).toBe('분위기: 더워요');
   });
   it('0명이면 어색한 "0명" 대신 문구', () => {
-    expect(porchStatus({ player_count: 0, dominant_mood: 'MILD_OK' })).toBe('지금 광장이 비어 있어요 · 분위기: 무난해요');
+    expect(porchStatus({ player_count: 0, dominant_mood: 'MILD_OK' })).toBe('지금 아무도 없어요 · 분위기: 무난해요');
   });
   it('데이터가 없거나 알 수 없는 값이면 null', () => {
     expect(porchStatus(null)).toBeNull();

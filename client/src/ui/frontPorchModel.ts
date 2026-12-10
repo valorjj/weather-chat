@@ -15,7 +15,7 @@ export function porchStatus(board: Pick<BoardResponse, 'player_count' | 'dominan
   if (!board) return null;
   const parts: string[] = [];
   const n = board.player_count;
-  if (typeof n === 'number' && Number.isFinite(n) && n >= 0) parts.push(n === 0 ? '지금 광장이 비어 있어요' : `지금 ${Math.floor(n)}명`);
+  if (typeof n === 'number' && Number.isFinite(n) && n >= 0) parts.push(n === 0 ? '지금 아무도 없어요' : `지금 ${Math.floor(n)}명`);
   const mood = board.dominant_mood;
   if (mood && mood !== 'UNCLEAR' && mood in MOOD_LABEL) parts.push(`분위기: ${MOOD_LABEL[mood]}`);
   return parts.length ? parts.join(' · ') : null;

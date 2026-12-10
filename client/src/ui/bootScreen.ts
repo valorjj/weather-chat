@@ -11,7 +11,7 @@ const RANGE: Record<BootStage, [number, number]> = {
 const LABEL: Record<BootStage, string> = {
   font: '폰트 불러오는 중…',
   assets: '그림 불러오는 중…',
-  connect: '광장에 접속하는 중…',
+  connect: '접속하는 중…',
 };
 
 /** 단계 안의 진행도(0~1)를 전체 막대 퍼센트로 바꾼다. 범위를 벗어난 값은 잘라 낸다 */

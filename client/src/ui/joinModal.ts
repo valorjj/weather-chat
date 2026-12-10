@@ -49,7 +49,7 @@ function characterPicker(initial: CharacterKind): { root: HTMLElement; value: ()
 
 /** 입장 모달. 닉네임·캐릭터 종류 제출 시 onSubmit(trimmed, kind). 고른 종류는 기억해 다음 입장 때 기본값으로 쓴다. */
 export interface JoinPlaceContext {
-  /** 고른 장소 이름(예: '역삼역', '수원시 광장') */
+  /** 고른 장소 이름(예: '역삼역', '수원시') */
   title: string;
   /** 현관 소개에 쓰는 지역 이름(강남구·수원시) */
   regionLabel: string;
@@ -79,7 +79,7 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
     ? el('div', { class: 'porch-place' }, [el('b', { text: place.title, attrs: { 'data-role': 'place-title' } }), ...(place.onChange ? [changeBtn] : [])])
     : null;
   const form = el('form', { class: 'modal m-join' }, [
-    el('h2', {}, [modalIcon('join'), '체감날씨 광장']),
+    el('h2', {}, [modalIcon('join'), '체감날씨']),
     ...(placeRow ? [placeRow] : []),
     porch,
     el('p', { class: 'muted', text: '로그인 없이 닉네임만으로 입장해요. 닉네임 뒤에 #태그가 자동으로 붙어요.' }),

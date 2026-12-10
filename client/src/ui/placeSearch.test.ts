@@ -64,7 +64,7 @@ describe('livePlaces', () => {
 describe('places 모듈', () => {
   it('placeTitle', () => {
     expect(placeTitle({ kind: 'station', label: '역삼' })).toBe('역삼역');
-    expect(placeTitle({ kind: 'gu', label: '강남구' })).toBe('강남구 광장');
+    expect(placeTitle({ kind: 'gu', label: '강남구' })).toBe('강남구');
   });
   it('placeFromSearch', () => {
     expect(placeFromSearch('?p=stn-yeoksam')).toBe('stn-yeoksam');

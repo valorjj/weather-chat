@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>강남 체감날씨 광장</title>
-    <meta name="description" content="지금 강남 사람들이 느끼는 날씨를 익명으로 나누는 픽셀 광장" />
+    <title>체감날씨</title>
+    <meta name="description" content="지금 우리 동네 사람들이 느끼는 날씨를 익명으로 나누는 픽셀 거리" />
     <meta name="theme-color" content="#1b1b24" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -12,8 +12,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!-- 링크 미리보기(ADR-070). og:image 는 크롤러가 읽으므로 절대 주소 -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="강남 체감날씨 광장" />
-    <meta property="og:description" content="지금 강남 사람들이 느끼는 날씨를 익명으로 나누는 픽셀 광장" />
+    <meta property="og:title" content="체감날씨" />
+    <meta property="og:description" content="지금 우리 동네 사람들이 느끼는 날씨를 익명으로 나누는 픽셀 거리" />
     <meta property="og:url" content="https://weather.markflowing.com/" />
     <meta property="og:image" content="https://weather.markflowing.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -38,11 +38,11 @@
   </head>
   <body>
     <div id="boot" role="status" aria-live="polite">
-      <h1>체감날씨 광장</h1>
+      <h1>체감날씨</h1>
       <div id="boot-bar"><div id="boot-fill"></div></div>
       <p id="boot-msg">불러오는 중…</p>
       <button id="boot-retry" type="button" onclick="location.reload()">새로고침</button>
-      <noscript><p id="boot-noscript">JavaScript를 켜야 광장을 볼 수 있어요.</p></noscript>
+      <noscript><p id="boot-noscript">JavaScript를 켜야 볼 수 있어요.</p></noscript>
     </div>
     <script>
       // 번들 로딩 실패·무한 대기 대비: 스크립트 로드 오류 또는 15초 넘게 화면이 남으면 안내와 새로고침 버튼을 보인다
@@ -122,7 +122,7 @@
         <section class="rpg-box" data-sec="mood">
           <h2>지금 분위기</h2>
           <div id="board-mood" class="mood">-</div>
-          <div id="board-weather" class="weather-line muted">광장 날씨: 맑음</div>
+          <div id="board-weather" class="weather-line muted">지금 날씨: 맑음</div>
         </section>
         <section class="rpg-box" data-sec="keys">
           <h2>많이 나온 말</h2>

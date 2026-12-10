@@ -63,10 +63,10 @@ export function regionOf(table: PlacesTable, place: Pick<PlaceInfo, 'region'>): 
   return table.regions.find((r) => r.code === place.region) ?? null;
 }
 
-/** 화면에 쓰는 장소 이름: 역은 '역삼역', 구·시는 '강남구 광장'·'수원시 광장' */
+/** 화면에 쓰는 장소 이름: 역은 '역삼역', 구·시는 '강남구'·'수원시' (ADR-106) */
 export function placeTitle(p: Pick<PlaceInfo, 'kind' | 'label'>): string {
   if (p.kind === 'station') return p.label.endsWith('역') ? p.label : `${p.label}역`;
-  return `${p.label} 광장`;
+  return p.label;
 }
 
 /** 지금 들어가 있는(들어가려는) 장소. null 이면 아직 모름 → API는 옛 동작(서버 기본 강남) */

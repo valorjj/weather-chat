@@ -51,12 +51,12 @@ export function observedLabel(iso: string): string {
 const COLD: WeatherMood[] = ['BITING_COLD', 'CHILLY_WIND'];
 const WET: WeatherMood[] = ['SUDDEN_RAIN', 'HEAVY_RAIN_WIND', 'SNOW_SLIPPERY'];
 
-/** '기상청 vs 광장 분위기' 한 줄. 광장 분위기(제보 다수결)와 실황을 나란히 둔다. */
+/** '기상청 vs 제보 분위기' 한 줄. 제보 분위기(제보 다수결)와 실황을 나란히 둔다. */
 export function compareLine(k: KmaSnapshot, mood: WeatherMood): string {
   const feel = k.feels_like_c ?? k.temp_c;
   const kmaPart = feel === null ? '기상청 실황' : `기상청 체감온도 ${fmtTemp(feel)}`;
-  if (mood === 'UNCLEAR') return `${kmaPart} · 광장 제보를 기다려요`;
-  const plaza = `광장은 '${MOOD_LABEL[mood]}'`;
+  if (mood === 'UNCLEAR') return `${kmaPart} · 제보를 기다려요`;
+  const plaza = `사람들은 '${MOOD_LABEL[mood]}'`;
   let hint = '';
   if (feel !== null && COLD.includes(mood)) hint = feel >= 10 ? ' — 수치보다 춥게 느끼는 중' : ' — 수치와 같은 느낌';
   else if (mood === 'HOT' && feel !== null) hint = feel >= 25 ? ' — 수치와 같은 느낌' : ' — 수치보다 덥게 느끼는 중';

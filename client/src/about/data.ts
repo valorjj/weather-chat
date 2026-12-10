@@ -119,8 +119,8 @@ export const SCENARIOS: Scenario[] = [
         blocks: ['browser'],
         links: [{ id: 'browser-edge' }],
         card: {
-          title: '브라우저 · Phaser 3 광장',
-          lines: ['광장은 Phaser 3 캔버스, 입력·현황판은 바닐라 DOM', '제보는 채팅과 따로 입력해요 — 잡담이 집계에 섞이지 않게', '로그인·쿠키 없이 닉네임만 입력'],
+          title: '브라우저 · Phaser 3 맵',
+          lines: ['맵은 Phaser 3 캔버스, 입력·현황판은 바닐라 DOM', '제보는 채팅과 따로 입력해요 — 잡담이 집계에 섞이지 않게', '로그인·쿠키 없이 닉네임만 입력'],
         },
       },
       {
@@ -196,22 +196,22 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: 'WebSocket으로 광장의 모든 접속자에게 새 제보와 현황판이 전달돼요. 말풍선·현황판(활성 소품·키워드·분위기)이 바뀌고, 다수의 분위기가 비·눈·바람이면 광장 날씨 연출도 바뀌어요.',
+        text: 'WebSocket으로 같은 장소의 모든 접속자에게 새 제보와 현황판이 전달돼요. 말풍선·현황판(활성 소품·키워드·분위기)이 바뀌고, 다수의 분위기가 비·눈·바람이면 날씨 연출도 바뀌어요.',
         blocks: ['app', 'browser', 'fx'],
         links: [...ENTRY_REV, { id: 'browser-fx' }],
         card: {
-          title: '광장 갱신',
-          lines: ['report_added 한 번으로 현황판·알림·날씨 연출을 함께 갱신', '소품은 광장 바닥이 아니라 현황판 "챙기면 좋은 것"에 보여요', '새로고침 없이 모든 탭에 반영'],
+          title: '화면 갱신',
+          lines: ['report_added 한 번으로 현황판·알림·날씨 연출을 함께 갱신', '소품은 맵 바닥이 아니라 현황판 "챙기면 좋은 것"에 보여요', '새로고침 없이 모든 탭에 반영'],
         },
       },
     ],
   },
   {
     id: 'plaza',
-    title: '광장 실시간',
+    title: '실시간 접속',
     steps: [
       {
-        text: '광장에 들어올 때 닉네임과 캐릭터(남·여)를 고르고, 브라우저가 WebSocket으로 방에 접속해 입장(join) 메시지를 보내요.',
+        text: '입장할 때 닉네임과 캐릭터(남·여)를 고르고, 브라우저가 WebSocket으로 방에 접속해 입장(join) 메시지를 보내요.',
         blocks: ['browser', 'app'],
         links: ENTRY,
         card: {
@@ -307,7 +307,7 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: '현황판에 기상청 실황 카드와 "기상청 체감 vs 광장 분위기" 비교가 나와요. 예보는 이렇다는데 사람들은 어떻게 느끼는지 한눈에 볼 수 있어요.',
+        text: '현황판에 기상청 실황 카드와 "기상청 체감 vs 제보 분위기" 비교가 나와요. 예보는 이렇다는데 사람들은 어떻게 느끼는지 한눈에 볼 수 있어요.',
         blocks: ['app', 'browser'],
         links: ENTRY_REV,
         card: {
@@ -316,11 +316,11 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: '광장 빌딩 위 도트 전광판이 기온과 체감을 4초마다 번갈아 보여 줘요. 전광판을 누르면 현황판의 기상청 카드로 이동해요.',
+        text: '맵 빌딩 위 도트 전광판이 기온과 체감을 4초마다 번갈아 보여 줘요. 전광판을 누르면 현황판의 기상청 카드로 이동해요.',
         blocks: ['browser', 'fx'],
         links: [{ id: 'browser-fx' }],
         card: {
-          title: '광장 전광판',
+          title: '맵 전광판',
           lines: ['5x7 숫자·8x8 아이콘을 코드로 그려요(이미지 없음)', '데이터가 없거나 지연되면 "--°"', '체감이 기온과 같으면 기온만'],
         },
       },
@@ -334,7 +334,7 @@ export const SCENARIOS: Scenario[] = [
         },
       },
       {
-        text: '기상청이 느려지거나 키가 없어도 서비스는 그대로예요. 해당 칸만 "정보 없음"이나 "지연"으로 바뀌고 제보·광장·채팅은 계속 동작해요.',
+        text: '기상청이 느려지거나 키가 없어도 서비스는 그대로예요. 해당 칸만 "정보 없음"이나 "지연"으로 바뀌고 제보·채팅은 계속 동작해요.',
         blocks: ['app', 'collector'],
         warn: ['kma'],
         links: [{ id: 'kma-collector' }],

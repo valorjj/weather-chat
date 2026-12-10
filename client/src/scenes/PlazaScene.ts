@@ -437,7 +437,7 @@ export class PlazaScene extends Phaser.Scene {
         modal.setError(msg);
         return;
       }
-      if (m.code === 'room_full') this.fatal('광장이 가득 차서 입장할 수 없어요.');
+      if (m.code === 'room_full') this.fatal('이곳이 가득 차서 입장할 수 없어요.');
       else if (m.code === 'replaced') this.fatal('다른 탭에서 같은 세션으로 접속해 연결이 종료됐어요.');
     });
     socket.on('player_joined', (m) => {
