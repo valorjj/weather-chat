@@ -1,0 +1,2786 @@
+{
+ "calls": [
+  {
+   "trial": "a_m_south",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1610.0,
+   "balance_after": 1600.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "a_m_east_sit",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1600.0,
+   "balance_after": 1590.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "a_f_coat",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1590.0,
+   "balance_after": 1580.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "a_f_sit_retry",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1580.0,
+   "balance_after": 1570.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "r2_m_wn",
+   "sub": "round2",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1570.0,
+   "balance_after": 1560.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "r2_f_skirt",
+   "sub": "round2",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1560.0,
+   "balance_after": 1550.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "r2_m_cap",
+   "sub": "round2",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1550.0,
+   "balance_after": 1540.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "b_cap_south",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1540.0,
+   "balance_after": 1539.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_south2",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1539.0,
+   "balance_after": 1538.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_east2",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1538.0,
+   "balance_after": 1537.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_west2",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1537.0,
+   "balance_after": 1536.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_north2",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1536.0,
+   "balance_after": 1535.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_south3",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1535.0,
+   "balance_after": 1534.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_east3",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1534.0,
+   "balance_after": 1533.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_west3",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1533.0,
+   "balance_after": 1532.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_north3",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1532.0,
+   "balance_after": 1531.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_south4",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1531.0,
+   "balance_after": 1530.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_east4",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1530.0,
+   "balance_after": 1529.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_west4",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1529.0,
+   "balance_after": 1528.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_cap_north4",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1528.0,
+   "balance_after": 1527.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "r2_m_bag",
+   "sub": "round2",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "balance_before": 1527.0,
+   "balance_after": 1517.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null
+  },
+  {
+   "trial": "b_bag_south",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1517.0,
+   "balance_after": 1516.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_bag_east",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1516.0,
+   "balance_after": 1515.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_bag_west",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1515.0,
+   "balance_after": 1514.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  },
+  {
+   "trial": "b_bag_north",
+   "sub": "round2",
+   "endpoint": "/v2/create-image-pixen",
+   "status": "completed",
+   "balance_before": 1514.0,
+   "balance_after": 1513.0,
+   "charged_generations": 1.0,
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   }
+  }
+ ],
+ "trials": {
+  "a_m_south": {
+   "request": {
+    "description": "navy blue business suit blazer jacket with lapels over the white shirt, replace only the mustard yellow jacket, keep the same pose, head, face, hair, hands, jeans and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 36,
+     "height": 36
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/south/0",
+     "m/south/1",
+     "m/south/2",
+     "m/south/3",
+     "m/south/4",
+     "m/south/5",
+     "m/south/6"
+    ]
+   },
+   "result": {
+    "trial": "a_m_south",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1610.0,
+    "balance_after": 1600.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 1,
+   "cumulative_generations": 10.0
+  },
+  "a_m_east_sit": {
+   "request": {
+    "description": "navy blue business suit blazer jacket with lapels over the white shirt, replace only the mustard yellow jacket, keep the same pose, head, face, hair, hands, jeans and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/east/0",
+     "m/east/1",
+     "m/east/2",
+     "m/east/3",
+     "m/east/4",
+     "m/east/5",
+     "m/east/6",
+     "m/south/sit"
+    ],
+    "pad_36_to_44": 4
+   },
+   "result": {
+    "trial": "a_m_east_sit",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1600.0,
+    "balance_after": 1590.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 2,
+   "cumulative_generations": 20.0
+  },
+  "a_f_coat": {
+   "request": {
+    "description": "long beige trench coat that reaches down to the knees over the white shirt, replace only the mustard yellow jacket, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/south/0",
+     "f/south/1",
+     "f/south/2",
+     "f/south/3",
+     "f/south/4",
+     "f/south/5",
+     "f/south/6",
+     "f/east/0",
+     "f/east/1",
+     "f/east/2",
+     "f/east/3",
+     "f/east/4",
+     "f/east/5",
+     "f/east/6",
+     "f/south/sit"
+    ],
+    "pad_36_to_44": 4
+   },
+   "result": {
+    "trial": "a_f_coat",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1590.0,
+    "balance_after": 1580.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 3,
+   "cumulative_generations": 30.0
+  },
+  "a_f_sit_retry": {
+   "request": {
+    "description": "long beige trench coat that reaches down to the knees over the white shirt, replace only the mustard yellow jacket, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 2,
+    "frames": [
+     "f/south/sit",
+     "f/south/0"
+    ],
+    "pad_36_to_44": 4
+   },
+   "result": {
+    "trial": "a_f_sit_retry",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1580.0,
+    "balance_after": 1570.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 4,
+   "cumulative_generations": 40.0
+  },
+  "r2_m_wn": {
+   "request": {
+    "description": "navy blue business suit blazer jacket with lapels over the white shirt, replace only the mustard yellow jacket, keep the same pose, head, face, hair, hands, jeans and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 36,
+     "height": 36
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/west/0",
+     "m/west/1",
+     "m/west/2",
+     "m/west/3",
+     "m/west/4",
+     "m/west/5",
+     "m/west/6",
+     "m/north/0",
+     "m/north/1",
+     "m/north/2",
+     "m/north/3",
+     "m/north/4",
+     "m/north/5",
+     "m/north/6",
+     "m/south/0",
+     "m/east/0"
+    ]
+   },
+   "result": {
+    "trial": "r2_m_wn",
+    "sub": "round2",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1570.0,
+    "balance_after": 1560.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 5,
+   "cumulative_generations": 50.0
+  },
+  "r2_f_skirt": {
+   "request": {
+    "description": "knee-length maroon A-line skirt that flares out like a trapezoid, replace only the navy blue jeans, bare skin legs below the skirt, keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 36,
+     "height": 36
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/south/0",
+     "f/south/1",
+     "f/south/2",
+     "f/south/3",
+     "f/south/4",
+     "f/south/5",
+     "f/south/6",
+     "f/east/0",
+     "f/east/1",
+     "f/east/2",
+     "f/east/3",
+     "f/east/4",
+     "f/east/5",
+     "f/east/6",
+     "f/west/0",
+     "f/north/0"
+    ]
+   },
+   "result": {
+    "trial": "r2_f_skirt",
+    "sub": "round2",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1560.0,
+    "balance_after": 1550.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 6,
+   "cumulative_generations": 60.0
+  },
+  "r2_m_cap": {
+   "request": {
+    "description": "a plain red baseball cap worn on the head covering the top of the hair, brim pointing the way the face looks, add only the cap, keep the same pose, face, hair below the cap, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 36,
+     "height": 36
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/south/0",
+     "m/south/1",
+     "m/south/2",
+     "m/south/3",
+     "m/south/4",
+     "m/south/5",
+     "m/south/6",
+     "m/east/0",
+     "m/east/1",
+     "m/east/2",
+     "m/east/3",
+     "m/east/4",
+     "m/east/5",
+     "m/east/6",
+     "m/west/0",
+     "m/north/0"
+    ]
+   },
+   "result": {
+    "trial": "r2_m_cap",
+    "sub": "round2",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1550.0,
+    "balance_after": 1540.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 7,
+   "cumulative_generations": 70.0
+  },
+  "b_cap_south": {
+   "request": {
+    "description": "a small red baseball cap with a short brim, hat only, no head, no person",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "low top-down",
+    "direction": "south"
+   },
+   "result": {
+    "trial": "b_cap_south",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1540.0,
+    "balance_after": 1539.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_south2": {
+   "request": {
+    "description": "front view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim facing the viewer",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "low top-down",
+    "direction": "south"
+   },
+   "result": {
+    "trial": "b_cap_south2",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1539.0,
+    "balance_after": 1538.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_east2": {
+   "request": {
+    "description": "side view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim pointing right",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "low top-down",
+    "direction": "east"
+   },
+   "result": {
+    "trial": "b_cap_east2",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1538.0,
+    "balance_after": 1537.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_west2": {
+   "request": {
+    "description": "side view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim pointing left",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "low top-down",
+    "direction": "west"
+   },
+   "result": {
+    "trial": "b_cap_west2",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1537.0,
+    "balance_after": 1536.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_north2": {
+   "request": {
+    "description": "back view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, adjustable strap at the back, no brim visible",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "low top-down",
+    "direction": "north"
+   },
+   "result": {
+    "trial": "b_cap_north2",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1536.0,
+    "balance_after": 1535.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_south3": {
+   "request": {
+    "description": "front view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim facing the viewer",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "south"
+   },
+   "result": {
+    "trial": "b_cap_south3",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1535.0,
+    "balance_after": 1534.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_east3": {
+   "request": {
+    "description": "side view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim pointing right",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "east"
+   },
+   "result": {
+    "trial": "b_cap_east3",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1534.0,
+    "balance_after": 1533.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_west3": {
+   "request": {
+    "description": "side view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, brim pointing left",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "west"
+   },
+   "result": {
+    "trial": "b_cap_west3",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1533.0,
+    "balance_after": 1532.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_north3": {
+   "request": {
+    "description": "back view of a red baseball cap hat only no head no person, flat 2D game sprite, brim and crown, adjustable strap at the back, no brim visible",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "north"
+   },
+   "result": {
+    "trial": "b_cap_north3",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1532.0,
+    "balance_after": 1531.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_south4": {
+   "request": {
+    "description": "front view of a tiny low-profile red baseball cap, hat only, no head no person, very small, occupies only the middle 10 by 6 pixels of the canvas with empty space around, flat 2D game sprite, brim facing the viewer",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "south"
+   },
+   "result": {
+    "trial": "b_cap_south4",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1531.0,
+    "balance_after": 1530.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_east4": {
+   "request": {
+    "description": "side view of a tiny low-profile red baseball cap, hat only, no head no person, very small, occupies only the middle 10 by 6 pixels of the canvas with empty space around, flat 2D game sprite, brim pointing right",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "east"
+   },
+   "result": {
+    "trial": "b_cap_east4",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1530.0,
+    "balance_after": 1529.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_west4": {
+   "request": {
+    "description": "side view of a tiny low-profile red baseball cap, hat only, no head no person, very small, occupies only the middle 10 by 6 pixels of the canvas with empty space around, flat 2D game sprite, brim pointing left",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "west"
+   },
+   "result": {
+    "trial": "b_cap_west4",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1529.0,
+    "balance_after": 1528.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_cap_north4": {
+   "request": {
+    "description": "back view of a tiny low-profile red baseball cap, hat only, no head no person, very small, occupies only the middle 10 by 6 pixels of the canvas with empty space around, flat 2D game sprite, no brim visible",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "north"
+   },
+   "result": {
+    "trial": "b_cap_north4",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1528.0,
+    "balance_after": 1527.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "r2_m_bag": {
+   "request": {
+    "description": "a green backpack with two shoulder straps worn on the back, add only the backpack, keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 36,
+     "height": 36
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/east/0",
+     "m/east/1",
+     "m/east/2",
+     "m/east/3",
+     "m/east/4",
+     "m/east/5",
+     "m/east/6",
+     "m/north/0",
+     "m/north/1",
+     "m/north/2",
+     "m/north/3",
+     "m/north/4",
+     "m/north/5",
+     "m/north/6",
+     "m/south/0",
+     "m/west/0"
+    ]
+   },
+   "result": {
+    "trial": "r2_m_bag",
+    "sub": "round2",
+    "endpoint": "/v2/edit-animation-v2",
+    "status": "completed",
+    "balance_before": 1527.0,
+    "balance_after": 1517.0,
+    "charged_generations": 10.0,
+    "usage": null,
+    "estimated_generations": null
+   },
+   "cumulative_calls": 21,
+   "cumulative_generations": 93.0
+  },
+  "b_bag_south": {
+   "request": {
+    "description": "front view of two green backpack shoulder straps only, a pair of vertical green straps, tiny small green school backpack, backpack only, no person, tiny, flat 2D game sprite, occupies the middle 10 by 10 pixels of the canvas",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "south"
+   },
+   "result": {
+    "trial": "b_bag_south",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1517.0,
+    "balance_after": 1516.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_bag_east": {
+   "request": {
+    "description": "side view of a small green school backpack, backpack only, no person, tiny, flat 2D game sprite, occupies the middle 10 by 10 pixels of the canvas, as seen from the right side",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "east"
+   },
+   "result": {
+    "trial": "b_bag_east",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1516.0,
+    "balance_after": 1515.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_bag_west": {
+   "request": {
+    "description": "side view of a small green school backpack, backpack only, no person, tiny, flat 2D game sprite, occupies the middle 10 by 10 pixels of the canvas, as seen from the left side",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "west"
+   },
+   "result": {
+    "trial": "b_bag_west",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1515.0,
+    "balance_after": 1514.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  },
+  "b_bag_north": {
+   "request": {
+    "description": "back view of a small green school backpack, backpack only, no person, tiny, flat 2D game sprite, occupies the middle 10 by 10 pixels of the canvas",
+    "image_size": {
+     "width": 16,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 1,
+    "outline": "single color black outline",
+    "detail": "medium detail",
+    "view": "side",
+    "direction": "north"
+   },
+   "result": {
+    "trial": "b_bag_north",
+    "sub": "round2",
+    "endpoint": "/v2/create-image-pixen",
+    "status": "completed",
+    "balance_before": 1514.0,
+    "balance_after": 1513.0,
+    "charged_generations": 1.0,
+    "usage": {
+     "type": "generations",
+     "generations": 1.0
+    }
+   }
+  }
+ },
+ "analysis": {
+  "m_south": {
+   "trial": "a_m_south",
+   "frames": [
+    {
+     "opaque_px": 257,
+     "jacket_px": 30,
+     "changed_px": 45,
+     "silhouette_xor_pct": 0.39,
+     "head_changed_pct": 2.38,
+     "feet_changed_pct": 4.55,
+     "outside_jacket_changed_pct": 2.17,
+     "changed_in_jacket_zone_pct": 91.11,
+     "frame": "south/0",
+     "centroid_shift_px": 0.04,
+     "layer_raw_px": 44,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 1,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 254,
+     "jacket_px": 26,
+     "changed_px": 49,
+     "silhouette_xor_pct": 0.39,
+     "head_changed_pct": 1.59,
+     "feet_changed_pct": 5.88,
+     "outside_jacket_changed_pct": 2.72,
+     "changed_in_jacket_zone_pct": 89.8,
+     "frame": "south/1",
+     "centroid_shift_px": 0.05,
+     "layer_raw_px": 48,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 1,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 250,
+     "jacket_px": 35,
+     "changed_px": 60,
+     "silhouette_xor_pct": 0.0,
+     "head_changed_pct": 1.59,
+     "feet_changed_pct": 4.76,
+     "outside_jacket_changed_pct": 5.23,
+     "changed_in_jacket_zone_pct": 85.0,
+     "frame": "south/2",
+     "centroid_shift_px": 0.0,
+     "layer_raw_px": 60,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 243,
+     "jacket_px": 29,
+     "changed_px": 58,
+     "silhouette_xor_pct": 0.0,
+     "head_changed_pct": 3.97,
+     "feet_changed_pct": 13.33,
+     "outside_jacket_changed_pct": 8.57,
+     "changed_in_jacket_zone_pct": 74.14,
+     "frame": "south/3",
+     "centroid_shift_px": 0.0,
+     "layer_raw_px": 58,
+     "layer_head_px_removed": 5,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 256,
+     "jacket_px": 32,
+     "changed_px": 63,
+     "silhouette_xor_pct": 0.0,
+     "head_changed_pct": 3.97,
+     "feet_changed_pct": 11.11,
+     "outside_jacket_changed_pct": 6.82,
+     "changed_in_jacket_zone_pct": 80.95,
+     "frame": "south/4",
+     "centroid_shift_px": 0.0,
+     "layer_raw_px": 63,
+     "layer_head_px_removed": 5,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 243,
+     "jacket_px": 28,
+     "changed_px": 63,
+     "silhouette_xor_pct": 0.41,
+     "head_changed_pct": 3.97,
+     "feet_changed_pct": 6.67,
+     "outside_jacket_changed_pct": 5.33,
+     "changed_in_jacket_zone_pct": 85.71,
+     "frame": "south/5",
+     "centroid_shift_px": 0.06,
+     "layer_raw_px": 62,
+     "layer_head_px_removed": 5,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 1,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 253,
+     "jacket_px": 35,
+     "changed_px": 59,
+     "silhouette_xor_pct": 0.0,
+     "head_changed_pct": 1.59,
+     "feet_changed_pct": 6.25,
+     "outside_jacket_changed_pct": 2.35,
+     "changed_in_jacket_zone_pct": 93.22,
+     "frame": "south/6",
+     "centroid_shift_px": 0.0,
+     "layer_raw_px": 59,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 0.17,
+     "max": 0.41
+    },
+    "centroid_shift_px": {
+     "mean": 0.02,
+     "max": 0.06
+    },
+    "head_changed_pct": {
+     "mean": 2.72,
+     "max": 3.97
+    },
+    "feet_changed_pct": {
+     "mean": 7.51,
+     "max": 13.33
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 4.74,
+     "max": 8.57
+    },
+    "layer_raw_px": {
+     "mean": 56.29,
+     "max": 63
+    },
+    "layer_head_px_removed": {
+     "mean": 3.43,
+     "max": 5
+    },
+    "layer_stray_px_removed": {
+     "mean": 1.43,
+     "max": 2
+    },
+    "erased_px": {
+     "mean": 0.43,
+     "max": 1
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   },
+   "walk_consistency": {
+    "layer_px_mean": 53.2,
+    "layer_px_cv_pct": 8.5,
+    "mean_color": [
+     44,
+     46,
+     77
+    ],
+    "mean_color_max_dev": 6.3,
+    "orig_jacket_px_cv_pct": 11.1
+   }
+  },
+  "m_east": {
+   "trial": "a_m_east_sit",
+   "frames": [
+    {
+     "opaque_px": 202,
+     "jacket_px": 22,
+     "changed_px": 44,
+     "silhouette_xor_pct": 3.47,
+     "head_changed_pct": 2.63,
+     "feet_changed_pct": 28.57,
+     "outside_jacket_changed_pct": 9.52,
+     "changed_in_jacket_zone_pct": 68.18,
+     "frame": "east/0",
+     "centroid_shift_px": 0.43,
+     "layer_raw_px": 37,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 1,
+     "edit_px_outside_window": 0,
+     "erased_px": 7,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 205,
+     "jacket_px": 28,
+     "changed_px": 40,
+     "silhouette_xor_pct": 1.46,
+     "head_changed_pct": 1.75,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 2.65,
+     "changed_in_jacket_zone_pct": 90.0,
+     "frame": "east/1",
+     "centroid_shift_px": 0.08,
+     "layer_raw_px": 37,
+     "layer_head_px_removed": 0,
+     "layer_stray_px_removed": 1,
+     "edit_px_outside_window": 0,
+     "erased_px": 3,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 223,
+     "jacket_px": 29,
+     "changed_px": 49,
+     "silhouette_xor_pct": 3.14,
+     "head_changed_pct": 1.75,
+     "feet_changed_pct": 16.67,
+     "outside_jacket_changed_pct": 4.91,
+     "changed_in_jacket_zone_pct": 83.67,
+     "frame": "east/2",
+     "centroid_shift_px": 0.2,
+     "layer_raw_px": 42,
+     "layer_head_px_removed": 1,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 7,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 213,
+     "jacket_px": 28,
+     "changed_px": 41,
+     "silhouette_xor_pct": 0.47,
+     "head_changed_pct": 5.26,
+     "feet_changed_pct": 4.17,
+     "outside_jacket_changed_pct": 5.06,
+     "changed_in_jacket_zone_pct": 80.49,
+     "frame": "east/3",
+     "centroid_shift_px": 0.03,
+     "layer_raw_px": 40,
+     "layer_head_px_removed": 5,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 1,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 194,
+     "jacket_px": 24,
+     "changed_px": 41,
+     "silhouette_xor_pct": 2.06,
+     "head_changed_pct": 3.48,
+     "feet_changed_pct": 45.45,
+     "outside_jacket_changed_pct": 7.8,
+     "changed_in_jacket_zone_pct": 73.17,
+     "frame": "east/4",
+     "centroid_shift_px": 0.18,
+     "layer_raw_px": 37,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 1,
+     "edit_px_outside_window": 0,
+     "erased_px": 4,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 216,
+     "jacket_px": 26,
+     "changed_px": 37,
+     "silhouette_xor_pct": 0.93,
+     "head_changed_pct": 2.63,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 3.75,
+     "changed_in_jacket_zone_pct": 83.78,
+     "frame": "east/5",
+     "centroid_shift_px": 0.08,
+     "layer_raw_px": 35,
+     "layer_head_px_removed": 1,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 2,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 211,
+     "jacket_px": 24,
+     "changed_px": 43,
+     "silhouette_xor_pct": 1.9,
+     "head_changed_pct": 4.35,
+     "feet_changed_pct": 11.11,
+     "outside_jacket_changed_pct": 6.33,
+     "changed_in_jacket_zone_pct": 76.74,
+     "frame": "east/6",
+     "centroid_shift_px": 0.12,
+     "layer_raw_px": 39,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 4,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 1.92,
+     "max": 3.47
+    },
+    "centroid_shift_px": {
+     "mean": 0.16,
+     "max": 0.43
+    },
+    "head_changed_pct": {
+     "mean": 3.12,
+     "max": 5.26
+    },
+    "feet_changed_pct": {
+     "mean": 15.14,
+     "max": 45.45
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 5.72,
+     "max": 9.52
+    },
+    "layer_raw_px": {
+     "mean": 38.14,
+     "max": 42
+    },
+    "layer_head_px_removed": {
+     "mean": 2.29,
+     "max": 5
+    },
+    "layer_stray_px_removed": {
+     "mean": 0.71,
+     "max": 2
+    },
+    "erased_px": {
+     "mean": 4.0,
+     "max": 7
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   },
+   "walk_consistency": {
+    "layer_px_mean": 35.5,
+    "layer_px_cv_pct": 8.1,
+    "mean_color": [
+     50,
+     60,
+     87
+    ],
+    "mean_color_max_dev": 13.1,
+    "orig_jacket_px_cv_pct": 7.5
+   }
+  },
+  "m_sit": {
+   "trial": "a_m_east_sit",
+   "frames": [
+    {
+     "opaque_px": 200,
+     "jacket_px": 15,
+     "changed_px": 33,
+     "silhouette_xor_pct": 5.0,
+     "head_changed_pct": 2.63,
+     "feet_changed_pct": 60.0,
+     "outside_jacket_changed_pct": 9.93,
+     "changed_in_jacket_zone_pct": 54.55,
+     "frame": "south/sit",
+     "centroid_shift_px": 0.53,
+     "layer_raw_px": 23,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 10,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 5.0,
+     "max": 5.0
+    },
+    "centroid_shift_px": {
+     "mean": 0.53,
+     "max": 0.53
+    },
+    "head_changed_pct": {
+     "mean": 2.63,
+     "max": 2.63
+    },
+    "feet_changed_pct": {
+     "mean": 60.0,
+     "max": 60.0
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 9.93,
+     "max": 9.93
+    },
+    "layer_raw_px": {
+     "mean": 23.0,
+     "max": 23
+    },
+    "layer_head_px_removed": {
+     "mean": 3.0,
+     "max": 3
+    },
+    "layer_stray_px_removed": {
+     "mean": 2.0,
+     "max": 2
+    },
+    "erased_px": {
+     "mean": 10.0,
+     "max": 10
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "f_south": {
+   "trial": "a_f_coat",
+   "frames": [
+    {
+     "opaque_px": 269,
+     "jacket_px": 17,
+     "changed_px": 75,
+     "silhouette_xor_pct": 2.97,
+     "head_changed_pct": 2.82,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 12.62,
+     "changed_in_jacket_zone_pct": 57.33,
+     "frame": "south/0",
+     "centroid_shift_px": 0.21,
+     "layer_raw_px": 73,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 2,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 260,
+     "jacket_px": 26,
+     "changed_px": 69,
+     "silhouette_xor_pct": 2.31,
+     "head_changed_pct": 2.17,
+     "feet_changed_pct": 6.25,
+     "outside_jacket_changed_pct": 10.33,
+     "changed_in_jacket_zone_pct": 63.77,
+     "frame": "south/1",
+     "centroid_shift_px": 0.23,
+     "layer_raw_px": 69,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 253,
+     "jacket_px": 26,
+     "changed_px": 76,
+     "silhouette_xor_pct": 3.56,
+     "head_changed_pct": 4.41,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 11.8,
+     "changed_in_jacket_zone_pct": 61.84,
+     "frame": "south/2",
+     "centroid_shift_px": 0.36,
+     "layer_raw_px": 76,
+     "layer_head_px_removed": 6,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 253,
+     "jacket_px": 26,
+     "changed_px": 68,
+     "silhouette_xor_pct": 2.77,
+     "head_changed_pct": 2.21,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 8.84,
+     "changed_in_jacket_zone_pct": 66.18,
+     "frame": "south/3",
+     "centroid_shift_px": 0.27,
+     "layer_raw_px": 68,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 267,
+     "jacket_px": 22,
+     "changed_px": 77,
+     "silhouette_xor_pct": 1.5,
+     "head_changed_pct": 2.86,
+     "feet_changed_pct": 5.88,
+     "outside_jacket_changed_pct": 16.0,
+     "changed_in_jacket_zone_pct": 53.25,
+     "frame": "south/4",
+     "centroid_shift_px": 0.15,
+     "layer_raw_px": 77,
+     "layer_head_px_removed": 4,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 264,
+     "jacket_px": 24,
+     "changed_px": 70,
+     "silhouette_xor_pct": 1.89,
+     "head_changed_pct": 2.03,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 11.64,
+     "changed_in_jacket_zone_pct": 61.43,
+     "frame": "south/5",
+     "centroid_shift_px": 0.2,
+     "layer_raw_px": 70,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 271,
+     "jacket_px": 24,
+     "changed_px": 70,
+     "silhouette_xor_pct": 2.21,
+     "head_changed_pct": 2.0,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 10.73,
+     "changed_in_jacket_zone_pct": 60.0,
+     "frame": "south/6",
+     "centroid_shift_px": 0.23,
+     "layer_raw_px": 70,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 2.46,
+     "max": 3.56
+    },
+    "centroid_shift_px": {
+     "mean": 0.24,
+     "max": 0.36
+    },
+    "head_changed_pct": {
+     "mean": 2.64,
+     "max": 4.41
+    },
+    "feet_changed_pct": {
+     "mean": 1.73,
+     "max": 6.25
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 11.71,
+     "max": 16.0
+    },
+    "layer_raw_px": {
+     "mean": 71.86,
+     "max": 77
+    },
+    "layer_head_px_removed": {
+     "mean": 3.57,
+     "max": 6
+    },
+    "layer_stray_px_removed": {
+     "mean": 0.29,
+     "max": 2
+    },
+    "erased_px": {
+     "mean": 0.29,
+     "max": 2
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   },
+   "walk_consistency": {
+    "layer_px_mean": 67.7,
+    "layer_px_cv_pct": 4.5,
+    "mean_color": [
+     156,
+     121,
+     93
+    ],
+    "mean_color_max_dev": 5.1,
+    "orig_jacket_px_cv_pct": 6.0
+   }
+  },
+  "f_east": {
+   "trial": "a_f_coat",
+   "frames": [
+    {
+     "opaque_px": 211,
+     "jacket_px": 14,
+     "changed_px": 63,
+     "silhouette_xor_pct": 3.79,
+     "head_changed_pct": 0.82,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 15.15,
+     "changed_in_jacket_zone_pct": 50.79,
+     "frame": "east/0",
+     "centroid_shift_px": 0.25,
+     "layer_raw_px": 61,
+     "layer_head_px_removed": 1,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 2,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 216,
+     "jacket_px": 20,
+     "changed_px": 72,
+     "silhouette_xor_pct": 6.48,
+     "head_changed_pct": 1.64,
+     "feet_changed_pct": 15.38,
+     "outside_jacket_changed_pct": 15.15,
+     "changed_in_jacket_zone_pct": 55.56,
+     "frame": "east/1",
+     "centroid_shift_px": 0.18,
+     "layer_raw_px": 65,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 1,
+     "edit_px_outside_window": 0,
+     "erased_px": 7,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 240,
+     "jacket_px": 19,
+     "changed_px": 73,
+     "silhouette_xor_pct": 3.33,
+     "head_changed_pct": 3.28,
+     "feet_changed_pct": 10.0,
+     "outside_jacket_changed_pct": 15.26,
+     "changed_in_jacket_zone_pct": 49.32,
+     "frame": "east/2",
+     "centroid_shift_px": 0.3,
+     "layer_raw_px": 73,
+     "layer_head_px_removed": 4,
+     "layer_stray_px_removed": 2,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 227,
+     "jacket_px": 21,
+     "changed_px": 64,
+     "silhouette_xor_pct": 3.52,
+     "head_changed_pct": 0.82,
+     "feet_changed_pct": 5.26,
+     "outside_jacket_changed_pct": 8.67,
+     "changed_in_jacket_zone_pct": 71.88,
+     "frame": "east/3",
+     "centroid_shift_px": 0.15,
+     "layer_raw_px": 61,
+     "layer_head_px_removed": 1,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 3,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 218,
+     "jacket_px": 17,
+     "changed_px": 60,
+     "silhouette_xor_pct": 4.59,
+     "head_changed_pct": 1.64,
+     "feet_changed_pct": 7.69,
+     "outside_jacket_changed_pct": 12.87,
+     "changed_in_jacket_zone_pct": 46.67,
+     "frame": "east/4",
+     "centroid_shift_px": 0.4,
+     "layer_raw_px": 60,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 1,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 233,
+     "jacket_px": 25,
+     "changed_px": 78,
+     "silhouette_xor_pct": 2.58,
+     "head_changed_pct": 1.64,
+     "feet_changed_pct": 5.88,
+     "outside_jacket_changed_pct": 18.39,
+     "changed_in_jacket_zone_pct": 53.85,
+     "frame": "east/5",
+     "centroid_shift_px": 0.11,
+     "layer_raw_px": 76,
+     "layer_head_px_removed": 2,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 2,
+     "leftover_variant_jacket_px": 0
+    },
+    {
+     "opaque_px": 217,
+     "jacket_px": 15,
+     "changed_px": 60,
+     "silhouette_xor_pct": 2.76,
+     "head_changed_pct": 0.82,
+     "feet_changed_pct": 0.0,
+     "outside_jacket_changed_pct": 15.03,
+     "changed_in_jacket_zone_pct": 46.67,
+     "frame": "east/6",
+     "centroid_shift_px": 0.27,
+     "layer_raw_px": 60,
+     "layer_head_px_removed": 1,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 3.86,
+     "max": 6.48
+    },
+    "centroid_shift_px": {
+     "mean": 0.24,
+     "max": 0.4
+    },
+    "head_changed_pct": {
+     "mean": 1.52,
+     "max": 3.28
+    },
+    "feet_changed_pct": {
+     "mean": 6.32,
+     "max": 15.38
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 14.36,
+     "max": 18.39
+    },
+    "layer_raw_px": {
+     "mean": 65.14,
+     "max": 76
+    },
+    "layer_head_px_removed": {
+     "mean": 1.86,
+     "max": 4
+    },
+    "layer_stray_px_removed": {
+     "mean": 0.57,
+     "max": 2
+    },
+    "erased_px": {
+     "mean": 2.0,
+     "max": 7
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   },
+   "walk_consistency": {
+    "layer_px_mean": 63.2,
+    "layer_px_cv_pct": 9.1,
+    "mean_color": [
+     155,
+     121,
+     93
+    ],
+    "mean_color_max_dev": 15.0,
+    "orig_jacket_px_cv_pct": 16.1
+   }
+  },
+  "f_sit": {
+   "trial": "a_f_sit_retry",
+   "frames": [
+    {
+     "opaque_px": 209,
+     "jacket_px": 16,
+     "changed_px": 43,
+     "silhouette_xor_pct": 5.74,
+     "head_changed_pct": 2.5,
+     "feet_changed_pct": 9.09,
+     "outside_jacket_changed_pct": 5.03,
+     "changed_in_jacket_zone_pct": 58.14,
+     "frame": "south/sit",
+     "centroid_shift_px": 0.43,
+     "layer_raw_px": 43,
+     "layer_head_px_removed": 3,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 0,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 5.74,
+     "max": 5.74
+    },
+    "centroid_shift_px": {
+     "mean": 0.43,
+     "max": 0.43
+    },
+    "head_changed_pct": {
+     "mean": 2.5,
+     "max": 2.5
+    },
+    "feet_changed_pct": {
+     "mean": 9.09,
+     "max": 9.09
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 5.03,
+     "max": 5.03
+    },
+    "layer_raw_px": {
+     "mean": 43.0,
+     "max": 43
+    },
+    "layer_head_px_removed": {
+     "mean": 3.0,
+     "max": 3
+    },
+    "layer_stray_px_removed": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "erased_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "f_sit_fail": {
+   "trial": "a_f_coat",
+   "frames": [
+    {
+     "opaque_px": 209,
+     "jacket_px": 16,
+     "changed_px": 113,
+     "silhouette_xor_pct": 4.31,
+     "head_changed_pct": 46.67,
+     "feet_changed_pct": 9.09,
+     "outside_jacket_changed_pct": 43.4,
+     "changed_in_jacket_zone_pct": 35.4,
+     "frame": "south/sit",
+     "centroid_shift_px": 0.18,
+     "layer_raw_px": 108,
+     "layer_head_px_removed": 54,
+     "layer_stray_px_removed": 0,
+     "edit_px_outside_window": 0,
+     "erased_px": 5,
+     "leftover_variant_jacket_px": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 4.31,
+     "max": 4.31
+    },
+    "centroid_shift_px": {
+     "mean": 0.18,
+     "max": 0.18
+    },
+    "head_changed_pct": {
+     "mean": 46.67,
+     "max": 46.67
+    },
+    "feet_changed_pct": {
+     "mean": 9.09,
+     "max": 9.09
+    },
+    "outside_jacket_changed_pct": {
+     "mean": 43.4,
+     "max": 43.4
+    },
+    "layer_raw_px": {
+     "mean": 108.0,
+     "max": 108
+    },
+    "layer_head_px_removed": {
+     "mean": 54.0,
+     "max": 54
+    },
+    "layer_stray_px_removed": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "erased_px": {
+     "mean": 5.0,
+     "max": 5
+    },
+    "leftover_variant_jacket_px": {
+     "mean": 0.0,
+     "max": 0
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  }
+ },
+ "analysis_round2": {
+  "m_west": {
+   "trial": "r2_m_wn",
+   "frames": [
+    {
+     "frame": "west/0",
+     "silhouette_xor_pct": 1.01,
+     "centroid_shift_px": 0.08,
+     "layerA_px": 37,
+     "layerB_px": 50,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/1",
+     "silhouette_xor_pct": 1.04,
+     "centroid_shift_px": 0.15,
+     "layerA_px": 29,
+     "layerB_px": 35,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/2",
+     "silhouette_xor_pct": 0.47,
+     "centroid_shift_px": 0.05,
+     "layerA_px": 28,
+     "layerB_px": 32,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/3",
+     "silhouette_xor_pct": 0.48,
+     "centroid_shift_px": 0.07,
+     "layerA_px": 32,
+     "layerB_px": 40,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/4",
+     "silhouette_xor_pct": 0.48,
+     "centroid_shift_px": 0.08,
+     "layerA_px": 39,
+     "layerB_px": 42,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/5",
+     "silhouette_xor_pct": 0.49,
+     "centroid_shift_px": 0.01,
+     "layerA_px": 36,
+     "layerB_px": 41,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "west/6",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 24,
+     "layerB_px": 30,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 0.57,
+     "max": 1.04
+    },
+    "centroid_shift_px": {
+     "mean": 0.06,
+     "max": 0.15
+    },
+    "layerA_px": {
+     "mean": 32.14,
+     "max": 39
+    },
+    "layerB_px": {
+     "mean": 38.57,
+     "max": 50
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "m_north": {
+   "trial": "r2_m_wn",
+   "frames": [
+    {
+     "frame": "north/0",
+     "silhouette_xor_pct": 0.68,
+     "centroid_shift_px": 0.05,
+     "layerA_px": 77,
+     "layerB_px": 99,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/1",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 74,
+     "layerB_px": 87,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/2",
+     "silhouette_xor_pct": 0.37,
+     "centroid_shift_px": 0.05,
+     "layerA_px": 67,
+     "layerB_px": 80,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/3",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 70,
+     "layerB_px": 82,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/4",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 78,
+     "layerB_px": 90,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/5",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 69,
+     "layerB_px": 80,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/6",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 66,
+     "layerB_px": 78,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 0.15,
+     "max": 0.68
+    },
+    "centroid_shift_px": {
+     "mean": 0.01,
+     "max": 0.05
+    },
+    "layerA_px": {
+     "mean": 71.57,
+     "max": 78
+    },
+    "layerB_px": {
+     "mean": 85.14,
+     "max": 99
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "m_cap_south": {
+   "trial": "r2_m_cap",
+   "frames": [
+    {
+     "frame": "south/0",
+     "silhouette_xor_pct": 0.78,
+     "centroid_shift_px": 0.09,
+     "layerA_px": 58,
+     "layerB_px": 58,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/1",
+     "silhouette_xor_pct": 0.39,
+     "centroid_shift_px": 0.05,
+     "layerA_px": 59,
+     "layerB_px": 59,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/2",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 60,
+     "layerB_px": 60,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/3",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 60,
+     "layerB_px": 60,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/4",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 60,
+     "layerB_px": 60,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/5",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 59,
+     "layerB_px": 59,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/6",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 61,
+     "layerB_px": 61,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 0.17,
+     "max": 0.78
+    },
+    "centroid_shift_px": {
+     "mean": 0.02,
+     "max": 0.09
+    },
+    "layerA_px": {
+     "mean": 59.57,
+     "max": 61
+    },
+    "layerB_px": {
+     "mean": 59.57,
+     "max": 61
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "m_cap_east": {
+   "trial": "r2_m_cap",
+   "frames": [
+    {
+     "frame": "east/0",
+     "silhouette_xor_pct": 3.47,
+     "centroid_shift_px": 0.36,
+     "layerA_px": 63,
+     "layerB_px": 63,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/1",
+     "silhouette_xor_pct": 3.9,
+     "centroid_shift_px": 0.4,
+     "layerA_px": 63,
+     "layerB_px": 63,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/2",
+     "silhouette_xor_pct": 2.69,
+     "centroid_shift_px": 0.28,
+     "layerA_px": 63,
+     "layerB_px": 63,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/3",
+     "silhouette_xor_pct": 2.82,
+     "centroid_shift_px": 0.3,
+     "layerA_px": 63,
+     "layerB_px": 63,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/4",
+     "silhouette_xor_pct": 4.64,
+     "centroid_shift_px": 0.39,
+     "layerA_px": 62,
+     "layerB_px": 62,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/5",
+     "silhouette_xor_pct": 2.78,
+     "centroid_shift_px": 0.28,
+     "layerA_px": 63,
+     "layerB_px": 63,
+     "edit_px_outside_window": 1
+    },
+    {
+     "frame": "east/6",
+     "silhouette_xor_pct": 3.79,
+     "centroid_shift_px": 0.3,
+     "layerA_px": 64,
+     "layerB_px": 64,
+     "edit_px_outside_window": 1
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 3.44,
+     "max": 4.64
+    },
+    "centroid_shift_px": {
+     "mean": 0.33,
+     "max": 0.4
+    },
+    "layerA_px": {
+     "mean": 63.0,
+     "max": 64
+    },
+    "layerB_px": {
+     "mean": 63.0,
+     "max": 64
+    },
+    "edit_px_outside_window": {
+     "mean": 1.0,
+     "max": 1
+    }
+   }
+  },
+  "f_skirt_south": {
+   "trial": "r2_f_skirt",
+   "frames": [
+    {
+     "frame": "south/0",
+     "silhouette_xor_pct": 2.97,
+     "centroid_shift_px": 0.26,
+     "layerA_px": 59,
+     "layerB_px": 62,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/1",
+     "silhouette_xor_pct": 1.54,
+     "centroid_shift_px": 0.15,
+     "layerA_px": 52,
+     "layerB_px": 62,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/2",
+     "silhouette_xor_pct": 2.77,
+     "centroid_shift_px": 0.17,
+     "layerA_px": 49,
+     "layerB_px": 50,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/3",
+     "silhouette_xor_pct": 2.37,
+     "centroid_shift_px": 0.23,
+     "layerA_px": 46,
+     "layerB_px": 57,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/4",
+     "silhouette_xor_pct": 0.75,
+     "centroid_shift_px": 0.07,
+     "layerA_px": 55,
+     "layerB_px": 60,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/5",
+     "silhouette_xor_pct": 0.76,
+     "centroid_shift_px": 0.02,
+     "layerA_px": 47,
+     "layerB_px": 56,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "south/6",
+     "silhouette_xor_pct": 1.11,
+     "centroid_shift_px": 0.11,
+     "layerA_px": 51,
+     "layerB_px": 65,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 1.75,
+     "max": 2.97
+    },
+    "centroid_shift_px": {
+     "mean": 0.14,
+     "max": 0.26
+    },
+    "layerA_px": {
+     "mean": 51.29,
+     "max": 59
+    },
+    "layerB_px": {
+     "mean": 58.86,
+     "max": 65
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "f_skirt_east": {
+   "trial": "r2_f_skirt",
+   "frames": [
+    {
+     "frame": "east/0",
+     "silhouette_xor_pct": 9.0,
+     "centroid_shift_px": 0.49,
+     "layerA_px": 36,
+     "layerB_px": 40,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/1",
+     "silhouette_xor_pct": 9.72,
+     "centroid_shift_px": 0.57,
+     "layerA_px": 46,
+     "layerB_px": 53,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/2",
+     "silhouette_xor_pct": 4.17,
+     "centroid_shift_px": 0.13,
+     "layerA_px": 47,
+     "layerB_px": 64,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/3",
+     "silhouette_xor_pct": 3.08,
+     "centroid_shift_px": 0.26,
+     "layerA_px": 42,
+     "layerB_px": 58,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/4",
+     "silhouette_xor_pct": 5.96,
+     "centroid_shift_px": 0.43,
+     "layerA_px": 41,
+     "layerB_px": 51,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/5",
+     "silhouette_xor_pct": 4.29,
+     "centroid_shift_px": 0.37,
+     "layerA_px": 49,
+     "layerB_px": 60,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/6",
+     "silhouette_xor_pct": 6.91,
+     "centroid_shift_px": 0.59,
+     "layerA_px": 43,
+     "layerB_px": 54,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 6.16,
+     "max": 9.72
+    },
+    "centroid_shift_px": {
+     "mean": 0.41,
+     "max": 0.59
+    },
+    "layerA_px": {
+     "mean": 43.43,
+     "max": 49
+    },
+    "layerB_px": {
+     "mean": 54.29,
+     "max": 64
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "m_bag_east": {
+   "trial": "r2_m_bag",
+   "frames": [
+    {
+     "frame": "east/0",
+     "silhouette_xor_pct": 12.87,
+     "centroid_shift_px": 0.59,
+     "layerA_px": 22,
+     "layerB_px": 22,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/1",
+     "silhouette_xor_pct": 12.2,
+     "centroid_shift_px": 0.64,
+     "layerA_px": 19,
+     "layerB_px": 19,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/2",
+     "silhouette_xor_pct": 12.11,
+     "centroid_shift_px": 0.55,
+     "layerA_px": 21,
+     "layerB_px": 21,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/3",
+     "silhouette_xor_pct": 11.27,
+     "centroid_shift_px": 0.57,
+     "layerA_px": 19,
+     "layerB_px": 19,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/4",
+     "silhouette_xor_pct": 13.4,
+     "centroid_shift_px": 0.66,
+     "layerA_px": 22,
+     "layerB_px": 22,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/5",
+     "silhouette_xor_pct": 11.57,
+     "centroid_shift_px": 0.62,
+     "layerA_px": 21,
+     "layerB_px": 21,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "east/6",
+     "silhouette_xor_pct": 10.9,
+     "centroid_shift_px": 0.6,
+     "layerA_px": 21,
+     "layerB_px": 21,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 12.05,
+     "max": 13.4
+    },
+    "centroid_shift_px": {
+     "mean": 0.6,
+     "max": 0.66
+    },
+    "layerA_px": {
+     "mean": 20.71,
+     "max": 22
+    },
+    "layerB_px": {
+     "mean": 20.71,
+     "max": 22
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  },
+  "m_bag_north": {
+   "trial": "r2_m_bag",
+   "frames": [
+    {
+     "frame": "north/0",
+     "silhouette_xor_pct": 1.36,
+     "centroid_shift_px": 0.1,
+     "layerA_px": 43,
+     "layerB_px": 43,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/1",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 42,
+     "layerB_px": 42,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/2",
+     "silhouette_xor_pct": 1.12,
+     "centroid_shift_px": 0.1,
+     "layerA_px": 44,
+     "layerB_px": 44,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/3",
+     "silhouette_xor_pct": 0.37,
+     "centroid_shift_px": 0.03,
+     "layerA_px": 43,
+     "layerB_px": 43,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/4",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 42,
+     "layerB_px": 42,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/5",
+     "silhouette_xor_pct": 1.1,
+     "centroid_shift_px": 0.07,
+     "layerA_px": 42,
+     "layerB_px": 42,
+     "edit_px_outside_window": 0
+    },
+    {
+     "frame": "north/6",
+     "silhouette_xor_pct": 0.0,
+     "centroid_shift_px": 0.0,
+     "layerA_px": 42,
+     "layerB_px": 42,
+     "edit_px_outside_window": 0
+    }
+   ],
+   "summary": {
+    "silhouette_xor_pct": {
+     "mean": 0.56,
+     "max": 1.36
+    },
+    "centroid_shift_px": {
+     "mean": 0.04,
+     "max": 0.1
+    },
+    "layerA_px": {
+     "mean": 42.57,
+     "max": 44
+    },
+    "layerB_px": {
+     "mean": 42.57,
+     "max": 44
+    },
+    "edit_px_outside_window": {
+     "mean": 0.0,
+     "max": 0
+    }
+   }
+  }
+ },
+ "round2_summary": {
+  "credits_total": 57.0,
+  "balance_start": 1570.0,
+  "balance_end": 1513.0,
+  "cost_per_call": {
+   "edit-animation-v2 (프레임 16장)": 10.0,
+   "create-image-pixen 16x16 (1장)": 1.0
+  },
+  "hybrid_vs_real_layer_mismatch_px": {
+   "cap": {
+    "south": {
+     "mean": 21.8,
+     "max": 27,
+     "layer_px": 58
+    },
+    "east": {
+     "mean": 33.3,
+     "max": 39,
+     "layer_px": 63
+    }
+   },
+   "bag": {
+    "east": {
+     "mean": 3.0,
+     "max": 6,
+     "layer_px": 22
+    },
+    "north": {
+     "mean": 0.8,
+     "max": 1,
+     "layer_px": 43
+    }
+   }
+  },
+  "navy_suit_mean_rgb_by_direction": {
+   "south(1차)": [
+    50,
+    56,
+    97
+   ],
+   "east(1차)": [
+    39,
+    57,
+    97
+   ],
+   "west(2차)": [
+    41,
+    58,
+    98
+   ],
+   "north(2차)": [
+    41,
+    58,
+    98
+   ],
+   "south0·east0(2차 같은 호출)": [
+    41,
+    58,
+    98
+   ]
+  },
+  "method_A_vs_B_px_diff_4frames": {
+   "m_suit": 51,
+   "f_coat": 41,
+   "f_skirt": 27,
+   "m_slacks_synth(원본과 거의 같은 색)": "A는 변형 바지색이 비침, B는 고정색 유지"
+  },
+  "notes": "모자·가방 (b)는 pixen 16x16을 방향별 1장씩(모자 4+4+4, 가방 4 = 시도 16장 중 쓴 것은 b_cap_*4, b_bag_*), 최근접 축소 0.75(모자)/0.65(가방)로 얹음. 앉기 프레임·하의 남자 바지·west 하의는 미시험."
+ }
+}

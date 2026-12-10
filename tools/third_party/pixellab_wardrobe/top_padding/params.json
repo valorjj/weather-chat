@@ -1,0 +1,155 @@
+{
+ "key": "top_padding",
+ "calls": [
+  {
+   "group": "m_a",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 1513.0,
+   "balance_after": 1503.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a long olive green puffer coat with horizontal quilted bands that reaches down to the knees, worn over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans or legs down to the knees, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/south/0",
+     "m/south/1",
+     "m/south/2",
+     "m/south/3",
+     "m/south/4",
+     "m/south/5",
+     "m/south/6",
+     "m/east/0",
+     "m/east/1",
+     "m/east/2",
+     "m/east/3",
+     "m/east/4",
+     "m/east/5",
+     "m/east/6",
+     "m/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  },
+  {
+   "group": "m_b",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 1503.0,
+   "balance_after": 1493.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a long olive green puffer coat with horizontal quilted bands that reaches down to the knees, worn over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans or legs down to the knees, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/west/0",
+     "m/west/1",
+     "m/west/2",
+     "m/west/3",
+     "m/west/4",
+     "m/west/5",
+     "m/west/6",
+     "m/north/0",
+     "m/north/1",
+     "m/north/2",
+     "m/north/3",
+     "m/north/4",
+     "m/north/5",
+     "m/north/6"
+    ],
+    "pad_36_to_44": 4
+   }
+  },
+  {
+   "group": "f_a",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 1493.0,
+   "balance_after": 1483.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a long olive green puffer coat with horizontal quilted bands that reaches down to the knees, worn over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans or legs down to the knees, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/south/0",
+     "f/south/1",
+     "f/south/2",
+     "f/south/3",
+     "f/south/4",
+     "f/south/5",
+     "f/south/6",
+     "f/east/0",
+     "f/east/1",
+     "f/east/2",
+     "f/east/3",
+     "f/east/4",
+     "f/east/5",
+     "f/east/6",
+     "f/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  },
+  {
+   "group": "f_b",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 1483.0,
+   "balance_after": 1473.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a long olive green puffer coat with horizontal quilted bands that reaches down to the knees, worn over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans or legs down to the knees, keep the same pose, head, face, hair, hands and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/west/0",
+     "f/west/1",
+     "f/west/2",
+     "f/west/3",
+     "f/west/4",
+     "f/west/5",
+     "f/west/6",
+     "f/north/0",
+     "f/north/1",
+     "f/north/2",
+     "f/north/3",
+     "f/north/4",
+     "f/north/5",
+     "f/north/6"
+    ],
+    "pad_36_to_44": 4
+   }
+  }
+ ]
+}
