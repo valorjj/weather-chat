@@ -26,7 +26,7 @@ import { DEFAULT_PLACE_SIGN, placeSignInfoOf, type PlaceSignInfo } from '../game
 import { lineStyle } from '../game/subwaySign';
 import { SHELL_H, SHELL_W, tintShellData } from '../game/subwayTint';
 import { SIGN_DEMOS, signDemoFromQuery } from '../game/placeSignDemo';
-import { getBoard, getPlaces, getPlacesSummary } from '../net/api';
+import { getBoard, getDiary, getPlaces, getPlacesSummary } from '../net/api';
 import {
   DEFAULT_PLACE_ID, FALLBACK_TABLE, findPlace, loadLastPlace, loadSessionPlace, loadPlacesTable, placeFromSearch, placeTitle, regionOf, saveLastPlace,
   setCurrentPlace, type PlaceInfo, type PlacesSummary, type PlacesTable,
@@ -135,6 +135,7 @@ export class PlazaScene extends Phaser.Scene {
   private nudgeFetching = false;
   private porchBoard: BoardResponse | null = null;
   private lastBoard: BoardSnapshot | null = null;
+  private diary = { region: '', at: 0, busy: false }; // 오늘의 체감 기록(ADR-131): 지역이 바뀌거나 30초 넘게 지났을 때만 다시 받는다
   /** 내 제보 단어가 현황판에 올랐는지 기록·알림 (ADR-131 4단계, 이 브라우저에만 저장) */
   private used = loadUsed();
   private usedToast = new UsedToast();
@@ -729,9 +730,27 @@ export class PlazaScene extends Phaser.Scene {
     if (!sameWeather(decision, this.weather)) this.fx.set(decision);
     this.weather = decision;
     this.panel.update(board, decision, myActiveWords(this.used, board.region_code, Date.now()));
+    this.refreshDiary(board.region_code);
     if (this.welcomed) this.checkUsed(board);
     this.billboardFrame = billboardFrame(board.kma);
     this.drawBillboard(this.billboardFrame);
+  }
+
+  /** 오늘의 체감 기록을 받아 패널에 그린다. 보드 갱신 흐름에 얹어 같은 지역은 30초에 한 번만 요청(서버도 45초 캐시), 실패하면 이전 그림을 둔다 */
+  private refreshDiary(region: string): void {
+    const d = this.diary;
+    const changed = d.region !== region;
+    if (d.busy && !changed) return;
+    if (!changed && Date.now() - d.at < 30_000) return;
+    if (changed) { d.region = region; this.panel.setDiary(null); }
+    d.busy = true;
+    d.at = Date.now();
+    getDiary(undefined, region).then((r) => {
+      if (this.diary.region === region) this.panel.setDiary(r);
+    }).catch(() => {
+      if (this.diary.region === region) d.at = Date.now() - 20_000; // 10초 뒤쯤 다시 시도
+      if (changed && this.diary.region === region) this.panel.setDiary({ region_code: region, date: '', current_slot: '', flow: [], generated_at: '' });
+    }).finally(() => { d.busy = false; });
   }
 
   /** 내 제보 단어가 현황판에 올랐으면 센다. 첫 입장 현황판은 요약용으로만 세고, 이후는 토스트 */

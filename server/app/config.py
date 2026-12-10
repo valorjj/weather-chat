@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     TOTAL_CONNECTION_CAP: int = 300  # 전 방 합계 동시 접속 상한(초과 시 server_busy, docs/10 §1.3)
     ROOM_IDLE_REAP_SECONDS: int = 600  # 빈 방은 이 시간 뒤 정리(강남 광장은 유지)
     PLACES_SUMMARY_CACHE_SECONDS: int = 30  # GET /api/places/summary 캐시
+    DIARY_CACHE_SECONDS: int = 45  # GET /api/diary 지역별 캐시(ADR-131)
     PROP_WINDOW_MINUTES: int = 60
     PROP_MIN_DISTINCT_REPORTERS: int = 2
     REPORT_COOLDOWN_SECONDS: int = 300

@@ -193,7 +193,7 @@ export function graphCanvas(
 }
 
 // ---- 현황판 섹션 리본 아이콘 (8x8, ADR-055)
-export type SectionIconKey = 'kma' | 'gap' | 'mood' | 'keys' | 'props' | 'reports';
+export type SectionIconKey = 'kma' | 'gap' | 'diary' | 'mood' | 'keys' | 'props' | 'reports';
 const SECTION_ICONS: Record<SectionIconKey, string[]> = {
   kma: ICONS.partly,
   gap: [ // 위·아래 화살표: 예보와 체감의 차이
@@ -205,6 +205,16 @@ const SECTION_ICONS: Record<SectionIconKey, string[]> = {
     '.Y....B.',
     '........',
     '........',
+  ],
+  diary: [ // 달력: 오늘 하루의 기록
+    '.WWWWWW.',
+    'WBBBBBBW',
+    'WWWWWWWW',
+    'WkWkWkWW',
+    'WWWWWWWW',
+    'WkWkWWWW',
+    'WWWWWWWW',
+    '.WWWWWW.',
   ],
   mood: [
     '..YYYY..',

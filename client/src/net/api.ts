@@ -1,5 +1,5 @@
 import type {
-  BoardResponse, CooldownResponse, KmaForecast, PostReportRequest, PostReportResponse,
+  BoardResponse, CooldownResponse, DiaryResponse, KmaForecast, PostReportRequest, PostReportResponse,
 } from '../protocol';
 import { getCurrentPlace, type PlacesSummary, type PlacesTable } from './places';
 import { getSessionId } from './session';
@@ -40,6 +40,11 @@ const regionQuery = (region?: string): string => (region ? `?region=${encodeURIC
 /** region 생략 시 지금 있는 장소의 지역(아직 모르면 서버 기본 강남) */
 export function getBoard(fetchImpl?: typeof fetch, region: string | undefined = getCurrentPlace()?.place.region): Promise<BoardResponse> {
   return request<BoardResponse>(`/api/board${regionQuery(region)}`, {}, fetchImpl);
+}
+
+/** 오늘의 체감 기록(서버 45초 캐시). region 생략 시 지금 있는 장소의 지역 */
+export function getDiary(fetchImpl?: typeof fetch, region: string | undefined = getCurrentPlace()?.place.region): Promise<DiaryResponse> {
+  return request<DiaryResponse>(`/api/diary${regionQuery(region)}`, {}, fetchImpl);
 }
 
 export function getKmaForecast(fetchImpl?: typeof fetch, region: string | undefined = getCurrentPlace()?.place.region): Promise<KmaForecast> {

@@ -250,6 +250,7 @@ weather-chat/
 | `GET /api/board?region=` | 쿼리 `region`(지역 코드, 생략=`SEOUL_GANGNAM`, 모르는 값 `422 invalid_region`) | `200 BoardSnapshot` + 읽기 전용 `player_count`(**그 지역 모든 방**의 플레이어 수 합계, 관람자 제외)·`capacity`(방 하나의 정원) — 입장 모달 '현관' 표시용(ADR-070). 두 필드는 REST에만 있고 WS의 `board`에는 없다 |
 | `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area, center:[위도, 경도]}], places:[{id, kind:"gu"\|"city"\|"station", region, label, template?, variant?}]}` — 장소 고르기(검색·탭)용 정적 목록. 기상청 격자는 싣지 않고, `center`(구청·시청 대략 좌표, ADR-101)는 클라이언트가 일출·일몰 계산에만 쓴다. `Cache-Control: public, max-age=300`. **gzip(R19, ADR-126):** 역 424곳으로 응답이 약 148KB(들여쓰기 없는 JSON)라 `app.main`이 Starlette `GZipMiddleware`(`minimum_size=1000`, `compresslevel=6`, 새 패키지 없음)를 전역으로 켜서 `Accept-Encoding: gzip`이면 약 19.6KB로 보낸다(실측). 이미지·오디오·`text/event-stream`은 Starlette 기본 제외, WebSocket(`/ws/room`)은 `scope.type != http`라 그대로 통과, 정적 파일은 JS·CSS·JSON만 줄고 `Cache-Control`은 유지된다. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093) |
 | `GET /api/places/summary` | - | `200 {generated_at, places:[{id, player_count}], regions:[{code, dominant_mood, player_count}]}` — 입장 화면용. 사람이 있는 장소(인원 많은 순)와, 사람이 있거나 최근 60분 분위기가 있는 지역. **기상청 값은 싣지 않는다**(호출량 보호). `PLACES_SUMMARY_CACHE_SECONDS`(30초) 캐시(ADR-091) |
+| `GET /api/diary?region=` | 쿼리 `region`(생략=`SEOUL_GANGNAM`, 모르는 값 `422 invalid_region`) | `200 {region_code, date(KST), current_slot, flow:[{slots, mood, keyword, count, faint}], generated_at}` — 정보 패널 '오늘의 체감 기록'(ADR-131 4단계, T61). 한국 시각 오늘 0시~지금 제보를 SQLite(`reports`, 7일 보관)에서 그 지역(역 장소는 소속 구·시 `region_code`)만 읽는다. 폴백·`safety_flag`·`UNCLEAR` 무드 제외. 시간대 새벽 0~6·아침 6~11·낮 11~17·저녁 17~21·밤 21~24(키 `DAWN`·`MORNING`·`DAY`·`EVENING`·`NIGHT`). 시간대마다 대표 무드(최다, 동률은 최근)와 그 무드 제보의 대표 단어 1개(금칙어 재검사). **바로 이어진 시간대의 같은 무드는 한 그룹으로 합친다**(`slots`가 여러 개, 사이에 빈 시간대가 있으면 안 합침, 단어는 건수 많은 시간대 것). `faint`=그룹 제보 1건(표본 적음: 보이되 흐리게). 빈 날은 `flow: []`. `BoardSnapshot`(WS 방송·서명)은 건드리지 않는 별도 경로이고 지역별 `DIARY_CACHE_SECONDS`(45초) 메모리 캐시라 부하가 가볍다. 기상청 호출 없음. 순수 로직 `app/diary.py` |
 
 **건의함 API (T53, ADR-121, `server/app/api/feedback.py`).** 경로는 `/api/feedback`이다(`/api/board`는 위 현황판이 이미 쓴다). 모든 응답은 JSON, 해시 열은 응답에 나가지 않는다.
 | Method / Path | 요청 | 응답 |
@@ -339,7 +340,7 @@ weather-chat/
 - 구현 메모(T5): `capacity`·`player_joined`는 입장·승격한 본인을 제외한 연결에 보낸다(본인은 `welcome`/`promoted`로 받음). 관람자의 `move`는 `error invalid_message`. `BOARD_REFRESH_SECONDS=0`이면 주기 작업을 끈다(테스트용). `report_added`로 이미 보낸 보드는 `board_updated` 비교 기준에 반영된다.
 - 같은 `session_id`로 다시 접속하면 이전 연결에 `error replaced`를 보내고 닫은 뒤, 새 연결이 그 자리(역할·위치)를 이어받는다.
 - 잘못된 JSON이나 알 수 없는 `type`은 `error invalid_message`로 응답하고 연결은 유지한다.
-- 꾸미기 옷차림 `outfit`(ADR-073, **서버 지원 2026-12-10**): `join`·`appearance`에 선택 필드 `outfit: {top, bottom, hat, bag}`(옷 키 문자열, 기본 옷·없음은 `null`)을 싣는다. 서버(`server/app/room/wardrobe.py` `normalize_outfit`)는 허용 목록(`WARDROBE_ASSETS`: 키→부위·성별, 에셋 폴더와 테스트로 동기)으로 **칸마다** 검증한다 — 모르는 키·부위 불일치·다른 성별 옷·잘못된 형식은 그 칸만 `null`(메시지 전체는 거부하지 않음). `Player.outfit`(항상 4칸 객체)을 `welcome.players`·`player_joined`·`player_updated`·`promoted.player`에 싣고, 같은 방에만 간다(관람자 변경은 본인에게만, 재접속은 서버가 가진 값 유지). `appearance`에서 `outfit`이 **없으면 기존 값 유지**(구버전 호환)하되 성별이 바뀌면 그 성별에 없는 옷은 `null`로 빠진다. `join`에 `outfit`이 없으면 전부 `null`. 클라이언트는 서버가 보낸 값을 따르고(내 것 포함, 빠르게 바꾸는 동안은 전송 대기 중이면 로컬 값 유지), 필드가 없으면 가진 값을 유지한다. 클라이언트는 `appearance`를 1.1초 간격으로 마지막 값만 보낸다(서버 1초 1회 제한). 옷 목록·키·에셋 규칙은 `docs/09-wardrobe.md`·`docs/06-assets-2d.md`.
+- 꾸미기 옷차림 `outfit`(ADR-073, **서버 지원 2026-12-10**): `join`·`appearance`에 선택 필드 `outfit: {top, bottom, hat, bag}`(옷 키 문자열, 기본 옷·없음은 `null`)을 싣는다. 서버(`server/app/room/wardrobe.py` `normalize_outfit`)는 허용 목록(`WARDROBE_ASSETS`: 키→부위·성별, 에셋 폴더와 테스트로 동기)으로 **칸마다** 검증한다 — 모르는 키·부위 불일치·다른 성별 옷·잘못된 형식·**기간 밖 겨울 한정 옷**(`WINTER_ONLY`, 한국 시각 12/1~1/15 밖, T62)은 그 칸만 `null`(메시지 전체는 거부하지 않음). `Player.outfit`(항상 4칸 객체)을 `welcome.players`·`player_joined`·`player_updated`·`promoted.player`에 싣고, 같은 방에만 간다(관람자 변경은 본인에게만, 재접속은 서버가 가진 값 유지). `appearance`에서 `outfit`이 **없으면 기존 값 유지**(구버전 호환)하되 성별이 바뀌면 그 성별에 없는 옷은 `null`로 빠진다. `join`에 `outfit`이 없으면 전부 `null`. 클라이언트는 서버가 보낸 값을 따르고(내 것 포함, 빠르게 바꾸는 동안은 전송 대기 중이면 로컬 값 유지), 필드가 없으면 가진 값을 유지한다. 클라이언트는 `appearance`를 1.1초 간격으로 마지막 값만 보낸다(서버 1초 1회 제한). 옷 목록·키·에셋 규칙은 `docs/09-wardrobe.md`·`docs/06-assets-2d.md`.
 
 ### 5.3.1 다중 방·지역별 집계 (ADR-091, `server/app/room/hub.py`)
 
@@ -364,6 +365,7 @@ weather-chat/
 | `TOTAL_CONNECTION_CAP` | `300` | ADR-091. 전 방 합계 동시 접속(플레이어+관람자) 상한. 초과하면 `server_busy` |
 | `ROOM_IDLE_REAP_SECONDS` | `600` | ADR-091. 빈 방을 지우기까지 시간(강남 광장 방은 유지) |
 | `PLACES_SUMMARY_CACHE_SECONDS` | `30` | ADR-091. `GET /api/places/summary` 캐시 |
+| `DIARY_CACHE_SECONDS` | `45` | ADR-131. `GET /api/diary` 지역별 캐시 |
 | `PROP_WINDOW_MINUTES` | `60` | ADR-009 |
 | `PROP_MIN_DISTINCT_REPORTERS` | `2` | ADR-009 |
 | `REPORT_COOLDOWN_SECONDS` | `300` | ADR-019 |

@@ -3,12 +3,13 @@ import { forecastIconKey, hourOf, isNightHour, monthOf, type ForecastIconKey } f
 
 /** 현황판 RPG 창 스타일(ADR-055)의 순수 로직: 섹션 정의, 키워드 ■ 막대, 기상청 도트 아이콘 선택 */
 
-export type SectionKey = 'kma' | 'gap' | 'mood' | 'keys' | 'props' | 'reports';
+export type SectionKey = 'kma' | 'gap' | 'diary' | 'mood' | 'keys' | 'props' | 'reports';
 
 /** 섹션별 고정 색 리본. 글자색은 리본 배경과 WCAG AA(4.5:1) 이상 대비가 되도록 고른다 */
 export const SECTION_STYLE: Record<SectionKey, { title: string; bg: string; fg: string }> = {
   kma: { title: '기상청 실황', bg: '#2a6fc9', fg: '#ffffff' }, // 파랑
   gap: { title: '체감 차이', bg: '#b8335a', fg: '#ffffff' }, // 자홍
+  diary: { title: '오늘의 체감 기록', bg: '#a64b17', fg: '#ffffff' }, // 갈색 주황
   mood: { title: '지금 분위기', bg: '#2a7d46', fg: '#ffffff' }, // 초록
   keys: { title: '많이 나온 말', bg: '#f0a030', fg: '#1b1b24' }, // 주황
   props: { title: '챙기면 좋은 것', bg: '#177a7a', fg: '#ffffff' }, // 청록

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.aggregator import build_board_snapshot
-from app.api import board, feedback, health, kma, places, reports
+from app.api import board, diary, feedback, health, kma, places, reports
 from app.config import Settings
 from app.harness.providers import build_provider
 from app.kma import build_kma_hub
@@ -184,6 +184,7 @@ def create_app(
     app.include_router(board.router)
     app.include_router(feedback.router)
     app.include_router(places.router)
+    app.include_router(diary.router)
     app.include_router(kma.router)
     app.include_router(room_ws.router)
     mount_client(app, settings.CLIENT_DIST_PATH)  # 마지막: API·WS 라우트가 우선

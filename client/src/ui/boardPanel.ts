@@ -1,6 +1,6 @@
 import { formatRelativeTime } from '../game/time';
 import { propKey, propUrl, PROP_ORDER } from '../assets/manifest';
-import type { BoardSnapshot, GearProp, RecentReport } from '../protocol';
+import type { BoardSnapshot, DiaryResponse, GearProp, RecentReport } from '../protocol';
 import { byId, el } from './dom';
 import { NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { MOOD_LABEL, PROP_LABEL } from './labels';
@@ -9,6 +9,7 @@ import {
 } from './kmaView';
 import { normWord } from './usedModel';
 import { gapCardModel } from '../game/gapView';
+import { DIARY_EMPTY_HINT, DIARY_LOADING, diaryView } from './diaryModel';
 import { iconCanvas, sectionIconCanvas, type SectionIconKey } from './pixelDraw';
 import { keywordBar, kmaIconKey, propsPanelModel, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
 
@@ -23,6 +24,8 @@ export class BoardPanel {
   private status = byId('conn-status');
   private kma = byId('board-kma');
   private gap = byId('board-gap');
+  private diary = byId('board-diary');
+  private regionLabel = '';
   private last: BoardSnapshot | null = null;
   private weatherLine = byId('board-weather');
 
@@ -33,6 +36,7 @@ export class BoardPanel {
     this.decorateSections();
     this.renderKma(null);
     this.renderGap(null);
+    this.setDiary(null);
   }
 
   /** 섹션 제목을 색 리본 + 도트 아이콘으로 꾸민다 (ADR-055). 리본 색은 CSS 변수 --sec / --sec-fg */
@@ -66,6 +70,7 @@ export class BoardPanel {
   setRegion(label: string): void {
     byId('panel-title').textContent = `${label} 체감날씨`;
     byId('kma-title').textContent = `기상청 실황 · ${label}`;
+    this.regionLabel = label;
   }
 
   /** 전광판 클릭: 기상청 카드로 스크롤하고 잠깐 강조 (reduced-motion이면 부드러운 스크롤 없이) */
@@ -136,6 +141,25 @@ export class BoardPanel {
         el('span', { text: '출처: 기상청' }),
       ]),
     );
+  }
+
+  /** 오늘의 체감 기록(ADR-131): null 이면 불러오는 중, 흐름이 비면 첫 제보 권유, 있으면 시간대 칩을 → 로 잇는다 */
+  setDiary(d: DiaryResponse | null): void {
+    const v = diaryView(d, this.regionLabel || '이 지역');
+    this.diary.dataset.state = v.state;
+    if (v.state === 'loading') { this.diary.replaceChildren(el('div', { class: 'diary-note', text: DIARY_LOADING })); return; }
+    if (v.state === 'empty') { this.diary.replaceChildren(this.empty(DIARY_EMPTY_HINT, 'div')); return; }
+    const flow = el('ol', { class: 'diary-flow', attrs: { 'aria-label': v.line } });
+    v.chips.forEach((c, i) => {
+      const chip = el('li', { class: `diary-chip${c.now ? ' now' : ''}${c.faint ? ' faint' : ''}`, attrs: { title: c.title } }, [
+        el('span', { class: 'diary-time', text: c.now ? `${c.time} · 지금` : c.time }),
+        el('span', { class: 'diary-mood', text: c.mood }),
+        ...(c.word ? [el('span', { class: 'diary-word', text: c.word })] : []),
+      ]);
+      flow.append(chip);
+      if (i < v.chips.length - 1) flow.append(el('li', { class: 'diary-arrow', text: '→', attrs: { 'aria-hidden': 'true' } }));
+    });
+    this.diary.replaceChildren(flow);
   }
 
   /** 체감 차이 카드(ADR-131): 기상청 체감 vs 사람들. 뚜렷한 다수일 때만 문구+막대, 아니면 안내 한 줄 */

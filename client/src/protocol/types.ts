@@ -122,6 +122,22 @@ export interface BoardResponse extends BoardSnapshot {
   capacity?: number;
 }
 
+/** `GET /api/diary` 응답: 오늘(한국 시각) 시간대별 대표 체감의 흐름(ADR-131). 구버전 서버에는 없는 경로(404) */
+export interface DiaryGroup {
+  slots: string[]; // DAWN|MORNING|DAY|EVENING|NIGHT, 시간 순(이어진 같은 무드는 합쳐짐)
+  mood: WeatherMood;
+  keyword: string | null;
+  count: number;
+  faint: boolean; // 표본이 적다(1건)
+}
+export interface DiaryResponse {
+  region_code: RegionCode;
+  date: string;
+  current_slot: string;
+  flow: DiaryGroup[];
+  generated_at: string;
+}
+
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type Role = 'player' | 'spectator';
 /** 캐릭터 종류: 남 m · 여 f (ADR-041). 서버 허용값과 같다. */

@@ -7,6 +7,7 @@
   python3 tools/demo_server.py --seed gap-cold|gap-warm|gap-wet  # 체감 차이 카드·연출 확인(ADR-131). 클라이언트는 ?gapdemo=cold-4-5 로도 강제(DEV)
   python3 tools/demo_server.py --seed rain|heavy|snow|wind   # 날씨 연출 확인용: 그 날씨 제보 3건 주입 (ADR-052, 60분 안에 쌓이면 다수)
   DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10 uv run ...              # 기상청 mock 값 고정(모든 격자, 체감 -31°)
+  DEMO_DIARY=full|flow|one uv run ...                        # 오늘의 체감 기록(ADR-131): 지난 시간대 제보를 DB에 넣고 서버 시계를 그 시각(KST)으로 옮긴다. full=5칸 최악 값(밤 22시), flow=아침→낮→저녁, one=1건(흐림)
   DEMO_KMA_REAL=1 uv run ...                                 # 실제 기상청 API 사용(기본은 mock — 호출 안 함)
 클라이언트: WC_DEV_BACKEND=127.0.0.1:8081 npm --prefix client run dev -- --port 5174
 mock 제공자에 없는 규칙(얇은 겉옷·마스크)은 이 스크립트 안에서만 덧붙이며 server/ 코드는 바꾸지 않는다.
@@ -65,6 +66,45 @@ def kma_env() -> dict[str, str]:
     return env
 
 
+# 오늘의 체감 기록 데모(ADR-131): 이름 -> (서버 시계 KST 시각, [(KST 시, 무드, 단어, 건수)])
+DIARY_DEMOS = {
+    "full": (22, [  # 인접 시간대 무드가 달라 안 합쳐지는 최악 값: 가장 긴 라벨(후텁지근·눈·빙판·비바람)·10자 단어
+        (3, "HUMID_STUFFY", "바람이너무세게불어요", 3), (8, "SNOW_SLIPPERY", "빙판길조심하세요오", 3),
+        (13, "HEAVY_RAIN_WIND", "우산이뒤집어졌어요", 3), (18, "HUMID_STUFFY", "후텁지근해서땀범벅", 3),
+        (22, "SNOW_SLIPPERY", "눈길미끄러워요요요", 3)]),
+    "flow": (19, [(8, "BITING_COLD", "칼바람", 3), (9, "BITING_COLD", "칼바람", 2), (13, "MILD_OK", "포근", 4),
+                  (18, "CHILLY_WIND", "쌀쌀", 2)]),
+    "one": (9, [(8, "MILD_OK", "포근", 1)]),
+}
+
+
+def seed_diary(path: str, name: str) -> int:
+    """DB 에 오늘(KST) 지난 시간대 제보를 넣고, 서버 시계를 옮길 초 단위 오프셋을 돌려준다."""
+    import asyncio
+    import time
+
+    from app.store import SqliteReportRepo
+
+    hour, rows = DIARY_DEMOS[name]
+    now = int(time.time())
+    day_start = (now + 9 * 3600) // 86400 * 86400 - 9 * 3600
+    repo = SqliteReportRepo(path)
+
+    async def fill() -> None:
+        for h, mood, kw, n in rows:
+            for i in range(n):
+                await repo.insert_report(
+                    session_id=f"diary{h}{i}", nickname=f"기록{h}", location_hint_masked="", text_masked="***",
+                    result={"keywords": [kw], "summary_line": "", "board_callout": "", "gear_props": []},
+                    weather_mood=mood, is_fallback=False, safety_flag=False,
+                    created_at=day_start + h * 3600 + 600 * i + 60,
+                )
+
+    asyncio.run(fill())
+    repo.close()
+    return day_start + hour * 3600 + 1800 - now
+
+
 def serve() -> None:
     tmp = tempfile.mkdtemp(prefix="wc_demo_")
     os.environ.update({
@@ -86,7 +126,12 @@ def serve() -> None:
 
     from app.main import create_app
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=PORT)
+    diary = os.environ.get("DEMO_DIARY")
+    shift = seed_diary(f"{tmp}/demo.db", diary) if diary else 0
+    app = create_app()
+    if shift:  # 서버 시계만 옮긴다(실시간 흐름·쿨다운은 그대로)
+        app.state.clock = lambda: int(__import__("time").time()) + shift
+    uvicorn.run(app, host="127.0.0.1", port=PORT)
 
 
 if __name__ == "__main__":

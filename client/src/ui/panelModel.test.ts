@@ -46,7 +46,7 @@ describe('섹션 리본 색 대비(WCAG AA)', () => {
     expect(contrastRatio(s.fg, s.bg)).toBeGreaterThanOrEqual(4.5);
   });
   it('리본 색은 서로 다르다', () => {
-    expect(new Set(Object.values(SECTION_STYLE).map((s) => s.bg)).size).toBe(6);
+    expect(new Set(Object.values(SECTION_STYLE).map((s) => s.bg)).size).toBe(7);
   });
 });
 

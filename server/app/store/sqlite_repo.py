@@ -142,3 +142,31 @@ class SqliteReportRepo:
                 }
             )
         return out
+
+    async def day_reports(
+        self, region: str, since: int, until: int, limit: int = 5000
+    ) -> list[tuple[int, str, list[str]]]:
+        """[since, until] 구간의 집계 대상 제보 (created_at, weather_mood, keywords), 오래된 순.
+
+        폴백·safety_flag·UNCLEAR 무드는 기존 집계 규칙대로 뺀다(ADR-131 오늘의 체감 기록).
+        """
+
+        def _do() -> list[sqlite3.Row]:
+            return self._conn.execute(
+                "SELECT created_at, weather_mood, result_json FROM reports"
+                " WHERE is_fallback = 0 AND safety_flag = 0 AND weather_mood != 'UNCLEAR'"
+                " AND region_code = ? AND created_at >= ? AND created_at <= ?"
+                " ORDER BY created_at, id LIMIT ?",
+                (region, since, until, limit),
+            ).fetchall()
+
+        async with self._lock:
+            rows = await asyncio.to_thread(_do)
+        out = []
+        for r in rows:
+            try:
+                kws = json.loads(r["result_json"]).get("keywords", [])
+            except (ValueError, AttributeError):
+                kws = []
+            out.append((r["created_at"], r["weather_mood"], [k for k in kws if isinstance(k, str)]))
+        return out
