@@ -316,6 +316,7 @@ export class PlazaScene extends Phaser.Scene {
   private choosePlace(place: PlaceInfo): void {
     this.place = place;
     void this.showMapFor(place);
+    if (!new URLSearchParams(window.location.search).has('signdemo')) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
     this.panel.setRegion(region?.label ?? place.label);
@@ -976,6 +977,7 @@ export class PlazaScene extends Phaser.Scene {
     if (sig !== this.lightShown) this.applySignalImages(sig);
     this.taxiStand?.update(delta, busy);
     this.tod.update(delta, Date.now(), [...this.traffic.images(), ...(this.taxiStand?.images() ?? [])], sig);
+    this.placeSignView?.setNight(this.tod.light); // 구·시 표지판 밤 반사 (ADR-103)
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
       e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);

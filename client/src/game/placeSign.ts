@@ -10,7 +10,7 @@
  *  - 실제 역 표지의 판 색·서체·로고와 구청 CI 색은 쓰지 않는다.
  */
 
-import { AREA_PALETTE, areaKeyOf } from '../ui/regionPalette';
+import { areaKeyOf } from '../ui/regionPalette';
 import type { PlaceInfo, RegionInfo } from '../net/places';
 
 export type Measure = (text: string, px: number) => number;
@@ -31,12 +31,11 @@ export interface PlaceSignInfo {
 }
 
 /** 장소 정보가 없을 때(옛 서버·옛 링크)의 기본 판: 강남구 (ADR-085 호환) */
-export const DEFAULT_PLACE_SIGN: PlaceSignInfo = { type: 'gu', text: '강남구', group: 'seoul', livingArea: 'se' };
+export const DEFAULT_PLACE_SIGN: PlaceSignInfo = { type: 'gu', text: '강남구', en: 'Gangnam-gu', group: 'seoul', livingArea: 'se' };
 
 export const NAME_PX = 22; // 한글 이름: 갈무리 11px의 2배
 export const SMALL_PX = 11; // 영문·작은 글씨·칩 글자: 갈무리 기준 크기
 export const STATION_STEPS = [144, 176] as const;
-export const AREA_STEPS = [96, 112, 144, 176] as const;
 export const EN_LINE = 12; // 영문 줄 간격: 11px 글자 + 내림 글자(g, y) 1px
 export const CHIP = 13; // 노선 칩 한 변(글자 11px + 둘레 1px)
 export const MAX_CHIPS = 3;
@@ -271,65 +270,90 @@ export function layoutStationSign(info: PlaceSignInfo, measure: Measure, maxH = 
   return stationLayout(info, measure, { band: false, en: false });
 }
 
-/** 구·시 표지: 동네 입구 표지석 느낌 — 생활권 색 몸통, 밝은 안쪽 선, 어두운 받침 */
-export function layoutAreaSign(info: PlaceSignInfo, measure: Measure): SignLayout {
-  // 색은 장소 고르기 화면과 같은 한 표(ui/regionPalette.ts, ADR-087): 면 = bg, 글자 = fg
-  const gg = info.group === 'gyeonggi' || info.type === 'city' || !info.livingArea;
-  const pal = AREA_PALETTE[gg ? 'gyeonggi' : info.livingArea!];
-  const small = info.type === 'city' || info.group === 'gyeonggi' ? '경기도' : '서울특별시';
-  const margin = 2 * (BORDER + 6);
-  const maxStep = AREA_STEPS[AREA_STEPS.length - 1];
-  const need = (ls: string[]) => Math.max(...ls.map((t) => measure(t, NAME_PX)), measure(small, SMALL_PX)) + margin;
-  let lines = [info.text];
-  if (need(lines) > maxStep) lines = splitName(info.text, measure) ?? lines;
-  const w: number = AREA_STEPS.find((s) => s >= need(lines)) ?? maxStep;
-  const BASE_H = 4;
-  const bodyH = BORDER + 5 + lines.length * NAME_PX + 3 + SMALL_PX + 5 + BORDER;
+/** 구·시 표지판 크기·기둥 (ADR-103). 기둥 x는 맵 충돌(tools/gen_placeholder_assets.py PLACE_SIGN_BASE_TILES: 9열·15열)과 맞춘다 */
+export const SIGN_W = 128; // 슬롯(176) 가운데: 월드 x 136~264
+export const POST_X = [12, 112] as const; // 기둥 왼쪽 x(판 기준): 월드 148·248 → 9열·15열 안
+export const POST_W = 4;
+export const POST_H = 10; // 판 아래로 보이는 기둥
+const AREA_FACE = { rim: '#0a2a5e', edge: '#f3f6fb', fill: '#1559b5', ink: '#ffffff', sub: '#d6e6ff' };
+/** 밤 반사용(밝게 덧그리는 판). 어둠 위에 얹어 도로 표지의 반사 도료처럼 보이게 한다(ADR-101) */
+const AREA_FACE_LIT = { rim: '#27508f', edge: '#ffffff', fill: '#3b86e6', ink: '#ffffff', sub: '#eaf3ff' };
+const POST = { body: '#7b8392', light: '#a4acba', dark: '#515867', foot: '#3f4552' };
+
+/**
+ * 구·시 이름판(ADR-103): 국내 도심 청색 안내 표지판 — 파란 판, 흰 테두리(둥근 모서리), 위에 한글 지역명(22px), 아래 로마자(11px).
+ * 판은 기둥 2개에 매단 문형이고 폭은 항상 128(기둥 자리가 맵 충돌과 맞아야 해서 고정). 한글 4글자·로마자 15자(최장 Yeongdeungpo-gu)까지 한 줄에 들어간다.
+ * '서울특별시'·'경기도' 보조 문구는 뺐다(도로 표지에 없고 판이 작아 글씨가 빽빽해짐 — 어느 시·도인지는 화면 제목·장소 고르기가 알려 준다).
+ * lit=true면 밤 반사 덧그림(판 면만, 기둥 없음).
+ */
+export function layoutAreaSign(info: PlaceSignInfo, measure: Measure, lit = false): SignLayout {
+  const c = lit ? AREA_FACE_LIT : AREA_FACE;
+  const inner = SIGN_W - 2 * 6; // 테두리 2 + 안쪽 여백 4
+  let names = [info.text];
+  if (measure(info.text, NAME_PX) > inner) names = splitName(info.text, measure) ?? names; // 비정상 긴 이름 대비(두 줄)
+  const roman = info.en && measure(info.en, SMALL_PX) <= inner ? info.en : null; // 안 들어가면 로마자 줄을 뺀다(글자를 줄이지 않는다)
+  const faceH = 1 + 1 + 3 + names.length * NAME_PX + (roman ? 1 + EN_LINE : 0) + 3 + 1 + 1;
+  const h = faceH + POST_H;
   const ops: DrawOp[] = [];
-  const dark = mixHex(pal.bg, '#000000', 0.5);
-  ops.push({ op: 'plate', x: 0, y: 0, w, h: bodyH, border: dark, fill: pal.bg, edge: BORDER, corner: 3 });
-  // 안쪽 새김 선(표지석 느낌): 면보다 살짝 어두운 줄
-  const line = mixHex(pal.bg, pal.fg, 0.35);
-  const ix = BORDER + 2, iy = BORDER + 2, iw = w - 2 * ix, ih = bodyH - 2 * iy;
-  ops.push({ op: 'rect', x: ix, y: iy, w: iw, h: 1, color: line }, { op: 'rect', x: ix, y: iy + ih - 1, w: iw, h: 1, color: line },
-    { op: 'rect', x: ix, y: iy, w: 1, h: ih, color: line }, { op: 'rect', x: ix + iw - 1, y: iy, w: 1, h: ih, color: line });
-  let y = BORDER + 5;
-  for (const t of lines) {
+  if (!lit) {
+    for (const px of POST_X) {
+      ops.push({ op: 'rect', x: px, y: faceH - 2, w: POST_W, h: POST_H + 2, color: POST.body });
+      ops.push({ op: 'rect', x: px, y: faceH - 2, w: 1, h: POST_H + 2, color: POST.light });
+      ops.push({ op: 'rect', x: px + POST_W - 1, y: faceH - 2, w: 1, h: POST_H + 2, color: POST.dark });
+      ops.push({ op: 'rect', x: px - 2, y: h - 2, w: POST_W + 4, h: 2, color: POST.foot }); // 밑받침
+    }
+  }
+  // 겉 테두리(짙은 남색 1px) → 흰 테두리 1px → 파란 면. 모서리는 계단식으로 둥글게
+  ops.push({ op: 'plate', x: 0, y: 0, w: SIGN_W, h: faceH, border: c.rim, fill: c.edge, edge: 1, corner: 3 });
+  ops.push({ op: 'plate', x: 2, y: 2, w: SIGN_W - 4, h: faceH - 4, border: c.fill, fill: c.fill, edge: 0, corner: 2 });
+  let y = 1 + 1 + 3;
+  for (const t of names) {
     const tw = measure(t, NAME_PX);
-    ops.push({ op: 'text', x: Math.floor((w - tw) / 2), y, w: tw, px: NAME_PX, text: t, color: pal.fg });
+    ops.push({ op: 'text', x: Math.floor((SIGN_W - tw) / 2), y, w: tw, px: NAME_PX, text: t, color: c.ink });
     y += NAME_PX;
   }
-  y += 3;
-  const sw = measure(small, SMALL_PX);
-  ops.push({ op: 'text', x: Math.floor((w - sw) / 2), y, w: sw, px: SMALL_PX, text: small, color: pal.fg });
-  ops.push({ op: 'rect', x: 2, y: bodyH, w: w - 4, h: BASE_H, color: dark });
-  return { kind: 'area', w, h: bodyH + BASE_H, ops };
+  if (roman) {
+    y += 1;
+    const rw = measure(roman, SMALL_PX);
+    ops.push({ op: 'text', x: Math.floor((SIGN_W - rw) / 2), y, w: rw, px: SMALL_PX, text: roman, color: c.sub });
+  }
+  return { kind: 'area', w: SIGN_W, h, ops };
 }
 
 /** 장소 목록의 한 장소 → 이름판 데이터. 서버가 `sign`(en·노선·이전/다음 역)을 주면 그대로 쓰고, 없으면 이름만으로 만든다 */
 export function placeSignInfoOf(
-  place: (PlaceInfo & { sign?: Partial<PlaceSignInfo> }) | null | undefined,
+  place: PlaceInfo | null | undefined,
   regions: readonly RegionInfo[],
 ): PlaceSignInfo {
   if (!place) return DEFAULT_PLACE_SIGN;
   const region = regions.find((r) => r.code === place.region) ?? null;
   const key = areaKeyOf(region);
   const type = place.kind === 'station' || place.kind === 'city' ? place.kind : 'gu';
-  const sign = place.sign ?? {};
+  const raw = (place.sign ?? {}) as Record<string, unknown>;
+  const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+  // 서버 regions.json 역 sign 키: name·roman·lines[{id,label}]·main_line·prev·next (구·시는 text·en). 노선은 대표 노선(main_line)을 맨 앞에 둔 id 목록으로
+  const text = str(raw.text) ?? str(raw.name) ?? place.label;
+  const en = str(raw.en) ?? str(raw.roman);
+  const ids = Array.isArray(raw.lines)
+    ? raw.lines.map((l) => (typeof l === 'string' ? l : str((l as { id?: unknown } | null)?.id))).filter((x): x is string => !!x)
+    : [];
+  const main = str(raw.main_line);
+  const lines = main && ids.includes(main) ? [main, ...ids.filter((x) => x !== main)] : ids;
+  const prev = str(raw.prev), next = str(raw.next);
   return {
     type,
-    text: sign.text ?? place.label,
-    ...(sign.en ? { en: sign.en } : {}),
-    ...(sign.lines ? { lines: sign.lines } : {}),
-    ...(sign.prev ? { prev: sign.prev } : {}),
-    ...(sign.next ? { next: sign.next } : {}),
+    text,
+    ...(en ? { en } : {}),
+    ...(lines.length ? { lines } : {}),
+    ...(prev ? { prev } : {}),
+    ...(next ? { next } : {}),
     group: key === 'gyeonggi' ? 'gyeonggi' : 'seoul',
     livingArea: key === 'gyeonggi' ? null : key,
   };
 }
 
-export function layoutPlaceSign(info: PlaceSignInfo, measure: Measure, maxH = Infinity): SignLayout {
-  return info.type === 'station' ? layoutStationSign(info, measure, maxH) : layoutAreaSign(info, measure);
+export function layoutPlaceSign(info: PlaceSignInfo, measure: Measure, maxH = Infinity, lit = false): SignLayout {
+  return info.type === 'station' ? layoutStationSign(info, measure, maxH) : layoutAreaSign(info, measure, lit);
 }
 
 /** 계단 모서리: 줄(y)마다 왼쪽·오른쪽을 안으로 들이는 칸 수. corner=2 → [2,1], 3 → [3,1,1] */

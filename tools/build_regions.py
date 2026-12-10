@@ -237,6 +237,13 @@ def official(grid: dict, name: str, code: str, lat: float, lon: float) -> tuple[
     return grid[name]
 
 
+def roman_admin(slug: str, suffix: str) -> str:
+    """국어의 로마자 표기법 공식 행정구역 표기: 이름 첫 글자 대문자 + 하이픈 + 행정구역 단위(Gangnam-gu, Suwon-si).
+    영문 slug가 곧 공식 표기의 이름 부분이라(jongno=Jongno, gwangmyeong=Gwangmyeong) 그대로 쓴다. 이름판 영문 줄이 읽는다(ADR-103)."""
+    assert slug.isalpha() and slug.islower(), slug
+    return f"{slug.capitalize()}-{suffix}"
+
+
 def build() -> dict:
     grid = load_official_grid()
     check_variants([x[0] for x in SEOUL] + [x[0] for x in GYEONGGI])
@@ -264,7 +271,7 @@ def build() -> dict:
                 "label": label,
                 "template": "station_cross",
                 "variant": VARIANT_BY_SLUG[slug],
-                "sign": {"type": "gu", "text": label},
+                "sign": {"type": "gu", "text": label, "en": roman_admin(slug, "gu")},
             }
         )
     for slug, label, lat, lon, kma_name in GYEONGGI:
@@ -288,7 +295,7 @@ def build() -> dict:
                 "label": label,
                 "template": "station_cross",
                 "variant": VARIANT_BY_SLUG[slug],
-                "sign": {"type": "city", "text": label},
+                "sign": {"type": "city", "text": label, "en": roman_admin(slug, "si")},
             }
         )
     for st in STATIONS:

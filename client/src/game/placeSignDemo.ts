@@ -9,11 +9,13 @@ export const SIGN_DEMOS: Record<string, PlaceSignInfo> = {
   ddp: { type: 'station', text: '동대문역사문화공원', en: 'Dongdaemun History & Culture Park', lines: ['2', '4', '5', '신분당', '9'], prev: '신당', next: '충무로' },
   isu: { type: 'station', text: '총신대입구(이수)', en: 'Chongshin Univ. (Isu)', lines: ['4', '7'], prev: '동작', next: '남성' },
   dmc: { type: 'station', text: '디지털미디어시티', en: 'Digital Media City', lines: ['6', '경의중앙', '공항철도'], prev: '증산', next: '월드컵경기장' },
-  gu_yeongdeungpo: { type: 'gu', text: '영등포구', group: 'seoul', livingArea: 'sw' },
-  gu_seodaemun: { type: 'gu', text: '서대문구', group: 'seoul', livingArea: 'nw' },
-  gu_gangnam: { type: 'gu', text: '강남구', group: 'seoul', livingArea: 'se' },
-  city_siheung: { type: 'city', text: '시흥시', group: 'gyeonggi', livingArea: null },
-  city_gwangmyeong: { type: 'city', text: '광명시', group: 'gyeonggi', livingArea: null },
+  gu_yeongdeungpo: { type: 'gu', text: '영등포구', en: 'Yeongdeungpo-gu', group: 'seoul', livingArea: 'sw' },
+  gu_seodaemun: { type: 'gu', text: '서대문구', en: 'Seodaemun-gu', group: 'seoul', livingArea: 'nw' },
+  gu_dongdaemun: { type: 'gu', text: '동대문구', en: 'Dongdaemun-gu', group: 'seoul', livingArea: 'ne' },
+  gu_jung: { type: 'gu', text: '중구', en: 'Jung-gu', group: 'seoul', livingArea: 'downtown' },
+  gu_gangnam: { type: 'gu', text: '강남구', en: 'Gangnam-gu', group: 'seoul', livingArea: 'se' },
+  city_siheung: { type: 'city', text: '시흥시', en: 'Siheung-si', group: 'gyeonggi', livingArea: null },
+  city_gwangmyeong: { type: 'city', text: '광명시', en: 'Gwangmyeong-si', group: 'gyeonggi', livingArea: null },
 };
 
 export function signDemoFromQuery(search: string): PlaceSignInfo | null {

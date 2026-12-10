@@ -1,5 +1,7 @@
 """입장 화면용 장소 요약 (docs/10-regions.md §2.4). 기상청 값은 싣지 않는다(호출량 보호)."""
 
+from typing import Any
+
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
@@ -72,6 +74,8 @@ class PlaceInfo(BaseModel):
     label: str
     template: str = "station_cross"
     variant: int = 0
+    # 이름판 데이터(text·en·노선·이전/다음 역). 클라이언트 placeSignInfoOf 가 읽는다(ADR-087·103)
+    sign: dict[str, Any] | None = None
 
 
 class PlacesList(BaseModel):
@@ -102,6 +106,7 @@ async def get_places(response: Response) -> PlacesList:
                 label=p.label,
                 template=p.template,
                 variant=p.variant,
+                sign=p.sign or None,
             )
             for p in all_places()
         ],
