@@ -27,7 +27,7 @@ export interface PlacePicker {
 export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   const { table } = opts;
   const root = byId('modal-root');
-  let tab: PlaceTab = 'seoul';
+  let tab: PlaceTab = 'office';
   let query = '';
   let summary: PlacesSummary | null = null;
 
