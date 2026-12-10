@@ -25,7 +25,7 @@ import { SIGN_DEMOS, signDemoFromQuery } from '../game/placeSignDemo';
 import { getBoard, getPlaces, getPlacesSummary } from '../net/api';
 import {
   DEFAULT_PLACE_ID, FALLBACK_TABLE, findPlace, loadLastPlace, loadSessionPlace, loadPlacesTable, placeFromSearch, placeTitle, regionOf, saveLastPlace,
-  setCurrentPlace, type PlaceInfo, type PlacesTable,
+  setCurrentPlace, type PlaceInfo, type PlacesSummary, type PlacesTable,
 } from '../net/places';
 import { forgetSessionNickname, planStart, rememberNickname, stripTag } from '../net/nickname';
 import { getSessionId } from '../net/session';
@@ -46,6 +46,8 @@ import { loadCharacterColor, loadCharacterKind, saveCharacterColor, saveCharacte
 import { openAppearanceModal, type AppearanceState } from '../ui/appearanceModal';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { showPlacePicker, type PlacePicker } from '../ui/placePicker';
+import { setupAloneNudge } from '../ui/aloneNudge';
+import { aloneNudge, type Together } from '../ui/togetherModel';
 import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut, moveKeyDir } from '../ui/shortcuts';
@@ -113,6 +115,12 @@ export class PlazaScene extends Phaser.Scene {
   /** 지금 들어가 있거나 들어가려는 장소 (ADR-085). 아직 안 골랐으면 null */
   private place: PlaceInfo | null = null;
   private placeBtn = setupPlaceButton(() => this.openPlaceSwitch()); // 맵 위 장소 버튼 (ADR-108)
+  /** 혼자일 때 안내 띠(ADR-131). 닫은 장소는 이번 접속 동안 다시 띄우지 않는다 */
+  private nudge = setupAloneNudge((t) => this.goTogether(t), (t) => this.nudgeDismissed.add(t.place.id));
+  private nudgeDismissed = new Set<string>();
+  private nudgeSummary: PlacesSummary | null = null;
+  private nudgeSummaryAt = 0;
+  private nudgeFetching = false;
   private porchBoard: BoardResponse | null = null;
   private lastBoard: BoardSnapshot | null = null;
   /** 내 옷차림(꾸미기 창에서 고르는 즉시 반영, localStorage에 기억). 서버가 outfit을 돌려주면 그 값을 따른다 (ADR-073) */
@@ -214,7 +222,9 @@ export class PlazaScene extends Phaser.Scene {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.releaseKeys);
+    const nudgeTimer = window.setInterval(() => this.refreshNudge(), 30_000); // 혼자일 때만 실제로 요청한다
     this.events.once('shutdown', () => {
+      window.clearInterval(nudgeTimer);
       stageObserver?.disconnect();
       this.appearanceSender.dispose();
       window.removeEventListener('keydown', this.onKeyDown);
@@ -437,6 +447,30 @@ export class PlazaScene extends Phaser.Scene {
     this.loadSummary(picker);
   }
 
+  /**
+   * 혼자일 때만 안내 띠를 띄운다(ADR-131). 인원은 WebSocket 이벤트(입장·퇴장)로 이미 알고 있고,
+   * 다른 장소 인원은 기존 30초 캐시 API를 30초보다 자주 부르지 않는다(주기 타이머 + 이벤트가 같은 캐시를 공유)
+   */
+  private refreshNudge(): void {
+    const alone = this.welcomed && this.role === 'player' && this.entities.size === 1;
+    if (!alone) { this.nudge.hide(); return; }
+    if (!this.nudgeFetching && Date.now() - this.nudgeSummaryAt >= 30_000) {
+      this.nudgeFetching = true;
+      getPlacesSummary().then((s) => { this.nudgeSummary = s; }).catch(() => undefined)
+        .finally(() => { this.nudgeFetching = false; this.nudgeSummaryAt = Date.now(); this.refreshNudge(); });
+    }
+    const t = aloneNudge({
+      table: this.table, summary: this.nudgeSummary, myPlaceId: this.place?.id ?? null,
+      playersInRoom: this.entities.size, isPlayer: this.role === 'player', dismissed: this.nudgeDismissed,
+    });
+    if (t) this.nudge.show(t); else this.nudge.hide();
+  }
+
+  private goTogether(t: Together): void {
+    this.nudge.hide();
+    this.switchPlace(t.place);
+  }
+
   private switchPlace(next: PlaceInfo): void {
     this.socket?.detach();
     this.socket = null;
@@ -448,6 +482,7 @@ export class PlazaScene extends Phaser.Scene {
     this.banner.hide();
     this.panel.showPlaceChange(false);
     this.placeBtn.setVisible(false);
+    this.nudge.hide();
     this.choosePlace(next);
     saveLastPlace(next.id);
     this.panel.setStatus('연결 중…');
@@ -527,13 +562,14 @@ export class PlazaScene extends Phaser.Scene {
     });
     socket.on('player_joined', (m) => {
       this.upsertPlayer(m.player);
+      this.refreshNudge();
       this.chatLog.add(joinNotice(m.player.nickname, Date.now()));
     });
     socket.on('player_updated', (m) => this.upsertPlayer(m.player));
     socket.on('player_sat', (m) => this.onPlayerSat(m));
     socket.on('sit_rejected', () => { const me = this.entities.get(this.myId); if (me?.sitting) this.standUp(me); });
     socket.on('appearance_rejected', () => showToast('외형은 잠시 뒤에 다시 바꿀 수 있어요.'));
-    socket.on('player_left', (m) => this.removeEntity(m.session_id));
+    socket.on('player_left', (m) => { this.removeEntity(m.session_id); this.refreshNudge(); });
     socket.on('player_moved', (m) => this.onPlayerMoved(m));
     socket.on('move_rejected', (m) => this.onMoveRejected(m));
     socket.on('chat', (m) => {
@@ -607,6 +643,7 @@ export class PlazaScene extends Phaser.Scene {
     this.applyBoard(m.board);
     this.panel.setStatus('연결됨');
     this.applyRole(m.player_count, m.capacity, m.player_count < m.capacity);
+    this.refreshNudge();
     // 터치 기기에는 키보드 안내가 없으므로 첫 입장 때 한 번만 조작법을 알려 준다
     if (this.role === 'player' && isTouchPrimary() && !this.touchHintShown) {
       this.touchHintShown = true;

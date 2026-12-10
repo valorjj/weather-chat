@@ -4,6 +4,7 @@ import { byId, el, modalClosed, modalOpened } from './dom';
 import { modalIcon } from './modalIcons';
 import { LIVE_MAX, TABS, TAB_LABEL, livePlaces, placesForTab, searchPlaces, type PlaceTab } from './placeSearch';
 import { AREA_PALETTE, areaKeyOf } from './regionPalette';
+import { togetherText, topTogether } from './togetherModel';
 
 export interface PlacePickerOptions {
   table: PlacesTable;
@@ -49,6 +50,8 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   const resumeBtn = resume ? placeBtn(resume, `이어서 들어가기 · ${placeTitle(resume)}`, 'place-btn place-resume') : null;
   if (resumeBtn && resume?.id === opts.currentPlaceId) resumeBtn.hidden = true;
 
+  const togetherBtn = el('button', { class: 'place-btn place-together', attrs: { type: 'button' } });
+  togetherBtn.hidden = true;
   const liveTitle = el('p', { class: 'place-sub', text: '지금 사람 있는 곳' });
   const liveRow = el('div', { class: 'place-live', attrs: { 'aria-live': 'polite' } });
   const liveBox = el('div', { class: 'place-livebox' }, [liveTitle, liveRow]);
@@ -65,6 +68,7 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   const form = el('div', { class: 'modal m-place', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': '어디서 만날까요?' } }, [
     el('h2', {}, [modalIcon('join'), '어디서 만날까요?']),
     ...(opts.cancelable ? [cancelBtn] : []),
+    togetherBtn,
     ...(resumeBtn ? [resumeBtn] : []),
     liveBox,
     search,
@@ -74,7 +78,17 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   const backdrop = el('div', { class: 'backdrop' }, [form]);
 
   function renderLive(): void {
-    const live = livePlaces(table, summary, LIVE_MAX);
+    // 1위는 '같이 가기' 큰 버튼에, 나머지만 작은 줄에 둔다(ADR-131). 지금 있는 곳은 둘 다에서 뺀다
+    const top = topTogether(table, summary, opts.currentPlaceId);
+    togetherBtn.hidden = !top;
+    if (top) {
+      togetherBtn.replaceChildren(el('span', { class: 'tg-kicker', text: '같이 가기 ▶' }), el('span', { class: 'tg-text', text: togetherText(top) }));
+      togetherBtn.setAttribute('aria-label', `같이 가기: ${togetherText(top)}`);
+      togetherBtn.dataset.place = top.place.id;
+      togetherBtn.onclick = () => pick(top.place);
+    }
+    if (resumeBtn && resume) resumeBtn.hidden = resume.id === opts.currentPlaceId || resume.id === top?.place.id; // 같은 곳이면 큰 버튼 하나만
+    const live = livePlaces(table, summary, LIVE_MAX + 1).filter((l) => l.place.id !== top?.place.id && l.place.id !== opts.currentPlaceId).slice(0, LIVE_MAX);
     liveBox.hidden = live.length === 0;
     liveRow.replaceChildren(...live.map(({ place, count }) => placeBtn(place, `${placeTitle(place)} ${count}명`, 'place-btn place-chip')));
   }

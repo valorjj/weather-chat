@@ -61,3 +61,19 @@ describe('모바일 HUD 띠: 버튼은 맵 밖 (T56)', () => {
     });
   }
 });
+
+describe('혼자일 때 안내 띠(ADR-131): 모바일 HUD 띠 안, 버튼 오른쪽 빈 곳', () => {
+  const css = read('./aloneNudge.css');
+  const m = css.slice(css.indexOf(MOBILE));
+  const body = m.slice(m.indexOf('.alone-nudge {'), m.indexOf('}', m.indexOf('.alone-nudge {')));
+  const px = (prop: string): number => Number(new RegExp(`${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
+  const nudge: R = { x: px('left'), y: px('top'), w: 100, h: px('height') };
+  it('버튼과 안 겹치고 띠 안에 있다', () => {
+    for (const [k, b] of Object.entries(buttons)) expect(hit(b, nudge), k).toBe(false);
+    expect(nudge.y).toBeGreaterThanOrEqual(-HUD_H);
+    expect(nudge.y + nudge.h).toBeLessThanOrEqual(0);
+  });
+  it('가장 오른쪽 버튼 오른쪽에서 시작한다', () => {
+    expect(nudge.x).toBeGreaterThanOrEqual(Math.max(...Object.values(buttons).map((b) => b.x + b.w)));
+  });
+});
