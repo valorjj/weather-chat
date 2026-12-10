@@ -4,6 +4,7 @@
 사용:
   uv run --directory server python ../tools/demo_server.py   # 데모 서버 (fake Redis·mock LLM·임시 SQLite)
   python3 tools/demo_server.py --seed                        # 실행 중인 데모 서버에 서로 다른 세션으로 제보 주입
+  python3 tools/demo_server.py --seed gap-cold|gap-warm|gap-wet  # 체감 차이 카드·연출 확인(ADR-131). 클라이언트는 ?gapdemo=cold-4-5 로도 강제(DEV)
   python3 tools/demo_server.py --seed rain|heavy|snow|wind   # 날씨 연출 확인용: 그 날씨 제보 3건 주입 (ADR-052, 60분 안에 쌓이면 다수)
   DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10 uv run ...              # 기상청 mock 값 고정(모든 격자, 체감 -31°)
   DEMO_KMA_REAL=1 uv run ...                                 # 실제 기상청 API 사용(기본은 mock — 호출 안 함)
@@ -32,6 +33,10 @@ SCENARIOS = {  # 날씨 연출(ADR-052) 확인용: 같은 분위기 제보 3건
     "heavy": ["폭우에 바람까지 너무 세요", "폭우라 우산도 소용없어요", "폭우 쏟아져요"],
     "snow": ["눈 와서 길이 미끄러워요", "눈길 미끄러워요 조심", "눈이 펑펑 와요"],
     "wind": ["칼바람이 매서워요", "바람이 너무 세요", "바람 때문에 쌀쌀해요"],
+    # 체감 차이(ADR-131): forecast_gap은 서버가 기상청 실황과 견줘 정하므로 '예보보다' 표현으로 방향을 정한다
+    "gap-cold": ["예보보다 훨씬 춥네요 칼바람", "예보보다 춥고 바람이 매서워요", "예보보다 너무 추워요 칼바람"],
+    "gap-warm": ["예보보다 덥고 습해요 후텁지근", "예보보다 더워요 덥고 습해요", "찜통처럼 덥고 습해요 후텁지근"],
+    "gap-wet": ["갑자기 비가 쏟아져요", "소나기 와요 우산 필요", "비 와서 우산 챙겼어요"],
 }
 
 

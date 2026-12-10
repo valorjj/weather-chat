@@ -7,6 +7,7 @@ import { MOOD_LABEL, PROP_LABEL } from './labels';
 import {
   compareLine, fmtTemp, observedLabel, precipText, skyLabel, windText,
 } from './kmaView';
+import { gapCardModel } from '../game/gapView';
 import { iconCanvas, sectionIconCanvas, type SectionIconKey } from './pixelDraw';
 import { keywordBar, kmaIconKey, propsPanelModel, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
 
@@ -20,6 +21,7 @@ export class BoardPanel {
   private reports = byId('board-reports');
   private status = byId('conn-status');
   private kma = byId('board-kma');
+  private gap = byId('board-gap');
   private last: BoardSnapshot | null = null;
   private weatherLine = byId('board-weather');
 
@@ -29,6 +31,7 @@ export class BoardPanel {
     window.setInterval(() => { if (this.last) this.renderReports(this.last.recent_reports); }, 30_000);
     this.decorateSections();
     this.renderKma(null);
+    this.renderGap(null);
   }
 
   /** 섹션 제목을 색 리본 + 도트 아이콘으로 꾸민다 (ADR-055). 리본 색은 CSS 변수 --sec / --sec-fg */
@@ -78,6 +81,7 @@ export class BoardPanel {
     this.last = board;
     this.weatherLine.textContent = weather.label ? `지금 날씨: ${weather.label}` : '지금 날씨: 맑음';
     this.renderKma(board);
+    this.renderGap(board);
     this.mood.textContent = MOOD_LABEL[board.dominant_mood];
     this.mood.dataset.mood = board.dominant_mood;
 
@@ -129,6 +133,27 @@ export class BoardPanel {
       el('div', { class: 'kma-foot muted' }, [
         el('span', { text: k.stale ? '⚠ 업데이트 지연 중' : observedLabel(k.observed_at) }),
         el('span', { text: '출처: 기상청' }),
+      ]),
+    );
+  }
+
+  /** 체감 차이 카드(ADR-131): 기상청 체감 vs 사람들. 뚜렷한 다수일 때만 문구+막대, 아니면 안내 한 줄 */
+  private renderGap(board: BoardSnapshot | null): void {
+    const k = board?.kma;
+    const m = gapCardModel(board, k ? k.feels_like_c ?? k.temp_c : null);
+    this.gap.dataset.state = m.state;
+    this.gap.dataset.kind = m.kind;
+    if (m.state !== 'clear') {
+      this.gap.replaceChildren(el('div', { class: 'gap-kma', text: m.kma }), el('div', { class: 'gap-note', text: m.people }));
+      return;
+    }
+    const cells = Array.from({ length: KEYWORD_BAR_CELLS }, (_, c) => el('i', { class: c < Math.round(m.share * KEYWORD_BAR_CELLS) ? 'on' : '' }));
+    this.gap.replaceChildren(
+      el('div', { class: 'gap-kma', text: m.kma }),
+      el('div', { class: 'gap-people', text: m.people }),
+      el('div', { class: 'gap-meter' }, [
+        el('span', { class: 'slot-bar', attrs: { 'aria-hidden': 'true' } }, cells),
+        el('span', { class: 'gap-count', text: m.count }),
       ]),
     );
   }

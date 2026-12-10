@@ -897,3 +897,4 @@
     - 더 추움: 입김이 커지고 몸을 움츠린다.
     - 더 더움·습함: 부채질하거나 땀을 닦는다.
     - 예상 못한 비·바람: 바람이나 비 쪽으로 기운 연출을 한다.
+- **3단계 구현(T59):** 서버는 `forecast_gap`을 `gap:events`(무드와 같은 60분 윈도우)로 모아 BoardSnapshot에 `gap_counts`(원값)·`dominant_gap`을 추가했다(필드 추가만). 뚜렷함 = 표본 2건 이상 + 단독 최다 50% 이상, 더 추움은 MUCH_COLDER+COLDER를 합쳐 세고 '훨씬'은 합친 안에서 절반 이상일 때 강도로 쓴다. 폴백 제보 처리: 규칙 정리기 경로(source=rules)는 `is_fallback=False`이고 `apply_gap`을 거쳐 gap이 채워지므로 **기존 규칙 그대로 집계에 들어간다(vLLM 꺼짐 운영에서도 카드가 찬다)**. 진짜 폴백(`is_fallback`, UNCLEAR·MATCHES 고정)과 `safety_flag`, UNCLEAR 무드 제보는 의견이 아니므로 기존 규칙대로 뺀다 → 집계 규칙 변경 없음. 패널은 '체감 차이' 카드(`gapCardModel`), 광장은 `game/gapView.ts`(순수)·`gapFx.ts`: 더 추움=입김(훨씬이면 크고 잦게)+캐릭터 1px 움츠림, 더 더움/습함=땀방울, 예상 못한 비·바람=바람 줄무늬(지하 승강장은 실내라 비바람 연출 끔, 추움·더움은 승강장에서도 함). 입자 풀 상한 20/12/8(모바일 절반, reduced-motion이면 입자 없음). DEV 전용 `?gapdemo=cold-4-5|mcold-5-5|warm-3-4|wet-20-20|same-3-4|few|split|none`.

@@ -127,6 +127,8 @@ async def post_report(body: ReportRequest, request: Request):
         await s.store.record_props(session_id, list(out.gear_props), now, region)
         await s.store.record_keywords(report_id, list(out.keywords), now, region)
         await s.store.record_mood(report_id, out.weather_mood, now, region)
+        if out.weather_mood != "UNCLEAR":  # 분위기를 못 잡은 제보의 gap(MATCHES)은 의견이 아니다
+            await s.store.record_gap(report_id, out.forecast_gap, now, region)
         board = await build_board_snapshot(
             s.store, s.repo, s.settings, now, s.kma_for(region), region
         )

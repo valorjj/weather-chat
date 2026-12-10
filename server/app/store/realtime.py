@@ -25,9 +25,15 @@ class RealtimeStore(Protocol):
     async def record_mood(
         self, report_id: int, mood: str, now: int, region: str = DEFAULT_REGION
     ) -> None: ...
+    async def record_gap(
+        self, report_id: int, gap: str, now: int, region: str = DEFAULT_REGION
+    ) -> None: ...
     async def prop_reporter_counts(
         self, now: int, region: str = DEFAULT_REGION
     ) -> dict[str, int]: ...
+    async def gap_events(
+        self, now: int, region: str = DEFAULT_REGION
+    ) -> list[tuple[int, str, int]]: ...
     async def keyword_events(
         self, now: int, region: str = DEFAULT_REGION
     ) -> list[tuple[int, str, int]]: ...
@@ -83,6 +89,16 @@ class RedisRealtimeStore:
         self, report_id: int, mood: str, now: int, region: str = DEFAULT_REGION
     ) -> None:
         await self._record_events(region_key(region, "mood:events"), [f"{report_id}:{mood}"], now)
+
+    async def record_gap(
+        self, report_id: int, gap: str, now: int, region: str = DEFAULT_REGION
+    ) -> None:
+        await self._record_events(region_key(region, "gap:events"), [f"{report_id}:{gap}"], now)
+
+    async def gap_events(
+        self, now: int, region: str = DEFAULT_REGION
+    ) -> list[tuple[int, str, int]]:
+        return await self._events(region_key(region, "gap:events"), now)
 
     async def prop_reporter_counts(self, now: int, region: str = DEFAULT_REGION) -> dict[str, int]:
         counts: dict[str, int] = {}

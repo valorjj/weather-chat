@@ -285,6 +285,8 @@ weather-chat/
   "recent_reports": [{"report_id": 1, "nickname": "a", "weather_mood": "CHILLY_WIND", "summary_line": "...", "board_callout": "...", "gear_props": ["MUFFLER"], "created_at": "ISO8601(UTC)"}],
   "dominant_mood": "CHILLY_WIND",
   "mood_counts": {"CHILLY_WIND": 3, "SUDDEN_RAIN": 1},
+  "gap_counts": {"COLDER_THAN_FORECAST": 3, "MATCHES_FORECAST": 1},
+  "dominant_gap": "COLDER_THAN_FORECAST",
   "generated_at": "ISO8601(UTC)",
   "kma": null
 }
@@ -296,6 +298,7 @@ weather-chat/
 - `recent_reports`: SQLite에서 폴백이 아니고 `safety_flag=false`인 제보 중 최신 10개(최신순). **60분 윈도우를 적용하지 않는다**(ADR-020). 나머지 항목만 60분 집계다.
 - `dominant_mood`: 윈도우 내 최빈 `weather_mood`(`UNCLEAR` 제외, 동률은 가장 최근 것, 없으면 `UNCLEAR`).
 - `mood_counts`: 같은 윈도우의 `weather_mood`별 제보 수(`UNCLEAR` 제외, 많은 순). 광장 날씨 연출(§4.3)이 '다수 기상'과 표본 수를 판단하는 데 쓴다. 구버전 서버에는 없을 수 있다(클라이언트는 선택 필드로 처리). 변하면 `board_updated`를 보낸다.
+- `gap_counts`·`dominant_gap`(ADR-131 3단계): 같은 60분 윈도우의 `forecast_gap` 원값별 제보 수와 뚜렷한 다수 의견. 이벤트는 Redis `wc:r:{region}:gap:events`(무드와 같은 방식)에 쌓고, 폴백·`safety_flag`·`UNCLEAR` 무드 제보는 넣지 않는다. 의견은 4묶음(더 추움=MUCH_COLDER+COLDER·비슷함·더 더움/습함·예상 못한 비바람)으로 세며, **표본 2건 이상 + 단독 최다가 전체의 50% 이상**일 때만 `dominant_gap`이 그 값이고 아니면 `"UNCLEAR"`(동률 포함). 더 추움 묶음에서 MUCH_COLDER가 절반 이상이면 `MUCH_COLDER_THAN_FORECAST`(강도), 아니면 `COLDER_THAN_FORECAST`. 추가 필드뿐이라 구버전 클라이언트는 무시하고, 구버전 서버에는 없을 수 있다(클라이언트는 선택 필드). 바뀌면 `board_updated`를 보낸다. 순수 판정은 `aggregator.dominant_gap_of`.
 - 시각은 서버 UTC epoch 초로 계산하고, 응답은 ISO8601 UTC 문자열.
 
 ### 5.3 WebSocket `GET /ws/room`

@@ -11,6 +11,8 @@ import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type Billboa
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { NO_OUTFIT, hatRisePx, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
 import { WeatherFx, prefersReducedMotion } from '../game/weatherFx';
+import { GapFx, type GapActor } from '../game/gapFx';
+import { NO_GAP_FX, gapDemoFromQuery, gapFxPlan, gapView, type GapFxPlan } from '../game/gapView';
 import { Animals } from '../game/animalsFx';
 import { NIGHT_LIGHT } from '../game/animals';
 import { TodFx } from '../game/todFx';
@@ -76,6 +78,8 @@ interface Entity {
   /** 꾸미기 옷차림(ADR-073)과 그 레이어 스프라이트(아래 → 위). 텍스처가 아직 없는 옷은 layers에 없다 */
   outfit: Outfit;
   layers: { part: WardrobePart; key: string; sprite: Phaser.GameObjects.Sprite }[];
+  /** 움츠림으로 아래로 내려 그린 px(0이면 보통). 체감 차이 연출(ADR-131) */
+  hunch?: number;
 }
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
@@ -96,6 +100,8 @@ export class PlazaScene extends Phaser.Scene {
   private tileMap: Phaser.Tilemaps.Tilemap | null = null;
   private mapSeq = 0;
   private fx!: WeatherFx;
+  private gapFx!: GapFx;
+  private gapPlan: GapFxPlan = NO_GAP_FX; // 체감 차이 연출 계획(다수 의견이 뚜렷할 때만 켜짐, ADR-131)
   private tod!: TodFx;
   private animals!: Animals; // 비둘기·고양이 (T58, ADR-131 2단계)
   private mapObjs: Phaser.Types.Tilemaps.TiledObject[] = [];
@@ -197,6 +203,7 @@ export class PlazaScene extends Phaser.Scene {
     }
     this.buildTraffic(objs);
     this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
+    this.gapFx = new GapFx(this, isTouchPrimary() || window.innerWidth < 960);
     // 시간대 색 덧씌우기·밤 불빛 (ADR-101). 좌표 = 장소가 속한 지역 중심(없으면 서울 시청)
     this.tod = new TodFx(this, () => coordOf(this.place ? regionOf(this.table, this.place)?.center : null));
     this.refreshNightStatics();
@@ -211,6 +218,7 @@ export class PlazaScene extends Phaser.Scene {
       this.tod.force(parseTod(window.location.search));
       (window as unknown as Record<string, unknown>).__tod = this.tod;
       (window as unknown as Record<string, unknown>).__fx = this.fx; // 날씨 연출과 겹침 확인용(개발 전용)
+      (window as unknown as Record<string, unknown>).__gapFx = this.gapFx; // 체감 차이 입자 수 확인용(개발 전용)
       (window as unknown as Record<string, unknown>).__animals = this.animals; // 동물 상태 확인용(개발 전용)
       (window as unknown as Record<string, unknown>).__setTod = (p: string | null) => this.tod.force(p ? parseTod(`?tod=${p}`) : null);
     }
@@ -239,6 +247,7 @@ export class PlazaScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       window.clearInterval(nudgeTimer);
       this.animals.destroy();
+      this.gapFx.destroy();
       stageObserver?.disconnect();
       this.appearanceSender.dispose();
       window.removeEventListener('keydown', this.onKeyDown);
@@ -401,6 +410,7 @@ export class PlazaScene extends Phaser.Scene {
       this.buildTraffic(objs);
       const indoor = family === 'subway'; // 지하 승강장은 실내라 비·눈·바람 연출과 가로등 번짐이 없고 밤 톤만 약하다(ADR-120)
       this.fx.setIndoor(indoor);
+      this.refreshGapFx();
       this.tod.setIndoor(indoor);
       if (this.features.placeSign) void this.placeSignView?.setSlots(this.features.placeSign, this.features.entranceSign).then(() => this.refreshNightBuilding()); // 이름판 슬롯·안내판 자리가 맵마다 다르다
     } else {
@@ -701,14 +711,32 @@ export class PlazaScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 보드·소품
 
-  private applyBoard(board: BoardSnapshot): void {
+  private applyBoard(rawBoard: BoardSnapshot): void {
+    const demo = import.meta.env.DEV ? gapDemoFromQuery(window.location.search) : null; // 개발 전용: ?gapdemo=cold-4-5 로 체감 차이 상태를 강제
+    const board = demo ? { ...rawBoard, ...demo } : rawBoard;
     this.lastBoard = board;
+    this.refreshGapFx();
     const decision = decideWeather({ moodCounts: board.mood_counts, dominantMood: board.dominant_mood, kma: board.kma });
     if (!sameWeather(decision, this.weather)) this.fx.set(decision);
     this.weather = decision;
     this.panel.update(board, decision);
     this.billboardFrame = billboardFrame(board.kma);
     this.drawBillboard(this.billboardFrame);
+  }
+
+  /** 체감 차이 연출 계획을 다시 정한다(보드가 오거나 실내·실외 맵이 바뀔 때). 승강장은 비·바람만 끈다 */
+  private refreshGapFx(): void {
+    this.gapPlan = gapFxPlan(gapView(this.lastBoard), this.curFamily === 'subway');
+    this.gapFx.set(this.gapPlan);
+  }
+
+  /** 캐릭터를 1px 아래로 내려 그려 움츠린 느낌을 낸다(위치·깊이는 그대로, 그림 기준점만 이동). 걷는 중이 아닐 때 가끔 1px 더 떤다 */
+  private applyHunch(e: Entity, time: number): void {
+    const idle = !e.movingUntil && !e.sitting;
+    const off = this.gapPlan.shrink ? 1 + (idle && !prefersReducedMotion() && Math.floor(time / 180) % 7 === 0 ? 1 : 0) : 0;
+    if (e.hunch === off) return;
+    e.hunch = off;
+    for (const sp of [e.sprite, ...e.layers.map((l) => l.sprite)]) sp.setOrigin(0.5, 1 - off / sp.height);
   }
 
   // ---------------------------------------------------------------- 전광판 (ADR-050)
@@ -821,6 +849,7 @@ export class PlazaScene extends Phaser.Scene {
       if (!this.textures.exists(sheet) || !this.textures.exists(sit)) { this.requestLayerTextures(part, key, e.kind); continue; }
       e.layers.push({ part, key, sprite: this.add.sprite(e.sprite.x, e.sprite.y, sheet, 0).setOrigin(0.5, 1) });
     }
+    e.hunch = undefined; // 새 레이어에도 움츠림 기준점을 다시 적용
     this.syncLayers(e);
   }
 
@@ -1114,9 +1143,23 @@ export class PlazaScene extends Phaser.Scene {
     return false;
   }
 
+  /** 입김·땀 입자가 나올 캐릭터 목록을 넘기고 움츠림을 적용한다. 연출이 꺼져 있으면 거의 비용이 없다 */
+  private updateGapFx(time: number): void {
+    const p = this.gapPlan;
+    const actors: GapActor[] = [];
+    for (const e of this.entities.values()) {
+      this.applyHunch(e, time);
+      if (p.breath > 0 || p.sweat) {
+        actors.push({ id: e.id, x: e.sprite.x, headY: e.sprite.y - (CHARACTER.frameHeight - (e.sitting ? CHARACTER.sitHeadTop : CHARACTER.headTop)), dir: e.dir });
+      }
+    }
+    this.gapFx.update(this.time.now, actors);
+  }
+
   update(time: number, delta: number): void {
     this.stepLocal(time);
     this.fx.update(time, delta);
+    this.updateGapFx(time);
     this.animals.update(this.time.now, delta);
     const busy = this.crosswalkBusy();
     this.traffic.update(delta, busy);

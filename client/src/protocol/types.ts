@@ -107,6 +107,10 @@ export interface BoardSnapshot {
   dominant_mood: WeatherMood;
   /** 60분 윈도우 분위기별 제보 수(UNCLEAR 제외, 날씨 연출용 ADR-052). 구버전 서버에는 없다 */
   mood_counts?: Partial<Record<WeatherMood, number>>;
+  /** 60분 윈도우 forecast_gap별 제보 수(원값, ADR-131). 구버전 서버에는 없다 */
+  gap_counts?: Partial<Record<ForecastGap, number>>;
+  /** 뚜렷한 다수 의견(표본 2건 이상·최다 50% 이상). 더 추움은 COLDER/MUCH_COLDER. 아니면 'UNCLEAR'. 구버전 서버에는 없다 */
+  dominant_gap?: ForecastGap | 'UNCLEAR';
   generated_at: string;
   /** 기상청 실황. 비활성·아직 수집 전이면 null (구버전 서버에는 필드 자체가 없다) */
   kma?: KmaSnapshot | null;

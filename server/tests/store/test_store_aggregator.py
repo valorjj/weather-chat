@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from app.aggregator import build_board_snapshot
+from app.aggregator import build_board_snapshot, dominant_gap_of
 from app.config import Settings
 from app.store import SqliteReportRepo, build_realtime_store
 
@@ -167,3 +167,52 @@ async def test_mood_counts_excludes_unclear(store, repo, settings):  # ADR-052
         await store.record_mood(i, m, T0 + i)
     snap = await build_board_snapshot(store, repo, settings, T0 + 10)
     assert snap.mood_counts == {"SUDDEN_RAIN": 2, "CHILLY_WIND": 1}
+
+
+# ---- forecast_gap 집계 (ADR-131 3단계)
+MUCH, COLD = "MUCH_COLDER_THAN_FORECAST", "COLDER_THAN_FORECAST"
+SAME, WARM = "MATCHES_FORECAST", "WARMER_OR_HUMIDER_THAN_FORECAST"
+WET = "UNEXPECTED_PRECIPITATION_OR_WIND"
+
+
+def _ev(*gaps):
+    return [(i, g, T0 + i) for i, g in enumerate(gaps)]
+
+
+@pytest.mark.parametrize(
+    ("gaps", "dominant"),
+    [
+        ([], "UNCLEAR"),
+        ([COLD], "UNCLEAR"),  # 표본 1건
+        ([COLD, COLD], COLD),
+        ([COLD, WARM], "UNCLEAR"),  # 동률
+        ([COLD, COLD, WARM, WET], COLD),  # 정확히 50%
+        ([COLD, WARM, WET, SAME, SAME], "UNCLEAR"),  # 40% < 50%
+        ([COLD, MUCH], MUCH),  # 더 추움 묶음: MUCH가 절반 이상
+        ([COLD, COLD, MUCH], COLD),
+        ([COLD, MUCH, MUCH], MUCH),
+        ([COLD, MUCH, WARM, WARM], "UNCLEAR"),  # 묶음 2 = 묶음 2 동률
+        ([WET] * 20, WET),
+        ([SAME, SAME, WARM], SAME),
+        (["BOGUS", "BOGUS"], "UNCLEAR"),  # 알 수 없는 값 무시
+    ],
+)
+def test_dominant_gap_of(gaps, dominant):
+    assert dominant_gap_of(_ev(*gaps))[0] == dominant
+
+
+def test_dominant_gap_counts_raw_values():
+    _, counts = dominant_gap_of(_ev(COLD, MUCH, MUCH, "BOGUS"))
+    assert counts == {MUCH: 2, COLD: 1}
+
+
+async def test_snapshot_gap_window_and_region(store, repo, settings):
+    for i, g in enumerate([COLD, COLD, WARM]):
+        await store.record_gap(i, g, T0 + i)
+    await store.record_gap(9, WET, T0, "SEOUL_JONGNO")  # 다른 지역은 섞이지 않는다
+    snap = await build_board_snapshot(store, repo, settings, T0 + 10)
+    assert snap.dominant_gap == COLD
+    assert snap.gap_counts == {COLD: 2, WARM: 1}
+    old = await build_board_snapshot(store, repo, settings, T0 + 61 * MIN)  # 60분 지나면 빈다
+    assert old.dominant_gap == "UNCLEAR"
+    assert old.gap_counts == {}
