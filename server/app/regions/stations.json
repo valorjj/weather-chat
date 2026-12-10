@@ -1,0 +1,8901 @@
+{
+  "version": 1,
+  "source": {
+    "file": "전체_도시철도역사정보_20260630.xlsx",
+    "seoul_rows": 407,
+    "date_min": "2022-05-25",
+    "date_max": "2026-06-18"
+  },
+  "stations": [
+    {
+      "id": "stn-achasan",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "아차산",
+      "aliases": [
+        "어린이대공원후문"
+      ],
+      "lat": 37.552005,
+      "lon": 127.089609,
+      "line_numbers": {
+        "5": "545"
+      },
+      "sign": {
+        "type": "station",
+        "name": "아차산",
+        "roman": "Achasan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "545",
+        "prev": "군자",
+        "next": "광나루"
+      }
+    },
+    {
+      "id": "stn-aeogae",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "애오개",
+      "aliases": [],
+      "lat": 37.553592,
+      "lon": 126.956733,
+      "line_numbers": {
+        "5": "530"
+      },
+      "sign": {
+        "type": "station",
+        "name": "애오개",
+        "roman": "Aeogae",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "530",
+        "prev": "공덕",
+        "next": "충정로"
+      }
+    },
+    {
+      "id": "stn-ahyeon",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "아현",
+      "aliases": [],
+      "lat": 37.557407,
+      "lon": 126.956079,
+      "line_numbers": {
+        "2": "242"
+      },
+      "sign": {
+        "type": "station",
+        "name": "아현",
+        "roman": "Ahyeon",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "242",
+        "prev": "충정로",
+        "next": "이대"
+      }
+    },
+    {
+      "id": "stn-airport-market",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "공항시장",
+      "aliases": [],
+      "lat": 37.563726,
+      "lon": 126.810678,
+      "line_numbers": {
+        "9": "903"
+      },
+      "sign": {
+        "type": "station",
+        "name": "공항시장",
+        "roman": "Airport Market",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "903",
+        "prev": "김포공항",
+        "next": "신방화"
+      }
+    },
+    {
+      "id": "stn-amsa",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "암사",
+      "aliases": [],
+      "lat": 37.550127,
+      "lon": 127.127521,
+      "line_numbers": {
+        "8": "810"
+      },
+      "sign": {
+        "type": "station",
+        "name": "암사",
+        "roman": "Amsa",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "810",
+        "prev": "암사역사공원",
+        "next": "천호"
+      }
+    },
+    {
+      "id": "stn-amsa-history-park",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "암사역사공원",
+      "aliases": [],
+      "lat": 37.557167,
+      "lon": 127.137556,
+      "line_numbers": {
+        "8": "809"
+      },
+      "sign": {
+        "type": "station",
+        "name": "암사역사공원",
+        "roman": "Amsa History Park",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "809",
+        "prev": "장자호수공원",
+        "next": "암사"
+      }
+    },
+    {
+      "id": "stn-anam",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "안암",
+      "aliases": [
+        "고대병원앞"
+      ],
+      "lat": 37.586261,
+      "lon": 127.02903,
+      "line_numbers": {
+        "6": "639"
+      },
+      "sign": {
+        "type": "station",
+        "name": "안암",
+        "roman": "Anam",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "639",
+        "prev": "보문",
+        "next": "고려대"
+      }
+    },
+    {
+      "id": "stn-anguk",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "안국",
+      "aliases": [],
+      "lat": 37.576562,
+      "lon": 126.98547,
+      "line_numbers": {
+        "3": "328"
+      },
+      "sign": {
+        "type": "station",
+        "name": "안국",
+        "roman": "Anguk",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "328",
+        "prev": "경복궁",
+        "next": "종로3가"
+      }
+    },
+    {
+      "id": "stn-apgujeong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "압구정",
+      "aliases": [],
+      "lat": 37.526169,
+      "lon": 127.028502,
+      "line_numbers": {
+        "3": "336"
+      },
+      "sign": {
+        "type": "station",
+        "name": "압구정",
+        "roman": "Apgujeong",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "336",
+        "prev": "옥수",
+        "next": "신사"
+      }
+    },
+    {
+      "id": "stn-apgujeongrodeo",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "압구정로데오",
+      "aliases": [],
+      "lat": 37.527385,
+      "lon": 127.040555,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "압구정로데오",
+        "roman": "Apgujeongrodeo",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "서울숲",
+        "next": "강남구청"
+      }
+    },
+    {
+      "id": "stn-april-19th-national-cemetery",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "4.19민주묘지",
+      "aliases": [],
+      "lat": 37.64954,
+      "lon": 127.01371,
+      "line_numbers": {
+        "우이신설": "S112"
+      },
+      "sign": {
+        "type": "station",
+        "name": "4.19민주묘지",
+        "roman": "April 19th National Cemetery",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S112",
+        "prev": "솔밭공원",
+        "next": "가오리"
+      }
+    },
+    {
+      "id": "stn-balsan",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "발산",
+      "aliases": [],
+      "lat": 37.558692,
+      "lon": 126.837633,
+      "line_numbers": {
+        "5": "515"
+      },
+      "sign": {
+        "type": "station",
+        "name": "발산",
+        "roman": "Balsan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "515",
+        "prev": "마곡",
+        "next": "우장산"
+      }
+    },
+    {
+      "id": "stn-bangbae",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "방배",
+      "aliases": [],
+      "lat": 37.481469,
+      "lon": 126.997627,
+      "line_numbers": {
+        "2": "225"
+      },
+      "sign": {
+        "type": "station",
+        "name": "방배",
+        "roman": "Bangbae",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "225",
+        "prev": "사당",
+        "next": "서초"
+      }
+    },
+    {
+      "id": "stn-banghak",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "방학",
+      "aliases": [],
+      "lat": 37.667471,
+      "lon": 127.044295,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "방학",
+        "roman": "Banghak",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "도봉",
+        "next": "창동"
+      }
+    },
+    {
+      "id": "stn-banghwa",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "방화",
+      "aliases": [],
+      "lat": 37.577669,
+      "lon": 126.812822,
+      "line_numbers": {
+        "5": "510"
+      },
+      "sign": {
+        "type": "station",
+        "name": "방화",
+        "roman": "Banghwa",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "510",
+        "prev": null,
+        "next": "개화산"
+      }
+    },
+    {
+      "id": "stn-bangi",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "방이",
+      "aliases": [],
+      "lat": 37.508752,
+      "lon": 127.126054,
+      "line_numbers": {
+        "5": "P551"
+      },
+      "sign": {
+        "type": "station",
+        "name": "방이",
+        "roman": "Bangi",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "P551",
+        "prev": "올림픽공원",
+        "next": "오금"
+      }
+    },
+    {
+      "id": "stn-banpo",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "반포",
+      "aliases": [],
+      "lat": 37.508171,
+      "lon": 127.011717,
+      "line_numbers": {
+        "7": "733"
+      },
+      "sign": {
+        "type": "station",
+        "name": "반포",
+        "roman": "Banpo",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "733",
+        "prev": "논현",
+        "next": "고속터미널"
+      }
+    },
+    {
+      "id": "stn-beotigogae",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "버티고개",
+      "aliases": [],
+      "lat": 37.547933,
+      "lon": 127.006948,
+      "line_numbers": {
+        "6": "632"
+      },
+      "sign": {
+        "type": "station",
+        "name": "버티고개",
+        "roman": "Beotigogae",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "632",
+        "prev": "한강진",
+        "next": "약수"
+      }
+    },
+    {
+      "id": "stn-bokjeong",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "복정",
+      "aliases": [],
+      "lat": 37.471016,
+      "lon": 127.126746,
+      "line_numbers": {
+        "8": "820",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "복정",
+        "roman": "Bokjeong",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "8",
+        "number": "820",
+        "prev": "장지",
+        "next": "남위례"
+      }
+    },
+    {
+      "id": "stn-bomun",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "보문",
+      "aliases": [],
+      "lat": 37.585426,
+      "lon": 127.019722,
+      "line_numbers": {
+        "6": "638",
+        "우이신설": "S121"
+      },
+      "sign": {
+        "type": "station",
+        "name": "보문",
+        "roman": "Bomun",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "6",
+        "number": "638",
+        "prev": "창신",
+        "next": "안암"
+      }
+    },
+    {
+      "id": "stn-bongcheon",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "봉천",
+      "aliases": [],
+      "lat": 37.482416,
+      "lon": 126.941696,
+      "line_numbers": {
+        "2": "229"
+      },
+      "sign": {
+        "type": "station",
+        "name": "봉천",
+        "roman": "Bongcheon",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "229",
+        "prev": "신림",
+        "next": "서울대입구"
+      }
+    },
+    {
+      "id": "stn-bongeunsa",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "봉은사",
+      "aliases": [],
+      "lat": 37.514219,
+      "lon": 127.060245,
+      "line_numbers": {
+        "9": "929"
+      },
+      "sign": {
+        "type": "station",
+        "name": "봉은사",
+        "roman": "Bongeunsa",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "929",
+        "prev": "삼성중앙",
+        "next": "종합운동장"
+      }
+    },
+    {
+      "id": "stn-bonghwasan",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "봉화산",
+      "aliases": [
+        "서울의료원"
+      ],
+      "lat": 37.617429,
+      "lon": 127.091233,
+      "line_numbers": {
+        "6": "647"
+      },
+      "sign": {
+        "type": "station",
+        "name": "봉화산",
+        "roman": "Bonghwasan",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "647",
+        "prev": "화랑대",
+        "next": "신내"
+      }
+    },
+    {
+      "id": "stn-boramae",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "보라매",
+      "aliases": [],
+      "lat": 37.499916,
+      "lon": 126.920112,
+      "line_numbers": {
+        "7": "742",
+        "신림": "S404"
+      },
+      "sign": {
+        "type": "station",
+        "name": "보라매",
+        "roman": "Boramae",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "7",
+        "number": "742",
+        "prev": "신대방삼거리",
+        "next": "신풍"
+      }
+    },
+    {
+      "id": "stn-boramae-medical-center",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "보라매병원",
+      "aliases": [],
+      "lat": 37.492961,
+      "lon": 126.923886,
+      "line_numbers": {
+        "신림": "S406"
+      },
+      "sign": {
+        "type": "station",
+        "name": "보라매병원",
+        "roman": "Boramae Medical Center",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S406",
+        "prev": "보라매공원",
+        "next": "당곡"
+      }
+    },
+    {
+      "id": "stn-boramae-park",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "보라매공원",
+      "aliases": [],
+      "lat": 37.495225,
+      "lon": 126.918259,
+      "line_numbers": {
+        "신림": "S405"
+      },
+      "sign": {
+        "type": "station",
+        "name": "보라매공원",
+        "roman": "Boramae Park",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S405",
+        "prev": "보라매",
+        "next": "보라매병원"
+      }
+    },
+    {
+      "id": "stn-bukhansan-bogungmun",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "북한산보국문",
+      "aliases": [],
+      "lat": 37.61233,
+      "lon": 127.00816,
+      "line_numbers": {
+        "우이신설": "S118"
+      },
+      "sign": {
+        "type": "station",
+        "name": "북한산보국문",
+        "roman": "Bukhansan Bogungmun",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S118",
+        "prev": "솔샘",
+        "next": "정릉"
+      }
+    },
+    {
+      "id": "stn-bukhansanui",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "북한산우이",
+      "aliases": [],
+      "lat": 37.66284,
+      "lon": 127.01272,
+      "line_numbers": {
+        "우이신설": "S110"
+      },
+      "sign": {
+        "type": "station",
+        "name": "북한산우이",
+        "roman": "BukhansanUI",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S110",
+        "prev": null,
+        "next": "솔밭공원"
+      }
+    },
+    {
+      "id": "stn-bulgwang",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "불광",
+      "aliases": [],
+      "lat": 37.610154,
+      "lon": 126.930183,
+      "line_numbers": {
+        "3": "322",
+        "6": "612"
+      },
+      "sign": {
+        "type": "station",
+        "name": "불광",
+        "roman": "Bulgwang",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "3",
+        "number": "322",
+        "prev": "연신내",
+        "next": "녹번"
+      }
+    },
+    {
+      "id": "stn-chang-dong",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "창동",
+      "aliases": [],
+      "lat": 37.653181,
+      "lon": 127.047663,
+      "line_numbers": {
+        "1": null,
+        "4": "412"
+      },
+      "sign": {
+        "type": "station",
+        "name": "창동",
+        "roman": "Chang-dong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "방학",
+        "next": "녹천"
+      }
+    },
+    {
+      "id": "stn-changsin",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "창신",
+      "aliases": [],
+      "lat": 37.579772,
+      "lon": 127.015246,
+      "line_numbers": {
+        "6": "637"
+      },
+      "sign": {
+        "type": "station",
+        "name": "창신",
+        "roman": "Changsin",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "637",
+        "prev": "동묘앞",
+        "next": "보문"
+      }
+    },
+    {
+      "id": "stn-cheongdam",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "청담",
+      "aliases": [],
+      "lat": 37.519097,
+      "lon": 127.051851,
+      "line_numbers": {
+        "7": "729"
+      },
+      "sign": {
+        "type": "station",
+        "name": "청담",
+        "roman": "Cheongdam",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "729",
+        "prev": "자양",
+        "next": "강남구청"
+      }
+    },
+    {
+      "id": "stn-cheonggu",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "청구",
+      "aliases": [],
+      "lat": 37.560237,
+      "lon": 127.01379,
+      "line_numbers": {
+        "5": "537",
+        "6": "634"
+      },
+      "sign": {
+        "type": "station",
+        "name": "청구",
+        "roman": "Cheonggu",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "5",
+        "number": "537",
+        "prev": "동대문역사문화공원",
+        "next": "신금호"
+      }
+    },
+    {
+      "id": "stn-cheonggyesan",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "청계산입구",
+      "aliases": [],
+      "lat": 37.448715,
+      "lon": 127.05434,
+      "line_numbers": {
+        "신분당": "D10"
+      },
+      "sign": {
+        "type": "station",
+        "name": "청계산입구",
+        "roman": "Cheonggyesan",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D10",
+        "prev": "양재시민의숲",
+        "next": "판교"
+      }
+    },
+    {
+      "id": "stn-cheongnyangni",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "청량리",
+      "aliases": [
+        "서울시립대입구"
+      ],
+      "lat": 37.580148,
+      "lon": 127.045063,
+      "line_numbers": {
+        "1": "124",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "청량리",
+        "roman": "Cheongnyangni",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "1",
+        "number": "124",
+        "prev": "회기",
+        "next": "제기동"
+      }
+    },
+    {
+      "id": "stn-cheonho",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "천호",
+      "aliases": [
+        "풍납토성"
+      ],
+      "lat": 37.538566,
+      "lon": 127.123539,
+      "line_numbers": {
+        "5": "547",
+        "8": "811"
+      },
+      "sign": {
+        "type": "station",
+        "name": "천호",
+        "roman": "Cheonho",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "5",
+        "number": "547",
+        "prev": "광나루",
+        "next": "강동"
+      }
+    },
+    {
+      "id": "stn-cheonwang",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "천왕",
+      "aliases": [],
+      "lat": 37.486699,
+      "lon": 126.838684,
+      "line_numbers": {
+        "7": "749"
+      },
+      "sign": {
+        "type": "station",
+        "name": "천왕",
+        "roman": "Cheonwang",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "749",
+        "prev": "광명사거리",
+        "next": "온수"
+      }
+    },
+    {
+      "id": "stn-childrens-grand-park",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "어린이대공원",
+      "aliases": [
+        "세종대"
+      ],
+      "lat": 37.547962,
+      "lon": 127.07465,
+      "line_numbers": {
+        "7": "726"
+      },
+      "sign": {
+        "type": "station",
+        "name": "어린이대공원",
+        "roman": "Children's Grand Park",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "726",
+        "prev": "군자",
+        "next": "건대입구"
+      }
+    },
+    {
+      "id": "stn-chungjeongno",
+      "kind": "station",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "충정로",
+      "aliases": [
+        "경기대입구"
+      ],
+      "lat": 37.559742,
+      "lon": 126.964455,
+      "line_numbers": {
+        "2": "243",
+        "5": "531"
+      },
+      "sign": {
+        "type": "station",
+        "name": "충정로",
+        "roman": "Chungjeongno",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "2",
+        "number": "243",
+        "prev": "시청",
+        "next": "아현"
+      }
+    },
+    {
+      "id": "stn-chungmuro",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "충무로",
+      "aliases": [],
+      "lat": 37.561382,
+      "lon": 126.994173,
+      "line_numbers": {
+        "3": "331",
+        "4": "423"
+      },
+      "sign": {
+        "type": "station",
+        "name": "충무로",
+        "roman": "Chungmuro",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "3",
+        "number": "331",
+        "prev": "을지로3가",
+        "next": "동대입구"
+      }
+    },
+    {
+      "id": "stn-city-hall",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "시청",
+      "aliases": [],
+      "lat": 37.565211,
+      "lon": 126.977207,
+      "line_numbers": {
+        "1": "132",
+        "2": "201"
+      },
+      "sign": {
+        "type": "station",
+        "name": "시청",
+        "roman": "City Hall",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "1",
+        "number": "132",
+        "prev": "종각",
+        "next": "서울역"
+      }
+    },
+    {
+      "id": "stn-daebang",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "대방",
+      "aliases": [],
+      "lat": 37.513392,
+      "lon": 126.926407,
+      "line_numbers": {
+        "1": null,
+        "신림": "S402"
+      },
+      "sign": {
+        "type": "station",
+        "name": "대방",
+        "roman": "Daebang",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "노량진",
+        "next": "신길"
+      }
+    },
+    {
+      "id": "stn-daecheong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "대청",
+      "aliases": [],
+      "lat": 37.493607,
+      "lon": 127.079526,
+      "line_numbers": {
+        "3": "347"
+      },
+      "sign": {
+        "type": "station",
+        "name": "대청",
+        "roman": "Daecheong",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "347",
+        "prev": "학여울",
+        "next": "일원"
+      }
+    },
+    {
+      "id": "stn-daechi",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "대치",
+      "aliases": [],
+      "lat": 37.494601,
+      "lon": 127.063449,
+      "line_numbers": {
+        "3": "345"
+      },
+      "sign": {
+        "type": "station",
+        "name": "대치",
+        "roman": "Daechi",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "345",
+        "prev": "도곡",
+        "next": "학여울"
+      }
+    },
+    {
+      "id": "stn-daeheung",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "대흥",
+      "aliases": [
+        "서강대앞"
+      ],
+      "lat": 37.547732,
+      "lon": 126.942214,
+      "line_numbers": {
+        "6": "625"
+      },
+      "sign": {
+        "type": "station",
+        "name": "대흥",
+        "roman": "Daeheung",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "625",
+        "prev": "광흥창",
+        "next": "공덕"
+      }
+    },
+    {
+      "id": "stn-daemosan",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "대모산입구",
+      "aliases": [],
+      "lat": 37.491347,
+      "lon": 127.072702,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "대모산입구",
+        "roman": "Daemosan",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "개포동",
+        "next": "수서"
+      }
+    },
+    {
+      "id": "stn-daerim",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "대림",
+      "aliases": [
+        "구로구청"
+      ],
+      "lat": 37.493283,
+      "lon": 126.894979,
+      "line_numbers": {
+        "2": "233",
+        "7": "744"
+      },
+      "sign": {
+        "type": "station",
+        "name": "대림",
+        "roman": "Daerim",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "2",
+        "number": "233",
+        "prev": "신도림",
+        "next": "구로디지털단지"
+      }
+    },
+    {
+      "id": "stn-danggogae",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "불암산",
+      "aliases": [],
+      "lat": 37.67009,
+      "lon": 127.079004,
+      "line_numbers": {
+        "4": "409"
+      },
+      "sign": {
+        "type": "station",
+        "name": "불암산",
+        "roman": "Danggogae",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "409",
+        "prev": null,
+        "next": "상계"
+      }
+    },
+    {
+      "id": "stn-danggok",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "당곡",
+      "aliases": [],
+      "lat": 37.490039,
+      "lon": 126.927569,
+      "line_numbers": {
+        "신림": "S407"
+      },
+      "sign": {
+        "type": "station",
+        "name": "당곡",
+        "roman": "Danggok",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S407",
+        "prev": "보라매병원",
+        "next": "신림"
+      }
+    },
+    {
+      "id": "stn-dangsan",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "당산",
+      "aliases": [],
+      "lat": 37.534807,
+      "lon": 126.902611,
+      "line_numbers": {
+        "2": "237",
+        "9": "913"
+      },
+      "sign": {
+        "type": "station",
+        "name": "당산",
+        "roman": "Dangsan",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "2",
+        "number": "237",
+        "prev": "합정",
+        "next": "영등포구청"
+      }
+    },
+    {
+      "id": "stn-dapsimni",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "답십리",
+      "aliases": [],
+      "lat": 37.566833,
+      "lon": 127.05266,
+      "line_numbers": {
+        "5": "542"
+      },
+      "sign": {
+        "type": "station",
+        "name": "답십리",
+        "roman": "Dapsimni",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "542",
+        "prev": "마장",
+        "next": "장한평"
+      }
+    },
+    {
+      "id": "stn-deungchon",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "등촌",
+      "aliases": [],
+      "lat": 37.551111,
+      "lon": 126.864722,
+      "line_numbers": {
+        "9": "909"
+      },
+      "sign": {
+        "type": "station",
+        "name": "등촌",
+        "roman": "Deungchon",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "909",
+        "prev": "증미",
+        "next": "염창"
+      }
+    },
+    {
+      "id": "stn-digital-media-city",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "디지털미디어시티",
+      "aliases": [],
+      "lat": 37.576081,
+      "lon": 126.901343,
+      "line_numbers": {
+        "6": "618",
+        "공항철도": "A04",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "디지털미디어시티",
+        "roman": "Digital Media City",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "6",
+        "number": "618",
+        "prev": "증산",
+        "next": "월드컵경기장"
+      }
+    },
+    {
+      "id": "stn-dobong",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "도봉",
+      "aliases": [],
+      "lat": 37.679441,
+      "lon": 127.045521,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "도봉",
+        "roman": "Dobong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "도봉산",
+        "next": "방학"
+      }
+    },
+    {
+      "id": "stn-dobongsan",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "도봉산",
+      "aliases": [],
+      "lat": 37.689603,
+      "lon": 127.046047,
+      "line_numbers": {
+        "1": null,
+        "7": "710"
+      },
+      "sign": {
+        "type": "station",
+        "name": "도봉산",
+        "roman": "Dobongsan",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "망월사",
+        "next": "도봉"
+      }
+    },
+    {
+      "id": "stn-dogok",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "도곡",
+      "aliases": [],
+      "lat": 37.491129,
+      "lon": 127.055694,
+      "line_numbers": {
+        "3": "344",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "도곡",
+        "roman": "Dogok",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "3",
+        "number": "344",
+        "prev": "매봉",
+        "next": "대치"
+      }
+    },
+    {
+      "id": "stn-dokbawi",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "독바위",
+      "aliases": [],
+      "lat": 37.618413,
+      "lon": 126.933035,
+      "line_numbers": {
+        "6": "613"
+      },
+      "sign": {
+        "type": "station",
+        "name": "독바위",
+        "roman": "Dokbawi",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "613",
+        "prev": "불광",
+        "next": "연신내"
+      }
+    },
+    {
+      "id": "stn-doksan",
+      "kind": "station",
+      "region": "SEOUL_GEUMCHEON",
+      "label": "독산",
+      "aliases": [],
+      "lat": 37.465994,
+      "lon": 126.889508,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "독산",
+        "roman": "Doksan",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "가산디지털단지",
+        "next": "금천구청"
+      }
+    },
+    {
+      "id": "stn-dolgoji",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "돌곶이",
+      "aliases": [],
+      "lat": 37.610522,
+      "lon": 127.056419,
+      "line_numbers": {
+        "6": "643"
+      },
+      "sign": {
+        "type": "station",
+        "name": "돌곶이",
+        "roman": "Dolgoji",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "643",
+        "prev": "상월곡",
+        "next": "석계"
+      }
+    },
+    {
+      "id": "stn-dongdaemun",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "동대문",
+      "aliases": [],
+      "lat": 37.571646,
+      "lon": 127.01069,
+      "line_numbers": {
+        "1": "128",
+        "4": "421"
+      },
+      "sign": {
+        "type": "station",
+        "name": "동대문",
+        "roman": "Dongdaemun",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "1",
+        "number": "128",
+        "prev": "동묘앞",
+        "next": "종로5가"
+      }
+    },
+    {
+      "id": "stn-dongdaemun-history-culture-park",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "동대문역사문화공원",
+      "aliases": [
+        "DDP"
+      ],
+      "lat": 37.565609,
+      "lon": 127.009083,
+      "line_numbers": {
+        "2": "205",
+        "4": "422",
+        "5": "536"
+      },
+      "sign": {
+        "type": "station",
+        "name": "동대문역사문화공원",
+        "roman": "Dongdaemun History & Culture Park",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "2",
+        "number": "205",
+        "prev": "신당",
+        "next": "을지로4가"
+      }
+    },
+    {
+      "id": "stn-dongguk-univ",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "동대입구",
+      "aliases": [],
+      "lat": 37.55906,
+      "lon": 127.005273,
+      "line_numbers": {
+        "3": "332"
+      },
+      "sign": {
+        "type": "station",
+        "name": "동대입구",
+        "roman": "Dongguk Univ.",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "332",
+        "prev": "충무로",
+        "next": "약수"
+      }
+    },
+    {
+      "id": "stn-dongjak",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "동작",
+      "aliases": [
+        "현충원"
+      ],
+      "lat": 37.503567,
+      "lon": 126.980171,
+      "line_numbers": {
+        "4": "431",
+        "9": "920"
+      },
+      "sign": {
+        "type": "station",
+        "name": "동작",
+        "roman": "Dongjak",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "4",
+        "number": "431",
+        "prev": "이촌",
+        "next": "이수"
+      }
+    },
+    {
+      "id": "stn-dongmyo",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "동묘앞",
+      "aliases": [],
+      "lat": 37.573265,
+      "lon": 127.016459,
+      "line_numbers": {
+        "1": "127",
+        "6": "636"
+      },
+      "sign": {
+        "type": "station",
+        "name": "동묘앞",
+        "roman": "Dongmyo",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "1",
+        "number": "127",
+        "prev": "신설동",
+        "next": "동대문"
+      }
+    },
+    {
+      "id": "stn-dongnimmun",
+      "kind": "station",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "독립문",
+      "aliases": [],
+      "lat": 37.574534,
+      "lon": 126.957902,
+      "line_numbers": {
+        "3": "326"
+      },
+      "sign": {
+        "type": "station",
+        "name": "독립문",
+        "roman": "Dongnimmun",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "326",
+        "prev": "무악재",
+        "next": "경복궁"
+      }
+    },
+    {
+      "id": "stn-dorimcheon",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "도림천",
+      "aliases": [],
+      "lat": 37.514559,
+      "lon": 126.882586,
+      "line_numbers": {
+        "2": "234-1"
+      },
+      "sign": {
+        "type": "station",
+        "name": "도림천",
+        "roman": "Dorimcheon",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "234-1",
+        "prev": "신도림",
+        "next": "양천구청"
+      }
+    },
+    {
+      "id": "stn-dunchon-oryun",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "둔촌오륜",
+      "aliases": [],
+      "lat": 37.519339,
+      "lon": 127.138619,
+      "line_numbers": {
+        "9": "937"
+      },
+      "sign": {
+        "type": "station",
+        "name": "둔촌오륜",
+        "roman": "Dunchon Oryun",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "937",
+        "prev": "올림픽공원",
+        "next": "중앙보훈병원"
+      }
+    },
+    {
+      "id": "stn-dunchondong",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "둔촌동",
+      "aliases": [],
+      "lat": 37.527787,
+      "lon": 127.136219,
+      "line_numbers": {
+        "5": "P549"
+      },
+      "sign": {
+        "type": "station",
+        "name": "둔촌동",
+        "roman": "Dunchondong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "P549",
+        "prev": "강동",
+        "next": "올림픽공원"
+      }
+    },
+    {
+      "id": "stn-eonju",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "언주",
+      "aliases": [],
+      "lat": 37.507287,
+      "lon": 127.033868,
+      "line_numbers": {
+        "9": "926"
+      },
+      "sign": {
+        "type": "station",
+        "name": "언주",
+        "roman": "Eonju",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "926",
+        "prev": "신논현",
+        "next": "선정릉"
+      }
+    },
+    {
+      "id": "stn-euljiro-1-ga",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "을지로입구",
+      "aliases": [],
+      "lat": 37.565998,
+      "lon": 126.982569,
+      "line_numbers": {
+        "2": "202"
+      },
+      "sign": {
+        "type": "station",
+        "name": "을지로입구",
+        "roman": "Euljiro 1-ga",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "202",
+        "prev": "을지로3가",
+        "next": "시청"
+      }
+    },
+    {
+      "id": "stn-euljiro-3-ga",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "을지로3가",
+      "aliases": [],
+      "lat": 37.566292,
+      "lon": 126.990873,
+      "line_numbers": {
+        "2": "203",
+        "3": "330"
+      },
+      "sign": {
+        "type": "station",
+        "name": "을지로3가",
+        "roman": "Euljiro 3-ga",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "2",
+        "number": "203",
+        "prev": "을지로4가",
+        "next": "을지로입구"
+      }
+    },
+    {
+      "id": "stn-euljiro-4-ga",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "을지로4가",
+      "aliases": [],
+      "lat": 37.566611,
+      "lon": 126.997622,
+      "line_numbers": {
+        "2": "204",
+        "5": "535"
+      },
+      "sign": {
+        "type": "station",
+        "name": "을지로4가",
+        "roman": "Euljiro 4-ga",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "2",
+        "number": "204",
+        "prev": "동대문역사문화공원",
+        "next": "을지로3가"
+      }
+    },
+    {
+      "id": "stn-eungam",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "응암",
+      "aliases": [],
+      "lat": 37.59859,
+      "lon": 126.915583,
+      "line_numbers": {
+        "6": "610"
+      },
+      "sign": {
+        "type": "station",
+        "name": "응암",
+        "roman": "Eungam",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "610",
+        "prev": "구산",
+        "next": "역촌"
+      }
+    },
+    {
+      "id": "stn-eungbong",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "응봉",
+      "aliases": [],
+      "lat": 37.550433,
+      "lon": 127.034824,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "응봉",
+        "roman": "Eungbong",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "옥수",
+        "next": "왕십리"
+      }
+    },
+    {
+      "id": "stn-ewha-womans-univ",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "이대",
+      "aliases": [],
+      "lat": 37.556734,
+      "lon": 126.945897,
+      "line_numbers": {
+        "2": "241"
+      },
+      "sign": {
+        "type": "station",
+        "name": "이대",
+        "roman": "Ewha Womans Univ.",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "241",
+        "prev": "아현",
+        "next": "신촌"
+      }
+    },
+    {
+      "id": "stn-express-bus-terminal",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "고속터미널",
+      "aliases": [],
+      "lat": 37.504953,
+      "lon": 127.004916,
+      "line_numbers": {
+        "3": "339",
+        "7": "734",
+        "9": "923"
+      },
+      "sign": {
+        "type": "station",
+        "name": "고속터미널",
+        "roman": "Express Bus Terminal",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "3",
+        "number": "339",
+        "prev": "잠원",
+        "next": "교대"
+      }
+    },
+    {
+      "id": "stn-gaebong",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "개봉",
+      "aliases": [],
+      "lat": 37.494698,
+      "lon": 126.858504,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "개봉",
+        "roman": "Gaebong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "구일",
+        "next": "오류동"
+      }
+    },
+    {
+      "id": "stn-gaehwa",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "개화",
+      "aliases": [],
+      "lat": 37.578591,
+      "lon": 126.797833,
+      "line_numbers": {
+        "9": "901"
+      },
+      "sign": {
+        "type": "station",
+        "name": "개화",
+        "roman": "Gaehwa",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "901",
+        "prev": null,
+        "next": "김포공항"
+      }
+    },
+    {
+      "id": "stn-gaehwasan",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "개화산",
+      "aliases": [],
+      "lat": 37.572458,
+      "lon": 126.806838,
+      "line_numbers": {
+        "5": "511"
+      },
+      "sign": {
+        "type": "station",
+        "name": "개화산",
+        "roman": "Gaehwasan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "511",
+        "prev": "방화",
+        "next": "김포공항"
+      }
+    },
+    {
+      "id": "stn-gaepo-dong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "개포동",
+      "aliases": [],
+      "lat": 37.489112,
+      "lon": 127.066027,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "개포동",
+        "roman": "Gaepo-dong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "구룡",
+        "next": "대모산입구"
+      }
+    },
+    {
+      "id": "stn-gaerong",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "개롱",
+      "aliases": [],
+      "lat": 37.498097,
+      "lon": 127.134817,
+      "line_numbers": {
+        "5": "P553"
+      },
+      "sign": {
+        "type": "station",
+        "name": "개롱",
+        "roman": "Gaerong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "P553",
+        "prev": "오금",
+        "next": "거여"
+      }
+    },
+    {
+      "id": "stn-gajwa",
+      "kind": "station",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "가좌",
+      "aliases": [],
+      "lat": 37.568611,
+      "lon": 126.914841,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "가좌",
+        "roman": "Gajwa",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "디지털미디어시티",
+        "next": "홍대입구"
+      }
+    },
+    {
+      "id": "stn-gangbyeon",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "강변",
+      "aliases": [
+        "동서울터미널"
+      ],
+      "lat": 37.535161,
+      "lon": 127.094684,
+      "line_numbers": {
+        "2": "214"
+      },
+      "sign": {
+        "type": "station",
+        "name": "강변",
+        "roman": "Gangbyeon",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "214",
+        "prev": "잠실나루",
+        "next": "구의"
+      }
+    },
+    {
+      "id": "stn-gangdong",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "강동",
+      "aliases": [],
+      "lat": 37.53581,
+      "lon": 127.13249,
+      "line_numbers": {
+        "5": "548"
+      },
+      "sign": {
+        "type": "station",
+        "name": "강동",
+        "roman": "Gangdong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "548",
+        "prev": "천호",
+        "next": "길동"
+      }
+    },
+    {
+      "id": "stn-gangdong-gu-office",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "강동구청",
+      "aliases": [],
+      "lat": 37.530348,
+      "lon": 127.120461,
+      "line_numbers": {
+        "8": "812"
+      },
+      "sign": {
+        "type": "station",
+        "name": "강동구청",
+        "roman": "Gangdong-gu Office",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "812",
+        "prev": "천호",
+        "next": "몽촌토성"
+      }
+    },
+    {
+      "id": "stn-gangil",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "강일",
+      "aliases": [],
+      "lat": 37.557521,
+      "lon": 127.176018,
+      "line_numbers": {
+        "5": "554"
+      },
+      "sign": {
+        "type": "station",
+        "name": "강일",
+        "roman": "Gangil",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "554",
+        "prev": "상일동",
+        "next": "미사"
+      }
+    },
+    {
+      "id": "stn-gangnam",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "강남",
+      "aliases": [],
+      "lat": 37.49805,
+      "lon": 127.02795,
+      "line_numbers": {
+        "2": "222",
+        "신분당": "D07"
+      },
+      "sign": {
+        "type": "station",
+        "name": "강남",
+        "roman": "Gangnam",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "2",
+        "number": "222",
+        "prev": "교대",
+        "next": "역삼"
+      }
+    },
+    {
+      "id": "stn-gangnam-gu-office",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "강남구청",
+      "aliases": [],
+      "lat": 37.517185,
+      "lon": 127.04122,
+      "line_numbers": {
+        "7": "730",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "강남구청",
+        "roman": "Gangnam-gu Office",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "7",
+        "number": "730",
+        "prev": "청담",
+        "next": "학동"
+      }
+    },
+    {
+      "id": "stn-gaori",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "가오리",
+      "aliases": [],
+      "lat": 37.64162,
+      "lon": 127.01681,
+      "line_numbers": {
+        "우이신설": "S113"
+      },
+      "sign": {
+        "type": "station",
+        "name": "가오리",
+        "roman": "Gaori",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S113",
+        "prev": "4.19민주묘지",
+        "next": "화계"
+      }
+    },
+    {
+      "id": "stn-garak-market",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "가락시장",
+      "aliases": [],
+      "lat": 37.492318,
+      "lon": 127.1177,
+      "line_numbers": {
+        "3": "350",
+        "8": "817"
+      },
+      "sign": {
+        "type": "station",
+        "name": "가락시장",
+        "roman": "Garak Market",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "3",
+        "number": "350",
+        "prev": "수서",
+        "next": "경찰병원"
+      }
+    },
+    {
+      "id": "stn-gasan-digital-complex",
+      "kind": "station",
+      "region": "SEOUL_GEUMCHEON",
+      "label": "가산디지털단지",
+      "aliases": [],
+      "lat": 37.481568,
+      "lon": 126.882628,
+      "line_numbers": {
+        "1": null,
+        "7": "746"
+      },
+      "sign": {
+        "type": "station",
+        "name": "가산디지털단지",
+        "roman": "Gasan Digital Complex",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "구로",
+        "next": "독산"
+      }
+    },
+    {
+      "id": "stn-gayang",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "가양",
+      "aliases": [],
+      "lat": 37.561111,
+      "lon": 126.855078,
+      "line_numbers": {
+        "9": "907"
+      },
+      "sign": {
+        "type": "station",
+        "name": "가양",
+        "roman": "Gayang",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "907",
+        "prev": "양천향교",
+        "next": "증미"
+      }
+    },
+    {
+      "id": "stn-geoyeo",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "거여",
+      "aliases": [],
+      "lat": 37.493208,
+      "lon": 127.143983,
+      "line_numbers": {
+        "5": "P554"
+      },
+      "sign": {
+        "type": "station",
+        "name": "거여",
+        "roman": "Geoyeo",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "P554",
+        "prev": "개롱",
+        "next": "마천"
+      }
+    },
+    {
+      "id": "stn-geumcheon-gu-office",
+      "kind": "station",
+      "region": "SEOUL_GEUMCHEON",
+      "label": "금천구청",
+      "aliases": [],
+      "lat": 37.45576,
+      "lon": 126.894344,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "금천구청",
+        "roman": "Geumcheon-gu Office",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "독산",
+        "next": "석수"
+      }
+    },
+    {
+      "id": "stn-geumho",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "금호",
+      "aliases": [],
+      "lat": 37.548269,
+      "lon": 127.015785,
+      "line_numbers": {
+        "3": "334"
+      },
+      "sign": {
+        "type": "station",
+        "name": "금호",
+        "roman": "Geumho",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "334",
+        "prev": "약수",
+        "next": "옥수"
+      }
+    },
+    {
+      "id": "stn-gildong",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "길동",
+      "aliases": [],
+      "lat": 37.538022,
+      "lon": 127.140085,
+      "line_numbers": {
+        "5": "549"
+      },
+      "sign": {
+        "type": "station",
+        "name": "길동",
+        "roman": "Gildong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "549",
+        "prev": "강동",
+        "next": "굽은다리"
+      }
+    },
+    {
+      "id": "stn-gimpo-intl-airport",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "김포공항",
+      "aliases": [],
+      "lat": 37.56217,
+      "lon": 126.801273,
+      "line_numbers": {
+        "5": "512",
+        "9": "902",
+        "공항철도": "A05",
+        "서해": null,
+        "김포골드": "G109"
+      },
+      "sign": {
+        "type": "station",
+        "name": "김포공항",
+        "roman": "Gimpo Int'l Airport",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          },
+          {
+            "id": "서해",
+            "label": "서해선"
+          },
+          {
+            "id": "김포골드",
+            "label": "김포골드라인"
+          }
+        ],
+        "main_line": "5",
+        "number": "512",
+        "prev": "개화산",
+        "next": "송정"
+      }
+    },
+    {
+      "id": "stn-gireum",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "길음",
+      "aliases": [],
+      "lat": 37.603387,
+      "lon": 127.025053,
+      "line_numbers": {
+        "4": "417"
+      },
+      "sign": {
+        "type": "station",
+        "name": "길음",
+        "roman": "Gireum",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "417",
+        "prev": "미아사거리",
+        "next": "성신여대입구"
+      }
+    },
+    {
+      "id": "stn-godeok",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "고덕",
+      "aliases": [],
+      "lat": 37.555002,
+      "lon": 127.154214,
+      "line_numbers": {
+        "5": "552"
+      },
+      "sign": {
+        "type": "station",
+        "name": "고덕",
+        "roman": "Godeok",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "552",
+        "prev": "명일",
+        "next": "상일동"
+      }
+    },
+    {
+      "id": "stn-gongdeok",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "공덕",
+      "aliases": [],
+      "lat": 37.544005,
+      "lon": 126.951058,
+      "line_numbers": {
+        "5": "529",
+        "6": "626",
+        "공항철도": "A02",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "공덕",
+        "roman": "Gongdeok",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "5",
+        "number": "529",
+        "prev": "마포",
+        "next": "애오개"
+      }
+    },
+    {
+      "id": "stn-gongneung",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "공릉",
+      "aliases": [
+        "서울과학기술대"
+      ],
+      "lat": 37.625642,
+      "lon": 127.072969,
+      "line_numbers": {
+        "7": "716"
+      },
+      "sign": {
+        "type": "station",
+        "name": "공릉",
+        "roman": "Gongneung",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "716",
+        "prev": "하계",
+        "next": "태릉입구"
+      }
+    },
+    {
+      "id": "stn-gubanpo",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "구반포",
+      "aliases": [],
+      "lat": 37.501389,
+      "lon": 126.987222,
+      "line_numbers": {
+        "9": "921"
+      },
+      "sign": {
+        "type": "station",
+        "name": "구반포",
+        "roman": "Gubanpo",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "921",
+        "prev": "동작",
+        "next": "신반포"
+      }
+    },
+    {
+      "id": "stn-gubeundari",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "굽은다리",
+      "aliases": [
+        "강동구민회관앞"
+      ],
+      "lat": 37.545442,
+      "lon": 127.142844,
+      "line_numbers": {
+        "5": "550"
+      },
+      "sign": {
+        "type": "station",
+        "name": "굽은다리",
+        "roman": "Gubeundari",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "550",
+        "prev": "길동",
+        "next": "명일"
+      }
+    },
+    {
+      "id": "stn-guil",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "구일",
+      "aliases": [],
+      "lat": 37.495973,
+      "lon": 126.869201,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "구일",
+        "roman": "Guil",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "구로",
+        "next": "개봉"
+      }
+    },
+    {
+      "id": "stn-gunja",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "군자",
+      "aliases": [
+        "능동"
+      ],
+      "lat": 37.557102,
+      "lon": 127.079559,
+      "line_numbers": {
+        "5": "544",
+        "7": "725"
+      },
+      "sign": {
+        "type": "station",
+        "name": "군자",
+        "roman": "Gunja",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "5",
+        "number": "544",
+        "prev": "장한평",
+        "next": "아차산"
+      }
+    },
+    {
+      "id": "stn-gupabal",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "구파발",
+      "aliases": [],
+      "lat": 37.636612,
+      "lon": 126.918827,
+      "line_numbers": {
+        "3": "320"
+      },
+      "sign": {
+        "type": "station",
+        "name": "구파발",
+        "roman": "Gupabal",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "320",
+        "prev": "지축",
+        "next": "연신내"
+      }
+    },
+    {
+      "id": "stn-guro",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "구로",
+      "aliases": [],
+      "lat": 37.503178,
+      "lon": 126.882037,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "구로",
+        "roman": "Guro",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "신도림",
+        "next": "가산디지털단지"
+      }
+    },
+    {
+      "id": "stn-guro-digital-complex",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "구로디지털단지",
+      "aliases": [],
+      "lat": 37.485293,
+      "lon": 126.901456,
+      "line_numbers": {
+        "2": "232"
+      },
+      "sign": {
+        "type": "station",
+        "name": "구로디지털단지",
+        "roman": "Guro Digital Complex",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "232",
+        "prev": "대림",
+        "next": "신대방"
+      }
+    },
+    {
+      "id": "stn-guryong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "구룡",
+      "aliases": [],
+      "lat": 37.486985,
+      "lon": 127.059496,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "구룡",
+        "roman": "Guryong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "도곡",
+        "next": "개포동"
+      }
+    },
+    {
+      "id": "stn-gusan",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "구산",
+      "aliases": [],
+      "lat": 37.611196,
+      "lon": 126.917252,
+      "line_numbers": {
+        "6": "615"
+      },
+      "sign": {
+        "type": "station",
+        "name": "구산",
+        "roman": "Gusan",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "615",
+        "prev": "연신내",
+        "next": "응암"
+      }
+    },
+    {
+      "id": "stn-guui",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "구의",
+      "aliases": [
+        "광진구청"
+      ],
+      "lat": 37.537157,
+      "lon": 127.086212,
+      "line_numbers": {
+        "2": "213"
+      },
+      "sign": {
+        "type": "station",
+        "name": "구의",
+        "roman": "Guui",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "213",
+        "prev": "강변",
+        "next": "건대입구"
+      }
+    },
+    {
+      "id": "stn-gwanaksan",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "관악산",
+      "aliases": [],
+      "lat": 37.469169,
+      "lon": 126.944955,
+      "line_numbers": {
+        "신림": "S411"
+      },
+      "sign": {
+        "type": "station",
+        "name": "관악산",
+        "roman": "Gwanaksan",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S411",
+        "prev": "서울대벤처타운",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-gwangheungchang",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "광흥창",
+      "aliases": [
+        "서강"
+      ],
+      "lat": 37.547464,
+      "lon": 126.931971,
+      "line_numbers": {
+        "6": "624"
+      },
+      "sign": {
+        "type": "station",
+        "name": "광흥창",
+        "roman": "Gwangheungchang",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "624",
+        "prev": "상수",
+        "next": "대흥"
+      }
+    },
+    {
+      "id": "stn-gwanghwamun",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "광화문",
+      "aliases": [
+        "세종문화회관"
+      ],
+      "lat": 37.571645,
+      "lon": 126.976568,
+      "line_numbers": {
+        "5": "533"
+      },
+      "sign": {
+        "type": "station",
+        "name": "광화문",
+        "roman": "Gwanghwamun",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "533",
+        "prev": "서대문",
+        "next": "종로3가"
+      }
+    },
+    {
+      "id": "stn-gwangnaru",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "광나루",
+      "aliases": [
+        "장신대"
+      ],
+      "lat": 37.545301,
+      "lon": 127.103478,
+      "line_numbers": {
+        "5": "546"
+      },
+      "sign": {
+        "type": "station",
+        "name": "광나루",
+        "roman": "Gwangnaru",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "546",
+        "prev": "아차산",
+        "next": "천호"
+      }
+    },
+    {
+      "id": "stn-gyeongbokgung",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "경복궁",
+      "aliases": [
+        "정부서울청사"
+      ],
+      "lat": 37.575844,
+      "lon": 126.973576,
+      "line_numbers": {
+        "3": "327"
+      },
+      "sign": {
+        "type": "station",
+        "name": "경복궁",
+        "roman": "Gyeongbokgung",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "327",
+        "prev": "독립문",
+        "next": "안국"
+      }
+    },
+    {
+      "id": "stn-haengdang",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "행당",
+      "aliases": [],
+      "lat": 37.557297,
+      "lon": 127.029482,
+      "line_numbers": {
+        "5": "539"
+      },
+      "sign": {
+        "type": "station",
+        "name": "행당",
+        "roman": "Haengdang",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "539",
+        "prev": "신금호",
+        "next": "왕십리"
+      }
+    },
+    {
+      "id": "stn-hagye",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "하계",
+      "aliases": [],
+      "lat": 37.636363,
+      "lon": 127.067999,
+      "line_numbers": {
+        "7": "715"
+      },
+      "sign": {
+        "type": "station",
+        "name": "하계",
+        "roman": "Hagye",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "715",
+        "prev": "중계",
+        "next": "공릉"
+      }
+    },
+    {
+      "id": "stn-hakdong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "학동",
+      "aliases": [],
+      "lat": 37.514262,
+      "lon": 127.031738,
+      "line_numbers": {
+        "7": "731"
+      },
+      "sign": {
+        "type": "station",
+        "name": "학동",
+        "roman": "Hakdong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "731",
+        "prev": "강남구청",
+        "next": "논현"
+      }
+    },
+    {
+      "id": "stn-hangangjin",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "한강진",
+      "aliases": [],
+      "lat": 37.53956,
+      "lon": 127.001729,
+      "line_numbers": {
+        "6": "631"
+      },
+      "sign": {
+        "type": "station",
+        "name": "한강진",
+        "roman": "Hangangjin",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "631",
+        "prev": "이태원",
+        "next": "버티고개"
+      }
+    },
+    {
+      "id": "stn-hangnyeoul",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "학여울",
+      "aliases": [],
+      "lat": 37.496787,
+      "lon": 127.07086,
+      "line_numbers": {
+        "3": "346"
+      },
+      "sign": {
+        "type": "station",
+        "name": "학여울",
+        "roman": "Hangnyeoul",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "346",
+        "prev": "대치",
+        "next": "대청"
+      }
+    },
+    {
+      "id": "stn-hankuk-univ-of-foreign-studies",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "외대앞",
+      "aliases": [],
+      "lat": 37.596157,
+      "lon": 127.063572,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "외대앞",
+        "roman": "Hankuk Univ. of Foreign Studies",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "신이문",
+        "next": "회기"
+      }
+    },
+    {
+      "id": "stn-hannam",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "한남",
+      "aliases": [],
+      "lat": 37.529361,
+      "lon": 127.008984,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "한남",
+        "roman": "Hannam",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "서빙고",
+        "next": "옥수"
+      }
+    },
+    {
+      "id": "stn-hanseong-baekje",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "한성백제",
+      "aliases": [],
+      "lat": 37.516369,
+      "lon": 127.116211,
+      "line_numbers": {
+        "9": "935"
+      },
+      "sign": {
+        "type": "station",
+        "name": "한성백제",
+        "roman": "Hanseong Baekje",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "935",
+        "prev": "송파나루",
+        "next": "올림픽공원"
+      }
+    },
+    {
+      "id": "stn-hansung-univ",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "한성대입구",
+      "aliases": [
+        "삼선교"
+      ],
+      "lat": 37.58838,
+      "lon": 127.005951,
+      "line_numbers": {
+        "4": "419"
+      },
+      "sign": {
+        "type": "station",
+        "name": "한성대입구",
+        "roman": "Hansung Univ.",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "419",
+        "prev": "성신여대입구",
+        "next": "혜화"
+      }
+    },
+    {
+      "id": "stn-hanti",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "한티",
+      "aliases": [],
+      "lat": 37.496208,
+      "lon": 127.052883,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "한티",
+        "roman": "Hanti",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "선릉",
+        "next": "도곡"
+      }
+    },
+    {
+      "id": "stn-hanyang-univ",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "한양대",
+      "aliases": [],
+      "lat": 37.555758,
+      "lon": 127.043659,
+      "line_numbers": {
+        "2": "209"
+      },
+      "sign": {
+        "type": "station",
+        "name": "한양대",
+        "roman": "Hanyang Univ.",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "209",
+        "prev": "뚝섬",
+        "next": "왕십리"
+      }
+    },
+    {
+      "id": "stn-hapjeong",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "합정",
+      "aliases": [],
+      "lat": 37.550025,
+      "lon": 126.914557,
+      "line_numbers": {
+        "2": "238",
+        "6": "622"
+      },
+      "sign": {
+        "type": "station",
+        "name": "합정",
+        "roman": "Hapjeong",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "2",
+        "number": "238",
+        "prev": "홍대입구",
+        "next": "당산"
+      }
+    },
+    {
+      "id": "stn-heukseok",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "흑석",
+      "aliases": [
+        "중앙대입구"
+      ],
+      "lat": 37.508889,
+      "lon": 126.963611,
+      "line_numbers": {
+        "9": "919"
+      },
+      "sign": {
+        "type": "station",
+        "name": "흑석",
+        "roman": "Heukseok",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "919",
+        "prev": "노들",
+        "next": "동작"
+      }
+    },
+    {
+      "id": "stn-hoegi",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "회기",
+      "aliases": [],
+      "lat": 37.589602,
+      "lon": 127.057936,
+      "line_numbers": {
+        "1": null,
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "회기",
+        "roman": "Hoegi",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "외대앞",
+        "next": "청량리"
+      }
+    },
+    {
+      "id": "stn-hoehyeon",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "회현",
+      "aliases": [
+        "남대문시장"
+      ],
+      "lat": 37.558698,
+      "lon": 126.978346,
+      "line_numbers": {
+        "4": "425"
+      },
+      "sign": {
+        "type": "station",
+        "name": "회현",
+        "roman": "Hoehyeon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "425",
+        "prev": "명동",
+        "next": "서울역"
+      }
+    },
+    {
+      "id": "stn-hongik-univ",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "홍대입구",
+      "aliases": [],
+      "lat": 37.556748,
+      "lon": 126.923643,
+      "line_numbers": {
+        "2": "239",
+        "공항철도": "A03",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "홍대입구",
+        "roman": "Hongik Univ.",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "2",
+        "number": "239",
+        "prev": "신촌",
+        "next": "합정"
+      }
+    },
+    {
+      "id": "stn-hongje",
+      "kind": "station",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "홍제",
+      "aliases": [],
+      "lat": 37.588851,
+      "lon": 126.944092,
+      "line_numbers": {
+        "3": "324"
+      },
+      "sign": {
+        "type": "station",
+        "name": "홍제",
+        "roman": "Hongje",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "324",
+        "prev": "녹번",
+        "next": "무악재"
+      }
+    },
+    {
+      "id": "stn-hwagok",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "화곡",
+      "aliases": [],
+      "lat": 37.541585,
+      "lon": 126.840436,
+      "line_numbers": {
+        "5": "517"
+      },
+      "sign": {
+        "type": "station",
+        "name": "화곡",
+        "roman": "Hwagok",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "517",
+        "prev": "우장산",
+        "next": "까치산"
+      }
+    },
+    {
+      "id": "stn-hwagye",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "화계",
+      "aliases": [],
+      "lat": 37.63428,
+      "lon": 127.0175,
+      "line_numbers": {
+        "우이신설": "S114"
+      },
+      "sign": {
+        "type": "station",
+        "name": "화계",
+        "roman": "Hwagye",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S114",
+        "prev": "가오리",
+        "next": "삼양"
+      }
+    },
+    {
+      "id": "stn-hwarangdae",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "화랑대",
+      "aliases": [
+        "서울여대입구"
+      ],
+      "lat": 37.619875,
+      "lon": 127.084106,
+      "line_numbers": {
+        "6": "646"
+      },
+      "sign": {
+        "type": "station",
+        "name": "화랑대",
+        "roman": "Hwarangdae",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "646",
+        "prev": "태릉입구",
+        "next": "봉화산"
+      }
+    },
+    {
+      "id": "stn-hyehwa",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "혜화",
+      "aliases": [],
+      "lat": 37.582116,
+      "lon": 127.001929,
+      "line_numbers": {
+        "4": "420"
+      },
+      "sign": {
+        "type": "station",
+        "name": "혜화",
+        "roman": "Hyehwa",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "420",
+        "prev": "한성대입구",
+        "next": "동대문"
+      }
+    },
+    {
+      "id": "stn-hyochang-park",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "효창공원앞",
+      "aliases": [],
+      "lat": 37.539279,
+      "lon": 126.961348,
+      "line_numbers": {
+        "6": "627",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "효창공원앞",
+        "roman": "Hyochang Park",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "6",
+        "number": "627",
+        "prev": "공덕",
+        "next": "삼각지"
+      }
+    },
+    {
+      "id": "stn-ichon",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "이촌",
+      "aliases": [
+        "국립중앙박물관"
+      ],
+      "lat": 37.52919,
+      "lon": 126.967982,
+      "line_numbers": {
+        "4": "430",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "이촌",
+        "roman": "Ichon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "4",
+        "number": "430",
+        "prev": "신용산",
+        "next": "동작"
+      }
+    },
+    {
+      "id": "stn-irwon",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "일원",
+      "aliases": [],
+      "lat": 37.48389,
+      "lon": 127.08416,
+      "line_numbers": {
+        "3": "348"
+      },
+      "sign": {
+        "type": "station",
+        "name": "일원",
+        "roman": "Irwon",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "348",
+        "prev": "대청",
+        "next": "수서"
+      }
+    },
+    {
+      "id": "stn-isu",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "이수",
+      "aliases": [
+        "총신대입구"
+      ],
+      "lat": 37.485258,
+      "lon": 126.981766,
+      "line_numbers": {
+        "4": "432",
+        "7": "736"
+      },
+      "sign": {
+        "type": "station",
+        "name": "이수",
+        "roman": "Isu",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "736",
+        "prev": "내방",
+        "next": "남성"
+      }
+    },
+    {
+      "id": "stn-itaewon",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "이태원",
+      "aliases": [],
+      "lat": 37.534485,
+      "lon": 126.994369,
+      "line_numbers": {
+        "6": "630"
+      },
+      "sign": {
+        "type": "station",
+        "name": "이태원",
+        "roman": "Itaewon",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "630",
+        "prev": "녹사평",
+        "next": "한강진"
+      }
+    },
+    {
+      "id": "stn-jamsil",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "잠실",
+      "aliases": [
+        "송파구청"
+      ],
+      "lat": 37.513305,
+      "lon": 127.100129,
+      "line_numbers": {
+        "2": "216",
+        "8": "814"
+      },
+      "sign": {
+        "type": "station",
+        "name": "잠실",
+        "roman": "Jamsil",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "2",
+        "number": "216",
+        "prev": "잠실새내",
+        "next": "잠실나루"
+      }
+    },
+    {
+      "id": "stn-jamsillaru",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "잠실나루",
+      "aliases": [],
+      "lat": 37.520688,
+      "lon": 127.103836,
+      "line_numbers": {
+        "2": "215"
+      },
+      "sign": {
+        "type": "station",
+        "name": "잠실나루",
+        "roman": "Jamsillaru",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "215",
+        "prev": "잠실",
+        "next": "강변"
+      }
+    },
+    {
+      "id": "stn-jamsilsaenae",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "잠실새내",
+      "aliases": [],
+      "lat": 37.511653,
+      "lon": 127.086224,
+      "line_numbers": {
+        "2": "217"
+      },
+      "sign": {
+        "type": "station",
+        "name": "잠실새내",
+        "roman": "Jamsilsaenae",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "217",
+        "prev": "종합운동장",
+        "next": "잠실"
+      }
+    },
+    {
+      "id": "stn-jamwon",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "잠원",
+      "aliases": [],
+      "lat": 37.512989,
+      "lon": 127.011613,
+      "line_numbers": {
+        "3": "338"
+      },
+      "sign": {
+        "type": "station",
+        "name": "잠원",
+        "roman": "Jamwon",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "338",
+        "prev": "신사",
+        "next": "고속터미널"
+      }
+    },
+    {
+      "id": "stn-janghanpyeong",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "장한평",
+      "aliases": [],
+      "lat": 37.561438,
+      "lon": 127.064601,
+      "line_numbers": {
+        "5": "543"
+      },
+      "sign": {
+        "type": "station",
+        "name": "장한평",
+        "roman": "Janghanpyeong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "543",
+        "prev": "답십리",
+        "next": "군자"
+      }
+    },
+    {
+      "id": "stn-jangji",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "장지",
+      "aliases": [],
+      "lat": 37.478609,
+      "lon": 127.126229,
+      "line_numbers": {
+        "8": "819"
+      },
+      "sign": {
+        "type": "station",
+        "name": "장지",
+        "roman": "Jangji",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "819",
+        "prev": "문정",
+        "next": "복정"
+      }
+    },
+    {
+      "id": "stn-jangseungbaegi",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "장승배기",
+      "aliases": [],
+      "lat": 37.504845,
+      "lon": 126.939025,
+      "line_numbers": {
+        "7": "740"
+      },
+      "sign": {
+        "type": "station",
+        "name": "장승배기",
+        "roman": "Jangseungbaegi",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "740",
+        "prev": "상도",
+        "next": "신대방삼거리"
+      }
+    },
+    {
+      "id": "stn-jayang",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "자양",
+      "aliases": [
+        "뚝섬한강공원"
+      ],
+      "lat": 37.531558,
+      "lon": 127.066714,
+      "line_numbers": {
+        "7": "728"
+      },
+      "sign": {
+        "type": "station",
+        "name": "자양",
+        "roman": "Jayang",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "728",
+        "prev": "건대입구",
+        "next": "청담"
+      }
+    },
+    {
+      "id": "stn-jegidong",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "제기동",
+      "aliases": [],
+      "lat": 37.578116,
+      "lon": 127.034902,
+      "line_numbers": {
+        "1": "125"
+      },
+      "sign": {
+        "type": "station",
+        "name": "제기동",
+        "roman": "Jegidong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": "125",
+        "prev": "청량리",
+        "next": "신설동"
+      }
+    },
+    {
+      "id": "stn-jeongneung",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "정릉",
+      "aliases": [],
+      "lat": 37.60278,
+      "lon": 127.01345,
+      "line_numbers": {
+        "우이신설": "S119"
+      },
+      "sign": {
+        "type": "station",
+        "name": "정릉",
+        "roman": "Jeongneung",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S119",
+        "prev": "북한산보국문",
+        "next": "성신여대입구"
+      }
+    },
+    {
+      "id": "stn-jeungmi",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "증미",
+      "aliases": [],
+      "lat": 37.55785,
+      "lon": 126.861067,
+      "line_numbers": {
+        "9": "908"
+      },
+      "sign": {
+        "type": "station",
+        "name": "증미",
+        "roman": "Jeungmi",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "908",
+        "prev": "가양",
+        "next": "등촌"
+      }
+    },
+    {
+      "id": "stn-jeungsan",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "증산",
+      "aliases": [
+        "명지대앞"
+      ],
+      "lat": 37.583989,
+      "lon": 126.909785,
+      "line_numbers": {
+        "6": "617"
+      },
+      "sign": {
+        "type": "station",
+        "name": "증산",
+        "roman": "Jeungsan",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "617",
+        "prev": "새절",
+        "next": "디지털미디어시티"
+      }
+    },
+    {
+      "id": "stn-jonggak",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "종각",
+      "aliases": [],
+      "lat": 37.570203,
+      "lon": 126.983116,
+      "line_numbers": {
+        "1": "131"
+      },
+      "sign": {
+        "type": "station",
+        "name": "종각",
+        "roman": "Jonggak",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": "131",
+        "prev": "종로3가",
+        "next": "시청"
+      }
+    },
+    {
+      "id": "stn-jongno-3-ga",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "종로3가",
+      "aliases": [
+        "탑골공원"
+      ],
+      "lat": 37.570429,
+      "lon": 126.992095,
+      "line_numbers": {
+        "1": "130",
+        "3": "329",
+        "5": "534"
+      },
+      "sign": {
+        "type": "station",
+        "name": "종로3가",
+        "roman": "Jongno 3-ga",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "1",
+        "number": "130",
+        "prev": "종로5가",
+        "next": "종각"
+      }
+    },
+    {
+      "id": "stn-jongno-5-ga",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "종로5가",
+      "aliases": [],
+      "lat": 37.570971,
+      "lon": 127.0019,
+      "line_numbers": {
+        "1": "129"
+      },
+      "sign": {
+        "type": "station",
+        "name": "종로5가",
+        "roman": "Jongno 5-ga",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": "129",
+        "prev": "동대문",
+        "next": "종로3가"
+      }
+    },
+    {
+      "id": "stn-junggok",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "중곡",
+      "aliases": [],
+      "lat": 37.565877,
+      "lon": 127.084291,
+      "line_numbers": {
+        "7": "724"
+      },
+      "sign": {
+        "type": "station",
+        "name": "중곡",
+        "roman": "Junggok",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "724",
+        "prev": "용마산",
+        "next": "군자"
+      }
+    },
+    {
+      "id": "stn-junggye",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "중계",
+      "aliases": [],
+      "lat": 37.645052,
+      "lon": 127.064084,
+      "line_numbers": {
+        "7": "714"
+      },
+      "sign": {
+        "type": "station",
+        "name": "중계",
+        "roman": "Junggye",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "714",
+        "prev": "노원",
+        "next": "하계"
+      }
+    },
+    {
+      "id": "stn-junghwa",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "중화",
+      "aliases": [],
+      "lat": 37.602604,
+      "lon": 127.079254,
+      "line_numbers": {
+        "7": "719"
+      },
+      "sign": {
+        "type": "station",
+        "name": "중화",
+        "roman": "Junghwa",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "719",
+        "prev": "먹골",
+        "next": "상봉"
+      }
+    },
+    {
+      "id": "stn-jungnang",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "중랑",
+      "aliases": [],
+      "lat": 37.594948,
+      "lon": 127.076152,
+      "line_numbers": {
+        "경의중앙": null,
+        "경춘": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "중랑",
+        "roman": "Jungnang",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          },
+          {
+            "id": "경춘",
+            "label": "경춘선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "회기",
+        "next": "상봉"
+      }
+    },
+    {
+      "id": "stn-kkachisan",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "까치산",
+      "aliases": [],
+      "lat": 37.5322,
+      "lon": 126.84645,
+      "line_numbers": {
+        "5": "518"
+      },
+      "sign": {
+        "type": "station",
+        "name": "까치산",
+        "roman": "Kkachisan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "518",
+        "prev": "화곡",
+        "next": "신정"
+      }
+    },
+    {
+      "id": "stn-konkuk-univ",
+      "kind": "station",
+      "region": "SEOUL_GWANGJIN",
+      "label": "건대입구",
+      "aliases": [],
+      "lat": 37.540408,
+      "lon": 127.069231,
+      "line_numbers": {
+        "2": "212",
+        "7": "727"
+      },
+      "sign": {
+        "type": "station",
+        "name": "건대입구",
+        "roman": "Konkuk Univ.",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "2",
+        "number": "212",
+        "prev": "구의",
+        "next": "성수"
+      }
+    },
+    {
+      "id": "stn-korea-univ",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "고려대",
+      "aliases": [
+        "종암"
+      ],
+      "lat": 37.59034,
+      "lon": 127.03626,
+      "line_numbers": {
+        "6": "640"
+      },
+      "sign": {
+        "type": "station",
+        "name": "고려대",
+        "roman": "Korea Univ.",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "640",
+        "prev": "안암",
+        "next": "월곡"
+      }
+    },
+    {
+      "id": "stn-kwangwoon-univ",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "광운대",
+      "aliases": [],
+      "lat": 37.62357,
+      "lon": 127.06181,
+      "line_numbers": {
+        "1": null,
+        "경의중앙": null,
+        "경춘": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "광운대",
+        "roman": "Kwangwoon Univ.",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          },
+          {
+            "id": "경춘",
+            "label": "경춘선"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "월계",
+        "next": "석계"
+      }
+    },
+    {
+      "id": "stn-macheon",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "마천",
+      "aliases": [],
+      "lat": 37.494972,
+      "lon": 127.152784,
+      "line_numbers": {
+        "5": "P555"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마천",
+        "roman": "Macheon",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "P555",
+        "prev": "거여",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-madeul",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "마들",
+      "aliases": [],
+      "lat": 37.664985,
+      "lon": 127.057701,
+      "line_numbers": {
+        "7": "712"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마들",
+        "roman": "Madeul",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "712",
+        "prev": "수락산",
+        "next": "노원"
+      }
+    },
+    {
+      "id": "stn-maebong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "매봉",
+      "aliases": [],
+      "lat": 37.487114,
+      "lon": 127.046907,
+      "line_numbers": {
+        "3": "343"
+      },
+      "sign": {
+        "type": "station",
+        "name": "매봉",
+        "roman": "Maebong",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "343",
+        "prev": "양재",
+        "next": "도곡"
+      }
+    },
+    {
+      "id": "stn-magok",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "마곡",
+      "aliases": [],
+      "lat": 37.55865,
+      "lon": 126.837693,
+      "line_numbers": {
+        "5": "514"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마곡",
+        "roman": "Magok",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "514",
+        "prev": "송정",
+        "next": "발산"
+      }
+    },
+    {
+      "id": "stn-magongnaru",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "마곡나루",
+      "aliases": [
+        "서울식물원"
+      ],
+      "lat": 37.566717,
+      "lon": 126.827607,
+      "line_numbers": {
+        "9": "905",
+        "공항철도": "A042"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마곡나루",
+        "roman": "Magongnaru",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          }
+        ],
+        "main_line": "9",
+        "number": "905",
+        "prev": "신방화",
+        "next": "양천향교"
+      }
+    },
+    {
+      "id": "stn-majang",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "마장",
+      "aliases": [],
+      "lat": 37.566066,
+      "lon": 127.042921,
+      "line_numbers": {
+        "5": "541"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마장",
+        "roman": "Majang",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "541",
+        "prev": "왕십리",
+        "next": "답십리"
+      }
+    },
+    {
+      "id": "stn-mangu",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "망우",
+      "aliases": [],
+      "lat": 37.599288,
+      "lon": 127.092318,
+      "line_numbers": {
+        "경의중앙": null,
+        "경춘": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "망우",
+        "roman": "Mangu",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          },
+          {
+            "id": "경춘",
+            "label": "경춘선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "상봉",
+        "next": "양원"
+      }
+    },
+    {
+      "id": "stn-mangwon",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "망원",
+      "aliases": [],
+      "lat": 37.556031,
+      "lon": 126.910129,
+      "line_numbers": {
+        "6": "621"
+      },
+      "sign": {
+        "type": "station",
+        "name": "망원",
+        "roman": "Mangwon",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "621",
+        "prev": "마포구청",
+        "next": "합정"
+      }
+    },
+    {
+      "id": "stn-mapo",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "마포",
+      "aliases": [],
+      "lat": 37.539718,
+      "lon": 126.946043,
+      "line_numbers": {
+        "5": "528"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마포",
+        "roman": "Mapo",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "528",
+        "prev": "여의나루",
+        "next": "공덕"
+      }
+    },
+    {
+      "id": "stn-mapo-gu-office",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "마포구청",
+      "aliases": [],
+      "lat": 37.563529,
+      "lon": 126.903356,
+      "line_numbers": {
+        "6": "620"
+      },
+      "sign": {
+        "type": "station",
+        "name": "마포구청",
+        "roman": "Mapo-gu Office",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "620",
+        "prev": "월드컵경기장",
+        "next": "망원"
+      }
+    },
+    {
+      "id": "stn-meokgol",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "먹골",
+      "aliases": [],
+      "lat": 37.610638,
+      "lon": 127.077719,
+      "line_numbers": {
+        "7": "718"
+      },
+      "sign": {
+        "type": "station",
+        "name": "먹골",
+        "roman": "Meokgol",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "718",
+        "prev": "태릉입구",
+        "next": "중화"
+      }
+    },
+    {
+      "id": "stn-mia",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "미아",
+      "aliases": [
+        "서울사이버대학"
+      ],
+      "lat": 37.626435,
+      "lon": 127.026151,
+      "line_numbers": {
+        "4": "415"
+      },
+      "sign": {
+        "type": "station",
+        "name": "미아",
+        "roman": "Mia",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "415",
+        "prev": "수유",
+        "next": "미아사거리"
+      }
+    },
+    {
+      "id": "stn-miasageori",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "미아사거리",
+      "aliases": [],
+      "lat": 37.613276,
+      "lon": 127.030083,
+      "line_numbers": {
+        "4": "416"
+      },
+      "sign": {
+        "type": "station",
+        "name": "미아사거리",
+        "roman": "Miasageori",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "416",
+        "prev": "미아",
+        "next": "길음"
+      }
+    },
+    {
+      "id": "stn-mokdong",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "목동",
+      "aliases": [],
+      "lat": 37.526088,
+      "lon": 126.864296,
+      "line_numbers": {
+        "5": "520"
+      },
+      "sign": {
+        "type": "station",
+        "name": "목동",
+        "roman": "Mokdong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "520",
+        "prev": "신정",
+        "next": "오목교"
+      }
+    },
+    {
+      "id": "stn-mongchontoseong",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "몽촌토성",
+      "aliases": [
+        "평화의문"
+      ],
+      "lat": 37.517692,
+      "lon": 127.11274,
+      "line_numbers": {
+        "8": "813"
+      },
+      "sign": {
+        "type": "station",
+        "name": "몽촌토성",
+        "roman": "Mongchontoseong",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "813",
+        "prev": "강동구청",
+        "next": "잠실"
+      }
+    },
+    {
+      "id": "stn-muakjae",
+      "kind": "station",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "무악재",
+      "aliases": [],
+      "lat": 37.582658,
+      "lon": 126.950131,
+      "line_numbers": {
+        "3": "325"
+      },
+      "sign": {
+        "type": "station",
+        "name": "무악재",
+        "roman": "Muakjae",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "325",
+        "prev": "홍제",
+        "next": "독립문"
+      }
+    },
+    {
+      "id": "stn-mullae",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "문래",
+      "aliases": [],
+      "lat": 37.517993,
+      "lon": 126.894766,
+      "line_numbers": {
+        "2": "235"
+      },
+      "sign": {
+        "type": "station",
+        "name": "문래",
+        "roman": "Mullae",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "235",
+        "prev": "영등포구청",
+        "next": "신도림"
+      }
+    },
+    {
+      "id": "stn-munjeong",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "문정",
+      "aliases": [],
+      "lat": 37.485931,
+      "lon": 127.122473,
+      "line_numbers": {
+        "8": "818"
+      },
+      "sign": {
+        "type": "station",
+        "name": "문정",
+        "roman": "Munjeong",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "818",
+        "prev": "가락시장",
+        "next": "장지"
+      }
+    },
+    {
+      "id": "stn-myeongdong",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "명동",
+      "aliases": [],
+      "lat": 37.560955,
+      "lon": 126.986271,
+      "line_numbers": {
+        "4": "424"
+      },
+      "sign": {
+        "type": "station",
+        "name": "명동",
+        "roman": "Myeongdong",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "424",
+        "prev": "충무로",
+        "next": "회현"
+      }
+    },
+    {
+      "id": "stn-myeongil",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "명일",
+      "aliases": [],
+      "lat": 37.551317,
+      "lon": 127.144002,
+      "line_numbers": {
+        "5": "551"
+      },
+      "sign": {
+        "type": "station",
+        "name": "명일",
+        "roman": "Myeongil",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "551",
+        "prev": "굽은다리",
+        "next": "고덕"
+      }
+    },
+    {
+      "id": "stn-myeonmok",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "면목",
+      "aliases": [],
+      "lat": 37.588671,
+      "lon": 127.087503,
+      "line_numbers": {
+        "7": "721"
+      },
+      "sign": {
+        "type": "station",
+        "name": "면목",
+        "roman": "Myeonmok",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "721",
+        "prev": "상봉",
+        "next": "사가정"
+      }
+    },
+    {
+      "id": "stn-naebang",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "내방",
+      "aliases": [],
+      "lat": 37.48764,
+      "lon": 126.993541,
+      "line_numbers": {
+        "7": "735"
+      },
+      "sign": {
+        "type": "station",
+        "name": "내방",
+        "roman": "Naebang",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "735",
+        "prev": "고속터미널",
+        "next": "이수"
+      }
+    },
+    {
+      "id": "stn-nakseongdae",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "낙성대",
+      "aliases": [
+        "강감찬"
+      ],
+      "lat": 37.47713,
+      "lon": 126.963583,
+      "line_numbers": {
+        "2": "227"
+      },
+      "sign": {
+        "type": "station",
+        "name": "낙성대",
+        "roman": "Nakseongdae",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "227",
+        "prev": "서울대입구",
+        "next": "사당"
+      }
+    },
+    {
+      "id": "stn-nambu-bus-terminal",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "남부터미널",
+      "aliases": [
+        "예술의전당"
+      ],
+      "lat": 37.48494,
+      "lon": 127.016289,
+      "line_numbers": {
+        "3": "341"
+      },
+      "sign": {
+        "type": "station",
+        "name": "남부터미널",
+        "roman": "Nambu Bus Terminal",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "341",
+        "prev": "교대",
+        "next": "양재"
+      }
+    },
+    {
+      "id": "stn-namguro",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "남구로",
+      "aliases": [],
+      "lat": 37.486181,
+      "lon": 126.887372,
+      "line_numbers": {
+        "7": "745"
+      },
+      "sign": {
+        "type": "station",
+        "name": "남구로",
+        "roman": "Namguro",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "745",
+        "prev": "대림",
+        "next": "가산디지털단지"
+      }
+    },
+    {
+      "id": "stn-namseong",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "남성",
+      "aliases": [],
+      "lat": 37.484688,
+      "lon": 126.971108,
+      "line_numbers": {
+        "7": "737"
+      },
+      "sign": {
+        "type": "station",
+        "name": "남성",
+        "roman": "Namseong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "737",
+        "prev": "이수",
+        "next": "숭실대입구"
+      }
+    },
+    {
+      "id": "stn-namtaeryeong",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "남태령",
+      "aliases": [],
+      "lat": 37.464339,
+      "lon": 126.989081,
+      "line_numbers": {
+        "4": "434"
+      },
+      "sign": {
+        "type": "station",
+        "name": "남태령",
+        "roman": "Namtaeryeong",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "434",
+        "prev": "사당",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-namyeong",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "남영",
+      "aliases": [],
+      "lat": 37.540597,
+      "lon": 126.971171,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "남영",
+        "roman": "Namyeong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "서울역",
+        "next": "용산"
+      }
+    },
+    {
+      "id": "stn-national-assembly",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "국회의사당",
+      "aliases": [],
+      "lat": 37.528105,
+      "lon": 126.917874,
+      "line_numbers": {
+        "9": "914"
+      },
+      "sign": {
+        "type": "station",
+        "name": "국회의사당",
+        "roman": "National Assembly",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "914",
+        "prev": "당산",
+        "next": "여의도"
+      }
+    },
+    {
+      "id": "stn-national-police-hospital",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "경찰병원",
+      "aliases": [],
+      "lat": 37.495754,
+      "lon": 127.124198,
+      "line_numbers": {
+        "3": "351"
+      },
+      "sign": {
+        "type": "station",
+        "name": "경찰병원",
+        "roman": "National Police Hospital",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "351",
+        "prev": "가락시장",
+        "next": "오금"
+      }
+    },
+    {
+      "id": "stn-nodeul",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "노들",
+      "aliases": [],
+      "lat": 37.512726,
+      "lon": 126.953096,
+      "line_numbers": {
+        "9": "918"
+      },
+      "sign": {
+        "type": "station",
+        "name": "노들",
+        "roman": "Nodeul",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "918",
+        "prev": "노량진",
+        "next": "흑석"
+      }
+    },
+    {
+      "id": "stn-nokbeon",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "녹번",
+      "aliases": [],
+      "lat": 37.600882,
+      "lon": 126.935758,
+      "line_numbers": {
+        "3": "323"
+      },
+      "sign": {
+        "type": "station",
+        "name": "녹번",
+        "roman": "Nokbeon",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "3",
+        "number": "323",
+        "prev": "불광",
+        "next": "홍제"
+      }
+    },
+    {
+      "id": "stn-nokcheon",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "녹천",
+      "aliases": [],
+      "lat": 37.644599,
+      "lon": 127.051406,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "녹천",
+        "roman": "Nokcheon",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "창동",
+        "next": "월계"
+      }
+    },
+    {
+      "id": "stn-noksapyeong",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "녹사평",
+      "aliases": [
+        "용산구청"
+      ],
+      "lat": 37.53469,
+      "lon": 126.98665,
+      "line_numbers": {
+        "6": "629"
+      },
+      "sign": {
+        "type": "station",
+        "name": "녹사평",
+        "roman": "Noksapyeong",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "629",
+        "prev": "삼각지",
+        "next": "이태원"
+      }
+    },
+    {
+      "id": "stn-nonhyeon",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "논현",
+      "aliases": [],
+      "lat": 37.511108,
+      "lon": 127.021385,
+      "line_numbers": {
+        "7": "732",
+        "신분당": "D05"
+      },
+      "sign": {
+        "type": "station",
+        "name": "논현",
+        "roman": "Nonhyeon",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "7",
+        "number": "732",
+        "prev": "학동",
+        "next": "반포"
+      }
+    },
+    {
+      "id": "stn-noryangjin",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "노량진",
+      "aliases": [],
+      "lat": 37.514072,
+      "lon": 126.941671,
+      "line_numbers": {
+        "1": null,
+        "9": "917"
+      },
+      "sign": {
+        "type": "station",
+        "name": "노량진",
+        "roman": "Noryangjin",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "용산",
+        "next": "대방"
+      }
+    },
+    {
+      "id": "stn-nowon",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "노원",
+      "aliases": [],
+      "lat": 37.656274,
+      "lon": 127.063183,
+      "line_numbers": {
+        "4": "411",
+        "7": "713"
+      },
+      "sign": {
+        "type": "station",
+        "name": "노원",
+        "roman": "Nowon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "4",
+        "number": "411",
+        "prev": "상계",
+        "next": "창동"
+      }
+    },
+    {
+      "id": "stn-ogeum",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "오금",
+      "aliases": [],
+      "lat": 37.502288,
+      "lon": 127.128344,
+      "line_numbers": {
+        "3": "352",
+        "5": "P552"
+      },
+      "sign": {
+        "type": "station",
+        "name": "오금",
+        "roman": "Ogeum",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "3",
+        "number": "352",
+        "prev": "경찰병원",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-oksu",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "옥수",
+      "aliases": [],
+      "lat": 37.541653,
+      "lon": 127.017303,
+      "line_numbers": {
+        "3": "335",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "옥수",
+        "roman": "Oksu",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "3",
+        "number": "335",
+        "prev": "금호",
+        "next": "압구정"
+      }
+    },
+    {
+      "id": "stn-olympic-park",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "올림픽공원",
+      "aliases": [
+        "한국체대"
+      ],
+      "lat": 37.516217,
+      "lon": 127.130957,
+      "line_numbers": {
+        "5": "P550",
+        "9": "936"
+      },
+      "sign": {
+        "type": "station",
+        "name": "올림픽공원",
+        "roman": "Olympic Park",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "5",
+        "number": "P550",
+        "prev": "둔촌동",
+        "next": "방이"
+      }
+    },
+    {
+      "id": "stn-omokgyo",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "오목교",
+      "aliases": [
+        "목동운동장앞"
+      ],
+      "lat": 37.524557,
+      "lon": 126.875049,
+      "line_numbers": {
+        "5": "521"
+      },
+      "sign": {
+        "type": "station",
+        "name": "오목교",
+        "roman": "Omokgyo",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "521",
+        "prev": "목동",
+        "next": "양평"
+      }
+    },
+    {
+      "id": "stn-onsu",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "온수",
+      "aliases": [
+        "성공회대입구"
+      ],
+      "lat": 37.492267,
+      "lon": 126.823399,
+      "line_numbers": {
+        "1": null,
+        "7": "750"
+      },
+      "sign": {
+        "type": "station",
+        "name": "온수",
+        "roman": "Onsu",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "오류동",
+        "next": "역곡"
+      }
+    },
+    {
+      "id": "stn-oryu-dong",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "오류동",
+      "aliases": [],
+      "lat": 37.4944,
+      "lon": 126.844551,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "오류동",
+        "roman": "Oryu-dong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "개봉",
+        "next": "온수"
+      }
+    },
+    {
+      "id": "stn-sadang",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "사당",
+      "aliases": [],
+      "lat": 37.476536,
+      "lon": 126.981631,
+      "line_numbers": {
+        "2": "226",
+        "4": "433"
+      },
+      "sign": {
+        "type": "station",
+        "name": "사당",
+        "roman": "Sadang",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "2",
+        "number": "226",
+        "prev": "낙성대",
+        "next": "방배"
+      }
+    },
+    {
+      "id": "stn-saejeol",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "새절",
+      "aliases": [],
+      "lat": 37.591148,
+      "lon": 126.913613,
+      "line_numbers": {
+        "6": "616"
+      },
+      "sign": {
+        "type": "station",
+        "name": "새절",
+        "roman": "Saejeol",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "616",
+        "prev": "응암",
+        "next": "증산"
+      }
+    },
+    {
+      "id": "stn-saetgang",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "샛강",
+      "aliases": [],
+      "lat": 37.5173,
+      "lon": 126.9284,
+      "line_numbers": {
+        "9": "916",
+        "신림": "S401"
+      },
+      "sign": {
+        "type": "station",
+        "name": "샛강",
+        "roman": "Saetgang",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          },
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "9",
+        "number": "916",
+        "prev": "여의도",
+        "next": "노량진"
+      }
+    },
+    {
+      "id": "stn-sagajeong",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "사가정",
+      "aliases": [],
+      "lat": 37.580912,
+      "lon": 127.088502,
+      "line_numbers": {
+        "7": "722"
+      },
+      "sign": {
+        "type": "station",
+        "name": "사가정",
+        "roman": "Sagajeong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "722",
+        "prev": "면목",
+        "next": "용마산"
+      }
+    },
+    {
+      "id": "stn-samgakji",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "삼각지",
+      "aliases": [
+        "전쟁기념관"
+      ],
+      "lat": 37.534457,
+      "lon": 126.972992,
+      "line_numbers": {
+        "4": "428",
+        "6": "628"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼각지",
+        "roman": "Samgakji",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "4",
+        "number": "428",
+        "prev": "숙대입구",
+        "next": "신용산"
+      }
+    },
+    {
+      "id": "stn-samjeon",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "삼전",
+      "aliases": [],
+      "lat": 37.504531,
+      "lon": 127.087211,
+      "line_numbers": {
+        "9": "931"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼전",
+        "roman": "Samjeon",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "931",
+        "prev": "종합운동장",
+        "next": "석촌고분"
+      }
+    },
+    {
+      "id": "stn-samseong",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "삼성",
+      "aliases": [
+        "무역센터"
+      ],
+      "lat": 37.508827,
+      "lon": 127.063203,
+      "line_numbers": {
+        "2": "219"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼성",
+        "roman": "Samseong",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "219",
+        "prev": "선릉",
+        "next": "종합운동장"
+      }
+    },
+    {
+      "id": "stn-samseongjungang",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "삼성중앙",
+      "aliases": [],
+      "lat": 37.513011,
+      "lon": 127.053282,
+      "line_numbers": {
+        "9": "928"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼성중앙",
+        "roman": "Samseongjungang",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "928",
+        "prev": "선정릉",
+        "next": "봉은사"
+      }
+    },
+    {
+      "id": "stn-samyang",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "삼양",
+      "aliases": [],
+      "lat": 37.62706,
+      "lon": 127.01817,
+      "line_numbers": {
+        "우이신설": "S115"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼양",
+        "roman": "Samyang",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S115",
+        "prev": "화계",
+        "next": "삼양사거리"
+      }
+    },
+    {
+      "id": "stn-samyang-sageori",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "삼양사거리",
+      "aliases": [],
+      "lat": 37.62144,
+      "lon": 127.02049,
+      "line_numbers": {
+        "우이신설": "S116"
+      },
+      "sign": {
+        "type": "station",
+        "name": "삼양사거리",
+        "roman": "Samyang Sageori",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S116",
+        "prev": "삼양",
+        "next": "솔샘"
+      }
+    },
+    {
+      "id": "stn-sangbong",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "상봉",
+      "aliases": [],
+      "lat": 37.595673,
+      "lon": 127.085708,
+      "line_numbers": {
+        "7": "720",
+        "경의중앙": null,
+        "경춘": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "상봉",
+        "roman": "Sangbong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          },
+          {
+            "id": "경춘",
+            "label": "경춘선"
+          }
+        ],
+        "main_line": "7",
+        "number": "720",
+        "prev": "중화",
+        "next": "면목"
+      }
+    },
+    {
+      "id": "stn-sangdo",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "상도",
+      "aliases": [],
+      "lat": 37.50279,
+      "lon": 126.947949,
+      "line_numbers": {
+        "7": "739"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상도",
+        "roman": "Sangdo",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "739",
+        "prev": "숭실대입구",
+        "next": "장승배기"
+      }
+    },
+    {
+      "id": "stn-sanggye",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "상계",
+      "aliases": [],
+      "lat": 37.660576,
+      "lon": 127.073199,
+      "line_numbers": {
+        "4": "410"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상계",
+        "roman": "Sanggye",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "410",
+        "prev": "불암산",
+        "next": "노원"
+      }
+    },
+    {
+      "id": "stn-sangildong",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "상일동",
+      "aliases": [],
+      "lat": 37.556714,
+      "lon": 127.166381,
+      "line_numbers": {
+        "5": "553"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상일동",
+        "roman": "Sangildong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "553",
+        "prev": "고덕",
+        "next": "강일"
+      }
+    },
+    {
+      "id": "stn-sangsu",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "상수",
+      "aliases": [],
+      "lat": 37.547704,
+      "lon": 126.92292,
+      "line_numbers": {
+        "6": "623"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상수",
+        "roman": "Sangsu",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "623",
+        "prev": "합정",
+        "next": "광흥창"
+      }
+    },
+    {
+      "id": "stn-sangwangsimni",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "상왕십리",
+      "aliases": [],
+      "lat": 37.564444,
+      "lon": 127.029322,
+      "line_numbers": {
+        "2": "207"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상왕십리",
+        "roman": "Sangwangsimni",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "207",
+        "prev": "왕십리",
+        "next": "신당"
+      }
+    },
+    {
+      "id": "stn-sangwolgok",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "상월곡",
+      "aliases": [
+        "한국과학기술연구원"
+      ],
+      "lat": 37.606392,
+      "lon": 127.048509,
+      "line_numbers": {
+        "6": "642"
+      },
+      "sign": {
+        "type": "station",
+        "name": "상월곡",
+        "roman": "Sangwolgok",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "642",
+        "prev": "월곡",
+        "next": "돌곶이"
+      }
+    },
+    {
+      "id": "stn-sapyeong",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "사평",
+      "aliases": [],
+      "lat": 37.504161,
+      "lon": 127.015219,
+      "line_numbers": {
+        "9": "924"
+      },
+      "sign": {
+        "type": "station",
+        "name": "사평",
+        "roman": "Sapyeong",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "924",
+        "prev": "고속터미널",
+        "next": "신논현"
+      }
+    },
+    {
+      "id": "stn-seobinggo",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "서빙고",
+      "aliases": [],
+      "lat": 37.51961,
+      "lon": 126.988358,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "서빙고",
+        "roman": "Seobinggo",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "이촌",
+        "next": "한남"
+      }
+    },
+    {
+      "id": "stn-seocho",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "서초",
+      "aliases": [],
+      "lat": 37.49191,
+      "lon": 127.007685,
+      "line_numbers": {
+        "2": "224"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서초",
+        "roman": "Seocho",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "224",
+        "prev": "방배",
+        "next": "교대"
+      }
+    },
+    {
+      "id": "stn-seodaemun",
+      "kind": "station",
+      "region": "SEOUL_JONGNO",
+      "label": "서대문",
+      "aliases": [],
+      "lat": 37.565812,
+      "lon": 126.966639,
+      "line_numbers": {
+        "5": "532"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서대문",
+        "roman": "Seodaemun",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "532",
+        "prev": "충정로",
+        "next": "광화문"
+      }
+    },
+    {
+      "id": "stn-seokchon",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "석촌",
+      "aliases": [],
+      "lat": 37.505396,
+      "lon": 127.106995,
+      "line_numbers": {
+        "8": "815",
+        "9": "933"
+      },
+      "sign": {
+        "type": "station",
+        "name": "석촌",
+        "roman": "Seokchon",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "8",
+        "number": "815",
+        "prev": "잠실",
+        "next": "송파"
+      }
+    },
+    {
+      "id": "stn-seokchon-gobun",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "석촌고분",
+      "aliases": [],
+      "lat": 37.502439,
+      "lon": 127.096611,
+      "line_numbers": {
+        "9": "932"
+      },
+      "sign": {
+        "type": "station",
+        "name": "석촌고분",
+        "roman": "Seokchon Gobun",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "932",
+        "prev": "삼전",
+        "next": "석촌"
+      }
+    },
+    {
+      "id": "stn-seokgye",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "석계",
+      "aliases": [],
+      "lat": 37.615206,
+      "lon": 127.065594,
+      "line_numbers": {
+        "1": null,
+        "6": "644"
+      },
+      "sign": {
+        "type": "station",
+        "name": "석계",
+        "roman": "Seokgye",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "광운대",
+        "next": "신이문"
+      }
+    },
+    {
+      "id": "stn-seolleung",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "선릉",
+      "aliases": [],
+      "lat": 37.504257,
+      "lon": 127.048174,
+      "line_numbers": {
+        "2": "220",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "선릉",
+        "roman": "Seolleung",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "2",
+        "number": "220",
+        "prev": "역삼",
+        "next": "삼성"
+      }
+    },
+    {
+      "id": "stn-seongsu",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "성수",
+      "aliases": [],
+      "lat": 37.544628,
+      "lon": 127.055983,
+      "line_numbers": {
+        "2": "211"
+      },
+      "sign": {
+        "type": "station",
+        "name": "성수",
+        "roman": "Seongsu",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "211",
+        "prev": "건대입구",
+        "next": "뚝섬"
+      }
+    },
+    {
+      "id": "stn-seonjeongneung",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "선정릉",
+      "aliases": [],
+      "lat": 37.51028,
+      "lon": 127.043759,
+      "line_numbers": {
+        "9": "927",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "선정릉",
+        "roman": "Seonjeongneung",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "9",
+        "number": "927",
+        "prev": "언주",
+        "next": "삼성중앙"
+      }
+    },
+    {
+      "id": "stn-seonyudo",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "선유도",
+      "aliases": [],
+      "lat": 37.537778,
+      "lon": 126.893889,
+      "line_numbers": {
+        "9": "912"
+      },
+      "sign": {
+        "type": "station",
+        "name": "선유도",
+        "roman": "Seonyudo",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "912",
+        "prev": "신목동",
+        "next": "당산"
+      }
+    },
+    {
+      "id": "stn-seoul-forest",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "서울숲",
+      "aliases": [],
+      "lat": 37.543647,
+      "lon": 127.044686,
+      "line_numbers": {
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "서울숲",
+        "roman": "Seoul-forest",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "왕십리",
+        "next": "압구정로데오"
+      }
+    },
+    {
+      "id": "stn-seoul-national-univ-venture-town",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "서울대벤처타운",
+      "aliases": [],
+      "lat": 37.472041,
+      "lon": 126.933977,
+      "line_numbers": {
+        "신림": "S410"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서울대벤처타운",
+        "roman": "Seoul National Univ. Venture Town",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S410",
+        "prev": "서원",
+        "next": "관악산"
+      }
+    },
+    {
+      "id": "stn-seoul-natl-univ",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "서울대입구",
+      "aliases": [
+        "관악구청"
+      ],
+      "lat": 37.481233,
+      "lon": 126.952745,
+      "line_numbers": {
+        "2": "228"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서울대입구",
+        "roman": "Seoul Nat'l Univ.",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "228",
+        "prev": "봉천",
+        "next": "낙성대"
+      }
+    },
+    {
+      "id": "stn-seoul-natl-univ-of-education",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "교대",
+      "aliases": [
+        "법원·검찰청"
+      ],
+      "lat": 37.493957,
+      "lon": 127.014431,
+      "line_numbers": {
+        "2": "223",
+        "3": "340"
+      },
+      "sign": {
+        "type": "station",
+        "name": "교대",
+        "roman": "Seoul Nat'l Univ. of Education",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "3",
+            "label": "3"
+          }
+        ],
+        "main_line": "2",
+        "number": "223",
+        "prev": "서초",
+        "next": "강남"
+      }
+    },
+    {
+      "id": "stn-seoul-regional-office-of-millitary-manpower",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "서울지방병무청",
+      "aliases": [],
+      "lat": 37.506047,
+      "lon": 126.922783,
+      "line_numbers": {
+        "신림": "S403"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서울지방병무청",
+        "roman": "Seoul Regional Office of Millitary Manpower",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S403",
+        "prev": "대방",
+        "next": "보라매"
+      }
+    },
+    {
+      "id": "stn-seoul-station",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "서울역",
+      "aliases": [
+        "서울"
+      ],
+      "lat": 37.55585,
+      "lon": 126.972103,
+      "line_numbers": {
+        "1": "133",
+        "4": "426",
+        "공항철도": "A01",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "서울역",
+        "roman": "Seoul Station",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "공항철도",
+            "label": "공항철도"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "1",
+        "number": "133",
+        "prev": "시청",
+        "next": "남영"
+      }
+    },
+    {
+      "id": "stn-seowon",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "서원",
+      "aliases": [],
+      "lat": 37.478273,
+      "lon": 126.933228,
+      "line_numbers": {
+        "신림": "S409"
+      },
+      "sign": {
+        "type": "station",
+        "name": "서원",
+        "roman": "Seowon",
+        "lines": [
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "신림",
+        "number": "S409",
+        "prev": "신림",
+        "next": "서울대벤처타운"
+      }
+    },
+    {
+      "id": "stn-sillim",
+      "kind": "station",
+      "region": "SEOUL_GWANAK",
+      "label": "신림",
+      "aliases": [],
+      "lat": 37.484216,
+      "lon": 126.929573,
+      "line_numbers": {
+        "2": "230",
+        "신림": "S408"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신림",
+        "roman": "Sillim",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "신림",
+            "label": "신림선"
+          }
+        ],
+        "main_line": "2",
+        "number": "230",
+        "prev": "신대방",
+        "next": "봉천"
+      }
+    },
+    {
+      "id": "stn-sinbanghwa",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "신방화",
+      "aliases": [],
+      "lat": 37.5675,
+      "lon": 126.816667,
+      "line_numbers": {
+        "9": "904"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신방화",
+        "roman": "Sinbanghwa",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "904",
+        "prev": "공항시장",
+        "next": "마곡나루"
+      }
+    },
+    {
+      "id": "stn-sinbanpo",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "신반포",
+      "aliases": [],
+      "lat": 37.503503,
+      "lon": 126.996044,
+      "line_numbers": {
+        "9": "922"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신반포",
+        "roman": "Sinbanpo",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "922",
+        "prev": "구반포",
+        "next": "고속터미널"
+      }
+    },
+    {
+      "id": "stn-sinchon",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "신촌",
+      "aliases": [],
+      "lat": 37.555153,
+      "lon": 126.93689,
+      "line_numbers": {
+        "2": "240",
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "신촌",
+        "roman": "Sinchon",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "2",
+        "number": "240",
+        "prev": "이대",
+        "next": "홍대입구"
+      }
+    },
+    {
+      "id": "stn-sindaebang",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "신대방",
+      "aliases": [],
+      "lat": 37.487604,
+      "lon": 126.913479,
+      "line_numbers": {
+        "2": "231"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신대방",
+        "roman": "Sindaebang",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "231",
+        "prev": "구로디지털단지",
+        "next": "신림"
+      }
+    },
+    {
+      "id": "stn-sindaebangsamgeori",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "신대방삼거리",
+      "aliases": [],
+      "lat": 37.499717,
+      "lon": 126.928218,
+      "line_numbers": {
+        "7": "741"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신대방삼거리",
+        "roman": "Sindaebangsamgeori",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "741",
+        "prev": "장승배기",
+        "next": "보라매"
+      }
+    },
+    {
+      "id": "stn-sindang",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "신당",
+      "aliases": [],
+      "lat": 37.565675,
+      "lon": 127.019426,
+      "line_numbers": {
+        "2": "206",
+        "6": "635"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신당",
+        "roman": "Sindang",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "2",
+        "number": "206",
+        "prev": "상왕십리",
+        "next": "동대문역사문화공원"
+      }
+    },
+    {
+      "id": "stn-sindap",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "신답",
+      "aliases": [],
+      "lat": 37.569847,
+      "lon": 127.047048,
+      "line_numbers": {
+        "2": "211-2"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신답",
+        "roman": "Sindap",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "211-2",
+        "prev": "용답",
+        "next": "용두"
+      }
+    },
+    {
+      "id": "stn-sindorim",
+      "kind": "station",
+      "region": "SEOUL_GURO",
+      "label": "신도림",
+      "aliases": [],
+      "lat": 37.508983,
+      "lon": 126.891513,
+      "line_numbers": {
+        "1": null,
+        "2": "234"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신도림",
+        "roman": "Sindorim",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "영등포",
+        "next": "구로"
+      }
+    },
+    {
+      "id": "stn-singeumho",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "신금호",
+      "aliases": [],
+      "lat": 37.554504,
+      "lon": 127.020403,
+      "line_numbers": {
+        "5": "538"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신금호",
+        "roman": "Singeumho",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "538",
+        "prev": "청구",
+        "next": "행당"
+      }
+    },
+    {
+      "id": "stn-singil",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "신길",
+      "aliases": [],
+      "lat": 37.517018,
+      "lon": 126.917743,
+      "line_numbers": {
+        "1": null,
+        "5": "525"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신길",
+        "roman": "Singil",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "대방",
+        "next": "영등포"
+      }
+    },
+    {
+      "id": "stn-sinimun",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "신이문",
+      "aliases": [],
+      "lat": 37.601829,
+      "lon": 127.067347,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "신이문",
+        "roman": "Sinimun",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "석계",
+        "next": "외대앞"
+      }
+    },
+    {
+      "id": "stn-sinjeong",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "신정",
+      "aliases": [
+        "은행정"
+      ],
+      "lat": 37.525001,
+      "lon": 126.856176,
+      "line_numbers": {
+        "5": "519"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신정",
+        "roman": "Sinjeong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "519",
+        "prev": "까치산",
+        "next": "목동"
+      }
+    },
+    {
+      "id": "stn-sinjeongnegeori",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "신정네거리",
+      "aliases": [],
+      "lat": 37.520218,
+      "lon": 126.852849,
+      "line_numbers": {
+        "2": "234-3"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신정네거리",
+        "roman": "Sinjeongnegeori",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "234-3",
+        "prev": "양천구청",
+        "next": "까치산"
+      }
+    },
+    {
+      "id": "stn-sinmokdong",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "신목동",
+      "aliases": [],
+      "lat": 37.544167,
+      "lon": 126.883056,
+      "line_numbers": {
+        "9": "911"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신목동",
+        "roman": "Sinmokdong",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "911",
+        "prev": "염창",
+        "next": "선유도"
+      }
+    },
+    {
+      "id": "stn-sinnae",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "신내",
+      "aliases": [],
+      "lat": 37.612571,
+      "lon": 127.104326,
+      "line_numbers": {
+        "6": "648",
+        "경춘": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "신내",
+        "roman": "Sinnae",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "경춘",
+            "label": "경춘선"
+          }
+        ],
+        "main_line": "6",
+        "number": "648",
+        "prev": "봉화산",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-sinnonhyeon",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "신논현",
+      "aliases": [],
+      "lat": 37.504444,
+      "lon": 127.024417,
+      "line_numbers": {
+        "9": "925",
+        "신분당": "D06"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신논현",
+        "roman": "Sinnonhyeon",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          },
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "9",
+        "number": "925",
+        "prev": "사평",
+        "next": "언주"
+      }
+    },
+    {
+      "id": "stn-sinpung",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "신풍",
+      "aliases": [],
+      "lat": 37.500107,
+      "lon": 126.909806,
+      "line_numbers": {
+        "7": "743"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신풍",
+        "roman": "Sinpung",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "743",
+        "prev": "보라매",
+        "next": "대림"
+      }
+    },
+    {
+      "id": "stn-sinsa",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "신사",
+      "aliases": [],
+      "lat": 37.516438,
+      "lon": 127.020247,
+      "line_numbers": {
+        "3": "337",
+        "신분당": "D04"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신사",
+        "roman": "Sinsa",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "3",
+        "number": "337",
+        "prev": "압구정",
+        "next": "잠원"
+      }
+    },
+    {
+      "id": "stn-sinseoldong",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "신설동",
+      "aliases": [],
+      "lat": 37.576117,
+      "lon": 127.02471,
+      "line_numbers": {
+        "1": "126",
+        "2": "211-4",
+        "우이신설": "S122"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신설동",
+        "roman": "Sinseoldong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "1",
+        "number": "126",
+        "prev": "제기동",
+        "next": "동묘앞"
+      }
+    },
+    {
+      "id": "stn-sinyongsan",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "신용산",
+      "aliases": [],
+      "lat": 37.52909,
+      "lon": 126.96788,
+      "line_numbers": {
+        "4": "429"
+      },
+      "sign": {
+        "type": "station",
+        "name": "신용산",
+        "roman": "Sinyongsan",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "429",
+        "prev": "삼각지",
+        "next": "이촌"
+      }
+    },
+    {
+      "id": "stn-sogang-univ",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "서강대",
+      "aliases": [],
+      "lat": 37.552132,
+      "lon": 126.935389,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "서강대",
+        "roman": "Sogang Univ",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "홍대입구",
+        "next": "공덕"
+      }
+    },
+    {
+      "id": "stn-solbat-park",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "솔밭공원",
+      "aliases": [],
+      "lat": 37.65607,
+      "lon": 127.01326,
+      "line_numbers": {
+        "우이신설": "S111"
+      },
+      "sign": {
+        "type": "station",
+        "name": "솔밭공원",
+        "roman": "Solbat Park",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S111",
+        "prev": "북한산우이",
+        "next": "4.19민주묘지"
+      }
+    },
+    {
+      "id": "stn-solsaem",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "솔샘",
+      "aliases": [],
+      "lat": 37.62037,
+      "lon": 127.01357,
+      "line_numbers": {
+        "우이신설": "S117"
+      },
+      "sign": {
+        "type": "station",
+        "name": "솔샘",
+        "roman": "Solsaem",
+        "lines": [
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "우이신설",
+        "number": "S117",
+        "prev": "삼양사거리",
+        "next": "북한산보국문"
+      }
+    },
+    {
+      "id": "stn-songjeong",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "송정",
+      "aliases": [],
+      "lat": 37.561201,
+      "lon": 126.812052,
+      "line_numbers": {
+        "5": "513"
+      },
+      "sign": {
+        "type": "station",
+        "name": "송정",
+        "roman": "Songjeong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "513",
+        "prev": "김포공항",
+        "next": "마곡"
+      }
+    },
+    {
+      "id": "stn-songpa",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "송파",
+      "aliases": [],
+      "lat": 37.49978,
+      "lon": 127.11212,
+      "line_numbers": {
+        "8": "816"
+      },
+      "sign": {
+        "type": "station",
+        "name": "송파",
+        "roman": "Songpa",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "816",
+        "prev": "석촌",
+        "next": "가락시장"
+      }
+    },
+    {
+      "id": "stn-songpanaru",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "송파나루",
+      "aliases": [],
+      "lat": 37.51055,
+      "lon": 127.112451,
+      "line_numbers": {
+        "9": "934"
+      },
+      "sign": {
+        "type": "station",
+        "name": "송파나루",
+        "roman": "Songpanaru",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "934",
+        "prev": "석촌",
+        "next": "한성백제"
+      }
+    },
+    {
+      "id": "stn-sookmyung-womens-univ",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "숙대입구",
+      "aliases": [
+        "갈월"
+      ],
+      "lat": 37.544783,
+      "lon": 126.9721,
+      "line_numbers": {
+        "4": "427"
+      },
+      "sign": {
+        "type": "station",
+        "name": "숙대입구",
+        "roman": "Sookmyung Women's Univ.",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "427",
+        "prev": "서울역",
+        "next": "삼각지"
+      }
+    },
+    {
+      "id": "stn-soongsil-univ",
+      "kind": "station",
+      "region": "SEOUL_DONGJAK",
+      "label": "숭실대입구",
+      "aliases": [
+        "살피재"
+      ],
+      "lat": 37.496258,
+      "lon": 126.953649,
+      "line_numbers": {
+        "7": "738"
+      },
+      "sign": {
+        "type": "station",
+        "name": "숭실대입구",
+        "roman": "Soongsil Univ.",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "738",
+        "prev": "남성",
+        "next": "상도"
+      }
+    },
+    {
+      "id": "stn-sports-complex",
+      "kind": "station",
+      "region": "SEOUL_SONGPA",
+      "label": "종합운동장",
+      "aliases": [],
+      "lat": 37.511128,
+      "lon": 127.073841,
+      "line_numbers": {
+        "2": "218",
+        "9": "930"
+      },
+      "sign": {
+        "type": "station",
+        "name": "종합운동장",
+        "roman": "Sports Complex",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "2",
+        "number": "218",
+        "prev": "삼성",
+        "next": "잠실새내"
+      }
+    },
+    {
+      "id": "stn-ssangmun",
+      "kind": "station",
+      "region": "SEOUL_DOBONG",
+      "label": "쌍문",
+      "aliases": [],
+      "lat": 37.648274,
+      "lon": 127.034381,
+      "line_numbers": {
+        "4": "413"
+      },
+      "sign": {
+        "type": "station",
+        "name": "쌍문",
+        "roman": "Ssangmun",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "413",
+        "prev": "창동",
+        "next": "수유"
+      }
+    },
+    {
+      "id": "stn-sungshin-womens-univ",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "성신여대입구",
+      "aliases": [
+        "돈암"
+      ],
+      "lat": 37.592882,
+      "lon": 127.016908,
+      "line_numbers": {
+        "4": "418",
+        "우이신설": "S120"
+      },
+      "sign": {
+        "type": "station",
+        "name": "성신여대입구",
+        "roman": "Sungshin Women's Univ.",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "우이신설",
+            "label": "우이신설선"
+          }
+        ],
+        "main_line": "4",
+        "number": "418",
+        "prev": "길음",
+        "next": "한성대입구"
+      }
+    },
+    {
+      "id": "stn-suraksan",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "수락산",
+      "aliases": [],
+      "lat": 37.677804,
+      "lon": 127.055314,
+      "line_numbers": {
+        "7": "711"
+      },
+      "sign": {
+        "type": "station",
+        "name": "수락산",
+        "roman": "Suraksan",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "711",
+        "prev": "도봉산",
+        "next": "마들"
+      }
+    },
+    {
+      "id": "stn-susaek",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "수색",
+      "aliases": [],
+      "lat": 37.580855,
+      "lon": 126.895681,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "수색",
+        "roman": "Susaek",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "한국항공대",
+        "next": "디지털미디어시티"
+      }
+    },
+    {
+      "id": "stn-suseo",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "수서",
+      "aliases": [],
+      "lat": 37.4875,
+      "lon": 127.101924,
+      "line_numbers": {
+        "3": "349",
+        "수인분당": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "수서",
+        "roman": "Suseo",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "3",
+        "number": "349",
+        "prev": "일원",
+        "next": "가락시장"
+      }
+    },
+    {
+      "id": "stn-suyu",
+      "kind": "station",
+      "region": "SEOUL_GANGBUK",
+      "label": "수유",
+      "aliases": [
+        "강북구청"
+      ],
+      "lat": 37.637727,
+      "lon": 127.025371,
+      "line_numbers": {
+        "4": "414"
+      },
+      "sign": {
+        "type": "station",
+        "name": "수유",
+        "roman": "Suyu",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": "414",
+        "prev": "쌍문",
+        "next": "미아"
+      }
+    },
+    {
+      "id": "stn-taereung",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "태릉입구",
+      "aliases": [],
+      "lat": 37.617319,
+      "lon": 127.074741,
+      "line_numbers": {
+        "6": "645",
+        "7": "717"
+      },
+      "sign": {
+        "type": "station",
+        "name": "태릉입구",
+        "roman": "Taereung",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "6",
+        "number": "645",
+        "prev": "석계",
+        "next": "화랑대"
+      }
+    },
+    {
+      "id": "stn-ttukseom",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "뚝섬",
+      "aliases": [],
+      "lat": 37.54718,
+      "lon": 127.047413,
+      "line_numbers": {
+        "2": "210"
+      },
+      "sign": {
+        "type": "station",
+        "name": "뚝섬",
+        "roman": "Ttukseom",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "210",
+        "prev": "성수",
+        "next": "한양대"
+      }
+    },
+    {
+      "id": "stn-ujangsan",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "우장산",
+      "aliases": [],
+      "lat": 37.548864,
+      "lon": 126.83633,
+      "line_numbers": {
+        "5": "516"
+      },
+      "sign": {
+        "type": "station",
+        "name": "우장산",
+        "roman": "Ujangsan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "516",
+        "prev": "발산",
+        "next": "화곡"
+      }
+    },
+    {
+      "id": "stn-vhs-medical-center",
+      "kind": "station",
+      "region": "SEOUL_GANGDONG",
+      "label": "중앙보훈병원",
+      "aliases": [],
+      "lat": 37.528807,
+      "lon": 127.148488,
+      "line_numbers": {
+        "9": "938"
+      },
+      "sign": {
+        "type": "station",
+        "name": "중앙보훈병원",
+        "roman": "VHS Medical Center",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "938",
+        "prev": "둔촌오륜",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-wangsimni",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "왕십리",
+      "aliases": [
+        "성동구청"
+      ],
+      "lat": 37.561289,
+      "lon": 127.037061,
+      "line_numbers": {
+        "2": "208",
+        "5": "540",
+        "수인분당": null,
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "왕십리",
+        "roman": "Wangsimni",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          },
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "2",
+        "number": "208",
+        "prev": "한양대",
+        "next": "상왕십리"
+      }
+    },
+    {
+      "id": "stn-wolgok",
+      "kind": "station",
+      "region": "SEOUL_SEONGBUK",
+      "label": "월곡",
+      "aliases": [
+        "동덕여대"
+      ],
+      "lat": 37.60192,
+      "lon": 127.041492,
+      "line_numbers": {
+        "6": "641"
+      },
+      "sign": {
+        "type": "station",
+        "name": "월곡",
+        "roman": "Wolgok",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "641",
+        "prev": "고려대",
+        "next": "상월곡"
+      }
+    },
+    {
+      "id": "stn-wolgye",
+      "kind": "station",
+      "region": "SEOUL_NOWON",
+      "label": "월계",
+      "aliases": [],
+      "lat": 37.633114,
+      "lon": 127.058835,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "월계",
+        "roman": "Wolgye",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "녹천",
+        "next": "광운대"
+      }
+    },
+    {
+      "id": "stn-world-cup-stadium",
+      "kind": "station",
+      "region": "SEOUL_MAPO",
+      "label": "월드컵경기장",
+      "aliases": [
+        "성산"
+      ],
+      "lat": 37.569439,
+      "lon": 126.899077,
+      "line_numbers": {
+        "6": "619"
+      },
+      "sign": {
+        "type": "station",
+        "name": "월드컵경기장",
+        "roman": "World Cup Stadium",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "619",
+        "prev": "디지털미디어시티",
+        "next": "마포구청"
+      }
+    },
+    {
+      "id": "stn-yaksu",
+      "kind": "station",
+      "region": "SEOUL_JUNG",
+      "label": "약수",
+      "aliases": [],
+      "lat": 37.554554,
+      "lon": 127.010858,
+      "line_numbers": {
+        "3": "333",
+        "6": "633"
+      },
+      "sign": {
+        "type": "station",
+        "name": "약수",
+        "roman": "Yaksu",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "3",
+        "number": "333",
+        "prev": "동대입구",
+        "next": "금호"
+      }
+    },
+    {
+      "id": "stn-yangcheon-gu-office",
+      "kind": "station",
+      "region": "SEOUL_YANGCHEON",
+      "label": "양천구청",
+      "aliases": [],
+      "lat": 37.512329,
+      "lon": 126.865593,
+      "line_numbers": {
+        "2": "234-2"
+      },
+      "sign": {
+        "type": "station",
+        "name": "양천구청",
+        "roman": "Yangcheon-gu Office",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "234-2",
+        "prev": "도림천",
+        "next": "신정네거리"
+      }
+    },
+    {
+      "id": "stn-yangcheon-hyanggyo",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "양천향교",
+      "aliases": [],
+      "lat": 37.568333,
+      "lon": 126.841389,
+      "line_numbers": {
+        "9": "906"
+      },
+      "sign": {
+        "type": "station",
+        "name": "양천향교",
+        "roman": "Yangcheon Hyanggyo",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "906",
+        "prev": "마곡나루",
+        "next": "가양"
+      }
+    },
+    {
+      "id": "stn-yangjae",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "양재",
+      "aliases": [
+        "서초구청"
+      ],
+      "lat": 37.48458,
+      "lon": 127.03423,
+      "line_numbers": {
+        "3": "342",
+        "신분당": "D08"
+      },
+      "sign": {
+        "type": "station",
+        "name": "양재",
+        "roman": "Yangjae",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "3",
+        "number": "342",
+        "prev": "남부터미널",
+        "next": "매봉"
+      }
+    },
+    {
+      "id": "stn-yangjae-citizens-forest",
+      "kind": "station",
+      "region": "SEOUL_SEOCHO",
+      "label": "양재시민의숲",
+      "aliases": [
+        "매헌"
+      ],
+      "lat": 37.470964,
+      "lon": 127.03842,
+      "line_numbers": {
+        "신분당": "D09"
+      },
+      "sign": {
+        "type": "station",
+        "name": "양재시민의숲",
+        "roman": "Yangjae Citizen's Forest",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D09",
+        "prev": "양재",
+        "next": "청계산입구"
+      }
+    },
+    {
+      "id": "stn-yangpyeong",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "양평",
+      "aliases": [],
+      "lat": 37.525614,
+      "lon": 126.886177,
+      "line_numbers": {
+        "5": "522"
+      },
+      "sign": {
+        "type": "station",
+        "name": "양평",
+        "roman": "Yangpyeong",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "522",
+        "prev": "오목교",
+        "next": "영등포구청"
+      }
+    },
+    {
+      "id": "stn-yangwon",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "양원",
+      "aliases": [],
+      "lat": 36.963729,
+      "lon": 129.091321,
+      "line_numbers": {
+        "경의중앙": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "양원",
+        "roman": "Yangwon",
+        "lines": [
+          {
+            "id": "경의중앙",
+            "label": "경의중앙선"
+          }
+        ],
+        "main_line": "경의중앙",
+        "number": null,
+        "prev": "망우",
+        "next": "구리"
+      }
+    },
+    {
+      "id": "stn-yeokchon",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "역촌",
+      "aliases": [],
+      "lat": 37.60605,
+      "lon": 126.922764,
+      "line_numbers": {
+        "6": "611"
+      },
+      "sign": {
+        "type": "station",
+        "name": "역촌",
+        "roman": "Yeokchon",
+        "lines": [
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "6",
+        "number": "611",
+        "prev": "응암",
+        "next": "불광"
+      }
+    },
+    {
+      "id": "stn-yeoksam",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "역삼",
+      "aliases": [],
+      "lat": 37.500658,
+      "lon": 127.03643,
+      "line_numbers": {
+        "2": "221"
+      },
+      "sign": {
+        "type": "station",
+        "name": "역삼",
+        "roman": "Yeoksam",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "221",
+        "prev": "강남",
+        "next": "선릉"
+      }
+    },
+    {
+      "id": "stn-yeomchang",
+      "kind": "station",
+      "region": "SEOUL_GANGSEO",
+      "label": "염창",
+      "aliases": [],
+      "lat": 37.546944,
+      "lon": 126.874722,
+      "line_numbers": {
+        "9": "910"
+      },
+      "sign": {
+        "type": "station",
+        "name": "염창",
+        "roman": "Yeomchang",
+        "lines": [
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "9",
+        "number": "910",
+        "prev": "등촌",
+        "next": "신목동"
+      }
+    },
+    {
+      "id": "stn-yeongdeungpo",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "영등포",
+      "aliases": [],
+      "lat": 37.515756,
+      "lon": 126.907411,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "영등포",
+        "roman": "Yeongdeungpo",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "신길",
+        "next": "신도림"
+      }
+    },
+    {
+      "id": "stn-yeongdeungpo-gu-office",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "영등포구청",
+      "aliases": [],
+      "lat": 37.525766,
+      "lon": 126.896627,
+      "line_numbers": {
+        "2": "236",
+        "5": "523"
+      },
+      "sign": {
+        "type": "station",
+        "name": "영등포구청",
+        "roman": "Yeongdeungpo-gu Office",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "2",
+        "number": "236",
+        "prev": "당산",
+        "next": "문래"
+      }
+    },
+    {
+      "id": "stn-yeongdeungpo-market",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "영등포시장",
+      "aliases": [],
+      "lat": 37.52276,
+      "lon": 126.905143,
+      "line_numbers": {
+        "5": "524"
+      },
+      "sign": {
+        "type": "station",
+        "name": "영등포시장",
+        "roman": "Yeongdeungpo Market",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "524",
+        "prev": "영등포구청",
+        "next": "신길"
+      }
+    },
+    {
+      "id": "stn-yeonsinnae",
+      "kind": "station",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "연신내",
+      "aliases": [],
+      "lat": 37.619295,
+      "lon": 126.920959,
+      "line_numbers": {
+        "3": "321",
+        "6": "614"
+      },
+      "sign": {
+        "type": "station",
+        "name": "연신내",
+        "roman": "Yeonsinnae",
+        "lines": [
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          }
+        ],
+        "main_line": "3",
+        "number": "321",
+        "prev": "구파발",
+        "next": "불광"
+      }
+    },
+    {
+      "id": "stn-yeouido",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "여의도",
+      "aliases": [],
+      "lat": 37.521678,
+      "lon": 126.924318,
+      "line_numbers": {
+        "5": "526",
+        "9": "915"
+      },
+      "sign": {
+        "type": "station",
+        "name": "여의도",
+        "roman": "Yeouido",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
+        ],
+        "main_line": "5",
+        "number": "526",
+        "prev": "신길",
+        "next": "여의나루"
+      }
+    },
+    {
+      "id": "stn-yeouinaru",
+      "kind": "station",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "여의나루",
+      "aliases": [],
+      "lat": 37.527045,
+      "lon": 126.932807,
+      "line_numbers": {
+        "5": "527"
+      },
+      "sign": {
+        "type": "station",
+        "name": "여의나루",
+        "roman": "Yeouinaru",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "527",
+        "prev": "여의도",
+        "next": "마포"
+      }
+    },
+    {
+      "id": "stn-yongdap",
+      "kind": "station",
+      "region": "SEOUL_SEONGDONG",
+      "label": "용답",
+      "aliases": [],
+      "lat": 37.562066,
+      "lon": 127.050879,
+      "line_numbers": {
+        "2": "211-1"
+      },
+      "sign": {
+        "type": "station",
+        "name": "용답",
+        "roman": "Yongdap",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "211-1",
+        "prev": "성수",
+        "next": "신답"
+      }
+    },
+    {
+      "id": "stn-yongdu",
+      "kind": "station",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "용두",
+      "aliases": [
+        "동대문구청"
+      ],
+      "lat": 37.574012,
+      "lon": 127.03811,
+      "line_numbers": {
+        "2": "211-3"
+      },
+      "sign": {
+        "type": "station",
+        "name": "용두",
+        "roman": "Yongdu",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "211-3",
+        "prev": "신답",
+        "next": "신설동"
+      }
+    },
+    {
+      "id": "stn-yongmasan",
+      "kind": "station",
+      "region": "SEOUL_JUNGNANG",
+      "label": "용마산",
+      "aliases": [
+        "용마폭포공원"
+      ],
+      "lat": 37.573752,
+      "lon": 127.086802,
+      "line_numbers": {
+        "7": "723"
+      },
+      "sign": {
+        "type": "station",
+        "name": "용마산",
+        "roman": "Yongmasan",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "723",
+        "prev": "사가정",
+        "next": "중곡"
+      }
+    },
+    {
+      "id": "stn-yongsan",
+      "kind": "station",
+      "region": "SEOUL_YONGSAN",
+      "label": "용산",
+      "aliases": [],
+      "lat": 37.52989,
+      "lon": 126.964775,
+      "line_numbers": {
+        "1": null
+      },
+      "sign": {
+        "type": "station",
+        "name": "용산",
+        "roman": "Yongsan",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "남영",
+        "next": "노량진"
+      }
+    }
+  ]
+}
