@@ -870,3 +870,4 @@
 - **안전성:** 이미지·오디오·`text/event-stream` 등은 Starlette 기본 제외 형식이라 다시 압축하지 않는다. WebSocket은 `scope.type`이 `http`가 아니라 그대로 통과(기존 WS 테스트 전부 통과). 정적 파일은 JS·CSS·JSON만 줄고 `Cache-Control` 헤더는 그대로다. `Accept-Encoding`에 gzip이 없으면 압축하지 않고 `Vary: Accept-Encoding`이 붙는다.
 - **테스트:** `test_places_list_is_gzipped`, `test_gzip_for_big_text_but_not_images_or_small_files`.
 
+- **ADR-130 갱신(2026-12-10, 사용자: "맵 밖으로"):** 모바일(<960px)에서는 HUD 버튼(꾸미기·음악·장소·건의함)을 맵 위에 겹치지 않고, 맵(캔버스) 바깥 위쪽 띠에 한 줄로 둔다. 왼쪽 세로 줄 안은 맵 왼쪽 구석, 승강장 안내판, 캐릭터를 가려서 폐기한다. 데스크톱은 그대로 둔다.
