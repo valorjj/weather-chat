@@ -119,6 +119,8 @@ describe('구운 밤 불빛 외벽 (hanok_old_town, T68)', () => {
     expect(bakedGlowKey('decor_street_row_v1')).toBeNull();
     expect(bakedGlowKey('decor_park_far_v0')).toBeNull();
     expect(bakedGlowKey('decor_hanok_wall')).toBeNull();
+    expect(bakedGlowKey('decor_alley_row_v3')).toBe('decor_alley_glow_v3'); // 을지로 레트로 골목(T70)
+    expect(bakedGlowKey('decor_alley_row_v0')).toBeNull();
   });
 });
 

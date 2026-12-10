@@ -430,3 +430,7 @@ weather-chat/
 ### modern_cbd 템플릿 (T69)
 
 - 맵 `modern_cbd_v{0..2}.json`(30x20), 타일 `cbd_tiles`, 외벽 `decor_cbd_wall_v{n}`, 바닥 덮개 `decor_cbd_ground_v{n}`. 클라이언트 계열 `cbd`, 야근 창 표 `cbdWindows.ts`(생성). B는 `bus_lane` + `taxi_every` 속성. 상세는 ADR-144~146.
+
+### alley_market 을지로 변형 (T70, ADR-147~149)
+
+- 맵 `alley_market_v3.json`(30x20)은 변형 0~2와 같은 바닥·슬롯이다. 외벽 `decor_alley_row_v3`는 밤 창 표 대신 구운 덧그림 `decor_alley_glow_v3`를 쓴다(`bakedGlowKey`, hanok과 같은 방식). 서버 `SEAT_DECOR`·클라이언트 `sit.ts`에 `eul_table`(64x32, 밑동 4칸), 밤 백열등은 `PlazaScene.refreshNightStatics`가 `EUL_TABLE_BULB`에 붙인다. 변형 3일 때만 `variantDecorNames`가 `eul_table`·`eul_crates`·`alley_glow_v3`를 더 불러온다.

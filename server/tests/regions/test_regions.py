@@ -145,10 +145,11 @@ PARK_PLACES = {
 def test_template_assignment_is_the_confirmed_twelve_and_sixteen():
     """ADR-110: 골목 12곳·공원 16곳만 해당 템플릿이고 나머지는 station_cross(강남 변형 0)."""
     got = {p.id for p in all_places() if p.template == "alley_market"}
-    assert got == ALLEY_PLACES
+    assert got == ALLEY_PLACES | {"office-euljiro"}  # T70: 을지로
+    assert {p.variant for p in all_places() if p.id in ALLEY_PLACES} <= {0, 1, 2}
     assert {p.id for p in all_places() if p.template == "riverside_park"} == PARK_PLACES
     others = ALLEY_PLACES | PARK_PLACES
-    others |= {"office-gwanghwamun"}  # T68: 광화문·종로는 hanok_old_town
+    others |= {"office-gwanghwamun", "office-euljiro"}  # T68 hanok, T70 alley 변형 3
     others |= {f"office-{s}" for s in CBD_SLUGS}  # T69: 오피스 지구 14곳은 modern_cbd
     rest = {p.template for p in all_places() if p.kind != "station" and p.id not in others}
     assert rest == {"station_cross"}
@@ -173,7 +174,7 @@ def test_variants_in_range_and_neighbors_differ_within_template():
             assert p.variant == 0  # 지하 승강장은 변형 하나
             continue
         three = ("alley_market", "riverside_park", "hanok_old_town", "modern_cbd")
-        limit = 3 if p.template in three else 6
+        limit = 4 if p.template == "alley_market" else 3 if p.template in three else 6
         assert 0 <= p.variant < limit, p.id
     for a, b in tool.adjacent_pairs():
         pa, pb = pid(a), pid(b)
@@ -183,7 +184,7 @@ def test_variants_in_range_and_neighbors_differ_within_template():
 
 # 오피스 지구(T65, ADR-138)
 # modern_cbd(T69, ADR-144): 변형 0 판교형 / 1 초고층형 / 2 지식산업센터형.
-# 광화문·종로(hanok_old_town)·을지로(station_cross)는 빠진다
+# 광화문·종로(hanok_old_town)·을지로(alley_market 변형 3)는 빠진다
 CBD_VARIANT_OF = {
     "pangyo": 0, "magok": 0, "sangam": 0, "yeongtong": 0, "giheung": 0,
     "teheran": 1, "yeouido": 1, "samseong": 1, "jamsil": 1, "yongsan": 1, "seocho": 1,
@@ -211,11 +212,12 @@ def test_sixteen_office_places_exist_and_use_valid_regions():
     for p in offices:
         assert p.region in codes and 0 <= p.variant < 6
         # T68(ADR-141): 광화문·종로 hanok_old_town 변형 0, T69(ADR-144): 14곳 modern_cbd,
-        # 나머지(을지로)는 아직 station_cross
-        hanok = p.id == "office-gwanghwamun"
+        # T70(ADR-147): 을지로 alley_market 변형 3
         slug = p.id.removeprefix("office-")
-        if hanok:
+        if slug == "gwanghwamun":
             expect = ("hanok_old_town", 0)
+        elif slug == "euljiro":
+            expect = ("alley_market", 3)
         elif slug in CBD_VARIANT_OF:
             expect = ("modern_cbd", CBD_VARIANT_OF[slug])
         else:

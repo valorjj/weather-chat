@@ -16,7 +16,10 @@ const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangna
 /** station_cross 변형 수(tools/map_variants.py, ADR-100). 변형 0 = 강남 맵, 1~ = station_cross_v{n} */
 export const STATION_CROSS_VARIANTS = 6;
 /** alley_market 변형 수(R12, ADR-109). 맵은 변형 0도 alley_market_v0 */
-export const ALLEY_MARKET_VARIANTS = 3;
+export const ALLEY_MARKET_VARIANTS = 4;
+/** alley_market 변형 3 = 을지로 레트로 골목(T70, ADR-147). 외벽 줄 alley_row_v3 에 구운 밤 불빛 alley_glow_v3 와 전용 소품(포장마차 테이블·맥주 박스)이 따라온다 */
+export const EULJIRO_VARIANT = 3;
+export const EULJIRO_DECOR = ['eul_table', 'eul_crates', 'alley_glow_v3'] as const;
 /** riverside_park 변형 수(R14, ADR-112). 맵은 변형 0도 riverside_park_v0 */
 export const RIVERSIDE_PARK_VARIANTS = 3;
 /** subway_platform 변형 수(R18, ADR-120). 지하철역 307곳이 변형 0 하나를 쓰고 노선색만 바뀐다. 맵은 subway_platform_v0 */
@@ -94,11 +97,11 @@ export const HANOK_GROUND_NAMES = Array.from({ length: HANOK_OLD_TOWN_VARIANTS }
 export const CBD_COMMON_DECOR = ['cbd_planter_88', 'cbd_planter_40', 'cbd_planter_80', 'cbd_planter_128', 'cbd_tree_a', 'cbd_tree_b', 'cbd_sculpture', 'cbd_cube', 'cbd_kiosk', 'cbd_bikes'] as const;
 export const CBD_WALL_NAMES = Array.from({ length: MODERN_CBD_VARIANTS }, (_, i) => `cbd_wall_v${i}` as const);
 export const CBD_GROUND_NAMES = Array.from({ length: MODERN_CBD_VARIANTS }, (_, i) => `cbd_ground_v${i}` as const);
-export type DecorName = (typeof DECOR_NAMES)[number] | (typeof SUBWAY_COMMON_DECOR)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | (typeof HANOK_COMMON_DECOR)[number] | (typeof CBD_COMMON_DECOR)[number] | `cbd_wall_v${number}` | `cbd_ground_v${number}` | `hanok_wall_v${number}` | `hanok_glow_v${number}` | `hanok_ground_v${number}` | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
+export type DecorName = (typeof DECOR_NAMES)[number] | (typeof SUBWAY_COMMON_DECOR)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof EULJIRO_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | (typeof HANOK_COMMON_DECOR)[number] | (typeof CBD_COMMON_DECOR)[number] | `cbd_wall_v${number}` | `cbd_ground_v${number}` | `hanok_wall_v${number}` | `hanok_glow_v${number}` | `hanok_ground_v${number}` | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
 
 export function isDecorName(v: unknown): v is DecorName {
   return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v)
-    || (ALLEY_COMMON_DECOR as readonly string[]).includes(v) || (ALLEY_ROW_NAMES as readonly string[]).includes(v)
+    || (ALLEY_COMMON_DECOR as readonly string[]).includes(v) || (EULJIRO_DECOR as readonly string[]).includes(v) || (ALLEY_ROW_NAMES as readonly string[]).includes(v)
     || (SUBWAY_COMMON_DECOR as readonly string[]).includes(v) || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v)
     || (HANOK_COMMON_DECOR as readonly string[]).includes(v) || (HANOK_WALL_NAMES as readonly string[]).includes(v) || (HANOK_GLOW_NAMES as readonly string[]).includes(v) || (HANOK_GROUND_NAMES as readonly string[]).includes(v)
     || (CBD_COMMON_DECOR as readonly string[]).includes(v) || (CBD_WALL_NAMES as readonly string[]).includes(v) || (CBD_GROUND_NAMES as readonly string[]).includes(v));
@@ -112,7 +115,7 @@ export function isGroundDecor(name: string): boolean {
 /** 장소가 시작 때 불러온 것 말고 새로 필요로 하는 decor 그림 이름(station_cross 변형 0이면 없다: 처음부터 로드돼 있다) */
 export function variantDecorNames(p: { template?: string; variant?: number } | null | undefined): DecorName[] {
   const v = p?.variant ?? 0;
-  if (p?.template === 'alley_market') return [...ALLEY_COMMON_DECOR, `alley_row_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`];
+  if (p?.template === 'alley_market') { const n = validVariant(v, ALLEY_MARKET_VARIANTS); return [...ALLEY_COMMON_DECOR, `alley_row_v${n}`, ...(n === EULJIRO_VARIANT ? EULJIRO_DECOR : [])]; }
   if (p?.template === 'subway_platform') return [...SUBWAY_COMMON_DECOR];
   if (p?.template === 'hanok_old_town') { const n = validVariant(v, HANOK_OLD_TOWN_VARIANTS); return [...HANOK_COMMON_DECOR, `hanok_wall_v${n}`, `hanok_glow_v${n}`, `hanok_ground_v${n}`]; }
   if (p?.template === 'modern_cbd') { const n = validVariant(v, MODERN_CBD_VARIANTS); return [...CBD_COMMON_DECOR, `cbd_wall_v${n}`, `cbd_ground_v${n}`]; }

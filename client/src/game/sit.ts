@@ -6,14 +6,14 @@ export const SEAT_RISE_PX = 18;
 /** 앉은 스프라이트 depth: 벤치 그림 아래 가장자리(= 벤치 앞 칸 윗변 y)보다 1 크게 해 벤치 위에 그린다 */
 export const SEAT_DEPTH_OFFSET = 1;
 
-/** 맵 objects의 벤치(decor_image name 'bench'·'bench_metal'(쇠 벤치, ADR-133)·'bench_stone'(돌 벤치, hanok_old_town ADR-141)·'bus_stop')가 차지하는 밑동 칸(그림 맨 아랫줄)들. 서버 Tilemap.benches 와 같은 규칙. */
+/** 맵 objects의 벤치(decor_image name 'bench'·'bench_metal'(쇠 벤치, ADR-133)·'bench_stone'(돌 벤치, hanok_old_town ADR-141)·'eul_table'(포장마차 테이블 세트, 을지로 ADR-147)·'bus_stop')가 차지하는 밑동 칸(그림 맨 아랫줄)들. 서버 Tilemap.benches 와 같은 규칙. */
 export function benchBaseTiles(
   objects: ReadonlyArray<{ name?: string; type?: string; x?: number; y?: number; width?: number; height?: number }>,
   tileSize: number,
 ): Tile[] {
   const out: Tile[] = [];
   for (const o of objects) {
-    if (o.type !== 'decor_image' || o.name !== 'bench' && o.name !== 'bench_metal' && o.name !== 'bench_stone' && o.name !== 'bus_stop') continue;
+    if (o.type !== 'decor_image' || o.name !== 'bench' && o.name !== 'bench_metal' && o.name !== 'bench_stone' && o.name !== 'eul_table' && o.name !== 'bus_stop') continue;
     const x = Math.floor((o.x ?? 0) / tileSize);
     const baseY = Math.floor(((o.y ?? 0) + (o.height ?? tileSize)) / tileSize) - 1;
     const cols = Math.max(1, Math.floor((o.width ?? tileSize) / tileSize));

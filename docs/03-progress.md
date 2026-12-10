@@ -798,3 +798,11 @@
 - **변경 파일:** tools/build_modern_cbd.py, map_variants.py, build_regions.py(OFFICE_CBD), build_modern_cbd_pixellab.py(CAP), regions.json, manifest.ts, mapFeatures.ts, traffic.ts, buildingLights.ts, todFx.ts, PlazaScene.ts, animals.ts, animalsFx.ts, hub.py(주석), 테스트(test_modern_cbd.py 등), 생성 에셋.
 - **검증:** 서버 pytest 750 passed, ruff 통과. 클라이언트 tsc 깨끗, vitest 전부 통과. `build_regions.py --check` OK. 빌더 두 번 실행 동일. 화면: A 낮·밤, B 낮·밤·버스 흐름·비, C 낮·비, 375px 확인.
 - **남은 이슈:** (1) 밤 야근 창 불빛이 A는 작아 눈에 잘 안 띔, B가 가장 뚜렷. (2) B 도로는 신호·횡단보도·택시 승강장 없이 흐르기만 함. (3) 벤치 앉기는 서버/클라 테스트(BFS)로만 확인, 화면 직접 앉기는 못 함. (4) 성수·광화문 등 T68 변경과 regions.json diff가 섞여 있음.
+
+## (2026-12-11) T70 을지로 `alley_market` 변형 3 — 레트로 골목 (ADR-147~149, 미배포·커밋 안 함)
+
+- **완료:** 오피스 지구 을지로(`office-euljiro`)를 `alley_market` 새 변형 3으로 교체. 위쪽 외벽 띠(인쇄소·공구상가·조명가게·노가리 선술집: 셔터·타일·실외기·전선·세로 간판·세로 네온), 포장마차 테이블 세트 2개(앉기 8칸), 맥주 박스 더미, 밤 구운 불빛 + 테이블 백열등. 기존 골목 12곳은 변형 0~2 그대로.
+- **PixelLab:** 4회 호출(외벽 160x48 3장 + 소품 48x32 1장), 추정 23회(상한 40 가드). 잔액 시작 772 -> 끝 749. 게임에는 공구상가·조명가게 외벽 2장만 사용(인쇄소 외벽은 윗단만 어두워 코드로 대체, 테이블 그림은 품질 미달로 코드로 그림). 키는 출력하지 않음.
+- **변경 파일:** 새로 `tools/build_euljiro.py`, `tools/build_euljiro_pixellab.py`, `tools/third_party/pixellab_euljiro/`, `client/src/game/eulNight.ts`(생성), `client/public/assets/{decor/alley_row_v3,alley_glow_v3,eul_table,eul_crates}.png`, `maps/alley_market_v3.json`. 수정 `tools/{map_variants,build_alley_market,build_regions}.py`, `server/app/{regions/regions.json,room/tilemap.py}`, `server/tests/{regions/test_regions,room/test_alley_market,room/test_hanok_old_town}.py`, `client/src/{assets/manifest.ts,assets/assets.test.ts,game/sit.ts,game/sit.test.ts,game/buildingLights.ts,game/buildingLights.test.ts,scenes/PlazaScene.ts}`, 문서(02·04·06·10·12, CREDITS).
+- **검증:** `uv run pytest -q` 756 passed, `ruff check` 통과. 클라이언트 `tsc --noEmit` 깨끗, `vitest` 724 passed(을지로 결정적 출력·맵 연결·앉기 칸·구운 불빛 키·BFS). `build_regions.py --check` OK. 화면(데모 8109·Vite 5202): 을지로 낮·밤(`?tod=night`)·비·앉기(포장마차 의자 착석 확인)·375px, 기존 골목(마포구) 그대로.
+- **남은 이슈:** (1) 브라우저 패널이 1fps라 걷기·앉는 모션은 정지 화면으로만 확인. (2) 밤 네온은 전광판이 가린 영역에는 번짐이 없다. (3) 고양이 벤치 자리 규칙에 `eul_table`은 넣지 않음. (4) 이름판 뒤 가운데 상가 두 채는 거의 가려져 간판만 읽힌다.

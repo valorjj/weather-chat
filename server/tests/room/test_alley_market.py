@@ -12,7 +12,7 @@ from app.room.tilemap import TilemapError, check_common_rules, load_tilemap, par
 
 SETTINGS = Settings(_env_file=None)
 TEMPLATE = "alley_market"
-VARIANTS = [0, 1, 2]
+VARIANTS = [0, 1, 2, 3]  # 3 = 을지로 레트로 골목(T70, ADR-147, tools/build_euljiro.py)
 SLOT_TYPES = ("spawn", "board", "prop_stand", "billboard", "place_sign")
 
 
@@ -109,7 +109,8 @@ def test_decor_files_exist(variant):
 def test_hub_loads_each_places_map_and_variants_differ():
     keys = {(p.template, p.variant) for p in all_places()}
     maps = load_template_maps(keys, SETTINGS)
-    assert maps[(TEMPLATE, 0)].blocked != maps[(TEMPLATE, 1)].blocked != maps[(TEMPLATE, 2)].blocked
+    blocked = [maps[(TEMPLATE, v)].blocked for v in VARIANTS]
+    assert all(a != b for a, b in zip(blocked, blocked[1:], strict=False))
     assert maps[(TEMPLATE, 0)] is not maps[(DEFAULT_TEMPLATE, 0)]
 
 
@@ -121,3 +122,27 @@ def test_rule_violation_fails_check():
         col["data"][y * 30 + 12] = 1
     with pytest.raises(TilemapError):
         check_common_rules(parse_tilemap(raw))
+
+
+def test_euljiro_variant_seats_reachable_and_existing_variants_untouched():
+    """T70: 을지로 변형(3) 포장마차 테이블(eul_table)은 앉는 자리, 스폰에서 BFS 로 모두 간다."""
+    from app.room.tilemap import SEAT_DECOR
+
+    assert "eul_table" in SEAT_DECOR
+    raw = _raw(TEMPLATE, 3)
+    tables = [o for o in _objects(raw) if o["name"] == "eul_table"]
+    assert len(tables) == 2 and all((o["width"], o["height"]) == (64, 32) for o in tables)
+    m = load_tilemap(template_map_path(TEMPLATE, 3, SETTINGS))
+    assert len(m.benches) == 8  # 테이블 세트 4칸 x 2
+    seen, q = {m.spawns[0]}, deque([m.spawns[0]])
+    while q:
+        x, y = q.popleft()
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if n not in seen and m.is_walkable(*n):
+                seen.add(n)
+                q.append(n)
+    seats = [(bx, by + 1) for bx, by in m.benches]
+    assert seats and all(s in seen and m.can_sit_at(*s) for s in seats)
+    # 변형 3 의 맵 이름은 기존 변형 파일과 겹치지 않고, 기존 변형 0~2 에는 포장마차 소품이 없다
+    for v in (0, 1, 2):
+        assert not [o for o in _objects(_raw(TEMPLATE, v)) if o["name"].startswith("eul_")]

@@ -53,7 +53,7 @@ def _reach(m, start):
 def test_gwanghwamun_uses_variant_zero_and_stone_bench_is_a_seat():
     p = get_place("office-gwanghwamun")
     assert (p.template, p.variant) == (TEMPLATE, 0)
-    assert get_place("office-euljiro").template == DEFAULT_TEMPLATE  # 을지로는 아직 결정 전
+    assert get_place("office-euljiro").template == "alley_market"  # 을지로는 레트로 골목(T70)
     assert "bench_stone" in SEAT_DECOR
     for v in VARIANTS:
         assert template_map_path(TEMPLATE, v, SETTINGS).name == f"hanok_old_town_v{v}.json"

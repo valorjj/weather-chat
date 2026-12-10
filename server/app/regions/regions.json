@@ -1114,8 +1114,8 @@
       "kind": "office",
       "region": "SEOUL_JUNG",
       "label": "을지로",
-      "template": "station_cross",
-      "variant": 4,
+      "template": "alley_market",
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "을지로",

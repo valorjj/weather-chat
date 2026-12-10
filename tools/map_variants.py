@@ -35,7 +35,9 @@ ALLEY_MARKET_VARIANTS = [
     (1, ("hardware", "market", "house"), (0, 1, 2), "stalls"),
     (2, ("market", "hardware", "house"), (2, 0, 1), "quiet"),
 ]
-ALLEY_VARIANT_COUNT = len(ALLEY_MARKET_VARIANTS)
+# 변형 3 = 을지로 레트로 골목(T70, ADR-147): 외벽·소품·배치가 달라 위 표에 넣지 않고 tools/build_euljiro.py 가 따로 만든다(바닥·담장·슬롯은 변형 0~2 와 같다).
+EULJIRO_VARIANT = 3
+ALLEY_VARIANT_COUNT = len(ALLEY_MARKET_VARIANTS) + 1
 
 
 # ── riverside_park (하천·공원 산책로, R14, ADR-112) ─────────────────────

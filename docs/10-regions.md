@@ -670,3 +670,10 @@ id는 client `LINE_STYLES` 키와 같다. 매핑 없는 서울 행이 생기면 
 ## T69 오피스 14곳 템플릿 교체
 
 - `modern_cbd` 변형0: 판교테크노밸리·마곡·상암DMC·수원 영통·용인 기흥 / 변형1: 강남·테헤란로·여의도·삼성동·잠실·용산·서초·교대 / 변형2: 가산디지털단지·구로디지털단지·성수. 정의는 `tools/build_regions.py`의 `OFFICE_CBD`.
+
+## 21. T70 — 을지로 `alley_market` 변형 3 (레트로 골목, 2026-12-11, ADR-147~149)
+
+- `office-euljiro`: `station_cross` 변형 4 -> `alley_market` 변형 3(`tools/map_variants.py`의 `EULJIRO_VARIANT`, 배정은 `tools/build_regions.py`의 `OFFICE_ALLEY`). 기존 골목 12곳은 변형 0~2 그대로이며 변형 수 상수만 4가 됐다(`ALLEY_VARIANT_COUNT`, 클라이언트 `ALLEY_MARKET_VARIANTS`).
+- 위쪽 외벽 띠: 인쇄소·공구상가·조명가게·노가리 선술집(타일 외벽, 셔터, 실외기, 전선, 세로 간판과 네온). 바닥·충돌·앉기·동물·밤 불빛 규칙은 기존 골목 그대로이고, 벤치 자리에 포장마차 테이블 세트 2개(앉는 칸 8개)를 둔다. 서버 `SEAT_DECOR`에 `eul_table` 추가.
+- 이름판은 기존 골목 템플릿 방식(파란 표지판, 슬롯 (152,0,176,66)) 그대로. 전광판 슬롯(362,2,116,36)에 가려지는 위쪽을 피해 네온 간판은 x328~362 띠와 전광판 아래에 둔다.
+- 데모에서 보기: 특별한 설정 없이 `office-euljiro`로 들어가면 된다(실제 배정).

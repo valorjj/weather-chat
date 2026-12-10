@@ -63,3 +63,8 @@
 ## modern_cbd (T69)
 
 - `cbd_*` 타일·외벽·바닥·소품: `tools/build_modern_cbd.py`가 생성. 외벽 A의 캠퍼스 조각과 조각상은 PixelLab(후보 단계 생성물, 추가 호출 없음)을 재사용.
+
+## alley_market 을지로 변형 (T70, 변형 3, 레트로 골목)
+
+- 공구상가 외벽(160x48)·조명가게 외벽(160x48): [PixelLab](https://www.pixellab.ai) 2026-12-11 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정) 각 1장. 원본·요청 파라미터·호출 기록 `tools/third_party/pixellab_euljiro/`(`params.json`). 같은 호출에서 나온 인쇄소 외벽·포장마차 테이블 그림 2장은 게임에 쓰지 않았다(원본만 보관). 약관 근거는 위 PixelLab 항목과 같다.
+- 인쇄소·노가리 선술집·가운데 상가 외벽, 셔터·타일·실외기·전선·네온·세로 간판, 포장마차 테이블 세트(`eul_table`), 맥주 박스(`eul_crates`), 밤 불빛(`alley_glow_v3`)은 코드로 그림(`tools/build_euljiro.py`, 외부 에셋 없음). 간판 글자(인쇄·공구·조명·노가리)는 갈무리11(OFL) 11x11 비트맵이며 실제 상호·브랜드·로고는 쓰지 않았다.

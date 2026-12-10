@@ -1003,3 +1003,16 @@
 ## ADR-146: 오피스 배정 표와 같은 계열 변형 전환 (T69, 2026-12-11)
 
 - `build_regions.py`에 `OFFICE_CBD`(14곳 -> 변형)를 따로 두어 T68의 `OFFICE_NEW_TEMPLATE`과 충돌을 피한다. 클라이언트는 `cbd` 계열에서 변형이 도로가 달라 같은 계열 전환에도 features·차량을 다시 만든다. PixelLab 누적 가드는 CAP=100(후보 25 + 본 제작 75).
+
+## ADR-147: 을지로는 `alley_market` 변형 3 — 템플릿 표 밖의 전용 변형 (T70, 2026-12-11)
+
+- 사용자 결정: 을지로는 '레트로 골목'(실제 노포·인쇄 골목 '힙지로'). 기존 `alley_market`의 바닥·담장·충돌·앉기·동물·밤 불빛 규칙을 그대로 쓰는 4번째 변형으로 만든다. 외벽·소품·배치가 달라서 `ALLEY_MARKET_VARIANTS` 표(외벽 줄 순서·배치 이름)에 넣지 않고 `tools/build_euljiro.py`가 따로 조립한다(`map_variants.EULJIRO_VARIANT = 3`, `ALLEY_VARIANT_COUNT`는 표 길이+1). 기존 골목 12곳의 변형·출력은 바이트 그대로다(`build_alley_market.py`는 `check_layout`·`build_map`에 선택 인자 `items`만 추가).
+- 배정은 `build_regions.py`의 `OFFICE_ALLEY = {"euljiro": 3}`(T69의 `OFFICE_CBD`처럼 별도 표라 `OFFICES` 행은 그대로) + `check_offices` 검증. `--check` 통과.
+
+## ADR-148: 포장마차 테이블 세트 `eul_table`을 앉는 decor로 (T70)
+
+- 64x32(4칸 x 2줄): 윗줄은 긴 플라스틱 테이블(술병·안주·냄비·백열등), 아랫줄이 빨간 플라스틱 의자 4개. 벤치와 같은 규칙(밑동=아랫줄, 앉는 칸=밑동 바로 아래)이라 서버 `SEAT_DECOR`·클라이언트 `benchBaseTiles`에 이름만 추가한다. 변형 3에 2세트(앉는 칸 8)라 `len(benches) == 8` 규칙이 그대로 맞는다. 고양이 벤치 자리(`animals.ts`)에는 넣지 않았다(테이블 위에 올라가면 어색). 스폰 -> 모든 앉는 칸 BFS는 `test_alley_market.py::test_euljiro_variant_seats_reachable_and_existing_variants_untouched`가 고정한다.
+
+## ADR-149: 을지로 밤 불빛은 구운 덧그림 + 백열등 번짐 (T70)
+
+- 외벽 창·네온·전구줄은 hanok처럼 `alley_glow_v3.png`(더하기 합성)로 미리 구워 이름판 슬롯을 마스크한다(`bakedGlowKey`가 `decor_alley_row_v3`일 때만 켠다). 변형 0~2는 기존 유리색 창 판정 그대로. 테이블 백열등은 `streetlight`와 같은 번짐을 `eul_table` 그림 안 전구 위치(`EUL_TABLE_BULB`)에 붙인다. 간판은 업종 단어(인쇄·공구·조명·노가리)만, 실제 상호·로고 없음. PixelLab은 외벽 2장만(4회 호출, 추정 23/상한 40, 잔액 772 -> 749, 가드 `tools/build_euljiro_pixellab.py` CAP=40).

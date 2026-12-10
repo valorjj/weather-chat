@@ -17,6 +17,7 @@ import { NO_GAP_FX, gapDemoFromQuery, gapFxPlan, gapView, type GapFxPlan } from 
 import { Animals } from '../game/animalsFx';
 import { NIGHT_LIGHT } from '../game/animals';
 import { TodFx } from '../game/todFx';
+import { EUL_TABLE_BULB } from '../game/eulNight';
 import { HANOK_LANTERN_HEAD } from '../game/hanokNight';
 import { coordOf, parseTod } from '../game/timeOfDay';
 import { Traffic, crosswalkSpan } from '../game/traffic';
@@ -358,6 +359,7 @@ export class PlazaScene extends Phaser.Scene {
       const n = i.getData('decor');
       if (n === 'streetlight') items.push({ img: i, kind: 'streetlight' });
       else if (n === 'hanok_lantern') items.push({ img: i, kind: 'streetlight', head: HANOK_LANTERN_HEAD }); // 청사초롱(hanok_old_town)
+      else if (n === 'eul_table') items.push({ img: i, kind: 'streetlight', head: EUL_TABLE_BULB }); // 포장마차 테이블 백열등(alley_market 을지로 변형)
       else if (i.getData('signal')) items.push({ img: i, kind: 'signal' });
     }
     this.tod.setStatics(items);

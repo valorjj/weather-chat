@@ -14,6 +14,11 @@ describe('benchBaseTiles', () => {
     expect(canSitAt(tiles, 9, 6)).toBe(true);
     expect(seatTileFor(tiles[3])).toEqual({ x: 11, y: 6 });
   });
+  it('포장마차 테이블(eul_table 64x32)은 맨 아랫줄 의자 4칸이 앉는 자리, 앉는 칸은 바로 아래 (을지로, ADR-147)', () => {
+    const tiles = benchBaseTiles([{ type: 'decor_image', name: 'eul_table', x: 224, y: 128, width: 64, height: 32 }], 16);
+    expect(tiles).toEqual([{ x: 14, y: 9 }, { x: 15, y: 9 }, { x: 16, y: 9 }, { x: 17, y: 9 }]);
+    expect(canSitAt(tiles, 15, 10)).toBe(true);
+  });
   it('돌 벤치(bench_stone 32x16)는 밑동 2칸, 앉는 칸은 바로 아래 (hanok_old_town, ADR-141)', () => {
     const tiles = benchBaseTiles([{ type: 'decor_image', name: 'bench_stone', x: 96, y: 208, width: 32, height: 16 }], 16);
     expect(tiles).toEqual([{ x: 6, y: 13 }, { x: 7, y: 13 }]);

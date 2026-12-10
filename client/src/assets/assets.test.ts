@@ -14,6 +14,7 @@ const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
 const script = resolve(clientDir, '../tools/gen_placeholder_assets.py');
 const alleyScript = resolve(clientDir, '../tools/build_alley_market.py');
+const euljiroScript = resolve(clientDir, '../tools/build_euljiro.py');
 const parkScript = resolve(clientDir, '../tools/build_riverside_park.py');
 const subwayScript = resolve(clientDir, '../tools/build_subway_platform.py');
 const hanokScript = resolve(clientDir, '../tools/build_hanok_old_town.py');
@@ -177,6 +178,27 @@ describe('placeholder assets', () => {
     const a = sum();
     execFileSync('python3', [alleyScript]);
     expect(sum()).toBe(a);
+  });
+
+  it('euljiro (alley_market variant 3) tool output is deterministic and wired (T70, ADR-147)', () => {
+    const files = ['decor/alley_row_v3.png', 'decor/alley_glow_v3.png', 'decor/eul_table.png', 'decor/eul_crates.png', 'maps/alley_market_v3.json'].map((f) => join(assetsDir, f));
+    files.push(resolve(clientDir, 'src/game/eulNight.ts'));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [euljiroScript]);
+    const a = sum();
+    execFileSync('python3', [euljiroScript]);
+    expect(sum()).toBe(a);
+    expect(ALLEY_MARKET_VARIANTS).toBe(4);
+    const names = variantDecorNames({ template: 'alley_market', variant: 3 });
+    expect(names).toEqual(expect.arrayContaining(['alley_row_v3', 'alley_glow_v3', 'eul_table', 'eul_crates']));
+    // 기존 골목 변형은 을지로 전용 그림을 불러오지 않는다
+    for (const v of [0, 1, 2]) expect(variantDecorNames({ template: 'alley_market', variant: v }).filter((n) => n.startsWith('eul_') || n === 'alley_glow_v3')).toEqual([]);
+    expect(pngSize(rel(decorUrl('alley_row_v3')))).toEqual([480, 64]);
+    expect(pngSize(rel(decorUrl('alley_glow_v3')))).toEqual([480, 64]);
+    expect(pngSize(rel(decorUrl('eul_table')))).toEqual([64, 32]);
+    const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'alley_market', variant: 3 })), 'utf8'));
+    const tables = map.layers[2].objects.filter((o: { name: string }) => o.name === 'eul_table');
+    expect(tables).toHaveLength(2);
   });
 
   it('alley_market maps: own tileset, no road features, same stage slots as Gangnam, decor files match (R12, ADR-088·109)', () => {

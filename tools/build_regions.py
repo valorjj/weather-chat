@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_variants import ALLEY_VARIANT_COUNT, HANOK_VARIANT_COUNT, MODERN_CBD_VARIANT_COUNT, PARK_VARIANT_COUNT, VARIANT_COUNT  # noqa: E402
+from map_variants import ALLEY_VARIANT_COUNT, EULJIRO_VARIANT, HANOK_VARIANT_COUNT, MODERN_CBD_VARIANT_COUNT, PARK_VARIANT_COUNT, VARIANT_COUNT  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "server" / "app" / "regions" / "regions.json"
 # 기상청 공식 '동네예보지점좌표' 2단계 행 (tools/extract_kma_grid.py가 만든 CSV, ADR-092)
@@ -144,6 +144,8 @@ OFFICE_CBD = {
     "teheran": 1, "yeouido": 1, "samseong": 1, "jamsil": 1, "yongsan": 1, "seocho": 1,
     "gasan": 2, "guro": 2, "seongsu": 2,
 }
+# alley_market 을지로 변형(T70, ADR-147): 레트로 골목(인쇄소·공구상가 셔터, 노포 간판, 네온). 을지로만 쓴다(변형 3, 기존 골목 장소는 변형 0~2).
+OFFICE_ALLEY = {"euljiro": EULJIRO_VARIANT}
 SIGN_TEXT = {"pangyo": "판교 테크노밸리", "gasan": "가산 디지털단지", "guro": "구로 디지털단지"}
 OFFICE_GROUPS = ("core", "it", "media", "gyeonggi")
 
@@ -162,6 +164,9 @@ def check_offices(region_codes: set[str]) -> None:
     for slug, (template, variant) in OFFICE_NEW_TEMPLATE.items():
         if slug not in ids or template != "hanok_old_town" or not 0 <= variant < HANOK_VARIANT_COUNT:
             raise SystemExit(f"오피스 지구 새 템플릿 배정이 올바르지 않습니다: {slug} {template} {variant}")
+    for slug, variant in OFFICE_ALLEY.items():
+        if slug not in ids or slug in OFFICE_NEW_TEMPLATE or slug in OFFICE_CBD or variant != EULJIRO_VARIANT or not 0 <= variant < ALLEY_VARIANT_COUNT:
+            raise SystemExit(f"오피스 지구 alley_market 배정이 올바르지 않습니다: {slug} {variant}")
     for slug, variant in OFFICE_CBD.items():
         if slug not in ids or slug in OFFICE_NEW_TEMPLATE or not 0 <= variant < MODERN_CBD_VARIANT_COUNT:
             raise SystemExit(f"오피스 지구 modern_cbd 배정이 올바르지 않습니다: {slug} {variant}")
@@ -381,7 +386,7 @@ def build() -> dict:
     for slug, label, region, group, en, aliases, lat, lon, variant in OFFICES:
         # 표지판 글자는 판 폭에 끊길 자리를 공백으로 둔다(클라이언트 splitAtBreak): 판교 테크노밸리, 가산 디지털단지
         sign_text = SIGN_TEXT.get(slug, label)
-        template, variant = OFFICE_NEW_TEMPLATE.get(slug) or (("modern_cbd", OFFICE_CBD[slug]) if slug in OFFICE_CBD else ("station_cross", variant))
+        template, variant = OFFICE_NEW_TEMPLATE.get(slug) or (("modern_cbd", OFFICE_CBD[slug]) if slug in OFFICE_CBD else ("alley_market", OFFICE_ALLEY[slug]) if slug in OFFICE_ALLEY else ("station_cross", variant))
         places.append(
             {
                 "id": f"office-{slug}",

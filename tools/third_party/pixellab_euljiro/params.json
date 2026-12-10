@@ -1,0 +1,85 @@
+{
+ "calls": [
+  {
+   "name": "facade_print",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "old three-story retro Korean printing-shop alley building in Euljiro Seoul, worn beige and mint square tile exterior walls, ground floor with a half-open gray corrugated steel roll-up shutter and a rusty metal door, stacks of paper reams inside, upper floors with small barred windows, air conditioner outdoor units and tangled black electric wires, faded paint, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos, no text, no letters",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 7001,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 772.0,
+   "balance_after": 766.0,
+   "balance_diff_mixed": 6.0,
+   "cost": 6
+  },
+  {
+   "name": "facade_tools",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "old two-story Korean hardware and industrial tool shop building in a retro Seoul backstreet, dark green steel shutters and a metal door, pegboard of wrenches and pipes visible, stained concrete and gray tile walls, rusty pipes, air conditioner units, tangled power cables, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos, no text, no letters",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 7002,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 766.0,
+   "balance_after": 760.0,
+   "balance_diff_mixed": 6.0,
+   "cost": 6
+  },
+  {
+   "name": "facade_light",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "old three-story Korean lighting shop building in a retro Seoul alley, ground floor glass window crowded with many hanging pendant lamps and glowing bulbs and chandeliers, warm yellow light, worn brick and tile walls above, tangled wires, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos, no text, no letters",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 7003,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 760.0,
+   "balance_after": 754.0,
+   "balance_diff_mixed": 6.0,
+   "cost": 6
+  },
+  {
+   "name": "prop_table",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "Korean alley street pub outdoor seating seen from the front: a small round red plastic table with a few green beer bottles and a snack plate, two red plastic stools in front of it, a stack of beer crates beside, no text, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos, no text, no letters",
+    "image_size": {
+     "width": 48,
+     "height": 32
+    },
+    "seed": 7004,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 754.0,
+   "balance_after": 749.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  }
+ ]
+}

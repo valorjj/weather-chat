@@ -121,6 +121,7 @@ function parkFarVariant(texKey: string): number | null {
  * 담장 조명·문·한옥 창을 창문 표 대신 구운 그림으로 켜서, 이름판 자리(slot)를 도구가 미리 마스크한다(tools/build_hanok_old_town.py).
  */
 export function bakedGlowKey(texKey: string): string | null {
+  if (texKey === 'decor_alley_row_v3') return 'decor_alley_glow_v3'; // 을지로 레트로 골목(alley_market 변형 3, T70): 네온·백열등·창을 구움
   const m = /^decor_hanok_wall_v(\d+)$/.exec(texKey);
   return m ? `decor_hanok_glow_v${m[1]}` : null;
 }

@@ -268,10 +268,10 @@ def decor_images_for(variant):
     return [("alley_row_v%d" % variant, 0, 0, 30, 4, 4), ("alley_foot_strip", 0, 4, 30, 1, 0), ("alley_walls", 0, 4, 30, 16, 0)] + LAYOUTS[layout]
 
 
-def check_layout(variant):
-    """겹침·이름판 슬롯·스폰 줄을 검사한다(어기면 AssertionError)."""
+def check_layout(variant, items=None):
+    """겹침·이름판 슬롯·스폰 줄을 검사한다(어기면 AssertionError). items: 표에 없는 변형(을지로, build_euljiro.py)의 배치 목록"""
     taken = {}
-    for name, tx, ty, tw, th, base in decor_images_for(variant)[3:]:
+    for name, tx, ty, tw, th, base in (items or decor_images_for(variant))[3:]:
         for yy in range(ty + th - base, ty + th):
             for xx in range(tx, tx + tw):
                 assert (xx, yy) not in taken, f"v{variant}: {name}({tx},{ty}) 밑동이 {taken[(xx, yy)]} 와 겹침"
@@ -284,13 +284,13 @@ def check_layout(variant):
 
 
 # ---------------------------------------------------------------- 맵 JSON
-def build_map(variant):
+def build_map(variant, items=None):
     ground = ground_gids()
     collision = []
     for y in range(H):
         for x in range(W):
             collision.append(COLLISION_GID if (x in (0, W - 1) or y == H - 1 or y < 4) else 0)
-    decor_images = decor_images_for(variant)
+    decor_images = items or decor_images_for(variant)
     for _n, tx, ty, tw, th, base in decor_images:
         for yy in range(ty + th - base, ty + th):
             for xx in range(tx, tx + tw):

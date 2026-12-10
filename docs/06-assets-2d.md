@@ -91,3 +91,9 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
 ## modern_cbd 에셋 (T69)
 
 - `tiles/cbd_tiles.png`, `decor/cbd_wall_v{0..2}.png`(480x64), `decor/cbd_ground_v{0..2}.png`(480x256), 소품 `cbd_planter_{40,80,88,128}`, `cbd_tree_a/b`, `cbd_sculpture`, `cbd_cube`, `cbd_kiosk`, `cbd_bikes`, 맵 `maps/modern_cbd_v{0..2}.json`. 모두 `tools/build_modern_cbd.py`가 결정적으로 생성.
+
+## alley_market 을지로 변형 에셋 (T70, ADR-147~149)
+
+- 변형 3(`maps/alley_market_v3.json`)은 기존 골목 바닥 타일셋 `alley_tiles`·담장·발밑 띠·소품(전봇대·화분·가로등·수레·의자)을 그대로 쓰고, 전용 그림만 더한다: `decor/alley_row_v3.png`(480x64, 낡은 상가 외벽 줄), `decor/alley_glow_v3.png`(480x64, 밤 불빛을 구운 덧그림, 이름판 슬롯 마스크), `decor/eul_table.png`(64x32, 포장마차 테이블+플라스틱 의자 4칸, **앉는 decor**, 밑동=아랫줄 4칸), `decor/eul_crates.png`(32x32, 맥주 박스 더미). 키는 `eul_` 접두사(을지로 전용).
+- 백열등 위치는 빌더가 `client/src/game/eulNight.ts`(`EUL_TABLE_BULB`)로 생성한다. PixelLab 원본은 `tools/third_party/pixellab_euljiro/`. 빌더 `tools/build_euljiro.py`(표준 라이브러리만, 재실행 바이트 동일).
+- 간판은 업종 단어(인쇄·공구·조명·노가리)만 쓴다. 글자 비트맵 9자는 갈무리11을 브라우저 캔버스 12px 격자에서 11x11로 갈무리한 값이다(`GLYPHS`, 기존 `build_alley_market.GLYPHS`와 같은 규칙).
