@@ -8,6 +8,8 @@
      피부·셔츠(흰색)·외곽선·눈 등은 그대로. 0번은 원본 색 그대로.
 앉은 프레임(ADR-048): tools/third_party/pixellab_sit/{m,f}_sit_south.png (44x44 캔버스, 정면 1프레임)에서 창(가로 14~29, 세로 0~31)을 잘라
      16x32로 만들고 같은 8색 규칙으로 재채색한다. 시트(112x128)는 건드리지 않고 별도 파일 {m,f}_{0..7}_sit.png 로 낸다(규격 불변, 로드 키도 분리).
+얼굴 도장(T51): 여자 원본 얼굴은 눈·볼 픽셀이 비대칭으로 흩어져 있어 후처리에서 방향별로 다시 찍는다(stamp_face). 정면·좌·우·앉기는 좌우 대칭 2x2 검은자 + 같은 쪽 흰 하이라이트 1px,
+     아래 볼터치 1px, 입 2px, 흩어진 진분홍·흰·남색 점은 피부색으로 덮는다. 뒷모습은 그대로. 색은 모두 원본 팔레트 값.
 출력: client/public/assets/characters/{m,f}_{0..7}.png (16개) + {m,f}_{0..7}_sit.png (16개)
 실행:  python3 tools/build_character_pixellab.py --write      (client/public/assets/characters/ 덮어쓰기)
        python3 tools/build_character_pixellab.py <출력 폴더>  (다른 폴더에 쓰기, 덮어쓰기 아님)
@@ -144,6 +146,66 @@ def recolor(px, spec_for_group, g):
     return (int(round(r * 255)), int(round(gg * 255)), int(round(b * 255)), px[3])
 
 
+# ---------------------------------------------------------------- 여자 얼굴 도장 (T51)
+
+SKIN, CHEEK, MOUTH = (252, 209, 187, 255), (246, 188, 181, 255), (209, 101, 92, 255)  # 원본 팔레트 fcd1bb·f6bcb5·d1655c
+PUPIL, GLINT = (23, 14, 14, 255), (244, 242, 242, 255)  # 170e0e, f4f2f2
+# 얼굴 안에 흩어진 잡티: 진분홍 e84798, 연분홍 ebc4d0·e79299·f39499·fda9a1·ef8b90, 흰 f4f2f2, 회 bbada8, 남색 1a192c·2a2f58, 적갈 742032
+NOISE = {(232, 71, 152), (235, 196, 208), (231, 146, 153), (243, 148, 153), (253, 169, 161), (239, 139, 144),
+         (244, 242, 242), (187, 173, 168), (26, 25, 44), (42, 47, 88), (116, 32, 50)}
+FACE_ROWS = range(3, 16)
+
+
+def _eye(cell, x, y):
+    """2x2 검은자 (x,y)=왼쪽 위, 하이라이트는 왼쪽 위 1px."""
+    for yy in (y, y + 1):
+        for xx in (x, x + 1):
+            cell[yy][xx] = PUPIL
+    cell[y][x] = GLINT
+
+
+def stamp_face(cell, direction, col, kind="walk"):
+    """16x32 셀의 얼굴을 다시 찍는다. direction: 0 하·1 좌·2 우·3 상(손대지 않음). kind: walk | sit."""
+    if direction == 3:
+        return cell
+    for y in FACE_ROWS:
+        for x in range(2, 14):
+            if cell[y][x][:3] in {n[:3] for n in NOISE}:
+                cell[y][x] = SKIN
+    if kind == "sit":  # 앉기: 정면, 머리가 8px 아래(눈 17~18행), 얼굴 폭이 좁아 입은 가려진다
+        for x in (7, 8):
+            cell[16][x] = SKIN
+        for x in (4, 11):
+            cell[17][x] = CHEEK
+        _eye(cell, 5, 17)
+        _eye(cell, 9, 17)
+        for x in (6, 9):
+            cell[19][x] = CHEEK
+    elif direction == 0:  # 정면: 열 0~6 모두 얼굴 위치가 같다(머리카락만 위아래로 움직임)
+        for y in range(9, 14):
+            for x in range(5, 11):
+                cell[y][x] = SKIN
+        for y in range(9, 13):  # 옆머리 쪽 볼의 붉은·남색 잡티
+            for x in (4, 11):
+                if cell[y][x][:3] in NOISE_CHEEK:
+                    cell[y][x] = CHEEK
+        _eye(cell, 5, 9)
+        _eye(cell, 9, 9)
+        for x in (5, 10):
+            cell[11][x] = CHEEK
+        cell[13][7] = cell[13][8] = MOUTH
+    else:  # 옆모습: 보이는 눈 하나. 서쪽 열 0만 머리가 1px 아래, 동쪽은 전 열 같다
+        dy = 1 if direction == 1 and col == 0 else 0
+        ex = 5 if direction == 1 else 9
+        cell[8 + dy][5 if direction == 1 else 10] = SKIN
+        _eye(cell, ex, 9 + dy)
+        cell[11 + dy][ex] = CHEEK
+    return cell
+
+
+NOISE_CHEEK = {(209, 101, 92)} | {n[:3] for n in NOISE}
+
+
 # ---------------------------------------------------------------- 시트 조립
 
 def load_frames(kind):
@@ -199,6 +261,9 @@ def sheet_rows(frames, kind, variant):
                         if g:
                             p = recolor(p, spec[g], g)
                     cell[y][x] = p
+            if kind == "f":
+                stamp_face(cell, r, c)
+            for y in range(FRAME_H):
                 out[r * FRAME_H + y] += cell[y]
     return out
 
@@ -214,6 +279,8 @@ def recolor_cell(cell, kind, variant):
                 if g:
                     p = recolor(p, spec[g], g)
             cell[y][x] = p
+    if kind == "f":
+        stamp_face(cell, 0, 0, "sit")
     return cell
 
 

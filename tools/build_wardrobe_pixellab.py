@@ -517,7 +517,10 @@ def extract(c, orig, edit, kind):
         lay = clean_layer(lay, 0.0, y0 - (1 if part == "bottom" else 0))
         if pick(c.get("drop_jacket"), kind):  # T48: 편집이 재킷 단 노랑·주황을 하의 레이어에 섞은 픽셀을 지운다(다른 색 변형 위에서 노란 점으로 비침)
             lay = [[blank()[0][0] if hue_in(px, (32, 62, 0.5, 0.55)) else px for px in row] for row in lay]
-        return fill_uncovered(orig, lay, kind, part)
+        lay = fill_uncovered(orig, lay, kind, part)
+        if part == "bottom" and kind == "f":  # T51: 여자 원본 얼굴의 남색·진한 점이 '바지색'으로 잡혀 하의 레이어가 얼굴에 새어 든다 → 허리(16행) 위를 자른다(상의 레이어는 원래 16행부터)
+            lay = [[px if y >= 16 else blank()[0][0] for px in row] for y, row in enumerate(lay)]
+        return lay
     return clean_layer(layer_key(orig, edit, pick(c["key_hue"], kind), c["part"] == "bag"), c.get("min_frac", 0.2))
 
 
