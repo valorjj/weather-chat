@@ -1,0 +1,40 @@
+{
+ "calls": [
+  {
+   "candidate": 1,
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "pixel art, front view seen straight on of a long modern city street bench made of metal, four seats wide: dark charcoal gray steel frame with two sturdy end legs, seat and backrest made of thin horizontal silver steel slats, two armrests at both ends and one middle armrest divider, no wood, no brown, cool gray and silver colors only, black-ish dark outline, flat colors, no people, no text, no logo, transparent background, slim steel slats, thin dark legs",
+    "image_size": {
+     "width": 64,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 301,
+    "style_image": "tools/third_party/pixellab_city/bench_long.png (64x16)"
+   },
+   "balance_before": 853.0,
+   "balance_after": 848.0,
+   "cost": 5.0
+  },
+  {
+   "candidate": 2,
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "pixel art, front view seen straight on of a long modern city street bench made of metal, four seats wide: dark charcoal gray steel frame with two sturdy end legs, seat and backrest made of thin horizontal silver steel slats, two armrests at both ends and one middle armrest divider, no wood, no brown, cool gray and silver colors only, black-ish dark outline, flat colors, no people, no text, no logo, transparent background, perforated metal plate seat and backrest, dark gray frame",
+    "image_size": {
+     "width": 64,
+     "height": 16
+    },
+    "no_background": true,
+    "seed": 302,
+    "style_image": "tools/third_party/pixellab_city/bench_long.png (64x16)"
+   },
+   "balance_before": 848.0,
+   "balance_after": 843.0,
+   "cost": 5.0
+  }
+ ]
+}

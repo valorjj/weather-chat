@@ -11,7 +11,7 @@ from pathlib import Path
 from app.aggregator import PROP_ORDER
 
 TILE_SIZE = 16
-SEAT_DECOR = frozenset({"bench", "bus_stop"})  # 앉을 수 있는 decor (ADR-055)
+SEAT_DECOR = frozenset({"bench", "bench_metal", "bus_stop"})  # 앉을 수 있는 decor (ADR-055)
 
 
 class TilemapError(ValueError):

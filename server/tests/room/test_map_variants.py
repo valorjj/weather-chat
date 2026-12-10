@@ -123,12 +123,11 @@ def test_custom_map_path_is_used_for_every_variant(tmp_path):
 
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_lower_sidewalk_only_traffic_lights_and_no_street_trees_on_top(variant):
-    """ADR-119: 횡단보도 아래 보도(17행~)는 신호등만, 가로수는 grove 변형 오른쪽 끝 1그루뿐."""
+    """ADR-119: 횡단보도 아래 보도(17행~)는 신호등만. 가로수는 ADR-132로 뺐다."""
     decor = [o for o in _objects(_raw(variant)) if o["type"] == "decor_image"]
     lower = {o["name"] for o in decor if o["y"] >= 17 * 16}
     assert lower == {"traffic_light"}
-    trees = [(o["x"], o["y"]) for o in decor if o["name"] == "street_tree"]
-    assert trees in ([], [(26 * 16, 6 * 16)])
+    assert not [o for o in decor if o["name"] == "street_tree"]
 
 
 @pytest.mark.parametrize("variant", VARIANTS)
@@ -141,3 +140,67 @@ def test_place_sign_on_top_wall_and_old_spot_walkable(variant):
     assert slot["x"] + slot["width"] <= bb["x"]
     assert m.is_walkable(9, 8) and m.is_walkable(15, 8)
     assert all(m.is_walkable(x, 4) for x in range(9, 21))
+
+
+def _decor(variant):
+    return [o for o in _objects(_raw(variant)) if o["type"] == "decor_image"]
+
+
+def _cells(o, with_seat=False):
+    """오브젝트가 덮는 칸(x0, y0, x1, y1 포함). 벤치는 앞 칸(앉는 칸) 한 줄을 더한다."""
+    x0, y0 = o["x"] // 16, o["y"] // 16
+    x1, y1 = x0 + o["width"] // 16 - 1, y0 + o["height"] // 16 - 1
+    return (x0, y0, x1, y1 + 1) if with_seat else (x0, y0, x1, y1)
+
+
+def _gap(a, b):
+    """두 칸 사각형 사이 빈 칸 수(가로·세로 중 큰 쪽). 겹치면 음수."""
+    gx = max(a[0] - b[2], b[0] - a[2]) - 1
+    gy = max(a[1] - b[3], b[1] - a[3]) - 1
+    return max(gx, gy)
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_no_sidewalk_trees_in_any_variant(variant):
+    """ADR-132: 보도 위 화분 나무(planter_tree)·가로수(street_tree)는 모든 변형에서 없다."""
+    assert not [o for o in _decor(variant) if o["name"] in ("planter_tree", "street_tree")]
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_metal_benches_apart_from_signals_and_other_props(variant):
+    """ADR-132·133: 쇠 벤치 2개(나무 없음). 신호등과 2칸·다른 소품과 1칸 이상."""
+    decor = _decor(variant)
+    benches = [o for o in decor if o["name"] == "bench_metal"]
+    assert len(benches) == 2 and not [o for o in decor if o["name"] == "bench"]
+    assert all((o["width"], o["height"]) == (64, 16) for o in benches)
+    signals = [o for o in decor if o["name"] == "traffic_light"]
+    assert len(signals) == 4
+    for b in benches:
+        bc = _cells(b, with_seat=True)
+        for sg in signals:
+            assert _gap(bc, _cells(sg)) >= 2, (variant, b["x"], sg["x"], sg["y"])
+        for o in decor:
+            if o is b or o["name"].startswith(("street_row", "foot_strip")):
+                continue  # 외벽·발밑 띠는 벤치 뒤 바닥 그림
+            other = _cells(o, with_seat=o["name"] == "bench_metal")
+            assert _gap(bc, other) >= 1, (variant, b["x"], o["name"])
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_every_bench_seat_reachable_from_spawn(variant):
+    """모든 벤치(쇠 벤치·정류장)의 앉는 칸이 스폰에서 걸어 닿는다."""
+    m = load_tilemap(template_map_path(DEFAULT_TEMPLATE, variant, SETTINGS))
+    metal_objs = [o for o in _decor(variant) if o["name"] == "bench_metal"]
+    metal = {(o["x"] // 16 + i, o["y"] // 16) for o in metal_objs for i in range(4)}
+    assert len(metal) == 8 and metal <= set(m.benches)
+    start = m.spawns[0]
+    seen, q = {start}, deque([start])
+    while q:
+        x, y = q.popleft()
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if n not in seen and m.is_walkable(*n):
+                seen.add(n)
+                q.append(n)
+    for bx, by in m.benches:
+        assert (bx, by + 1) in seen and m.is_walkable(bx, by + 1)
+        assert not m.is_walkable(bx, by)  # 밑동은 막힘

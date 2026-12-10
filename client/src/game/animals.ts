@@ -135,7 +135,7 @@ export function animalSpots(objs: readonly TiledObj[], grid: Grid, tileSize: num
     } else if (o.name === 'streetlight') {
       const cx = x0 + Math.floor(w / 2);
       for (let y = base - 2; y <= base + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (ok(x, y)) light.set(y * grid.cols + x, { x, y });
-    } else if (o.name === 'bench') {
+    } else if (o.name === 'bench' || o.name === 'bench_metal') {
       for (let i = 0; i < w; i++) benches.push({ x: x0 + i, y: base });
     }
   }

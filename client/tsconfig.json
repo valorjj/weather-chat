@@ -14,5 +14,5 @@
     "noEmit": true
   },
   "include": ["src", "vite.config.ts"],
-  "exclude": ["src/assets/assets.test.ts", "src/assets/characters.test.ts", "src/assets/wardrobe.test.ts", "src/assets/wardrobeLayers.test.ts"]
+  "exclude": ["src/assets/assets.test.ts", "src/assets/characters.test.ts", "src/game/vehicleLightsAssets.test.ts", "src/assets/wardrobe.test.ts", "src/assets/wardrobeLayers.test.ts"]
 }

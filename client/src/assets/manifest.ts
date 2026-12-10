@@ -65,7 +65,7 @@ export const TILESETS: Record<TemplateFamily, { name: string; key: string; url: 
 };
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
-export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'traffic_light_y', 'traffic_light_r', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
+export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bench_metal', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'traffic_light_y', 'traffic_light_r', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
 /** 변형 거리 그림(ADR-100): street_row_v1.. / foot_strip_v1.. . 변형 0은 위 street_row·foot_strip 그대로 */
 export const VARIANT_DECOR_NAMES = Array.from({ length: STATION_CROSS_VARIANTS - 1 }, (_, i) => [`street_row_v${i + 1}`, `foot_strip_v${i + 1}`] as const).flat();
 /** alley_market 전용 그림(R12): 템플릿 공통(발밑 띠·담장·전봇대·좌판·포장마차·상자·화분·의자)과 변형별 외벽 줄 alley_row_v{n}. 장소에 들어갈 때 지연 로드 */

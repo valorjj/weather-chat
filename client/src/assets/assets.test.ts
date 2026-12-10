@@ -130,6 +130,27 @@ describe('placeholder assets', () => {
     }
   });
 
+  it('station_cross: 화분 나무·가로수 없음, 쇠 벤치만 신호등에서 2칸 이상 (ADR-132·133)', () => {
+    expect(pngSize(rel(decorUrl('bench_metal')))).toEqual([64, 16]);
+    for (let v = 0; v < STATION_CROSS_VARIANTS; v++) {
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'station_cross', variant: v })), 'utf8'));
+      const decors: { name: string; x: number; y: number; width: number; height: number }[] =
+        map.layers[2].objects.filter((o: { type: string }) => o.type === 'decor_image');
+      expect(decors.filter((o) => o.name === 'planter_tree' || o.name === 'street_tree')).toHaveLength(0);
+      expect(decors.filter((o) => o.name === 'bench')).toHaveLength(0);
+      const benches = decors.filter((o) => o.name === 'bench_metal');
+      expect(benches).toHaveLength(2);
+      for (const b of benches) {
+        const bx0 = b.x / 16, bx1 = bx0 + b.width / 16 - 1, by0 = b.y / 16, by1 = by0 + 1; // 앉는 칸 한 줄 포함
+        for (const s of decors.filter((o) => o.name === 'traffic_light')) {
+          const sx = s.x / 16, sy0 = s.y / 16, sy1 = sy0 + s.height / 16 - 1;
+          const gap = Math.max(bx0 - sx, sx - bx1, by0 - sy1, sy0 - by1) - 1;
+          expect(gap).toBeGreaterThanOrEqual(2);
+        }
+      }
+    }
+  });
+
   it('map keys fall back to the Gangnam map for missing or unknown variants', () => {
     expect(mapKeyOfPlace(undefined)).toBe('gangnam_plaza');
     expect(mapKeyOfPlace({ variant: 0 })).toBe('gangnam_plaza');

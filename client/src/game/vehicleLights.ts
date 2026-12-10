@@ -17,7 +17,8 @@ export interface VehicleLightSpec {
 export const VEHICLE_LIGHTS: Record<string, VehicleLightSpec> = {
   decor_bus_blue: { maxY: 20, head: [{ x: 90, y: 25 }], tail: [{ x: 2, y: 20 }] },
   decor_bus_green: { maxY: 20, head: [{ x: 91, y: 25 }], tail: [{ x: 2, y: 21 }] },
-  decor_bus_red2: { maxY: 38, head: [{ x: 91, y: 34 }], tail: [{ x: 2, y: 41 }] },
+  // 2층 버스: 바퀴(허브가 유리와 같은 회청색, y 33~40)는 켜지지 않게 maxY 33, 미등은 차체 왼쪽 끝 주황 칸 높이(y 31)
+  decor_bus_red2: { maxY: 33, head: [{ x: 91, y: 34 }], tail: [{ x: 2, y: 31 }] },
   decor_taxi_side: { maxY: 18, head: [{ x: 41, y: 18 }], tail: [{ x: 4, y: 19 }] },
   decor_taxi: { maxY: 0, head: [{ x: 8, y: 24 }, { x: 23, y: 24 }], tail: [] },
 };

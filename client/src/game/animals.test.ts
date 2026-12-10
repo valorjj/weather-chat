@@ -119,6 +119,10 @@ describe('걷기 가능 칸·장소', () => {
     expect(s.light.every((t) => !grid.blocked(t.x, t.y))).toBe(true);
     expect(s.light.length).toBeGreaterThan(0);
   });
+  it('쇠 벤치(bench_metal)도 고양이가 올라가는 벤치로 센다 (ADR-133)', () => {
+    const s = animalSpots([{ type: 'decor_image', name: 'bench_metal', x: 64, y: 32, width: 32, height: 16 }], grid, 16);
+    expect(s.benches).toEqual([{ x: 4, y: 2 }, { x: 5, y: 2 }]);
+  });
   it('벤치 좌석 칸에 누가 서면 자던 고양이가 내려온다', () => {
     expect(benchNeeded({ x: 4, y: 2 }, [{ x: 4, y: 3 }])).toBe(true);
     expect(benchNeeded({ x: 4, y: 2 }, [{ x: 5, y: 3 }, { x: 4, y: 4 }])).toBe(false);

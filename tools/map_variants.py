@@ -9,7 +9,7 @@ build_pixellab_tiles.py(거리 그림)와 gen_placeholder_assets.py(맵 JSON)가
 #   외벽: street_candidates/facade_{F1_style3|F2_plain3|F3_wide2}.png (480x48)
 #   하늘: street_candidates/skyline_{1|2}_480x32.png
 #   발밑 띠: street_candidates/footstrip_{A|B}_480x8.png
-#   소품 배치: 'base' 지금 배치 / 'grove' 가로수·화분 많은 쪽 / 'bench' 벤치·자판기 많은 쪽 (gen_placeholder_assets.LAYOUTS)
+#   소품 배치: 'base' 지금 배치 / 'grove' base 와 같은 소품(가로수·화분은 ADR-132로 뺌) / 'bench' 벤치·자판기 많은 쪽 (gen_placeholder_assets.LAYOUTS)
 STATION_CROSS_VARIANTS = [
     (0, "F3_wide2", 2, "A", "base"),
     (1, "F1_style3", 1, "A", "grove"),
