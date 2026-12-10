@@ -1047,6 +1047,339 @@
       }
     },
     {
+      "id": "office-teheran",
+      "kind": "office",
+      "region": "SEOUL_GANGNAM",
+      "label": "강남·테헤란로",
+      "template": "station_cross",
+      "variant": 1,
+      "sign": {
+        "type": "gu",
+        "text": "강남·테헤란로",
+        "en": "Teheran-ro"
+      },
+      "aliases": [
+        "강남",
+        "테헤란로",
+        "역삼",
+        "선릉"
+      ],
+      "lat": 37.504,
+      "lon": 127.049,
+      "office_group": "core"
+    },
+    {
+      "id": "office-yeouido",
+      "kind": "office",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "여의도",
+      "template": "station_cross",
+      "variant": 2,
+      "sign": {
+        "type": "gu",
+        "text": "여의도",
+        "en": "Yeouido"
+      },
+      "aliases": [
+        "여의도",
+        "증권가"
+      ],
+      "lat": 37.521,
+      "lon": 126.924,
+      "office_group": "core"
+    },
+    {
+      "id": "office-gwanghwamun",
+      "kind": "office",
+      "region": "SEOUL_JONGNO",
+      "label": "광화문·종로",
+      "template": "station_cross",
+      "variant": 3,
+      "sign": {
+        "type": "gu",
+        "text": "광화문·종로",
+        "en": "Gwanghwamun"
+      },
+      "aliases": [
+        "광화문",
+        "종로",
+        "시청"
+      ],
+      "lat": 37.572,
+      "lon": 126.977,
+      "office_group": "core"
+    },
+    {
+      "id": "office-euljiro",
+      "kind": "office",
+      "region": "SEOUL_JUNG",
+      "label": "을지로",
+      "template": "station_cross",
+      "variant": 4,
+      "sign": {
+        "type": "gu",
+        "text": "을지로",
+        "en": "Euljiro"
+      },
+      "aliases": [
+        "을지로",
+        "힙지로"
+      ],
+      "lat": 37.566,
+      "lon": 126.991,
+      "office_group": "core"
+    },
+    {
+      "id": "office-pangyo",
+      "kind": "office",
+      "region": "GG_SEONGNAM",
+      "label": "판교테크노밸리",
+      "template": "station_cross",
+      "variant": 5,
+      "sign": {
+        "type": "gu",
+        "text": "판교 테크노밸리",
+        "en": "Pangyo Techno"
+      },
+      "aliases": [
+        "판교",
+        "테크노밸리",
+        "삼평동",
+        "분당"
+      ],
+      "lat": 37.402,
+      "lon": 127.108,
+      "office_group": "it"
+    },
+    {
+      "id": "office-gasan",
+      "kind": "office",
+      "region": "SEOUL_GEUMCHEON",
+      "label": "가산디지털단지",
+      "template": "station_cross",
+      "variant": 1,
+      "sign": {
+        "type": "gu",
+        "text": "가산 디지털단지",
+        "en": "Gasan Digital"
+      },
+      "aliases": [
+        "가산",
+        "가디",
+        "G밸리"
+      ],
+      "lat": 37.481,
+      "lon": 126.883,
+      "office_group": "it"
+    },
+    {
+      "id": "office-guro",
+      "kind": "office",
+      "region": "SEOUL_GURO",
+      "label": "구로디지털단지",
+      "template": "station_cross",
+      "variant": 3,
+      "sign": {
+        "type": "gu",
+        "text": "구로 디지털단지",
+        "en": "Guro Digital"
+      },
+      "aliases": [
+        "구로",
+        "구디",
+        "G밸리"
+      ],
+      "lat": 37.485,
+      "lon": 126.901,
+      "office_group": "it"
+    },
+    {
+      "id": "office-seongsu",
+      "kind": "office",
+      "region": "SEOUL_SEONGDONG",
+      "label": "성수",
+      "template": "station_cross",
+      "variant": 2,
+      "sign": {
+        "type": "gu",
+        "text": "성수",
+        "en": "Seongsu"
+      },
+      "aliases": [
+        "성수",
+        "뚝섬",
+        "서울숲"
+      ],
+      "lat": 37.544,
+      "lon": 127.056,
+      "office_group": "it"
+    },
+    {
+      "id": "office-magok",
+      "kind": "office",
+      "region": "SEOUL_GANGSEO",
+      "label": "마곡",
+      "template": "station_cross",
+      "variant": 4,
+      "sign": {
+        "type": "gu",
+        "text": "마곡",
+        "en": "Magok"
+      },
+      "aliases": [
+        "마곡",
+        "마곡나루",
+        "발산"
+      ],
+      "lat": 37.56,
+      "lon": 126.827,
+      "office_group": "it"
+    },
+    {
+      "id": "office-sangam",
+      "kind": "office",
+      "region": "SEOUL_MAPO",
+      "label": "상암DMC",
+      "template": "station_cross",
+      "variant": 5,
+      "sign": {
+        "type": "gu",
+        "text": "상암DMC",
+        "en": "Sangam DMC"
+      },
+      "aliases": [
+        "상암",
+        "DMC",
+        "디엠씨"
+      ],
+      "lat": 37.577,
+      "lon": 126.89,
+      "office_group": "media"
+    },
+    {
+      "id": "office-yongsan",
+      "kind": "office",
+      "region": "SEOUL_YONGSAN",
+      "label": "용산",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "용산",
+        "en": "Yongsan"
+      },
+      "aliases": [
+        "용산",
+        "삼각지"
+      ],
+      "lat": 37.529,
+      "lon": 126.965,
+      "office_group": "media"
+    },
+    {
+      "id": "office-samseong",
+      "kind": "office",
+      "region": "SEOUL_GANGNAM",
+      "label": "삼성동",
+      "template": "station_cross",
+      "variant": 3,
+      "sign": {
+        "type": "gu",
+        "text": "삼성동",
+        "en": "Samseong-dong"
+      },
+      "aliases": [
+        "삼성",
+        "삼성동"
+      ],
+      "lat": 37.514,
+      "lon": 127.063,
+      "office_group": "media"
+    },
+    {
+      "id": "office-jamsil",
+      "kind": "office",
+      "region": "SEOUL_SONGPA",
+      "label": "잠실",
+      "template": "station_cross",
+      "variant": 1,
+      "sign": {
+        "type": "gu",
+        "text": "잠실",
+        "en": "Jamsil"
+      },
+      "aliases": [
+        "잠실",
+        "석촌호수"
+      ],
+      "lat": 37.513,
+      "lon": 127.1,
+      "office_group": "media"
+    },
+    {
+      "id": "office-seocho",
+      "kind": "office",
+      "region": "SEOUL_SEOCHO",
+      "label": "서초·교대",
+      "template": "station_cross",
+      "variant": 2,
+      "sign": {
+        "type": "gu",
+        "text": "서초·교대",
+        "en": "Seocho"
+      },
+      "aliases": [
+        "서초",
+        "교대",
+        "법조타운"
+      ],
+      "lat": 37.491,
+      "lon": 127.007,
+      "office_group": "media"
+    },
+    {
+      "id": "office-yeongtong",
+      "kind": "office",
+      "region": "GG_SUWON",
+      "label": "수원 영통",
+      "template": "station_cross",
+      "variant": 3,
+      "sign": {
+        "type": "gu",
+        "text": "수원 영통",
+        "en": "Yeongtong"
+      },
+      "aliases": [
+        "영통",
+        "망포",
+        "매탄"
+      ],
+      "lat": 37.251,
+      "lon": 127.071,
+      "office_group": "gyeonggi"
+    },
+    {
+      "id": "office-giheung",
+      "kind": "office",
+      "region": "GG_YONGIN",
+      "label": "용인 기흥",
+      "template": "station_cross",
+      "variant": 4,
+      "sign": {
+        "type": "gu",
+        "text": "용인 기흥",
+        "en": "Giheung"
+      },
+      "aliases": [
+        "기흥",
+        "죽전",
+        "보정"
+      ],
+      "lat": 37.275,
+      "lon": 127.116,
+      "office_group": "gyeonggi"
+    },
+    {
       "id": "stn-achasan",
       "kind": "station",
       "region": "SEOUL_GWANGJIN",

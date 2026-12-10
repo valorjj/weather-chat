@@ -175,3 +175,40 @@ def test_variants_in_range_and_neighbors_differ_within_template():
         pa, pb = pid(a), pid(b)
         if pa.template == pb.template:
             assert pa.variant != pb.variant, (a, b)
+
+
+# 오피스 지구(T65, ADR-138)
+OFFICE_IDS = [
+    "teheran", "yeouido", "gwanghwamun", "euljiro", "pangyo", "gasan", "guro", "seongsu",
+    "magok", "sangam", "yongsan", "samseong", "jamsil", "seocho", "yeongtong", "giheung",
+]
+# 상호(회사·건물·쇼핑몰·전시장)는 표시명·별칭·표지판 어디에도 쓰지 않는다
+BRAND_WORDS = [
+    "코엑스", "롯데", "현대", "네이버", "카카오", "스타필드", "타임스퀘어", "IFC",
+    "아이에프씨", "트윈타워", "쿠팡", "구글", "삼성전자", "SK", "LG", "NC",
+    "엔씨", "넥슨", "우아한",
+]
+
+
+def test_sixteen_office_places_exist_and_use_valid_regions():
+    offices = [p for p in all_places() if p.kind == "office"]
+    assert sorted(p.id for p in offices) == sorted(f"office-{s}" for s in OFFICE_IDS)
+    codes = {r.code for r in all_regions()}
+    assert len(all_regions()) == 37  # 새 기상청 지역은 만들지 않는다
+    assert len(all_places()) == 461 + 16
+    for p in offices:
+        assert p.region in codes and p.template == "station_cross" and 0 <= p.variant < 6
+        assert p.office_group in {"core", "it", "media", "gyeonggi"}
+        assert 37.0 < p.lat < 37.7 and 126.7 < p.lon < 127.3
+        # 표지판 글자는 줄바꿈용 공백만 표시명과 다를 수 있다
+        assert p.sign["en"] and p.sign["text"].replace(" ", "") == p.label.replace(" ", "")
+    assert get_place("office-pangyo").region == "GG_SEONGNAM"
+    assert get_place("office-gasan").region == "SEOUL_GEUMCHEON"
+
+
+def test_office_texts_have_no_brand_names():
+    for p in (p for p in all_places() if p.kind == "office"):
+        texts = [p.label, p.sign["text"], p.sign["en"], *p.aliases]
+        for t in texts:
+            for w in BRAND_WORDS:
+                assert w.lower() not in t.lower(), (p.id, t, w)

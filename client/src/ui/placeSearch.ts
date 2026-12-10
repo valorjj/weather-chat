@@ -1,9 +1,30 @@
 /** 장소 고르기 순수 함수: 초성 검색·탭 거르기·지금 사람 있는 곳 (docs/10-regions.md §3) */
 import { placeTitle, type PlaceInfo, type PlacesSummary, type PlacesTable } from '../net/places';
 
-export type PlaceTab = 'station' | 'seoul' | 'gyeonggi';
-export const TAB_LABEL: Record<PlaceTab, string> = { station: '지하철역', seoul: '서울 구', gyeonggi: '경기 시' };
-export const TABS: PlaceTab[] = ['station', 'seoul', 'gyeonggi'];
+export type PlaceTab = 'office' | 'station' | 'seoul' | 'gyeonggi';
+export const TAB_LABEL: Record<PlaceTab, string> = { office: '오피스 지구', station: '지하철역', seoul: '서울 구', gyeonggi: '경기 시' };
+export const TABS: PlaceTab[] = ['office', 'station', 'seoul', 'gyeonggi'];
+/** 오피스 지구 탭의 그룹 제목(ADR-138). 이 순서대로 묶는다 */
+export const OFFICE_GROUPS: { key: string; label: string }[] = [
+  { key: 'core', label: '3대 핵심 업무지구' },
+  { key: 'it', label: 'IT·테크 밸리' },
+  { key: 'media', label: '미디어·특화' },
+  { key: 'gyeonggi', label: '경기' },
+];
+
+/** 검색 결과·목록에 작게 붙이는 분류 이름 */
+export function placeBadge(p: Pick<PlaceInfo, 'kind'>): string {
+  return p.kind === 'office' ? '오피스 지구' : p.kind === 'station' ? '지하철역' : p.kind === 'city' ? '경기 시' : '서울 구';
+}
+/**
+ * 같은 점수일 때: 구·시 → 이름(표시명)이 맞는 오피스 지구 → 역 → 별칭으로만 맞는 오피스 지구.
+ * ('판교'는 판교테크노밸리가 판교역보다 위, '역삼'은 역삼역이 먼저 — 역삼은 강남·테헤란로의 별칭일 뿐)
+ */
+function kindRank(p: PlaceInfo, q: string): number {
+  if (p.kind === 'station') return 2;
+  if (p.kind !== 'office') return 0;
+  return nameMatches(p.label, q) ? 1 : 3;
+}
 export const LIVE_MAX = 5;
 
 const CHOSEONG = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -54,16 +75,24 @@ export function searchPlaces(table: PlacesTable, query: string, max = 30): Place
     const starts = placeNames(p).some((n) => !isChoseongQuery(q) ? norm(n).startsWith(q) : choseong(norm(n)).startsWith(q));
     scored.push({ p, rank: own ? (starts ? 0 : 1) : 2 });
   }
-  scored.sort((a, b) => a.rank - b.rank || (a.p.kind === b.p.kind ? 0 : a.p.kind === 'station' ? 1 : -1) || a.p.label.localeCompare(b.p.label, 'ko'));
+  scored.sort((a, b) => a.rank - b.rank || kindRank(a.p, q) - kindRank(b.p, q) || a.p.label.localeCompare(b.p.label, 'ko'));
   return scored.slice(0, max).map((s) => s.p);
 }
 
-/** 탭에 보일 장소(가나다순). 서울 구·경기 시는 광장 하나씩, 역은 역 목록 */
+/** 오피스 지구를 그룹별로(그룹 안은 표에 적힌 순서). 빈 그룹은 뺀다 */
+export function officeGroups(table: PlacesTable): { key: string; label: string; places: PlaceInfo[] }[] {
+  return OFFICE_GROUPS
+    .map((g) => ({ ...g, places: table.places.filter((p) => p.kind === 'office' && p.office_group === g.key) }))
+    .filter((g) => g.places.length > 0);
+}
+
+/** 탭에 보일 장소(가나다순). 서울 구·경기 시는 광장 하나씩, 역은 역 목록. 오피스 지구는 그룹 순서·표 순서 */
 export function placesForTab(table: PlacesTable, tab: PlaceTab): PlaceInfo[] {
+  if (tab === 'office') return officeGroups(table).flatMap((g) => g.places);
   const groupOf = new Map(table.regions.map((r) => [r.code, r.group]));
   const list = table.places.filter((p) => {
     if (tab === 'station') return p.kind === 'station';
-    return p.kind !== 'station' && groupOf.get(p.region) === tab;
+    return p.kind !== 'station' && p.kind !== 'office' && groupOf.get(p.region) === tab;
   });
   return list.slice().sort((a, b) => a.label.localeCompare(b.label, 'ko'));
 }

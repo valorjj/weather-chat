@@ -20,9 +20,13 @@ def test_places_list(tmp_path):
         assert len(body["regions"]) == len(all_regions())
         assert len(body["places"]) == len(all_places())
         assert {"code", "label", "group", "living_area", "center"} == set(body["regions"][0])
+        by_office = {p["id"]: p for p in body["places"]}
         place_keys = {"id", "kind", "region", "label", "template", "variant", "sign", "aliases"}
         assert place_keys == set(body["places"][0])
+        # 오피스 지구만 위경도·그룹을 싣는다(ADR-138)
+        assert set(by_office["office-pangyo"]) == place_keys | {"lat", "lon", "office_group"}
         assert any(p["id"] == "gu-gangnam" for p in body["places"])
+        assert sum(p["kind"] == "office" for p in body["places"]) == 16
         # 이름판 로마자는 클라이언트까지 와야 한다(ADR-103 회귀: sign 이 빠져 한글만 보였음)
         by_id = {p["id"]: p for p in body["places"]}
         assert by_id["gu-seodaemun"]["sign"]["en"] == "Seodaemun-gu"

@@ -84,9 +84,16 @@ canvas { image-rendering: pixelated; display: block; }
 .place-livebox[hidden] { display: none; }
 .place-live { display: flex; flex-wrap: wrap; gap: 8px; }
 .place-chip { flex: 0 1 auto; max-width: 100%; }
-.place-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.place-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.place-locaterow { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.place-locate { flex: none; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-amber); font: 13px var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: 0 0 0 2px var(--fc-edge), inset 2px 2px 0 rgba(255, 255, 255, 0.12), inset -2px -2px 0 var(--fc-mid); }
+.place-locate:disabled { opacity: 0.6; cursor: default; }
+.place-locate-msg { margin: 0; min-width: 0; font: 12px/1.3 var(--pixel-font); color: var(--fc-muted); overflow-wrap: anywhere; }
+.place-locate-msg[hidden] { display: none; }
+.place-group { grid-column: 1 / -1; margin: 6px 0 0; }
+.place-badge { display: block; margin-top: 2px; font-size: 10px; opacity: 0.7; }
 .place-tabs[hidden] { display: none; }
-.place-tab { min-height: 44px; padding: 4px 2px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-muted); font: 13px var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.place-tab { min-height: 44px; padding: 4px 1px; word-break: keep-all; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-muted); font: 13px var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
 .place-tab[aria-selected='true'] { color: var(--fc-amber); background: rgba(255, 207, 90, 0.14); box-shadow: 0 0 0 2px var(--fc-edge), inset 0 0 0 2px var(--fc-amber); }
 .place-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1 1 0; min-height: 0; align-content: start; overflow-y: auto; overflow-x: hidden; padding: 4px 6px 8px 4px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--fc-amber) var(--fc-slot); }
 .m-place > .place-list { flex: 1 1 0; }

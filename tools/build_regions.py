@@ -110,6 +110,47 @@ LIVING_AREAS = {
     "se": "동남권",
 }
 
+# 오피스 지구(T65, ADR-138): 직장인이 많은 동네의 지상 광장. 날씨는 소속 구·시(region)의 것을 쓴다(새 기상청 지역 없음).
+# 지명만 쓴다 — 회사·건물·쇼핑몰·전시장 상호는 표시명·별칭·표지판에 쓰지 않는다(tests/regions/test_regions.py가 금지어를 검사).
+# 1차는 기존 station_cross 템플릿으로 연다(새 맵 modern_cbd·hanok_old_town은 docs/12 P1·P2). 변형(0~5)은 아래 표로 고정한다(결정적).
+# (slug, 표시명, region 코드, 그룹, 표지판 영문, 별칭, 위도, 경도, station_cross 변형)
+#   그룹: core 3대 핵심 업무지구 / it IT·테크 밸리 / media 미디어·특화 / gyeonggi 경기
+#   표지판 영문은 표지판 폭(116px, 12px 글자 약 15자)에 맞춰 줄였다(Pangyo Techno Valley → Pangyo Techno).
+OFFICES = [
+    ("teheran", "강남·테헤란로", "SEOUL_GANGNAM", "core", "Teheran-ro", ["강남", "테헤란로", "역삼", "선릉"], 37.504, 127.049, 1),
+    ("yeouido", "여의도", "SEOUL_YEONGDEUNGPO", "core", "Yeouido", ["여의도", "증권가"], 37.521, 126.924, 2),
+    ("gwanghwamun", "광화문·종로", "SEOUL_JONGNO", "core", "Gwanghwamun", ["광화문", "종로", "시청"], 37.572, 126.977, 3),
+    ("euljiro", "을지로", "SEOUL_JUNG", "core", "Euljiro", ["을지로", "힙지로"], 37.566, 126.991, 4),
+    ("pangyo", "판교테크노밸리", "GG_SEONGNAM", "it", "Pangyo Techno", ["판교", "테크노밸리", "삼평동", "분당"], 37.402, 127.108, 5),
+    ("gasan", "가산디지털단지", "SEOUL_GEUMCHEON", "it", "Gasan Digital", ["가산", "가디", "G밸리"], 37.481, 126.883, 1),
+    ("guro", "구로디지털단지", "SEOUL_GURO", "it", "Guro Digital", ["구로", "구디", "G밸리"], 37.485, 126.901, 3),
+    ("seongsu", "성수", "SEOUL_SEONGDONG", "it", "Seongsu", ["성수", "뚝섬", "서울숲"], 37.544, 127.056, 2),
+    ("magok", "마곡", "SEOUL_GANGSEO", "it", "Magok", ["마곡", "마곡나루", "발산"], 37.560, 126.827, 4),
+    ("sangam", "상암DMC", "SEOUL_MAPO", "media", "Sangam DMC", ["상암", "DMC", "디엠씨"], 37.577, 126.890, 5),
+    ("yongsan", "용산", "SEOUL_YONGSAN", "media", "Yongsan", ["용산", "삼각지"], 37.529, 126.965, 0),
+    ("samseong", "삼성동", "SEOUL_GANGNAM", "media", "Samseong-dong", ["삼성", "삼성동"], 37.514, 127.063, 3),
+    ("jamsil", "잠실", "SEOUL_SONGPA", "media", "Jamsil", ["잠실", "석촌호수"], 37.513, 127.100, 1),
+    ("seocho", "서초·교대", "SEOUL_SEOCHO", "media", "Seocho", ["서초", "교대", "법조타운"], 37.491, 127.007, 2),
+    ("yeongtong", "수원 영통", "GG_SUWON", "gyeonggi", "Yeongtong", ["영통", "망포", "매탄"], 37.251, 127.071, 3),
+    ("giheung", "용인 기흥", "GG_YONGIN", "gyeonggi", "Giheung", ["기흥", "죽전", "보정"], 37.275, 127.116, 4),
+]
+SIGN_TEXT = {"pangyo": "판교 테크노밸리", "gasan": "가산 디지털단지", "guro": "구로 디지털단지"}
+OFFICE_GROUPS = ("core", "it", "media", "gyeonggi")
+
+
+def check_offices(region_codes: set[str]) -> None:
+    ids = [o[0] for o in OFFICES]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("오피스 지구 slug가 겹칩니다")
+    for slug, label, region, group, _en, _aliases, _lat, _lon, variant in OFFICES:
+        if region not in region_codes:
+            raise SystemExit(f"오피스 지구 {slug}: 없는 지역 코드 {region}")
+        if group not in OFFICE_GROUPS:
+            raise SystemExit(f"오피스 지구 {slug}: 모르는 그룹 {group}")
+        if not 0 <= variant < VARIANT_COUNT:
+            raise SystemExit(f"오피스 지구 {slug}: station_cross 변형 {variant} 범위 밖(0~{VARIANT_COUNT - 1})")
+
+
 # 역 장소(R18, ADR-114·120): tools/build_stations.py 가 만든 stations.json 307곳을 전부 subway_platform(변형 0 하나)으로 장소 목록에 올린다.
 # 역삼역(stn-yeoksam)의 옛 손 데이터는 stations.json 값(같은 값)으로 대신했다.
 STATIONS_JSON = Path(__file__).resolve().parent.parent / "server" / "app" / "regions" / "stations.json"
@@ -318,6 +359,25 @@ def build() -> dict:
                 "template": template_of(slug),
                 "variant": VARIANT_BY_SLUG[slug],
                 "sign": {"type": "city", "text": label, "en": roman_admin(slug, "si")},
+            }
+        )
+    check_offices({r["code"] for r in regions})
+    for slug, label, region, group, en, aliases, lat, lon, variant in OFFICES:
+        # 표지판 글자는 판 폭에 끊길 자리를 공백으로 둔다(클라이언트 splitAtBreak): 판교 테크노밸리, 가산 디지털단지
+        sign_text = SIGN_TEXT.get(slug, label)
+        places.append(
+            {
+                "id": f"office-{slug}",
+                "kind": "office",
+                "region": region,
+                "label": label,
+                "template": "station_cross",
+                "variant": variant,
+                "sign": {"type": "gu", "text": sign_text, "en": en},
+                "aliases": aliases,
+                "lat": lat,
+                "lon": lon,
+                "office_group": group,
             }
         )
     for st in load_stations():

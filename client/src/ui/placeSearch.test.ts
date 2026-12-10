@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import regionsRaw from '../../../server/app/regions/regions.json?raw';
 import { FALLBACK_TABLE, findPlace, placeFromSearch, placeTitle, loadLastPlace, saveLastPlace, type PlacesTable } from '../net/places';
 import { areaKeyOf } from './regionPalette';
-import { choseong, isChoseongQuery, livePlaces, nameMatches, placesForTab, searchPlaces } from './placeSearch';
+import { TABS, choseong, isChoseongQuery, livePlaces, nameMatches, officeGroups, placeBadge, placesForTab, searchPlaces } from './placeSearch';
 
 const T: PlacesTable = {
   regions: [
@@ -91,8 +91,9 @@ describe('places 모듈', () => {
 describe('역 424곳이 들어간 장소 표 (R18·R19): 별칭 검색·성능', () => {
   const raw = JSON.parse(regionsRaw) as { regions: PlacesTable['regions']; places: PlacesTable['places'] };
   const table: PlacesTable = { regions: raw.regions, places: raw.places };
-  it('장소 461곳(구 25 + 시 12 + 역 424), 역 탭은 가나다순 424개', () => {
-    expect(table.places).toHaveLength(461);
+  it('장소 477곳(구 25 + 시 12 + 오피스 지구 16 + 역 424), 역 탭은 가나다순 424개', () => {
+    expect(table.places).toHaveLength(477);
+    expect(placesForTab(table, 'office')).toHaveLength(16);
     expect(placesForTab(table, 'station')).toHaveLength(424);
     expect(placesForTab(table, 'seoul')).toHaveLength(25);
   });
@@ -121,5 +122,34 @@ describe('역 424곳이 들어간 장소 표 (R18·R19): 별칭 검색·성능',
     const t0 = performance.now();
     for (let i = 0; i < 100; i++) searchPlaces(table, i % 2 ? 'ㅅㅇ' : '서울');
     expect(performance.now() - t0).toBeLessThan(500);
+  });
+});
+
+describe('오피스 지구 (T65, ADR-138)', () => {
+  const raw = JSON.parse(regionsRaw) as { regions: PlacesTable['regions']; places: PlacesTable['places'] };
+  const table: PlacesTable = { regions: raw.regions, places: raw.places };
+  it('탭 순서는 오피스 지구·지하철역·서울 구·경기 시', () => expect(TABS).toEqual(['office', 'station', 'seoul', 'gyeonggi']));
+  it('오피스 지구는 구·시 탭에 섞이지 않고, 그룹별로 묶인다', () => {
+    expect(placesForTab(table, 'seoul')).toHaveLength(25);
+    expect(placesForTab(table, 'gyeonggi')).toHaveLength(12);
+    expect(officeGroups(table).map((g) => [g.label, g.places.length])).toEqual([['3대 핵심 업무지구', 4], ['IT·테크 밸리', 5], ['미디어·특화', 5], ['경기', 2]]);
+    expect(officeGroups(table)[1].places.map((p) => p.label)).toEqual(['판교테크노밸리', '가산디지털단지', '구로디지털단지', '성수', '마곡']);
+  });
+  it("'판교'·'가산'은 오피스 지구가 역보다 위", () => {
+    const ids = (q: string) => searchPlaces(table, q).map((p) => p.id);
+    expect(ids('판교')[0]).toBe('office-pangyo');
+    expect(ids('판교')).toContain('stn-pangyo');
+    expect(ids('판교').indexOf('office-pangyo')).toBeLessThan(ids('판교').indexOf('stn-pangyo'));
+    expect(ids('가산')[0]).toBe('office-gasan');
+    expect(ids('가산').indexOf('office-gasan')).toBeLessThan(ids('가산').findIndex((i) => i.startsWith('stn-')));
+  });
+  it('별칭·초성 검색', () => {
+    expect(searchPlaces(table, '테크노밸리')[0].id).toBe('office-pangyo');
+    expect(searchPlaces(table, 'ㅍㄱ')[0].id).toBe('office-pangyo');
+    expect(searchPlaces(table, 'g밸리').map((p) => p.id).slice(0, 2).sort()).toEqual(['office-gasan', 'office-guro']);
+    expect(searchPlaces(table, '힙지로')[0].id).toBe('office-euljiro');
+  });
+  it('분류 배지', () => {
+    expect(['office', 'station', 'gu', 'city'].map((kind) => placeBadge({ kind }))).toEqual(['오피스 지구', '지하철역', '서울 구', '경기 시']);
   });
 });

@@ -131,6 +131,23 @@ describe('이름판 글꼴 격자 (T50)', () => {
   });
 });
 
+describe('오피스 지구 이름판 (T65)', () => {
+  it('두 줄 이름은 슬롯 높이(66)에 로마자까지 못 넣으면 로마자를 빼고 슬롯 안에 든다', () => {
+    const info: PlaceSignInfo = { type: 'gu', text: '판교 테크노밸리', en: 'Pangyo Techno', group: 'gyeonggi', livingArea: null };
+    const l = layoutPlaceSign(info, measure, 66);
+    expect(l.h).toBeLessThanOrEqual(66);
+    expect(texts(l).map((t) => t.text)).toEqual(['판교', '테크노밸리']); // 공백에서 끊는다
+  });
+  it('가운뎃점은 앞 줄에 남기고 끊는다', () => {
+    const l = layoutPlaceSign({ type: 'gu', text: '강남·테헤란로', en: 'Teheran-ro', group: 'seoul', livingArea: 'se' }, measure, 66);
+    expect(texts(l).map((t) => t.text)).toEqual(['강남·', '테헤란로']);
+  });
+  it('한 줄 이름은 슬롯 안에서 로마자를 그대로 둔다', () => {
+    const l = layoutPlaceSign({ type: 'gu', text: '여의도', en: 'Yeouido', group: 'seoul', livingArea: 'sw' }, measure, 66);
+    expect(texts(l).map((t) => t.text)).toEqual(['여의도', 'Yeouido']);
+  });
+});
+
 describe('구·시 파란 도로 표지판 레이아웃 (ADR-103)', () => {
   const gu = (text: string, en: string): PlaceSignInfo => ({ type: 'gu', text, en, livingArea: 'se', group: 'seoul' });
   const city = (text: string, en: string): PlaceSignInfo => ({ type: 'city', text, en, livingArea: null, group: 'gyeonggi' });

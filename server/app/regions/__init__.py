@@ -31,13 +31,17 @@ class Region:
 @dataclass(frozen=True)
 class Place:
     id: str
-    kind: str  # "gu" | "city" | "station"
+    kind: str  # "gu" | "city" | "station" | "office"
     region: str
     label: str
     template: str
     variant: int
     sign: dict[str, Any]
     aliases: tuple[str, ...] = ()  # 검색 별칭(역: 괄호 안 이름·옛 이름, 예 DDP·총신대입구)
+    # 오피스 지구만(ADR-138): 대략 위경도('내 위치로' 계산용)와 그룹(core|it|media|gyeonggi)
+    lat: float | None = None
+    lon: float | None = None
+    office_group: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,9 @@ def load_table() -> RegionTable:
             variant=p["variant"],
             sign=p["sign"],
             aliases=tuple(p.get("aliases", ())),
+            lat=p.get("lat"),
+            lon=p.get("lon"),
+            office_group=p.get("office_group"),
         )
         for p in raw["places"]
     )

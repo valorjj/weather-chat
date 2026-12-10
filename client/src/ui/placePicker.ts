@@ -2,7 +2,8 @@
 import { placeTitle, regionOf, type PlaceInfo, type PlacesSummary, type PlacesTable } from '../net/places';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import { modalIcon } from './modalIcons';
-import { LIVE_MAX, TABS, TAB_LABEL, livePlaces, placesForTab, searchPlaces, type PlaceTab } from './placeSearch';
+import { formatKm, nearestPlace } from './nearestPlace';
+import { LIVE_MAX, TABS, TAB_LABEL, livePlaces, officeGroups, placeBadge, placesForTab, searchPlaces, type PlaceTab } from './placeSearch';
 import { AREA_PALETTE, areaKeyOf } from './regionPalette';
 import { togetherText, topTogether } from './togetherModel';
 
@@ -59,8 +60,11 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
 
   const search = el('input', {
     class: 'field place-search',
-    attrs: { type: 'search', placeholder: '역·구·시 이름 (초성도 돼요: ㄱㄴ)', autocomplete: 'off', 'aria-label': '장소 검색', enterkeyhint: 'search' },
+    attrs: { type: 'search', placeholder: '동네·역·구·시 이름 (초성도: ㄱㄴ)', autocomplete: 'off', 'aria-label': '장소 검색', enterkeyhint: 'search' },
   });
+  const locateBtn = el('button', { class: 'place-locate', text: '내 위치로', attrs: { type: 'button', 'aria-label': '내 위치로 가장 가까운 장소 찾기' } });
+  const locateMsg = el('p', { class: 'place-locate-msg', attrs: { 'aria-live': 'polite' } });
+  locateMsg.hidden = true;
   const tabsEl = el('div', { class: 'place-tabs', attrs: { role: 'tablist', 'aria-label': '장소 종류' } });
   const list = el('div', { class: 'place-list', attrs: { 'aria-live': 'polite' } });
   const cancelBtn = el('button', { class: 'place-x', text: '✕', attrs: { type: 'button', 'aria-label': '닫기', title: '닫기 (Esc)' } });
@@ -72,6 +76,7 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
     ...(resumeBtn ? [resumeBtn] : []),
     liveBox,
     search,
+    el('div', { class: 'place-locaterow' }, [locateBtn, locateMsg]),
     tabsEl,
     list,
   ]);
@@ -109,12 +114,52 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
       list.replaceChildren(el('p', { class: 'place-empty', text: searching ? `'${query.trim()}' 에 맞는 곳이 없어요` : '아직 이 종류의 장소가 없어요' }));
       return;
     }
-    list.className = `place-list${searching || tab === 'station' ? ' rows' : ''}`;
-    list.replaceChildren(...items.map((p) => placeBtn(p, searching || tab === 'station' ? placeTitle(p) : p.label)));
+    const rows = searching || tab === 'station' || tab === 'office';
+    list.className = `place-list${rows ? ' rows' : ''}`;
+    if (!searching && tab === 'office') {
+      list.replaceChildren(...officeGroups(table).flatMap((g) => [
+        el('p', { class: 'place-sub place-group', text: g.label }),
+        ...g.places.map((p) => placeBtn(p, p.label)),
+      ]));
+      return;
+    }
+    list.replaceChildren(...items.map((p) => {
+      const b = placeBtn(p, searching || tab === 'station' ? placeTitle(p) : p.label);
+      if (searching) b.append(el('span', { class: 'place-badge', text: placeBadge(p) })); // 검색 결과: 오피스 지구·지하철역·서울 구·경기 시 구분
+      return b;
+    }));
   }
 
+  // 내 위치로(ADR-139): 버튼을 누를 때만 위치를 묻는다. 좌표는 여기서 거리 계산에만 쓰고 저장·전송·로그하지 않는다
+  let closed = false;
+  let locating = false;
+  const say = (text: string): void => { locateMsg.textContent = text; locateMsg.hidden = text === ''; };
+  function locate(): void {
+    if (locating) return;
+    if (!('geolocation' in navigator) || !navigator.geolocation) { say('이 브라우저에서는 위치를 쓸 수 없어요'); return; }
+    locating = true;
+    locateBtn.disabled = true;
+    say('위치를 찾는 중…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        locating = false; locateBtn.disabled = false;
+        if (closed) return;
+        const hit = nearestPlace(pos.coords.latitude, pos.coords.longitude, table);
+        if (!hit) { say('가까운 장소가 없어요'); return; }
+        say(`가장 가까운 곳: ${placeTitle(hit.place)} (${formatKm(hit.km)})`);
+        setTimeout(() => { if (!closed) pick(hit.place); }, 800);
+      },
+      (err) => {
+        locating = false; locateBtn.disabled = false;
+        say(err.code === 1 ? '위치 권한이 꺼져 있어요. 브라우저에서 허용하면 쓸 수 있어요' : err.code === 3 ? '위치를 찾는 데 시간이 걸려요. 다시 눌러 주세요' : '지금은 위치를 알 수 없어요');
+      },
+      { timeout: 8000, maximumAge: 300000, enableHighAccuracy: false },
+    );
+  }
+  locateBtn.addEventListener('click', locate);
+
   function cancel(): void { if (opts.cancelable) { close(); opts.onCancel?.(); } }
-  function close(): void { document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
+  function close(): void { closed = true; document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
   function onKey(ev: KeyboardEvent): void { if (ev.key === 'Escape' && opts.cancelable) { ev.preventDefault(); ev.stopPropagation(); cancel(); } }
 
   search.addEventListener('input', () => { query = search.value; renderTabs(); renderList(); });

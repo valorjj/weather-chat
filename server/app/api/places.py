@@ -69,7 +69,7 @@ class RegionInfo(BaseModel):
 
 class PlaceInfo(BaseModel):
     id: str
-    kind: str  # "gu" | "city" | "station"
+    kind: str  # "gu" | "city" | "station" | "office"
     region: str
     label: str
     template: str = "station_cross"
@@ -78,6 +78,10 @@ class PlaceInfo(BaseModel):
     sign: dict[str, Any] | None = None
     # 검색 별칭(역만, 예 DDP·총신대입구)
     aliases: list[str] = []
+    # 오피스 지구만(ADR-138). 다른 장소 응답에는 아예 싣지 않는다(exclude_unset)
+    lat: float | None = None
+    lon: float | None = None
+    office_group: str | None = None
 
 
 class PlacesList(BaseModel):
@@ -85,7 +89,13 @@ class PlacesList(BaseModel):
     places: list[PlaceInfo]
 
 
-@router.get("/api/places")
+def _office_extra(p) -> dict:
+    if not p.office_group:
+        return {}
+    return {"lat": p.lat, "lon": p.lon, "office_group": p.office_group}
+
+
+@router.get("/api/places", response_model_exclude_unset=True)
 async def get_places(response: Response) -> PlacesList:
     """고르기 화면용 정적 목록(격자 제외, 지역 중심 좌표는 시간대 계산용). 5분 캐시."""
     response.headers["Cache-Control"] = "public, max-age=300"
@@ -110,6 +120,7 @@ async def get_places(response: Response) -> PlacesList:
                 variant=p.variant,
                 sign=p.sign or None,
                 aliases=list(p.aliases),
+                **_office_extra(p),
             )
             for p in all_places()
         ],
