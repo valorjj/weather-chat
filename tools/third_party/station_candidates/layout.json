@@ -1,0 +1,110 @@
+{
+ "map": [
+  30,
+  20
+ ],
+ "tile": 16,
+ "base": "station_cross variant 0 (gangnam_plaza.json)",
+ "replaces": [
+  {
+   "name": "bike_rack",
+   "x": 96,
+   "y": 272
+  },
+  {
+   "name": "planter_tree",
+   "x": 416,
+   "y": 128
+  }
+ ],
+ "objects": [
+  {
+   "name": "station_exit",
+   "x": 16,
+   "y": 96,
+   "w": 48,
+   "h": 48,
+   "depth_y": 144,
+   "block_base": true,
+   "note": "A안(코드) 출구 48x48 — 밑동 3칸(1행)만 막는다, 번호 '3'은 번호판 덧그림"
+  },
+  {
+   "name": "station_exit",
+   "x": 384,
+   "y": 96,
+   "w": 48,
+   "h": 48,
+   "depth_y": 144,
+   "block_base": true,
+   "note": "B안(PixelLab) 출구 48x48 — 밑동 3칸, 번호 '4'는 빈 표지판에 코드로 칠함. 기존 화분(416,128)을 대신함"
+  },
+  {
+   "name": "guide_pillar",
+   "x": 64,
+   "y": 112,
+   "w": 16,
+   "h": 32,
+   "depth_y": 144,
+   "block_base": true,
+   "note": "역 안내 기둥(노선 색 띠는 코드, 역삼=2호선 초록)"
+  },
+  {
+   "name": "ticket_machine",
+   "x": 336,
+   "y": 96,
+   "w": 16,
+   "h": 32,
+   "depth_y": 128,
+   "block_base": true,
+   "note": "승차권 판매기(B안 PixelLab 16x32; A안 코드 st_ticket_machine도 시트에 있음)"
+  },
+  {
+   "name": "card_charger",
+   "x": 352,
+   "y": 96,
+   "w": 16,
+   "h": 32,
+   "depth_y": 128,
+   "block_base": true,
+   "note": "교통카드 충전기"
+  },
+  {
+   "name": "elevator",
+   "x": 288,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "depth_y": 144,
+   "block_base": true,
+   "note": "엘리베이터 유리 박스(밑동 2칸)"
+  },
+  {
+   "name": "bike_dock",
+   "x": 96,
+   "y": 272,
+   "w": 48,
+   "h": 16,
+   "depth_y": 288,
+   "block_base": true,
+   "note": "공공자전거 거치대(기존 bike_rack 대체, 밑동 3칸)"
+  },
+  {
+   "name": "vent",
+   "x": 304,
+   "y": 272,
+   "w": 32,
+   "h": 16,
+   "depth_y": 288,
+   "block_base": true,
+   "note": "지하철 환기구(밑동 2칸)"
+  },
+  {
+   "name": "place_sign",
+   "x": 112,
+   "y": 64,
+   "w": 176,
+   "h": 80,
+   "note": "이름판 슬롯(기존 그대로). 목업 판 = 역삼 221(강남 ← → 선릉), 144x65"
+  }
+ ]
+}

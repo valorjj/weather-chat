@@ -1,0 +1,46 @@
+{
+ "calls": [
+  {
+   "name": "exit_canopy",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "subway station entrance with a glass canopy roof on a steel frame over a staircase going down underground, glass side panels, dark stairwell with handrails and descending steps, a yellow tactile paving strip on the ground in front, an empty blank rectangular sign space on top of the roof, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view seen straight on, no background, no people, no text, no letters, no real brand names or logos",
+    "image_size": {
+     "width": 48,
+     "height": 48
+    },
+    "seed": 1601,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 917.0,
+   "balance_after": 912.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "ticket_machine",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "subway ticket vending machine seen from the front: slim blue body, a small display screen at the top, a keypad, a card and bill slot, a ticket output tray at the bottom, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view seen straight on, no background, no people, no text, no letters, no real brand names or logos",
+    "image_size": {
+     "width": 16,
+     "height": 32
+    },
+    "seed": 1602,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/vending.png (16x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 912.0,
+   "balance_after": 907.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  }
+ ]
+}
