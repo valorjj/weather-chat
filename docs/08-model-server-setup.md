@@ -131,6 +131,101 @@ cd server && uv run uvicorn app.main:app --host 127.0.0.1 --port 8080
 - [ ] `docs/03-progress.md`: vLLM 버전, 모델, VRAM 사용량, 프로브 결과 요약, 남은 문제
 - [ ] 결정이 생겼다면(최종 모델 등) `docs/04-decisions.md`에 ADR 추가
 
+## 9. 재부팅·정전 뒤 vLLM 자동 복구 (약 40분, 모델 서버 PC 앞에서)
+
+> 배경(2026-12-10): WSL 안의 Tailscale(`<모델서버-호스트>`)이 새벽 03:29 KST 이후 끊겼고, 아침에 Windows 화면은 켜져 있었다. vLLM을 터미널에서 손으로 `vllm serve`로 띄우는 방식이라, Windows 재부팅(업데이트)·WSL 종료·정전 중 무엇이든 한 번 일어나면 다시 뜨지 않는다. 아래 9-1로 원인을 확인하고 9-2~9-5로 자동 복구를 만든다. `<WSL_USER>`는 WSL 사용자 이름, 배포판 이름은 `wsl -l -v`로 확인(예: `Ubuntu-24.04`).
+
+### 9-1. 원인 확인 (5분, PowerShell)
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,1074,6006,6008; StartTime=(Get-Date).AddDays(-2)} |
+  Format-List TimeCreated, Id, ProviderName, Message
+```
+
+| 03:2x 무렵 보이는 이벤트 | 뜻 | 대응 |
+|---|---|---|
+| 1074 (`TrustedInstaller`·`wuauserv`·`MoUsoCoreWorker` 언급) | Windows 업데이트 재시작 | 9-2~9-4로 충분, 9-5 업데이트 설정 |
+| 41(Kernel-Power) + 6008 | 갑자기 전원이 끊김(전원 버튼·멀티탭·정전·고양이) | 9-2~9-4 + 9-5 BIOS 'AC 복구 시 켜기' |
+| 재시작 이벤트 없음 | Windows는 그대로고 WSL만 꺼짐 | 9-2~9-4(특히 9-4 WSL 유지) |
+
+결과를 `docs/03-progress.md`에 한 줄 남긴다.
+
+### 9-2. Tailscale을 WSL 시작 때 자동으로 (2분, WSL)
+
+```bash
+sudo systemctl enable --now tailscaled
+tailscale status    # <모델서버-호스트> 가 보이면 OK
+```
+
+### 9-3. vLLM을 systemd 서비스로 (15분, WSL)
+
+먼저 손으로 띄운 vLLM이 있으면 Ctrl+C로 끈다(GPU 메모리를 두 번 잡지 않게).
+
+`sudo nano /etc/systemd/system/vllm.service`:
+
+```ini
+[Unit]
+Description=vLLM weather-harness
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+User=<WSL_USER>
+WorkingDirectory=/home/<WSL_USER>/vllm
+# 부팅 직후엔 tailnet IP가 늦게 잡힐 수 있어 최대 2분 기다린다
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do tailscale ip -4 >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1'
+ExecStart=/bin/bash -c 'exec /home/<WSL_USER>/vllm/.venv/bin/vllm serve Qwen/Qwen3-4B-Instruct-2507-FP8 --host "$(tailscale ip -4 | head -1)" --port 8000 --served-model-name weather-harness --max-model-len 4096 --gpu-memory-utilization 0.8 --max-num-seqs 8'
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now vllm
+journalctl -u vllm -f        # 'Application startup complete' 가 나오면 Ctrl+C
+```
+
+- 옵션은 4절 기동 명령과 같다(모델을 바꾸면 여기도 같이). `--host`는 계속 tailnet IP만(0.0.0.0 금지).
+- `Restart=on-failure`라 vLLM이 죽어도 15초 뒤 다시 뜬다. 끄고 싶을 땐 `sudo systemctl stop vllm`.
+
+### 9-4. Windows가 켜지면 WSL도 켜지고 계속 살아 있게 (10분, Windows)
+
+WSL은 누군가 부르기 전까지 시작하지 않고, 열린 창이 없으면 잠시 뒤 스스로 꺼질 수 있다. 작업 스케줄러로 '켜 두는 프로세스'를 하나 띄운다.
+
+1. `%UserProfile%\.wslconfig`의 `[wsl2]`에 한 줄 추가(빈 시간에 VM이 꺼지지 않게):
+   ```ini
+   vmIdleTimeout=-1
+   ```
+2. 작업 스케줄러 → 작업 만들기
+   - 일반: 이름 `WSL-keepalive`, **'사용자의 로그온 여부에 관계없이 실행'**, '가장 높은 수준의 권한으로 실행'
+   - 트리거: **'시작할 때'**(로그인 안 해도 실행)
+   - 동작: 프로그램 `wsl.exe`, 인수 `-d Ubuntu-24.04 --exec sleep infinity`
+   - 설정: '작업이 실패하면 다시 시작' 1분 간격 3회, **'다음 시간 이상 실행되면 작업 중지' 체크 해제**
+   - 조건: '컴퓨터의 AC 전원이 켜져 있는 경우에만' 해제해도 무방(데스크톱)
+3. PowerShell에서 `wsl --shutdown` → 작업 스케줄러에서 `WSL-keepalive` 마우스 오른쪽 '실행' → 1~2분 뒤 Mac에서 9-6 확인.
+
+> '로그온 여부에 관계없이'로 WSL이 안 뜨는 환경이면 대안: Windows 자동 로그인(`netplwiz`) + 트리거를 '로그온할 때'로.
+
+### 9-5. 꺼질 일 자체를 줄이기 (5분)
+
+- 설정 → Windows 업데이트 → 고급 옵션: **'업데이트를 마치기 위해 최대한 빨리 다시 시작' 끄기**, 사용 시간(활성 시간)을 넓게. Home 에디션은 재시작을 완전히 막을 수 없으므로 9-2~9-4가 본 대책이다.
+- 전원: 절전 '안 함', 최대 절전 끄기(이미 설정했다면 그대로).
+- (정전·전원 끊김 대비) BIOS/UEFI의 **'Restore on AC Power Loss' → Power On**(메인보드마다 이름 다름). 전원이 돌아오면 PC가 스스로 켜지고 9-4가 이어받는다.
+- 고양이 대비: 멀티탭 스위치 덮개 또는 스위치 없는 멀티탭.
+
+### 9-6. 재부팅 복구 테스트 (10분)
+
+1. PowerShell: `Restart-Computer` (로그인하지 말고 그대로 둔다)
+2. 3~5분 뒤 Mac에서:
+   ```bash
+   tailscale status | grep <모델서버-호스트>         # online
+   curl -s https://weather.markflowing.com/api/health   # "llm":"ok" (최대 30초 캐시)
+   ```
+3. `"llm":"ok"`면 성공 → `docs/03-progress.md`의 '재부팅 복구 테스트' 항목을 완료로 기록(걸린 시간 포함). 실패하면 WSL에서 `systemctl status vllm tailscaled`, `journalctl -u vllm -b`.
+
 ## 문제가 생기면
 
 | 증상 | 먼저 볼 곳 |
@@ -139,6 +234,6 @@ cd server && uv run uvicorn app.main:app --host 127.0.0.1 --port 8080
 | `torch.cuda.is_available()` False | vLLM이 CUDA 휠로 설치됐는지, WSL 재시작 |
 | vLLM 기동 중 OOM | 4단계 OOM 순서, Windows에서 GPU 쓰는 앱(브라우저 하드웨어 가속, 게임) 종료 |
 | Mac → 8000 연결 거부 | vLLM `--host`가 tailnet IP인지, `tailscale status`에서 두 기기 online인지 |
-| Mac → 타임아웃 | WSL이 내려갔는지(창을 닫으면 종료될 수 있음), `tailscale ping` |
+| Mac → 타임아웃 | WSL이 내려갔는지(창을 닫으면 종료될 수 있음), `tailscale ping`. 재부팅·정전 뒤라면 9절 자동 복구 |
 | 응답은 오는데 폴백만 나옴 | 프로브의 원시 스키마 유효율 → 낮으면 모델 문제, 높은데 폴백이면 후처리·검증 로그 |
 | 공개 주소 502 | Mac 앱 서버가 `127.0.0.1:8080`에 떠 있는지 |
