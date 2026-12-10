@@ -11,6 +11,8 @@ import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type Billboa
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { HAT_RISE_PX, NO_OUTFIT, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
 import { WeatherFx } from '../game/weatherFx';
+import { TodFx } from '../game/todFx';
+import { coordOf, parseTod } from '../game/timeOfDay';
 import { Traffic, crosswalkSpan } from '../game/traffic';
 import type { SignalState } from '../game/signal';
 import { parseMapFeatures, pointInRect, tileInRect, type MapFeatures } from '../game/mapFeatures';
@@ -84,6 +86,7 @@ export class PlazaScene extends Phaser.Scene {
   private curMapKey: string = MAP.key;
   private mapSeq = 0;
   private fx!: WeatherFx;
+  private tod!: TodFx;
   private features!: MapFeatures;
   private placeSignView: PlaceSignView | null = null; // 맵에 place_sign 슬롯이 있을 때만 (R7, ADR-086)
   private traffic!: Traffic;
@@ -182,6 +185,15 @@ export class PlazaScene extends Phaser.Scene {
     if (this.features.taxiBay && westLane) this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots, this.features.taxiBay, westLane, cw);
     else for (const s of taxiSlots) this.add.image(s.x, s.y, decorKey('taxi')).setOrigin(0, 0).setDepth(s.y + 32); // 베이·차선이 없으면 주차한 택시 그림만
     this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
+    // 시간대 색 덧씌우기·밤 불빛 (ADR-101). 좌표 = 장소가 속한 지역 중심(없으면 서울 시청)
+    this.tod = new TodFx(this, () => coordOf(this.place ? regionOf(this.table, this.place)?.center : null));
+    this.refreshNightStatics();
+    if (import.meta.env.DEV) { // 개발·데모 전용 시간대 강제(?tod=morning|day|evening|night). 운영 빌드에서는 이 블록이 통째로 빠진다
+      this.tod.force(parseTod(window.location.search));
+      (window as unknown as Record<string, unknown>).__tod = this.tod;
+      (window as unknown as Record<string, unknown>).__fx = this.fx; // 날씨 연출과 겹침 확인용(개발 전용)
+      (window as unknown as Record<string, unknown>).__setTod = (p: string | null) => this.tod.force(p ? parseTod(`?tod=${p}`) : null);
+    }
 
     this.labels = new EntityLabels();
     this.panel = new BoardPanel(() => this.openForecast(), () => this.openPlaceSwitch());
@@ -242,9 +254,23 @@ export class PlazaScene extends Phaser.Scene {
       const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
       img.setDepth(o.name.startsWith('foot_strip') ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
       if (o.name === 'traffic_light') img.setData('signal', true); // 신호 상태에 따라 그림을 바꾼다 (ADR-102)
+      img.setData('decor', o.name);
       this.decorImgs.push(img);
     }
+    this.refreshNightStatics();
     this.applySignalImages(this.traffic?.signal() ?? 'green');
+  }
+
+  /** 가로등·신호등 그림에 밤 빛 번짐을 붙인다 (ADR-101). 맵·decor가 바뀔 때마다 다시 */
+  private refreshNightStatics(): void {
+    if (!this.tod) return;
+    const items: { img: Phaser.GameObjects.Image; kind: 'streetlight' | 'signal' }[] = [];
+    for (const i of this.decorImgs) {
+      const n = i.getData('decor');
+      if (n === 'streetlight') items.push({ img: i, kind: 'streetlight' });
+      else if (i.getData('signal')) items.push({ img: i, kind: 'signal' });
+    }
+    this.tod.setStatics(items);
   }
 
   private lightShown: SignalState | null = null;
@@ -949,6 +975,7 @@ export class PlazaScene extends Phaser.Scene {
     const sig = this.traffic.signal();
     if (sig !== this.lightShown) this.applySignalImages(sig);
     this.taxiStand?.update(delta, busy);
+    this.tod.update(delta, Date.now(), [...this.traffic.images(), ...(this.taxiStand?.images() ?? [])], sig);
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
       e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);

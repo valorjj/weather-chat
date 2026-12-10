@@ -99,6 +99,11 @@ export class Traffic {
     return currentSignal(this.clock);
   }
 
+  /** 지금 달리는 버스 그림들(밤 불빛이 따라다닌다, ADR-101) */
+  images(): Phaser.GameObjects.Image[] {
+    return this.running.map((r) => r.img);
+  }
+
   /** 위 차선(서쪽 진행)을 달리는 버스의 가로 범위 */
   westSpans(): Span[] {
     return this.running.filter((r) => r.lane.dir === -1).map((r) => ({ x: r.img.x, w: BUS_W }));

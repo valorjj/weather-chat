@@ -19,6 +19,6 @@ def test_places_list(tmp_path):
         body = r.json()
         assert len(body["regions"]) == len(all_regions())
         assert len(body["places"]) == len(all_places())
-        assert {"code", "label", "group", "living_area"} == set(body["regions"][0])
+        assert {"code", "label", "group", "living_area", "center"} == set(body["regions"][0])
         assert {"id", "kind", "region", "label", "template", "variant"} == set(body["places"][0])
         assert any(p["id"] == "gu-gangnam" for p in body["places"])

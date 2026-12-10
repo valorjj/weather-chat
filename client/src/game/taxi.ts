@@ -104,6 +104,11 @@ export class TaxiStand {
     this.traffic.obstacles = obstacles;
   }
 
+  /** 보이는 택시 그림들(밤 불빛이 따라다닌다, ADR-101) */
+  images(): Phaser.GameObjects.Image[] {
+    return this.taxis.filter((t) => t.img.visible).map((t) => t.img);
+  }
+
   private taxiSpans(except: Taxi): Span[] {
     return this.taxis.filter((t) => t !== except && t.phase !== 'parked' && t.phase !== 'away')
       .map((t) => ({ x: t.img.x, w: t.phase === 'out' || t.phase === 'in' ? TAXI_FRONT : TAXI_SIDE_W }));

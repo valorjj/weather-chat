@@ -61,6 +61,8 @@ class RegionInfo(BaseModel):
     label: str
     group: str  # "seoul" | "gyeonggi"
     living_area: str | None = None
+    # (위도, 경도): 클라이언트가 일출·일몰을 계산한다(ADR-101)
+    center: tuple[float, float] | None = None
 
 
 class PlaceInfo(BaseModel):
@@ -79,11 +81,17 @@ class PlacesList(BaseModel):
 
 @router.get("/api/places")
 async def get_places(response: Response) -> PlacesList:
-    """고르기 화면용 정적 목록(검색에 필요한 것만, 격자·좌표 제외). 5분 캐시."""
+    """고르기 화면용 정적 목록(격자 제외, 지역 중심 좌표는 시간대 계산용). 5분 캐시."""
     response.headers["Cache-Control"] = "public, max-age=300"
     return PlacesList(
         regions=[
-            RegionInfo(code=r.code, label=r.label, group=r.group, living_area=r.living_area)
+            RegionInfo(
+                code=r.code,
+                label=r.label,
+                group=r.group,
+                living_area=r.living_area,
+                center=r.center,
+            )
             for r in all_regions()
         ],
         places=[

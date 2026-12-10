@@ -1,6 +1,6 @@
 /** 장소·지역 표, 마지막 장소 기억, 지금 있는 장소 상태 (docs/10-regions.md §3, ADR-085) */
 
-export interface RegionInfo { code: string; label: string; group: 'seoul' | 'gyeonggi' | string; living_area: string | null }
+export interface RegionInfo { code: string; label: string; group: 'seoul' | 'gyeonggi' | string; living_area: string | null; center?: [number, number] | null }
 /** template·variant: 맵 템플릿과 변형 번호(ADR-100). 구버전 서버에는 없다 → station_cross 변형 0 */
 export interface PlaceInfo { id: string; kind: 'gu' | 'city' | 'station' | string; region: string; label: string; template?: string; variant?: number }
 export interface PlacesTable { regions: RegionInfo[]; places: PlaceInfo[] }
