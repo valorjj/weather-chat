@@ -43,7 +43,7 @@ export const TILESET = {
 } as const;
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
-export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
+export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'traffic_light_y', 'traffic_light_r', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
 /** 변형 거리 그림(ADR-100): street_row_v1.. / foot_strip_v1.. . 변형 0은 위 street_row·foot_strip 그대로 */
 export const VARIANT_DECOR_NAMES = Array.from({ length: STATION_CROSS_VARIANTS - 1 }, (_, i) => [`street_row_v${i + 1}`, `foot_strip_v${i + 1}`] as const).flat();
 export type DecorName = (typeof DECOR_NAMES)[number] | `street_row_v${number}` | `foot_strip_v${number}`;

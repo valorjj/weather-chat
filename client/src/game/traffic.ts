@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MAP_COLS, TILE_SIZE, decorKey } from '../assets/manifest';
 import type { LaneSpec, Rect } from './mapFeatures';
+import { currentSignal, signalAdvance, type SignalState } from './signal';
 import { prefersReducedMotion } from './weatherFx';
 
 /**
@@ -8,7 +9,8 @@ import { prefersReducedMotion } from './weatherFx';
  * 위 차선은 왼쪽으로(그림을 뒤집음), 아래 차선은 오른쪽으로 달린다. 충돌·서버 상태와 무관하고,
  * depth는 그림 아래 가장자리 y라 횡단보도를 건너는 캐릭터와 앞뒤가 자연스럽게 정렬된다.
  * 위 차선 버스는 정류장 앞(차선의 stopX)에서 잠깐 서고, 횡단보도에 사람이 있으면 그 앞에서 기다리며,
- * 앞차와 너무 가까우면 멈춘다 (ADR-058).
+ * 앞차와 너무 가까우면 멈춘다 (ADR-058). 신호가 빨강이면(노랑일 땐 정지선을 아직 안 넘은 차만) 정지선 앞에서 서서
+ * 줄을 서고, 초록이 되면 출발한다 (ADR-102, signal.ts).
  */
 
 export const BUS_W = 96;
@@ -89,6 +91,13 @@ export class Traffic {
   private reduced = prefersReducedMotion();
   /** 위 차선(서쪽 진행)에 서 있는 다른 차(택시 등): 버스는 이를 앞차처럼 피한다 */
   obstacles: Span[] = [];
+  /** 시계(테스트·데모에서 바꿀 수 있다). 신호는 이 시계의 벽시계 시각으로 정해진다(ADR-102) */
+  clock: () => number = Date.now;
+
+  /** 지금 신호 (택시도 같은 값을 쓴다) */
+  signal(): SignalState {
+    return currentSignal(this.clock);
+  }
 
   /** 위 차선(서쪽 진행)을 달리는 버스의 가로 범위 */
   westSpans(): Span[] {
@@ -123,7 +132,7 @@ export class Traffic {
         }
       }
       if (!(crosswalkHold(img.x, lane.dir, step, crosswalkBusy, this.crosswalk) || followHold(img.x, lane.dir, leadX, BUS_W, leadW))) {
-        img.x += step;
+        img.x = signalAdvance(img.x, lane.dir, step, BUS_W, this.signal(), this.crosswalk); // 빨강·노랑이면 정지선 앞에서 멈춘다 (ADR-102)
         if (lane.stopX !== undefined && !r.dwelled && lane.dir === -1 && img.x <= lane.stopX) {
           img.x = lane.stopX;
           r.dwelled = true;

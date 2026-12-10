@@ -69,3 +69,25 @@ describe('traffic', () => {
     expect(followHold(300, -1, 300 - 48 - 30, BUS_W, 48)).toBe(false);
   });
 });
+
+describe('signal stop with queue (ADR-102)', () => {
+  // 서쪽 진행 차선 시뮬레이션: 빨간불 동안 버스 여러 대가 정지선(횡단보도 오른쪽 끝) 앞에 줄을 서도 겹치지 않는다
+  it('queued buses stop at the line without overlapping, then leave on green', async () => {
+    const { signalAdvance } = await import('./signal');
+    const lane = LANES[0];
+    const xs = [400, 480, 560]; // 앞에서부터
+    const frame = (state: 'red' | 'green'): void => {
+      xs.forEach((x, i) => {
+        const lead = i === 0 ? null : xs[i - 1];
+        if (followHold(x, lane.dir, lead)) return;
+        xs[i] = signalAdvance(x, lane.dir, -lane.speed / 60, BUS_W, state, CROSSWALK_X);
+      });
+    };
+    for (let i = 0; i < 60 * 12; i++) frame('red');
+    expect(xs[0]).toBe(CROSSWALK_X[1]);
+    for (let i = 1; i < xs.length; i++) expect(xs[i] - (xs[i - 1] + BUS_W)).toBeGreaterThanOrEqual(9); // 겹치지 않음(간격 ≥ 약 10)
+    const before = [...xs];
+    for (let i = 0; i < 60 * 2; i++) frame('green');
+    xs.forEach((x, i) => expect(x).toBeLessThan(before[i]));
+  });
+});

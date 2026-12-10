@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { MAP_COLS, TILE_SIZE, decorKey } from '../assets/manifest';
 import type { TaxiBaySpec } from './mapFeatures';
 import { crosswalkHold, followHold, type Lane, type Span, type Traffic } from './traffic';
+import { signalAdvance } from './signal';
 import { prefersReducedMotion } from './weatherFx';
 
 /**
@@ -83,7 +84,7 @@ export class TaxiStand {
         case 'back': { // 서쪽 진행으로 돌아온다(횡단보도·앞차 양보)
           const step = -SPEED * dt;
           const lead = [...this.traffic.westSpans(), ...this.taxiSpans(t)].filter((s) => s.x < img.x).sort((a, b) => b.x - a.x)[0];
-          if (!crosswalkHold(img.x, -1, step, crosswalkBusy, this.crosswalk) && !followHold(img.x, -1, lead ? lead.x : null, TAXI_SIDE_W, lead ? lead.w : 0)) img.x += step;
+          if (!crosswalkHold(img.x, -1, step, crosswalkBusy, this.crosswalk) && !followHold(img.x, -1, lead ? lead.x : null, TAXI_SIDE_W, lead ? lead.w : 0)) img.x = signalAdvance(img.x, -1, step, TAXI_SIDE_W, this.traffic.signal(), this.crosswalk); // 신호 대기 (ADR-102)
           if (img.x <= slot.x - 8) {
             img.setTexture(decorKey('taxi')).setFlipX(false).setPosition(slot.x, this.laneFrontY).setDepth(this.laneFrontY + TAXI_FRONT);
             t.phase = 'in';

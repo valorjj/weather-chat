@@ -12,6 +12,7 @@ import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '..
 import { HAT_RISE_PX, NO_OUTFIT, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
 import { WeatherFx } from '../game/weatherFx';
 import { Traffic, crosswalkSpan } from '../game/traffic';
+import type { SignalState } from '../game/signal';
 import { parseMapFeatures, pointInRect, tileInRect, type MapFeatures } from '../game/mapFeatures';
 import { TaxiStand } from '../game/taxi';
 import { PlaceSignView } from '../game/placeSignView';
@@ -176,6 +177,7 @@ export class PlazaScene extends Phaser.Scene {
     }
     const cw = crosswalkSpan(this.features.crosswalk);
     this.traffic = new Traffic(this, this.features.lanes, cw);
+    if (new URLSearchParams(window.location.search).has('signdemo')) (window as unknown as Record<string, unknown>).__traffic = this.traffic; // 신호 최악 값 화면 확인용(시계 바꾸기)
     const westLane = this.features.lanes.find((l) => l.dir === -1);
     if (this.features.taxiBay && westLane) this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots, this.features.taxiBay, westLane, cw);
     else for (const s of taxiSlots) this.add.image(s.x, s.y, decorKey('taxi')).setOrigin(0, 0).setDepth(s.y + 32); // 베이·차선이 없으면 주차한 택시 그림만
@@ -239,8 +241,18 @@ export class PlazaScene extends Phaser.Scene {
       if (o.type !== 'decor_image' || o.name === 'taxi' || !isDecorName(o.name)) continue;
       const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
       img.setDepth(o.name.startsWith('foot_strip') ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
+      if (o.name === 'traffic_light') img.setData('signal', true); // 신호 상태에 따라 그림을 바꾼다 (ADR-102)
       this.decorImgs.push(img);
     }
+    this.applySignalImages(this.traffic?.signal() ?? 'green');
+  }
+
+  private lightShown: SignalState | null = null;
+  /** 신호등 그림 4곳을 현재 신호(초록·노랑·빨강)에 맞춘다 (ADR-102) */
+  private applySignalImages(state: SignalState): void {
+    const name = state === 'green' ? 'traffic_light' : state === 'yellow' ? 'traffic_light_y' : 'traffic_light_r';
+    for (const i of this.decorImgs) if (i.getData('signal')) i.setTexture(decorKey(name));
+    this.lightShown = state;
   }
 
   /** 장소의 맵 변형(ADR-100)이 지금과 다르면 그 맵·decor 그림을 (없으면) 불러와 그림·충돌·벤치만 바꾼다.
@@ -934,6 +946,8 @@ export class PlazaScene extends Phaser.Scene {
     this.fx.update(time, delta);
     const busy = this.crosswalkBusy();
     this.traffic.update(delta, busy);
+    const sig = this.traffic.signal();
+    if (sig !== this.lightShown) this.applySignalImages(sig);
     this.taxiStand?.update(delta, busy);
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
