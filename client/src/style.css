@@ -68,7 +68,8 @@ canvas { image-rendering: pixelated; display: block; }
 @media (max-width: 480px) { .porch { gap: 10px; padding: 6px 8px; } .porch-logo { width: 48px; height: 48px; } .porch-intro { font-size: 12px; } }
 .modal-ico { display: inline-flex; flex: none; line-height: 0; }
 /* ---- 장소 고르기 (ADR-085) ---- */
-.modal.m-place { --sec: #ffcf5a; --sec-fg: #3a2400; width: min(420px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); box-sizing: border-box; overflow: hidden; }
+.modal.m-place { --sec: #ffcf5a; --sec-fg: #3a2400; width: min(420px, calc(100vw - 16px)); height: min(560px, calc(100dvh - 16px)); box-sizing: border-box; overflow: hidden; }
+.m-place > * { flex: none; }
 .place-x { position: absolute; top: 6px; right: 8px; width: 44px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--fc-muted); font: 16px var(--pixel-font); cursor: pointer; touch-action: manipulation; }
 .place-x:hover { color: var(--fc-text); }
 .place-btn { --pc-bg: #3b4258; --pc-fg: #e8edf7; min-height: 44px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 0; background: var(--pc-bg); color: var(--pc-fg); font-family: var(--pixel-font); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; -webkit-font-smoothing: none; box-shadow: 0 0 0 2px #0a0d13, inset -3px -3px 0 rgba(0, 0, 0, 0.28), inset 3px 3px 0 rgba(255, 255, 255, 0.3); }
@@ -83,7 +84,11 @@ canvas { image-rendering: pixelated; display: block; }
 .place-tabs[hidden] { display: none; }
 .place-tab { min-height: 44px; padding: 4px 2px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-muted); font: 13px var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
 .place-tab[aria-selected='true'] { color: var(--fc-amber); background: rgba(255, 207, 90, 0.14); box-shadow: 0 0 0 2px var(--fc-edge), inset 0 0 0 2px var(--fc-amber); }
-.place-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: min(300px, 38dvh); overflow-y: auto; overflow-x: hidden; padding: 4px; overscroll-behavior: contain; }
+.place-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1 1 0; min-height: 0; align-content: start; overflow-y: auto; overflow-x: hidden; padding: 4px 6px 8px 4px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--fc-amber) var(--fc-slot); }
+.m-place > .place-list { flex: 1 1 0; }
+.place-list::-webkit-scrollbar { width: 8px; }
+.place-list::-webkit-scrollbar-track { background: var(--fc-slot); }
+.place-list::-webkit-scrollbar-thumb { background: var(--fc-amber); box-shadow: inset 0 0 0 2px var(--fc-slot); }
 .place-list.rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .place-empty { grid-column: 1 / -1; margin: 8px 0; text-align: center; color: var(--fc-muted); font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .modal.m-place { padding: 30px 12px 14px; } .place-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
