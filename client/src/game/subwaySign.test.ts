@@ -26,8 +26,8 @@ describe('placeSignInfoOf: 지하철역 장소', () => {
 describe('승강장 역명판 (R17 §17.6 규칙, ADR-123)', () => {
   const plates = stations.map((s) => ({ s, l: layoutSubwayPlate(infoOf(s), measure) }));
 
-  it('307곳 모두 이름이 잘리지 않고(…없음) 이름 영역 안에 들어가며 판 크기는 244x50', () => {
-    expect(plates).toHaveLength(307);
+  it('424곳(서울 307 + 경기 117) 모두 이름이 잘리지 않고(…없음) 이름 영역 안에 들어가며 판 크기는 244x50', () => {
+    expect(plates).toHaveLength(424);
     for (const { s, l } of plates) {
       expect(l.nameLines.join(''), s.label).toBe(s.label);
       expect(l.nameLines.length, s.label).toBeLessThanOrEqual(2);
@@ -61,7 +61,7 @@ describe('승강장 역명판 (R17 §17.6 규칙, ADR-123)', () => {
     const count = (t: string) => plates.filter((p) => p.l.tier === t).length;
     expect(count('T1')).toBeGreaterThan(255);
     expect(count('T2b')).toBeLessThanOrEqual(2);
-    expect(count('T1') + count('T2a') + count('T2b')).toBe(307);
+    expect(count('T1') + count('T2a') + count('T2b')).toBe(424);
   });
 
   it('영문은 12px 한 줄, 길면 단어 단위로 자르고 …, 한글 이름·칩은 항상 남는다', () => {
@@ -76,9 +76,9 @@ describe('승강장 역명판 (R17 §17.6 규칙, ADR-123)', () => {
     for (const { s, l: p } of plates) expect(p.english, s.label).toBeTruthy(); // 영문이 빠지는 역은 없다
   });
 
-  it('번호 원: 번호가 있으면 번호, 없는 41곳은 노선 약칭(원을 생략하지 않는다)', () => {
+  it('번호 원: 번호가 있으면 번호, 없는 116곳(서울 41 + 경기 75)은 노선 약칭(원을 생략하지 않는다)', () => {
     const noNumber = stations.filter((s) => !s.sign.number);
-    expect(noNumber).toHaveLength(41);
+    expect(noNumber).toHaveLength(116);
     expect(layoutSubwayPlate(infoOf(byName('역삼')), measure).circleText).toBe('221');
     const lineLabel = (s: Station) => LINE_STYLES[s.sign.main_line as string].label; // 약칭: 1~9 숫자, 신·수·경·공·우·림…
     for (const s of noNumber) {
@@ -114,7 +114,41 @@ describe('승강장 역명판 (R17 §17.6 규칙, ADR-123)', () => {
   });
 });
 
-describe('출입구 안내판 (ADR-122): 307곳 모두 이름이 잘리지 않는다', () => {
+describe('경기 12시 역 최악 값 (R19): 서울과 합친 424곳 전체에서 잘림이 없다', () => {
+  const gg = stations.filter((s) => s.region.startsWith('GG_'));
+  const longest = (key: (s: Station) => number) => gg.reduce((a, b) => (key(b) > key(a) ? b : a));
+  it('경기 117곳, 가장 긴 한글 이름·영문·번호는 판 안에 들어간다', () => {
+    expect(gg).toHaveLength(117);
+    const ko = longest((s) => [...s.label].length);
+    expect(ko.label).toBe('부천종합운동장');
+    const en = longest((s) => String(s.sign.roman).length);
+    expect(en.sign.roman).toBe('Yongin City Hall·Yongin Univ.');
+    for (const s of [ko, en, byName('정부과천청사'), byName('전대·에버랜드'), byName('용인중앙시장'), byName('한대앞'), byName('남한산성입구')]) {
+      const p = layoutSubwayPlate(infoOf(s), measure), b = layoutSubwayBoard(infoOf(s), measure);
+      expect(p.nameLines.join(''), s.label).toBe(s.label);
+      expect(b.nameLines.join(''), s.label).toBe(s.label);
+      expect(p.english, s.label).toBeTruthy();
+      expect(p.english!.length, s.label).toBeGreaterThan(2); // 영문은 길면 단어 단위로 …(첫 단어는 남는다)
+    }
+  });
+  it('번호 글자가 가장 긴 에버라인(Y1xx)·신분당(Dxx)도 이름 영역이 모자라지 않고, 번호 없는 역은 노선 칩만', () => {
+    const ever = byName('전대·에버랜드');
+    expect(layoutSubwayPlate(infoOf(ever), measure).circleText).toBe('Y124');
+    expect(layoutSubwayPlate(infoOf(byName('송내')), measure).circleText).toBe('1');
+    expect(layoutSubwayPlate(infoOf(byName('용인중앙시장')), measure).tier).not.toBe('T2b');
+    expect(layoutSubwayPlate(infoOf(byName('수원')), measure).chipLabels).toEqual(['수']);
+    expect(layoutSubwayPlate(infoOf(byName('초지')), measure).chipLabels).toEqual(['수', '서']);
+    expect(layoutSubwayPlate(infoOf(byName('판교')), measure).chipLabels).toEqual(['강']);
+    expect(layoutSubwayPlate(infoOf(byName('동백')), measure).chipLabels).toEqual([]);
+    for (const s of gg) for (const k of s.sign.lines as { id: string }[]) expect(LINE_STYLES[k.id], `${s.label} ${k.id}`).toBeTruthy();
+  });
+  it('이음매: 사당 ↔ 남태령 ↔ 선바위 (서울-경기 이웃 이름이 그대로 띠에 쓰인다)', () => {
+    expect(infoOf(byName('남태령'))).toMatchObject({ prev: '사당', next: '선바위' });
+    expect(infoOf(byName('선바위'))).toMatchObject({ prev: '남태령', next: '경마공원' });
+  });
+});
+
+describe('출입구 안내판 (ADR-122): 424곳 모두 이름이 잘리지 않는다', () => {
   const boards = stations.map((s) => ({ s, l: layoutSubwayBoard(infoOf(s), measure) }));
 
   it('이름 줄을 이으면 원래 이름, 줄 수 최대 3, 한 줄 폭 한도 안, …가 없다', () => {

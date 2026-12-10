@@ -41,7 +41,7 @@ def _reach(m):
 def test_all_stations_use_variant_zero_and_the_map_file():
     assert template_map_path(TEMPLATE, 0, SETTINGS).name == "subway_platform_v0.json"
     st = [p for p in all_places() if p.kind == "station"]
-    assert len(st) == 307 and {(p.template, p.variant) for p in st} == {(TEMPLATE, 0)}
+    assert len(st) == 424 and {(p.template, p.variant) for p in st} == {(TEMPLATE, 0)}
 
 
 def test_common_rules_and_reachability():

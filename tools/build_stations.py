@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""서울 지하철역 장소 표(stations.json) 생성 도구 (표준 라이브러리만, 결정적 출력). R15, ADR-114~117.
+"""서울·경기 12개 시 지하철역 장소 표(stations.json) 생성 도구 (표준 라이브러리만, 결정적 출력). R15 ADR-114~117, R19 ADR-124~126.
 
 입력: downloads/전체_도시철도역사정보_20260630.xlsx (공공데이터포털 '전국도시철도역사정보표준데이터', 커밋 안 함)
-출력: server/app/regions/stations.json — 서울 안 역을 이름 기준 1곳으로 묶은 표. 아직 운영 장소 목록(regions.json)에는 넣지 않는다.
-규칙 표·근거는 docs/10-regions.md §14.
+출력: server/app/regions/stations.json — 서울 안 + 경기 12개 시 안 역을 이름 기준 1곳으로 묶은 표(build_regions.py가 장소 목록에 올린다).
+규칙 표·근거는 docs/10-regions.md §14·§19.
 
 사용: python3 tools/build_stations.py [--check | --report]
   --check : 파일을 쓰지 않고 현재 파일과 같은지만 확인(다르면 1). 원본 xlsx가 없으면 건너뛴다(0).
@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_regions import SEOUL  # noqa: E402  (구 slug·이름 표 재사용)
+from build_regions import GYEONGGI, SEOUL  # noqa: E402  (구 slug·이름 표 재사용)
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "downloads" / "전체_도시철도역사정보_20260630.xlsx"
@@ -32,6 +32,7 @@ LINE_NAMES = {  # id → 표시 이름
     **{str(n): f"{n}호선" for n in range(1, 10)},
     "신분당": "신분당선", "수인분당": "수인분당선", "공항철도": "공항철도", "경의중앙": "경의중앙선",
     "경춘": "경춘선", "서해": "서해선", "우이신설": "우이신설선", "신림": "신림선", "김포골드": "김포골드라인",
+    "경강": "경강선", "용인에버라인": "용인에버라인",  # R19: 경기 12시 안에만 있는 노선(색은 client LINE_STYLES에 이미 있음)
 }
 LINE_RANK = list(LINE_NAMES)  # 대표 노선 순위 = 이 순서(번호 호선 우선 → 나머지)
 SOURCE_LINE = {  # 원본 노선명(공백 정리 뒤) → id. 9호선은 '9호선' 포함 여부로 따로 처리
@@ -40,8 +41,10 @@ SOURCE_LINE = {  # 원본 노선명(공백 정리 뒤) → id. 9호선은 '9호�
     "신분당선": "신분당", "분당선": "수인분당", "경의중앙선": "경의중앙", "인천국제공항선": "공항철도",
     "경춘선": "경춘", "서해선": "서해", "수도권 경량도시철도 신림선": "신림", "우이신설선": "우이신설",
     "김포도시철도": "김포골드",
+    # R19 경기: 안산과천선은 4호선 연장, 수인선은 수인분당선 구간, 도시철도 7호선은 부천 구간(번호 37xx)
+    "안산과천선": "4", "수인선": "수인분당", "경강선": "경강", "에버라인": "용인에버라인", "도시철도 7호선": "7",
 }
-KORAIL_SOURCES = {"경부선", "경인선", "경원선", "경의중앙선", "경춘선", "분당선", "서해선"}  # 4자리 일련번호(표지 번호 아님)
+KORAIL_SOURCES = {"경부선", "경인선", "경원선", "경의중앙선", "경춘선", "분당선", "서해선", "안산과천선", "수인선", "경강선"}  # 4자리 일련번호(표지 번호 아님)
 GYEONGWON_AS_GYEONGUI = range(1008, 1014)  # 경원선 행 중 이촌~왕십리(역번호 1008~1013)는 경의중앙선 구간
 
 
@@ -56,7 +59,7 @@ def line_of(row: dict) -> str | None:
 
 # ── 이름 정리 ──────────────────────────────────────────────────────────────
 NAME_FIX = {"서울": "서울역", "총신대입구": "이수"}  # 접미 '역' 제거 뒤 고치는 이름 (공항철도 '서울', 같은 역 다른 이름)
-DROP_PAREN = {"지하", "경의선"}  # 괄호가 위치·구간 표기라 별칭으로 쓰지 않는다
+DROP_PAREN = {"지하", "경의선", "분당"}  # 괄호가 위치·구간 표기라 별칭으로 쓰지 않는다
 MAIN_LINE_FIX = {"이수": "7"}  # 표지 이름이 7호선 표기('이수')라 번호도 7호선(736)으로 맞춘다
 
 
@@ -92,6 +95,8 @@ def sign_number(line: str, row: dict) -> str | None:
     n = row["역번호"]
     if line == "9":
         return f"9{int(n) - 4100:02d}"  # 원본 4101~4138 → 표지 901~938
+    if line == "7" and len(n) == 4 and n.startswith("3"):
+        return str(int(n) - 3000)  # 부천 구간 원본 3753~3758 → 표지 753~758
     if line == "2" and n.isdigit() and len(n) == 4 and not n.startswith("0"):
         return f"{n[:3]}-{n[3:]}"  # 2호선 지선 2111 → 211-1
     if n.isdigit():
@@ -117,8 +122,16 @@ ONE_LINE_1 = ["도봉산", "도봉", "방학", "창동", "녹천", "월계", "�
 def chains_of(line: str, g: dict[str, list[str]]) -> list[tuple[list[str], bool]]:
     d = g.get("", [])
     if line == "1":  # 서울교통공사(청량리~서울역)·코레일(나머지) 번호 체계가 달라 직접 적는다. 가산·독산 순서, 경인선 구일 위치도 번호 순이 아님
-        return [(["망월사"] + ONE_LINE_1, False), (["구로", "가산디지털단지", "독산", "금천구청", "석수"], False),
-                (["구로", "구일", "개봉", "오류동", "온수", "역곡"], False)]
+        return [(["망월사"] + ONE_LINE_1, False),
+                (["구로", "가산디지털단지", "독산", "금천구청", "석수", "관악", "안양", "명학", "금정", "군포", "당정", "의왕", "성균관대", "화서", "수원", "세류", "병점"], False),
+                (["금천구청", "광명"], False),  # 광명셔틀
+                (["구로", "구일", "개봉", "오류동", "온수", "역곡", "소사", "부천", "중동", "송내", "부개"], False)]
+    if line == "4":  # 안산과천선 번호(1450~·1708~)가 4호선 서울 구간(0409~0434)과 섞이고 금정~수리산 순서도 번호와 다르다
+        tail = ["남태령", "선바위", "경마공원", "대공원", "과천", "정부과천청사", "인덕원", "평촌", "범계", "금정", "산본", "수리산", "대야미",
+                "반월", "상록수", "한대앞", "중앙", "고잔", "초지", "안산", "능길", "정왕", "오이도"]
+        return [([n for n in d if n not in tail] + tail, False)]
+    if line == "경강":  # 번호 1512가 성남역(판교 다음)이라 번호 순이 아니다
+        return [(["판교", "성남", "이매", "삼동", "경기광주", "초월", "곤지암", "신둔도예촌", "이천", "부발", "세종대왕릉", "여주"], False)]
     if line == "2":  # 순환 + 성수지선·신정지선
         return [(g["S1102"][::-1], True), (["성수"] + g["S1121"] + ["신설동"], False), (["신도림"] + g["S1122"] + ["까치산"], False)]
     if line == "5":  # 마천지선은 강동에서 갈라진다(번호 P549~P555가 본선 번호와 섞이면 안 됨)
@@ -126,7 +139,10 @@ def chains_of(line: str, g: dict[str, list[str]]) -> list[tuple[list[str], bool]
     if line == "6":  # 응암순환(응암·역촌·불광·독바위·연신내·구산)과 응암~새절 본선
         return [(d[: d.index("구산") + 1], True), (["응암"] + d[d.index("새절"):], False)]
     if line == "수인분당":  # 번호가 서울숲 1847~선정릉 1850 / 선릉 1023~복정 1031로 갈라져 있다
-        return [(["왕십리", "서울숲", "압구정로데오", "강남구청", "선정릉", "선릉", "한티", "도곡", "구룡", "개포동", "대모산입구", "수서", "복정", "가천대"], False)]
+        return [(["왕십리", "서울숲", "압구정로데오", "강남구청", "선정릉", "선릉", "한티", "도곡", "구룡", "개포동", "대모산입구", "수서", "복정", "가천대",
+                  "태평", "모란", "야탑", "이매", "서현", "수내", "정자", "미금", "오리", "죽전", "보정", "구성", "신갈", "기흥", "상갈", "청명", "영통", "망포",
+                  "매탄권선", "수원시청", "매교", "수원", "고색", "오목천", "어천", "야목", "사리", "한대앞", "중앙", "고잔", "초지", "안산", "능길",
+                  "정왕", "오이도", "달월", "월곶"], False)]
     if line == "경의중앙":  # 경의선·중앙선 번호가 섞여 있다
         return [(["한국항공대", "수색", "디지털미디어시티", "가좌", "홍대입구", "서강대", "공덕", "효창공원앞", "용산", "이촌", "서빙고", "한남",
                   "옥수", "응봉", "왕십리", "청량리", "회기", "중랑", "상봉", "망우", "양원", "구리"], False)]
@@ -149,6 +165,22 @@ def neighbors(name: str, chains: list[tuple[list[str], bool]]) -> tuple[str | No
 # 규칙: 노선별 주소의 구 중 가장 많은 노선이 가리키는 구. 동률이면 대표 노선 주소의 구. 아래는 그 규칙 결과를 뒤집는 예외.
 GU_FIX = {"서울역": "용산구"}  # 서울역 소재지는 용산구(한강대로 405): 4호선·공항철도 주소가 용산구이고 1호선·경의선 행만 중구라 동률이 된다
 GU_SLUG = {label: slug for slug, label, *_ in SEOUL}
+CITY_SLUG = {label: slug for slug, label, *_ in GYEONGGI}
+ADDR_FIX = {"시승시": "시흥시"}  # 원본 오타: 서해선 신현역 주소 '경기도 시승시'(시흥시 신현동)
+
+
+def unit_of(row: dict) -> str | None:
+    """주소로 정하는 소속: 서울 25구 이름 또는 경기 12시 이름. 그 밖(다른 시·도)은 None. 시 경계에 걸친 역도 주소 한 곳이 정한다."""
+    addr = row["역사도로명주소"].split()
+    if addr[0].startswith("서울"):
+        return addr[1]
+    if addr[0].startswith("경기") and ADDR_FIX.get(addr[1], addr[1]) in CITY_SLUG:
+        return ADDR_FIX.get(addr[1], addr[1])
+    return None
+
+
+def region_code(unit: str) -> str:
+    return f"SEOUL_{GU_SLUG[unit].upper()}" if unit in GU_SLUG else f"GG_{CITY_SLUG[unit].upper()}"
 
 
 def date_of(v: str) -> str | None:
@@ -200,10 +232,11 @@ def build(src: Path = SRC) -> dict:
                 raise SystemExit(f"{ln}호선 사슬에 원본에 없는 이름: {sorted(set(names) - all_names)}")
 
     seoul = [r for r in rows if r["역사도로명주소"].startswith("서울")]
+    scope = [r for r in rows if unit_of(r)]  # 서울 + 경기 12시
     by_name: dict[str, list[dict]] = defaultdict(list)
-    for r in seoul:
+    for r in scope:
         if not line_of(r):
-            raise SystemExit(f"노선 매핑이 없는 서울 행: {r['노선명']} {r['역사명']}")
+            raise SystemExit(f"노선 매핑이 없는 서울·경기 행: {r['노선명']} {r['역사명']}")
         by_name[norm_name(r)[0]].append(r)
 
     stations = []
@@ -214,8 +247,10 @@ def build(src: Path = SRC) -> dict:
         lines = sorted(by_line, key=LINE_RANK.index)
         main = MAIN_LINE_FIX.get(name, lines[0])
         mrow = by_line[main]
-        # 구: 노선 수가 많은 구, 동률이면 대표 노선 주소의 구
-        gu_by_line = {ln: r["역사도로명주소"].split()[1] for ln, r in by_line.items()}
+        # 구·시: 노선 수가 많은 쪽, 동률이면 대표 노선 주소의 쪽
+        gu_by_line = {ln: unit_of(r) for ln, r in by_line.items() if unit_of(r)}
+        if len(gu_by_line) < len(by_line):
+            raise SystemExit(f"{name}: 서울·경기 12시 밖 노선 행이 섞임(경계 역 확인 필요)")
         cnt = Counter(gu_by_line.values())
         top = max(cnt.values())
         gu = GU_FIX.get(name) or (gu_by_line[main] if cnt[gu_by_line[main]] == top else cnt.most_common(1)[0][0])
@@ -229,7 +264,7 @@ def build(src: Path = SRC) -> dict:
         stations.append({
             "id": f"stn-{slug_of(roman)}",
             "kind": "station",
-            "region": f"SEOUL_{GU_SLUG[gu].upper()}",
+            "region": region_code(gu),
             "label": name,
             "aliases": sorted(aliases),
             "lat": round(float(mrow["역위도"]), 6),
@@ -246,12 +281,14 @@ def build(src: Path = SRC) -> dict:
         raise SystemExit(f"station id 중복: {dup}")
     stations.sort(key=lambda s: s["id"])
     names = {s["label"] for s in stations}
+    if len(names) != len(stations):  # 이름이 같은 다른 역이 생기면(예: 서울·경기 양평) 규칙을 정해야 한다(ADR-126)
+        raise SystemExit(f"역 이름 중복: {[k for k, v in Counter(s['label'] for s in stations).items() if v > 1]}")
     for s in stations:  # 별칭이 다른 역의 이름과 같으면 뺀다(새절의 '신사')
         s["aliases"] = [a for a in s["aliases"] if a not in names]
-    dates = sorted(d for r in seoul if (d := date_of(r["데이터기준일자"])))
+    dates = sorted(d for r in scope if (d := date_of(r["데이터기준일자"])))
     return {
         "version": 1,
-        "source": {"file": SRC.name, "seoul_rows": len(seoul), "date_min": dates[0], "date_max": dates[-1]},
+        "source": {"file": SRC.name, "seoul_rows": len(seoul), "gyeonggi_rows": len(scope) - len(seoul), "date_min": dates[0], "date_max": dates[-1]},
         "stations": stations,
     }
 
@@ -264,8 +301,8 @@ def report() -> None:
     st = json.loads(OUT.read_text(encoding="utf-8"))["stations"]
     print(f"역 {len(st)}곳")
     by_gu = Counter(s["region"] for s in st)
-    print("구별 상위:", by_gu.most_common(5))
-    print("구별 하위:", sorted(by_gu.items(), key=lambda kv: (kv[1], kv[0]))[:5], "| 역 없는 구:", [f"SEOUL_{x[0].upper()}" for x in SEOUL if f"SEOUL_{x[0].upper()}" not in by_gu])
+    print("구·시별 상위:", by_gu.most_common(5))
+    print("구·시별 하위:", sorted(by_gu.items(), key=lambda kv: (kv[1], kv[0]))[:5], "| 역 없는 구·시:", [c for c in (region_code(u) for u in [*GU_SLUG, *CITY_SLUG]) if c not in by_gu])
     print("한글 이름 긴 순:", [(s["label"], len(s["label"])) for s in sorted(st, key=lambda s: -len(s["label"]))[:5]])
     print("영문 긴 순:", [(s["sign"]["roman"], len(s["sign"]["roman"])) for s in sorted(st, key=lambda s: -len(s["sign"]["roman"]))[:5]])
     print("노선 많은 순:", [(s["label"], len(s["sign"]["lines"])) for s in sorted(st, key=lambda s: (-len(s["sign"]["lines"]), s["id"]))[:5]])

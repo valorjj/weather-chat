@@ -29,6 +29,21 @@ def test_places_list(tmp_path):
         # 역 별칭(DDP·총신대입구)이 검색용으로 내려온다(R18)
         assert by_id["stn-dongdaemun-history-culture-park"]["aliases"] == ["DDP"]
         assert by_id["stn-isu"]["aliases"] == ["총신대입구"]
-        assert len([p for p in body["places"] if p["kind"] == "station"]) == 307
+        assert len([p for p in body["places"] if p["kind"] == "station"]) == 424
         areas = [p for p in body["places"] if p["kind"] != "station"]
         assert all(p["sign"] and p["sign"].get("en") for p in areas)
+
+
+def test_places_list_is_gzipped(tmp_path):
+    """R19: 역 424곳 목록(약 250KB)은 gzip으로 내려가고, 풀면 같은 내용·캐시 헤더 유지."""
+    from app.config import Settings
+
+    db = str(tmp_path / "t.db")
+    settings = Settings(USE_FAKE_REDIS=True, LLM_PROVIDER="mock", SQLITE_PATH=db)
+    with TestClient(create_app(settings)) as c:
+        raw = c.get("/api/places", headers={"Accept-Encoding": "identity"})
+        gz = c.get("/api/places", headers={"Accept-Encoding": "gzip"})
+        assert "content-encoding" not in raw.headers and gz.headers["content-encoding"] == "gzip"
+        assert gz.headers["cache-control"] == "public, max-age=300"
+        assert gz.json() == raw.json()
+        assert int(gz.headers["content-length"]) * 5 < len(raw.content)

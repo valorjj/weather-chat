@@ -126,3 +126,16 @@ def test_board_page_served_without_extension_no_cache(web):
         assert r.headers["cache-control"] == "no-cache"
         assert "board" in r.text
     assert web.get("/api/board").headers["content-type"].startswith("application/json")
+
+
+def test_gzip_for_big_text_but_not_images_or_small_files(dist, web):
+    """R19 GZipMiddleware: 큰 JS는 압축, 이미지·작은 파일은 그대로, 캐시 헤더 유지."""
+    (dist / "assets/index-BigBundle1.js").write_text("console.log('plaza');" * 400)
+    (dist / "assets/tiles/big.png").write_bytes(b"\x89PNG" + b"\x00" * 4000)
+    r = web.get("/assets/index-BigBundle1.js")
+    assert r.headers["content-encoding"] == "gzip" and "plaza" in r.text
+    assert r.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert "content-encoding" not in web.get("/assets/tiles/big.png").headers
+    assert "content-encoding" not in web.get("/assets/index-CWsZXrai.js").headers
+    plain = web.get("/assets/index-BigBundle1.js", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers

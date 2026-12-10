@@ -150,9 +150,9 @@ def test_template_assignment_is_the_confirmed_twelve_and_sixteen():
     others = ALLEY_PLACES | PARK_PLACES
     rest = {p.template for p in all_places() if p.kind != "station" and p.id not in others}
     assert rest == {"station_cross"}
-    # R18(ADR-120): 서울 역 307곳은 모두 지하 승강장(변형 0 하나)
+    # R18(ADR-120)·R19: 서울 307곳 + 경기 12시 117곳, 역 424곳은 모두 지하 승강장(변형 0 하나)
     stations = [p for p in all_places() if p.kind == "station"]
-    assert len(stations) == 307
+    assert len(stations) == 424
     assert {(p.template, p.variant) for p in stations} == {("subway_platform", 0)}
     gangnam = get_place("gu-gangnam")
     assert (gangnam.template, gangnam.variant) == ("station_cross", 0)

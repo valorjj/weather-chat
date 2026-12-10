@@ -18,7 +18,7 @@ def _line_ids(s):
 
 
 def test_count_and_unique_ids():
-    assert 280 <= len(DATA["stations"]) <= 340
+    assert len(DATA["stations"]) == 424  # 서울 307 + 경기 12시 117
     ids = [s["id"] for s in DATA["stations"]]
     assert len(ids) == len(set(ids))
     assert len(STATIONS) == len(DATA["stations"])  # 이름도 유일(이름 기준 1곳)
@@ -26,11 +26,11 @@ def test_count_and_unique_ids():
     assert all(i[4:].replace("-", "").isalnum() for i in ids)
 
 
-def test_regions_are_existing_seoul_gu_and_all_25_have_station():
-    seoul = {r.code for r in all_regions() if r.group == "seoul"}
+def test_regions_are_existing_seoul_gu_or_gyeonggi_city_and_all_have_station():
+    known = {r.code for r in all_regions()}  # 서울 25구 + 경기 12시(ADR-081·082)
     used = {s["region"] for s in DATA["stations"]}
-    assert used <= seoul
-    assert used == seoul  # 25구 모두 역이 1곳 이상
+    assert used == known  # 37곳 모두 역이 1곳 이상, 새 지역(=새 기상청 호출)은 없다
+    assert sum(1 for s in DATA["stations"] if s["region"].startswith("GG_")) == 117
 
 
 @pytest.mark.parametrize(
@@ -51,6 +51,52 @@ def test_sample_stations(name, lines, main, number, region):
     s = STATIONS[name]
     assert _line_ids(s) == lines and s["region"] == region
     assert s["sign"]["main_line"] == main and s["sign"]["number"] == number
+
+
+@pytest.mark.parametrize(
+    "name,region,lines,main,number,prev,next_",
+    [
+        # 환승역은 1곳: 수원(1호선 + 수인분당선), 판교(신분당 + 경강), 한대앞(4호선 + 수인분당선)
+        ("수원", "GG_SUWON", ["1", "수인분당"], "1", None, "화서", "세류"),
+        ("판교", "GG_SEONGNAM", ["신분당", "경강"], "신분당", "D11", "청계산입구", "정자"),
+        ("한대앞", "GG_ANSAN", ["4", "수인분당"], "4", None, "상록수", "중앙"),
+        ("초지", "GG_ANSAN", ["4", "수인분당", "서해"], "4", None, "고잔", "안산"),
+        # 서울-경기 사이 이웃: 사당 ↔ 남태령 ↔ 선바위
+        ("선바위", "GG_GWACHEON", ["4"], "4", None, "남태령", "경마공원"),
+        ("석수", "GG_ANYANG", ["1"], "1", None, "금천구청", "관악"),
+        ("미사", "GG_HANAM", ["5"], "5", "555", "강일", "하남풍산"),
+        ("남위례", "GG_SEONGNAM", ["8"], "8", "821", "복정", "산성"),
+        ("철산", "GG_GWANGMYEONG", ["7"], "7", "747", "가산디지털단지", "광명사거리"),
+        ("부천시청", "GG_BUCHEON", ["7"], "7", "757", "신중동", "상동"),
+        ("기흥", "GG_YONGIN", ["수인분당", "용인에버라인"], "수인분당", None, "신갈", "상갈"),
+        ("동백", "GG_YONGIN", ["용인에버라인"], "용인에버라인", "Y114", "어정", "초당"),
+        ("신현", "GG_SIHEUNG", ["서해"], "서해", None, "신천", "시흥시청"),  # 주소 오타 시승시
+    ],
+)
+def test_gyeonggi_stations(name, region, lines, main, number, prev, next_):
+    s = STATIONS[name]
+    sg = s["sign"]
+    got = (s["region"], _line_ids(s), sg["main_line"], sg["number"])
+    assert got == (region, lines, main, number)
+    assert (sg["prev"], sg["next"]) == (prev, next_)
+    assert STATIONS["남태령"]["sign"]["next"] == "선바위"  # 서울-경기 이음매
+
+
+def test_gyeonggi_border_and_line_rules():
+    # 서울 주소 역은 서울, 경기 12시 주소 역은 경기. 서울 구 역 수는 그대로 307곳
+    assert sum(1 for s in DATA["stations"] if s["region"].startswith("SEOUL_")) == 307
+    assert DATA["source"]["gyeonggi_rows"] == 136  # 135행 + 주소 오타 1행(신현)
+    where = {n: STATIONS[n]["region"] for n in ("남태령", "복정", "온수", "석수")}
+    assert where == {
+        "남태령": "SEOUL_SEOCHO", "복정": "SEOUL_SONGPA", "온수": "SEOUL_GURO", "석수": "GG_ANYANG",
+    }
+    # 경기에만 있는 노선 id는 client LINE_STYLES 키(색을 새로 정하지 않음)
+    gg = [s for s in DATA["stations"] if s["region"].startswith("GG_")]
+    gg_lines = {x["id"] for s in gg for x in s["sign"]["lines"]}
+    assert gg_lines == {"1", "4", "5", "7", "8", "신분당", "수인분당", "서해", "경강", "용인에버라인"}  # noqa: E501
+    # 코레일 4자리 일련번호는 번호가 아니라 null (번호 있는 경기 역은 7호선 부천 37xx→75x 등)
+    assert STATIONS["송내"]["sign"]["number"] is None
+    assert STATIONS["하남시청"]["sign"]["number"] == "557"
 
 
 def test_roman_and_aliases():

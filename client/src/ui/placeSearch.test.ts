@@ -88,12 +88,12 @@ describe('places 모듈', () => {
   });
 });
 
-describe('역 307곳이 들어간 장소 표 (R18): 별칭 검색·성능', () => {
+describe('역 424곳이 들어간 장소 표 (R18·R19): 별칭 검색·성능', () => {
   const raw = JSON.parse(regionsRaw) as { regions: PlacesTable['regions']; places: PlacesTable['places'] };
   const table: PlacesTable = { regions: raw.regions, places: raw.places };
-  it('장소 344곳(구 25 + 시 12 + 역 307), 역 탭은 가나다순 307개', () => {
-    expect(table.places).toHaveLength(344);
-    expect(placesForTab(table, 'station')).toHaveLength(307);
+  it('장소 461곳(구 25 + 시 12 + 역 424), 역 탭은 가나다순 424개', () => {
+    expect(table.places).toHaveLength(461);
+    expect(placesForTab(table, 'station')).toHaveLength(424);
     expect(placesForTab(table, 'seoul')).toHaveLength(25);
   });
   it('별칭으로 찾는다: DDP·총신대입구·옛 이름', () => {
@@ -102,6 +102,18 @@ describe('역 307곳이 들어간 장소 표 (R18): 별칭 검색·성능', () =
     expect(searchPlaces(table, '총신대입구')[0].id).toBe('stn-isu');
     expect(searchPlaces(table, '어린이대공원후문')[0].label).toBe('아차산');
     expect(searchPlaces(table, 'ㄷㄷㅁㅇㅅㅁㅎㄱㅇ')[0].label).toBe('동대문역사문화공원');
+  });
+  it('경기 역: 역 이름·별칭·시 이름·초성으로 찾고, 시 이름 검색은 그 시 광장 다음에 그 시 역이 나온다', () => {
+    expect(searchPlaces(table, '선바위')[0].id).toBe('stn-seonbawi');
+    expect(searchPlaces(table, '판교역')[0].label).toBe('판교');
+    expect(searchPlaces(table, '아주대')[0].label).toBe('광교중앙');
+    expect(searchPlaces(table, 'ㅂㅊㅈㅎㅇㄷㅈ')[0].label).toBe('부천종합운동장');
+    const suwon = searchPlaces(table, '수원');
+    expect(suwon[0].id).toBe('city-suwon');
+    expect(suwon.filter((p) => p.region === 'GG_SUWON' && p.kind === 'station').length).toBe(14);
+    expect(searchPlaces(table, '수원시').some((p) => p.id === 'stn-seryu')).toBe(true);
+    expect(placesForTab(table, 'station').some((p) => p.region === 'GG_HANAM')).toBe(true);
+    expect(placesForTab(table, 'gyeonggi')).toHaveLength(12);
   });
   it('역삼은 정확히 한 곳이고 최대 30개만 돌려주며, 백 번 검색해도 빠르다', () => {
     expect(searchPlaces(table, '역삼')[0].id).toBe('stn-yeoksam');

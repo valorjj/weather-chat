@@ -5,6 +5,7 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.aggregator import build_board_snapshot
 from app.api import board, feedback, health, kma, places, reports
@@ -176,6 +177,8 @@ def create_app(
 
     app.state.kma_for = kma_for
     app.state.touch_region = touch_region
+    # /api/places(역 424곳, 250KB)를 gzip(23KB)으로. 이미지·오디오 제외, WebSocket 통과
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
     app.include_router(health.router)
     app.include_router(reports.router)
     app.include_router(board.router)

@@ -1237,6 +1237,56 @@
       }
     },
     {
+      "id": "stn-ansan",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "안산",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "안산",
+        "roman": "Ansan",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "초지",
+        "next": "능길"
+      }
+    },
+    {
+      "id": "stn-anyang",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "안양",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "안양",
+        "roman": "Anyang",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "관악",
+        "next": "명학"
+      }
+    },
+    {
       "id": "stn-apgujeong",
       "kind": "station",
       "region": "SEOUL_GANGNAM",
@@ -1444,6 +1494,52 @@
       }
     },
     {
+      "id": "stn-banwol",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "반월",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "반월",
+        "roman": "Banwol",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "대야미",
+        "next": "상록수"
+      }
+    },
+    {
+      "id": "stn-beomgye",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "범계",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "범계",
+        "roman": "Beomgye",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "평촌",
+        "next": "금정"
+      }
+    },
+    {
       "id": "stn-beotigogae",
       "kind": "station",
       "region": "SEOUL_JUNG",
@@ -1464,6 +1560,29 @@
         "number": "632",
         "prev": "한강진",
         "next": "약수"
+      }
+    },
+    {
+      "id": "stn-bojeong",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "보정",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "보정",
+        "roman": "Bojeong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "죽전",
+        "next": "구성"
       }
     },
     {
@@ -1593,6 +1712,29 @@
       ]
     },
     {
+      "id": "stn-bopyeong",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "보평",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "보평",
+        "roman": "Bopyeong",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y122",
+        "prev": "고진",
+        "next": "둔전"
+      }
+    },
+    {
       "id": "stn-boramae",
       "kind": "station",
       "region": "SEOUL_DONGJAK",
@@ -1663,6 +1805,79 @@
         "number": "S405",
         "prev": "보라매",
         "next": "보라매병원"
+      }
+    },
+    {
+      "id": "stn-bucheon",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "부천",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "부천",
+        "roman": "Bucheon",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "소사",
+        "next": "중동"
+      }
+    },
+    {
+      "id": "stn-bucheon-city-hall",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "부천시청",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "부천시청",
+        "roman": "Bucheon City Hall",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "757",
+        "prev": "신중동",
+        "next": "상동"
+      }
+    },
+    {
+      "id": "stn-bucheon-stadium",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "부천종합운동장",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "부천종합운동장",
+        "roman": "Bucheon Stadium",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          },
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "7",
+        "number": "754",
+        "prev": "까치울",
+        "next": "춘의"
       }
     },
     {
@@ -1789,6 +2004,29 @@
       }
     },
     {
+      "id": "stn-cheolsan",
+      "kind": "station",
+      "region": "GG_GWANGMYEONG",
+      "label": "철산",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "철산",
+        "roman": "Cheolsan",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "747",
+        "prev": "가산디지털단지",
+        "next": "광명사거리"
+      }
+    },
+    {
       "id": "stn-cheongdam",
       "kind": "station",
       "region": "SEOUL_GANGNAM",
@@ -1859,6 +2097,29 @@
         "number": "D10",
         "prev": "양재시민의숲",
         "next": "판교"
+      }
+    },
+    {
+      "id": "stn-cheongmyeong",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "청명",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "청명",
+        "roman": "Cheongmyeong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "상갈",
+        "next": "영통"
       }
     },
     {
@@ -1971,6 +2232,60 @@
       ]
     },
     {
+      "id": "stn-chodang",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "초당",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "초당",
+        "roman": "Chodang",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y115",
+        "prev": "동백",
+        "next": "삼가"
+      }
+    },
+    {
+      "id": "stn-choji",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "초지",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "초지",
+        "roman": "Choji",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          },
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "고잔",
+        "next": "안산"
+      }
+    },
+    {
       "id": "stn-chungjeongno",
       "kind": "station",
       "region": "SEOUL_SEODAEMUN",
@@ -2025,6 +2340,29 @@
         "number": "331",
         "prev": "을지로3가",
         "next": "동대입구"
+      }
+    },
+    {
+      "id": "stn-chunui",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "춘의",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "춘의",
+        "roman": "Chunui",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "755",
+        "prev": "부천종합운동장",
+        "next": "신중동"
       }
     },
     {
@@ -2207,6 +2545,75 @@
       ]
     },
     {
+      "id": "stn-daeyami",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "대야미",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "대야미",
+        "roman": "Daeyami",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "수리산",
+        "next": "반월"
+      }
+    },
+    {
+      "id": "stn-dalmi",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "달미",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "달미",
+        "roman": "Dalmi",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "시흥능곡",
+        "next": "선부"
+      }
+    },
+    {
+      "id": "stn-dandaeogeori",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "단대오거리",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "단대오거리",
+        "roman": "Dandaeogeori",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "824",
+        "prev": "남한산성입구",
+        "next": "신흥"
+      }
+    },
+    {
       "id": "stn-danggogae",
       "kind": "station",
       "region": "SEOUL_NOWON",
@@ -2250,6 +2657,29 @@
         "number": "S407",
         "prev": "보라매병원",
         "next": "신림"
+      }
+    },
+    {
+      "id": "stn-dangjeong",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "당정",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "당정",
+        "roman": "Dangjeong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "군포",
+        "next": "의왕"
       }
     },
     {
@@ -2300,6 +2730,29 @@
         "number": "542",
         "prev": "마장",
         "next": "장한평"
+      }
+    },
+    {
+      "id": "stn-darwol",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "달월",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "달월",
+        "roman": "Darwol",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "오이도",
+        "next": "월곶"
       }
     },
     {
@@ -2500,6 +2953,55 @@
         "number": "643",
         "prev": "상월곡",
         "next": "석계"
+      }
+    },
+    {
+      "id": "stn-dongbaek",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "동백",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "동백",
+        "roman": "Dongbaek",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y114",
+        "prev": "어정",
+        "next": "초당"
+      },
+      "aliases": [
+        "용인세브란스"
+      ]
+    },
+    {
+      "id": "stn-dongcheon",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "동천",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "동천",
+        "roman": "Dongcheon",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D14",
+        "prev": "미금",
+        "next": "수지구청"
       }
     },
     {
@@ -2736,6 +3238,52 @@
       }
     },
     {
+      "id": "stn-dunjeon",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "둔전",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "둔전",
+        "roman": "Dunjeon",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y123",
+        "prev": "보평",
+        "next": "전대·에버랜드"
+      }
+    },
+    {
+      "id": "stn-eojeong",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "어정",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "어정",
+        "roman": "Eojeong",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y113",
+        "prev": "지석",
+        "next": "동백"
+      }
+    },
+    {
       "id": "stn-eonju",
       "kind": "station",
       "region": "SEOUL_GANGNAM",
@@ -2933,6 +3481,29 @@
         "number": "339",
         "prev": "잠원",
         "next": "교대"
+      }
+    },
+    {
+      "id": "stn-gachon-univ",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "가천대",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "가천대",
+        "roman": "Gachon Univ.",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "복정",
+        "next": "태평"
       }
     },
     {
@@ -3392,6 +3963,63 @@
       }
     },
     {
+      "id": "stn-geumjeong",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "금정",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "금정",
+        "roman": "Geumjeong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "명학",
+        "next": "군포"
+      }
+    },
+    {
+      "id": "stn-giheung",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "기흥",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "기흥",
+        "roman": "Giheung",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          },
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "신갈",
+        "next": "상갈"
+      },
+      "aliases": [
+        "백남준아트센터"
+      ]
+    },
+    {
       "id": "stn-gildong",
       "kind": "station",
       "region": "SEOUL_GANGDONG",
@@ -3412,6 +4040,29 @@
         "number": "549",
         "prev": "강동",
         "next": "굽은다리"
+      }
+    },
+    {
+      "id": "stn-gimnyangjang",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "김량장",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "김량장",
+        "roman": "Gimnyangjang",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y119",
+        "prev": "명지대",
+        "next": "용인중앙시장"
       }
     },
     {
@@ -3500,6 +4151,56 @@
       }
     },
     {
+      "id": "stn-gojan",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "고잔",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "고잔",
+        "roman": "Gojan",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "중앙",
+        "next": "초지"
+      }
+    },
+    {
+      "id": "stn-gojin",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "고진",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "고진",
+        "roman": "Gojin",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y121",
+        "prev": "용인중앙시장",
+        "next": "보평"
+      }
+    },
+    {
       "id": "stn-gongdeok",
       "kind": "station",
       "region": "SEOUL_MAPO",
@@ -3559,6 +4260,52 @@
       "aliases": [
         "서울과학기술대"
       ]
+    },
+    {
+      "id": "stn-gosaek",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "고색",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "고색",
+        "roman": "Gosaek",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "수원",
+        "next": "오목천"
+      }
+    },
+    {
+      "id": "stn-government-complex-gwacheon",
+      "kind": "station",
+      "region": "GG_GWACHEON",
+      "label": "정부과천청사",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "정부과천청사",
+        "roman": "Government Complex Gwacheon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "과천",
+        "next": "인덕원"
+      }
     },
     {
       "id": "stn-gubanpo",
@@ -3661,6 +4408,29 @@
       "aliases": [
         "능동"
       ]
+    },
+    {
+      "id": "stn-gunpo",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "군포",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "군포",
+        "roman": "Gunpo",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "금정",
+        "next": "당정"
+      }
     },
     {
       "id": "stn-gupabal",
@@ -3778,6 +4548,29 @@
       }
     },
     {
+      "id": "stn-guseong",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "구성",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "구성",
+        "roman": "Guseong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "보정",
+        "next": "신갈"
+      }
+    },
+    {
       "id": "stn-guui",
       "kind": "station",
       "region": "SEOUL_GWANGJIN",
@@ -3804,6 +4597,52 @@
       ]
     },
     {
+      "id": "stn-gwacheon",
+      "kind": "station",
+      "region": "GG_GWACHEON",
+      "label": "과천",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "과천",
+        "roman": "Gwacheon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "대공원",
+        "next": "정부과천청사"
+      }
+    },
+    {
+      "id": "stn-gwanak",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "관악",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "관악",
+        "roman": "Gwanak",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "석수",
+        "next": "안양"
+      }
+    },
+    {
       "id": "stn-gwanaksan",
       "kind": "station",
       "region": "SEOUL_GWANAK",
@@ -3825,6 +4664,58 @@
         "prev": "서울대벤처타운",
         "next": null
       }
+    },
+    {
+      "id": "stn-gwanggyo",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "광교",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "광교",
+        "roman": "Gwanggyo",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D19",
+        "prev": "광교중앙",
+        "next": null
+      },
+      "aliases": [
+        "경기대"
+      ]
+    },
+    {
+      "id": "stn-gwanggyo-jungang",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "광교중앙",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "광교중앙",
+        "roman": "Gwanggyo Jungang",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D18",
+        "prev": "상현",
+        "next": "광교"
+      },
+      "aliases": [
+        "아주대"
+      ]
     },
     {
       "id": "stn-gwangheungchang",
@@ -3877,6 +4768,52 @@
       "aliases": [
         "세종문화회관"
       ]
+    },
+    {
+      "id": "stn-gwangmyeong",
+      "kind": "station",
+      "region": "GG_GWANGMYEONG",
+      "label": "광명",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "광명",
+        "roman": "Gwangmyeong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "금천구청",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-gwangmyeongsageori",
+      "kind": "station",
+      "region": "GG_GWANGMYEONG",
+      "label": "광명사거리",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "광명사거리",
+        "roman": "Gwangmyeongsageori",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "748",
+        "prev": "철산",
+        "next": "천왕"
+      }
     },
     {
       "id": "stn-gwangnaru",
@@ -3997,6 +4934,78 @@
         "number": "731",
         "prev": "강남구청",
         "next": "논현"
+      }
+    },
+    {
+      "id": "stn-hanam-city-hall",
+      "kind": "station",
+      "region": "GG_HANAM",
+      "label": "하남시청",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "하남시청",
+        "roman": "Hanam City Hall",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "557",
+        "prev": "하남풍산",
+        "next": "하남검단산"
+      },
+      "aliases": [
+        "덕풍∙신장"
+      ]
+    },
+    {
+      "id": "stn-hanam-geomdansan",
+      "kind": "station",
+      "region": "GG_HANAM",
+      "label": "하남검단산",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "하남검단산",
+        "roman": "Hanam Geomdansan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "558",
+        "prev": "하남시청",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-hanam-pungsan",
+      "kind": "station",
+      "region": "GG_HANAM",
+      "label": "하남풍산",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "하남풍산",
+        "roman": "Hanam Pungsan",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "556",
+        "prev": "미사",
+        "next": "하남시청"
       }
     },
     {
@@ -4184,6 +5193,33 @@
         "number": "209",
         "prev": "뚝섬",
         "next": "왕십리"
+      }
+    },
+    {
+      "id": "stn-hanyang-univ-at-ansan",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "한대앞",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "한대앞",
+        "roman": "Hanyang Univ. at Ansan",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "상록수",
+        "next": "중앙"
       }
     },
     {
@@ -4419,6 +5455,29 @@
       ]
     },
     {
+      "id": "stn-hwaseo",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "화서",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "화서",
+        "roman": "Hwaseo",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "성균관대",
+        "next": "수원"
+      }
+    },
+    {
       "id": "stn-hyehwa",
       "kind": "station",
       "region": "SEOUL_JONGNO",
@@ -4497,6 +5556,56 @@
       "aliases": [
         "국립중앙박물관"
       ]
+    },
+    {
+      "id": "stn-imae",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "이매",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "이매",
+        "roman": "Imae",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          },
+          {
+            "id": "경강",
+            "label": "경강선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "야탑",
+        "next": "서현"
+      }
+    },
+    {
+      "id": "stn-indeogwon",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "인덕원",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "인덕원",
+        "roman": "Indeogwon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "정부과천청사",
+        "next": "평촌"
+      }
     },
     {
       "id": "stn-irwon",
@@ -4792,6 +5901,56 @@
       }
     },
     {
+      "id": "stn-jeondae-everland",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "전대·에버랜드",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "전대·에버랜드",
+        "roman": "Jeondae·Everland",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y124",
+        "prev": "둔전",
+        "next": null
+      }
+    },
+    {
+      "id": "stn-jeongja",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "정자",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "정자",
+        "roman": "Jeongja",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D12",
+        "prev": "판교",
+        "next": "미금"
+      }
+    },
+    {
       "id": "stn-jeongneung",
       "kind": "station",
       "region": "SEOUL_SEONGBUK",
@@ -4812,6 +5971,33 @@
         "number": "S119",
         "prev": "북한산보국문",
         "next": "성신여대입구"
+      }
+    },
+    {
+      "id": "stn-jeongwang",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "정왕",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "정왕",
+        "roman": "Jeongwang",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "능길",
+        "next": "오이도"
       }
     },
     {
@@ -4862,6 +6048,29 @@
       "aliases": [
         "명지대앞"
       ]
+    },
+    {
+      "id": "stn-jiseok",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "지석",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "지석",
+        "roman": "Jiseok",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y112",
+        "prev": "강남대",
+        "next": "어정"
+      }
     },
     {
       "id": "stn-jonggak",
@@ -4941,6 +6150,79 @@
         "number": "129",
         "prev": "동대문",
         "next": "종로3가"
+      }
+    },
+    {
+      "id": "stn-jukjeon",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "죽전",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "죽전",
+        "roman": "Jukjeon",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "오리",
+        "next": "보정"
+      }
+    },
+    {
+      "id": "stn-jung-dong",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "중동",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "중동",
+        "roman": "Jung-dong",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "부천",
+        "next": "송내"
+      }
+    },
+    {
+      "id": "stn-jungang",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "중앙",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "중앙",
+        "roman": "Jungang",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "한대앞",
+        "next": "고잔"
       }
     },
     {
@@ -5040,6 +6322,29 @@
       }
     },
     {
+      "id": "stn-kangnam-univ",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "강남대",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "강남대",
+        "roman": "Kangnam Univ.",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y111",
+        "prev": "기흥",
+        "next": "지석"
+      }
+    },
+    {
       "id": "stn-kkachisan",
       "kind": "station",
       "region": "SEOUL_GANGSEO",
@@ -5060,6 +6365,29 @@
         "number": "518",
         "prev": "화곡",
         "next": "신정"
+      }
+    },
+    {
+      "id": "stn-kkachiul",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "까치울",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "까치울",
+        "roman": "Kkachiul",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "753",
+        "prev": "온수",
+        "next": "부천종합운동장"
       }
     },
     {
@@ -5216,6 +6544,52 @@
       }
     },
     {
+      "id": "stn-maegyo",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "매교",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "매교",
+        "roman": "Maegyo",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "수원시청",
+        "next": "수원"
+      }
+    },
+    {
+      "id": "stn-maetan-gwonseon",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "매탄권선",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "매탄권선",
+        "roman": "Maetan Gwonseon",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "망포",
+        "next": "수원시청"
+      }
+    },
+    {
       "id": "stn-magok",
       "kind": "station",
       "region": "SEOUL_GANGSEO",
@@ -5289,6 +6663,29 @@
         "number": "541",
         "prev": "왕십리",
         "next": "답십리"
+      }
+    },
+    {
+      "id": "stn-mangpo",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "망포",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "망포",
+        "roman": "Mangpo",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "영통",
+        "next": "매탄권선"
       }
     },
     {
@@ -5460,6 +6857,56 @@
       }
     },
     {
+      "id": "stn-migeum",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "미금",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "미금",
+        "roman": "Migeum",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D13",
+        "prev": "정자",
+        "next": "동천"
+      }
+    },
+    {
+      "id": "stn-misa",
+      "kind": "station",
+      "region": "GG_HANAM",
+      "label": "미사",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "미사",
+        "roman": "Misa",
+        "lines": [
+          {
+            "id": "5",
+            "label": "5"
+          }
+        ],
+        "main_line": "5",
+        "number": "555",
+        "prev": "강일",
+        "next": "하남풍산"
+      }
+    },
+    {
       "id": "stn-mokdong",
       "kind": "station",
       "region": "SEOUL_YANGCHEON",
@@ -5507,6 +6954,33 @@
       "aliases": [
         "평화의문"
       ]
+    },
+    {
+      "id": "stn-moran",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "모란",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "모란",
+        "roman": "Moran",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "8",
+        "number": "827",
+        "prev": "수진",
+        "next": null
+      }
     },
     {
       "id": "stn-muakjae",
@@ -5601,6 +7075,29 @@
       }
     },
     {
+      "id": "stn-myeonghak",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "명학",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "명학",
+        "roman": "Myeonghak",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "안양",
+        "next": "금정"
+      }
+    },
+    {
       "id": "stn-myeongil",
       "kind": "station",
       "region": "SEOUL_GANGDONG",
@@ -5644,6 +7141,29 @@
         "number": "721",
         "prev": "상봉",
         "next": "사가정"
+      }
+    },
+    {
+      "id": "stn-myongji-univ",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "명지대",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "명지대",
+        "roman": "Myongji Univ.",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y118",
+        "prev": "시청·용인대",
+        "next": "김량장"
       }
     },
     {
@@ -5745,6 +7265,32 @@
       }
     },
     {
+      "id": "stn-namhansanseong",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "남한산성입구",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "남한산성입구",
+        "roman": "Namhansanseong",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "823",
+        "prev": "산성",
+        "next": "단대오거리"
+      },
+      "aliases": [
+        "성남법원·검찰청"
+      ]
+    },
+    {
       "id": "stn-namseong",
       "kind": "station",
       "region": "SEOUL_DONGJAK",
@@ -5787,7 +7333,30 @@
         "main_line": "4",
         "number": "434",
         "prev": "사당",
-        "next": null
+        "next": "선바위"
+      }
+    },
+    {
+      "id": "stn-namwirye",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "남위례",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "남위례",
+        "roman": "Namwirye",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "821",
+        "prev": "복정",
+        "next": "산성"
       }
     },
     {
@@ -5857,6 +7426,33 @@
         "number": "351",
         "prev": "가락시장",
         "next": "오금"
+      }
+    },
+    {
+      "id": "stn-neunggil",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "능길",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "능길",
+        "roman": "Neunggil",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "안산",
+        "next": "정왕"
       }
     },
     {
@@ -6063,6 +7659,33 @@
       }
     },
     {
+      "id": "stn-oido",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "오이도",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "오이도",
+        "roman": "Oido",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "정왕",
+        "next": null
+      }
+    },
+    {
       "id": "stn-oksu",
       "kind": "station",
       "region": "SEOUL_SEONGDONG",
@@ -6118,6 +7741,29 @@
       "aliases": [
         "한국체대"
       ]
+    },
+    {
+      "id": "stn-omokcheon",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "오목천",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "오목천",
+        "roman": "Omokcheon",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "고색",
+        "next": "어천"
+      }
     },
     {
       "id": "stn-omokgyo",
@@ -6176,6 +7822,29 @@
       ]
     },
     {
+      "id": "stn-ori",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "오리",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "오리",
+        "roman": "Ori",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "미금",
+        "next": "죽전"
+      }
+    },
+    {
       "id": "stn-oryu-dong",
       "kind": "station",
       "region": "SEOUL_GURO",
@@ -6196,6 +7865,56 @@
         "number": null,
         "prev": "개봉",
         "next": "온수"
+      }
+    },
+    {
+      "id": "stn-pangyo",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "판교",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "판교",
+        "roman": "Pangyo",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          },
+          {
+            "id": "경강",
+            "label": "경강선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D11",
+        "prev": "청계산입구",
+        "next": "정자"
+      }
+    },
+    {
+      "id": "stn-pyeongchon",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "평촌",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "평촌",
+        "roman": "Pyeongchon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "인덕원",
+        "next": "범계"
       }
     },
     {
@@ -6296,6 +8015,29 @@
         "number": "722",
         "prev": "면목",
         "next": "용마산"
+      }
+    },
+    {
+      "id": "stn-samga",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "삼가",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "삼가",
+        "roman": "Samga",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y116",
+        "prev": "초당",
+        "next": "시청·용인대"
       }
     },
     {
@@ -6447,6 +8189,52 @@
       }
     },
     {
+      "id": "stn-sanbon",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "산본",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "산본",
+        "roman": "Sanbon",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "금정",
+        "next": "수리산"
+      }
+    },
+    {
+      "id": "stn-sang-dong",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "상동",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "상동",
+        "roman": "Sang-dong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "758",
+        "prev": "부천시청",
+        "next": "삼산체육관"
+      }
+    },
+    {
       "id": "stn-sangbong",
       "kind": "station",
       "region": "SEOUL_JUNGNANG",
@@ -6501,6 +8289,29 @@
       }
     },
     {
+      "id": "stn-sanggal",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "상갈",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "상갈",
+        "roman": "Sanggal",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "기흥",
+        "next": "청명"
+      }
+    },
+    {
       "id": "stn-sanggye",
       "kind": "station",
       "region": "SEOUL_NOWON",
@@ -6524,6 +8335,29 @@
       }
     },
     {
+      "id": "stn-sanghyeon",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "상현",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "상현",
+        "roman": "Sanghyeon",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D17",
+        "prev": "성복",
+        "next": "광교중앙"
+      }
+    },
+    {
       "id": "stn-sangildong",
       "kind": "station",
       "region": "SEOUL_GANGDONG",
@@ -6544,6 +8378,29 @@
         "number": "553",
         "prev": "고덕",
         "next": "강일"
+      }
+    },
+    {
+      "id": "stn-sangnoksu",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "상록수",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "상록수",
+        "roman": "Sangnoksu",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "반월",
+        "next": "한대앞"
       }
     },
     {
@@ -6619,6 +8476,29 @@
       ]
     },
     {
+      "id": "stn-sanseong",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "산성",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "산성",
+        "roman": "Sanseong",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "822",
+        "prev": "남위례",
+        "next": "남한산성입구"
+      }
+    },
+    {
       "id": "stn-sapyeong",
       "kind": "station",
       "region": "SEOUL_SEOCHO",
@@ -6639,6 +8519,29 @@
         "number": "924",
         "prev": "고속터미널",
         "next": "신논현"
+      }
+    },
+    {
+      "id": "stn-sari",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "사리",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "사리",
+        "roman": "Sari",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "야목",
+        "next": "한대앞"
       }
     },
     {
@@ -6708,6 +8611,29 @@
         "number": "532",
         "prev": "충정로",
         "next": "광화문"
+      }
+    },
+    {
+      "id": "stn-seohyeon",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "서현",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "서현",
+        "roman": "Seohyeon",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "이매",
+        "next": "수내"
       }
     },
     {
@@ -6788,6 +8714,29 @@
       }
     },
     {
+      "id": "stn-seoksu",
+      "kind": "station",
+      "region": "GG_ANYANG",
+      "label": "석수",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "석수",
+        "roman": "Seoksu",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "금천구청",
+        "next": "관악"
+      }
+    },
+    {
       "id": "stn-seolleung",
       "kind": "station",
       "region": "SEOUL_GANGNAM",
@@ -6812,6 +8761,98 @@
         "number": "220",
         "prev": "역삼",
         "next": "삼성"
+      }
+    },
+    {
+      "id": "stn-seonbawi",
+      "kind": "station",
+      "region": "GG_GWACHEON",
+      "label": "선바위",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "선바위",
+        "roman": "Seonbawi",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "남태령",
+        "next": "경마공원"
+      }
+    },
+    {
+      "id": "stn-seonbu",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "선부",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "선부",
+        "roman": "Seonbu",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "달미",
+        "next": "초지"
+      }
+    },
+    {
+      "id": "stn-seongbok",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "성복",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "성복",
+        "roman": "Seongbok",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D16",
+        "prev": "수지구청",
+        "next": "상현"
+      }
+    },
+    {
+      "id": "stn-seongnam",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "성남",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "성남",
+        "roman": "Seongnam",
+        "lines": [
+          {
+            "id": "경강",
+            "label": "경강선"
+          }
+        ],
+        "main_line": "경강",
+        "number": null,
+        "prev": "판교",
+        "next": "이매"
       }
     },
     {
@@ -6911,6 +8952,29 @@
       }
     },
     {
+      "id": "stn-seoul-grand-park",
+      "kind": "station",
+      "region": "GG_GWACHEON",
+      "label": "대공원",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "대공원",
+        "roman": "Seoul Grand park",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "경마공원",
+        "next": "과천"
+      }
+    },
+    {
       "id": "stn-seoul-national-univ-venture-town",
       "kind": "station",
       "region": "SEOUL_GWANAK",
@@ -6988,6 +9052,29 @@
       "aliases": [
         "법원·검찰청"
       ]
+    },
+    {
+      "id": "stn-seoul-racecourse-park",
+      "kind": "station",
+      "region": "GG_GWACHEON",
+      "label": "경마공원",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "경마공원",
+        "roman": "Seoul Racecourse park",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "선바위",
+        "next": "대공원"
+      }
     },
     {
       "id": "stn-seoul-regional-office-of-millitary-manpower",
@@ -7074,6 +9161,98 @@
       }
     },
     {
+      "id": "stn-seryu",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "세류",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "세류",
+        "roman": "Seryu",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "수원",
+        "next": "병점"
+      }
+    },
+    {
+      "id": "stn-siheung-city-hall",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "시흥시청",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "시흥시청",
+        "roman": "Siheung City Hall",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "신현",
+        "next": "시흥능곡"
+      }
+    },
+    {
+      "id": "stn-siheung-daeya",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "시흥대야",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "시흥대야",
+        "roman": "Siheung Daeya",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "소새울",
+        "next": "신천"
+      }
+    },
+    {
+      "id": "stn-siheung-neunggok",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "시흥능곡",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "시흥능곡",
+        "roman": "Siheung Neunggok",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "시흥시청",
+        "next": "달미"
+      }
+    },
+    {
       "id": "stn-sillim",
       "kind": "station",
       "region": "SEOUL_GWANAK",
@@ -7144,6 +9323,29 @@
         "number": "922",
         "prev": "구반포",
         "next": "고속터미널"
+      }
+    },
+    {
+      "id": "stn-sincheon",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "신천",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "신천",
+        "roman": "Sincheon",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "시흥대야",
+        "next": "신현"
       }
     },
     {
@@ -7297,6 +9499,29 @@
       }
     },
     {
+      "id": "stn-singal",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "신갈",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "신갈",
+        "roman": "Singal",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "구성",
+        "next": "기흥"
+      }
+    },
+    {
       "id": "stn-singeumho",
       "kind": "station",
       "region": "SEOUL_SEONGDONG",
@@ -7344,6 +9569,52 @@
         "number": null,
         "prev": "대방",
         "next": "영등포"
+      }
+    },
+    {
+      "id": "stn-sinheung",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "신흥",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "신흥",
+        "roman": "Sinheung",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "825",
+        "prev": "단대오거리",
+        "next": "수진"
+      }
+    },
+    {
+      "id": "stn-sinhyeon",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "신현",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "신현",
+        "roman": "Sinhyeon",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "신천",
+        "next": "시흥시청"
       }
     },
     {
@@ -7416,6 +9687,29 @@
         "number": "234-3",
         "prev": "양천구청",
         "next": "까치산"
+      }
+    },
+    {
+      "id": "stn-sinjung-dong",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "신중동",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "신중동",
+        "roman": "Sinjung-dong",
+        "lines": [
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
+        "main_line": "7",
+        "number": "756",
+        "prev": "춘의",
+        "next": "부천시청"
       }
     },
     {
@@ -7600,6 +9894,29 @@
       }
     },
     {
+      "id": "stn-siu",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "시우",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "시우",
+        "roman": "Siu",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "초지",
+        "next": "원시"
+      }
+    },
+    {
       "id": "stn-sogang-univ",
       "kind": "station",
       "region": "SEOUL_MAPO",
@@ -7689,6 +10006,29 @@
         "number": "513",
         "prev": "김포공항",
         "next": "마곡"
+      }
+    },
+    {
+      "id": "stn-songnae",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "송내",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "송내",
+        "roman": "Songnae",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "중동",
+        "next": "부개"
       }
     },
     {
@@ -7790,6 +10130,56 @@
       ]
     },
     {
+      "id": "stn-sosa",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "소사",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "소사",
+        "roman": "Sosa",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "역곡",
+        "next": "부천"
+      }
+    },
+    {
+      "id": "stn-sosaeul",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "소새울",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "소새울",
+        "roman": "Sosaeul",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "소사",
+        "next": "시흥대야"
+      }
+    },
+    {
       "id": "stn-sports-complex",
       "kind": "station",
       "region": "SEOUL_SONGPA",
@@ -7837,6 +10227,98 @@
         "number": "413",
         "prev": "창동",
         "next": "수유"
+      }
+    },
+    {
+      "id": "stn-suji-gu-office",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "수지구청",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수지구청",
+        "roman": "Suji-gu Office",
+        "lines": [
+          {
+            "id": "신분당",
+            "label": "신분당선"
+          }
+        ],
+        "main_line": "신분당",
+        "number": "D15",
+        "prev": "동천",
+        "next": "성복"
+      }
+    },
+    {
+      "id": "stn-sujin",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "수진",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수진",
+        "roman": "Sujin",
+        "lines": [
+          {
+            "id": "8",
+            "label": "8"
+          }
+        ],
+        "main_line": "8",
+        "number": "826",
+        "prev": "신흥",
+        "next": "모란"
+      }
+    },
+    {
+      "id": "stn-sunae",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "수내",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수내",
+        "roman": "Sunae",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "서현",
+        "next": "정자"
+      }
+    },
+    {
+      "id": "stn-sungkyunkwan-univ",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "성균관대",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "성균관대",
+        "roman": "Sungkyunkwan Univ.",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "의왕",
+        "next": "화서"
       }
     },
     {
@@ -7893,6 +10375,29 @@
       }
     },
     {
+      "id": "stn-surisan",
+      "kind": "station",
+      "region": "GG_GUNPO",
+      "label": "수리산",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수리산",
+        "roman": "Surisan",
+        "lines": [
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
+        "main_line": "4",
+        "number": null,
+        "prev": "산본",
+        "next": "대야미"
+      }
+    },
+    {
       "id": "stn-susaek",
       "kind": "station",
       "region": "SEOUL_EUNPYEONG",
@@ -7943,6 +10448,56 @@
       }
     },
     {
+      "id": "stn-suwon",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "수원",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수원",
+        "roman": "Suwon",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          },
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "화서",
+        "next": "세류"
+      }
+    },
+    {
+      "id": "stn-suwon-city-hall",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "수원시청",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "수원시청",
+        "roman": "Suwon City Hall",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "매탄권선",
+        "next": "매교"
+      }
+    },
+    {
       "id": "stn-suyu",
       "kind": "station",
       "region": "SEOUL_GANGBUK",
@@ -7967,6 +10522,29 @@
       "aliases": [
         "강북구청"
       ]
+    },
+    {
+      "id": "stn-taepyeong",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "태평",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "태평",
+        "roman": "Taepyeong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "가천대",
+        "next": "모란"
+      }
     },
     {
       "id": "stn-taereung",
@@ -8016,6 +10594,29 @@
         "number": "210",
         "prev": "성수",
         "next": "한양대"
+      }
+    },
+    {
+      "id": "stn-uiwang",
+      "kind": "station",
+      "region": "GG_UIWANG",
+      "label": "의왕",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "의왕",
+        "roman": "Uiwang",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "당정",
+        "next": "성균관대"
       }
     },
     {
@@ -8129,6 +10730,29 @@
       ]
     },
     {
+      "id": "stn-wolgot",
+      "kind": "station",
+      "region": "GG_SIHEUNG",
+      "label": "월곶",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "월곶",
+        "roman": "Wolgot",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "달월",
+        "next": null
+      }
+    },
+    {
       "id": "stn-wolgye",
       "kind": "station",
       "region": "SEOUL_NOWON",
@@ -8149,6 +10773,52 @@
         "number": null,
         "prev": "녹천",
         "next": "광운대"
+      }
+    },
+    {
+      "id": "stn-wonjong",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "원종",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "원종",
+        "roman": "Wonjong",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "김포공항",
+        "next": "부천종합운동장"
+      }
+    },
+    {
+      "id": "stn-wonsi",
+      "kind": "station",
+      "region": "GG_ANSAN",
+      "label": "원시",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "원시",
+        "roman": "Wonsi",
+        "lines": [
+          {
+            "id": "서해",
+            "label": "서해선"
+          }
+        ],
+        "main_line": "서해",
+        "number": null,
+        "prev": "시우",
+        "next": null
       }
     },
     {
@@ -8353,6 +11023,29 @@
       }
     },
     {
+      "id": "stn-yatap",
+      "kind": "station",
+      "region": "GG_SEONGNAM",
+      "label": "야탑",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "야탑",
+        "roman": "Yatap",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "모란",
+        "next": "이매"
+      }
+    },
+    {
       "id": "stn-yeokchon",
       "kind": "station",
       "region": "SEOUL_EUNPYEONG",
@@ -8373,6 +11066,29 @@
         "number": "611",
         "prev": "응암",
         "next": "불광"
+      }
+    },
+    {
+      "id": "stn-yeokgok",
+      "kind": "station",
+      "region": "GG_BUCHEON",
+      "label": "역곡",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "역곡",
+        "roman": "Yeokgok",
+        "lines": [
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
+        "main_line": "1",
+        "number": null,
+        "prev": "온수",
+        "next": "소사"
       }
     },
     {
@@ -8492,6 +11208,29 @@
         "number": "524",
         "prev": "영등포구청",
         "next": "신길"
+      }
+    },
+    {
+      "id": "stn-yeongtong",
+      "kind": "station",
+      "region": "GG_SUWON",
+      "label": "영통",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "영통",
+        "roman": "Yeongtong",
+        "lines": [
+          {
+            "id": "수인분당",
+            "label": "수인분당선"
+          }
+        ],
+        "main_line": "수인분당",
+        "number": null,
+        "prev": "청명",
+        "next": "망포"
       }
     },
     {
@@ -8618,6 +11357,55 @@
       },
       "aliases": [
         "동대문구청"
+      ]
+    },
+    {
+      "id": "stn-yongin-city-hall-yongin-univ",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "시청·용인대",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "시청·용인대",
+        "roman": "Yongin City Hall·Yongin Univ.",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y117",
+        "prev": "삼가",
+        "next": "명지대"
+      }
+    },
+    {
+      "id": "stn-yongin-jungang-market",
+      "kind": "station",
+      "region": "GG_YONGIN",
+      "label": "용인중앙시장",
+      "template": "subway_platform",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "용인중앙시장",
+        "roman": "Yongin Jungang Market",
+        "lines": [
+          {
+            "id": "용인에버라인",
+            "label": "용인에버라인"
+          }
+        ],
+        "main_line": "용인에버라인",
+        "number": "Y120",
+        "prev": "김량장",
+        "next": "고진"
+      },
+      "aliases": [
+        "용인예술과학대"
       ]
     },
     {
