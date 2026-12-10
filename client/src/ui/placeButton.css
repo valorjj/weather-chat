@@ -1,0 +1,9 @@
+/* 맵 위 장소 바꾸기 버튼 (ADR-108): 꾸미기·음악 버튼 아래(휴대폰은 음악 오른쪽 옆, 아이콘만) */
+.px-btn.px-place { position: absolute; z-index: 4; left: 10px; top: 94px; min-height: 32px; max-width: 180px; padding: 4px 10px; gap: 6px; font-size: 12px; --px-bg: #3f5a3f; --px-hi: #6e956e; --px-lo: #223222; }
+.px-btn.px-place[hidden] { display: none; }
+.px-place svg { width: 22px; height: 26px; }
+.px-place .px-label { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 959px) {
+  .px-btn.px-place { left: 106px; top: 6px; min-height: 44px; min-width: 44px; padding: 6px; }
+  .px-place .px-label { display: none; }
+}

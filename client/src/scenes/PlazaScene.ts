@@ -33,6 +33,7 @@ import { RoomSocket } from '../net/ws';
 import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
+import { setupPlaceButton } from '../ui/placeButton';
 import { ChatBar } from '../ui/chatBar';
 import { ChatLog } from '../ui/chatLog';
 import { chatLine, historyToLines, joinNotice, reportNotice } from '../ui/chatLogModel';
@@ -106,6 +107,7 @@ export class PlazaScene extends Phaser.Scene {
   private table: PlacesTable = FALLBACK_TABLE;
   /** 지금 들어가 있거나 들어가려는 장소 (ADR-085). 아직 안 골랐으면 null */
   private place: PlaceInfo | null = null;
+  private placeBtn = setupPlaceButton(() => this.openPlaceSwitch()); // 맵 위 장소 버튼 (ADR-108)
   private porchBoard: BoardResponse | null = null;
   private lastBoard: BoardSnapshot | null = null;
   /** 내 옷차림(꾸미기 창에서 고르는 즉시 반영, localStorage에 기억). 서버가 outfit을 돌려주면 그 값을 따른다 (ADR-073) */
@@ -320,6 +322,7 @@ export class PlazaScene extends Phaser.Scene {
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
     this.panel.setRegion(region?.label ?? place.label);
+    this.placeBtn.setTitle(placeTitle(place));
     this.porchBoard = null;
     this.joinModal?.setPorch(null);
     getBoard().then((b) => {
@@ -372,6 +375,7 @@ export class PlazaScene extends Phaser.Scene {
     this.chatBar.setMode('disabled');
     this.banner.hide();
     this.panel.showPlaceChange(false);
+    this.placeBtn.setVisible(false);
     this.choosePlace(next);
     saveLastPlace(next.id);
     this.panel.setStatus('연결 중…');
@@ -510,6 +514,7 @@ export class PlazaScene extends Phaser.Scene {
     if (confirmed) saveLastPlace(confirmed.id);
     this.events.emit('place-changed', this.place); // 장소 이름판(R7)이 듣는다
     this.panel.showPlaceChange(true);
+    this.placeBtn.setVisible(true);
     this.nickname = m.you.nickname;
     rememberNickname(m.you.nickname);
     this.myId = m.you.session_id;
