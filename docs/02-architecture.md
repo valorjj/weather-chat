@@ -5,7 +5,7 @@
 - **Frontend (2D Web Client):** 브라우저 기반 2D 캔버스(Phaser 3, ADR-006; Vite + TypeScript, 바닐라 DOM UI, ADR-015) + 제보 입력창 + 강남구 날씨 현황판 오버레이
 - **Backend (M4 Mac mini):**
   - REST API: 제보 접수, vLLM 하네스 호출, 현황판 데이터 조회
-  - WebSocket: 강남구 단일 방(Room) 캐릭터 위치, 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
+  - WebSocket: 장소별 방(Room, `RoomHub`가 장소 1개당 방 1개 지연 생성, ADR-091; 처음 MVP는 강남구 단일 방) 캐릭터 위치·옷차림(`outfit`), 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
   - Storage: SQLite(제보·하네스 로그) + Redis(60분 키워드/소품 카운터, 방 상태) — ADR-010
 - **Inference Node (Windows 11 + RTX 4060 Ti 8GB):**
   - vLLM OpenAI 호환 서버 (`http://<TAILSCALE_IP>:8000/v1/chat/completions`)
@@ -17,7 +17,7 @@
 2. **추론(Structured Output):** `response_format`에 아래 JSON Schema를 전달해 형식 강제
 3. **검증 및 폴백(Post-process):** 스키마 및 `enum` 유효성 검증, 타임아웃/오류 시 안전한 기본 카드(`UNCLEAR`) 반환
 4. **컨텍스트 집계(Aggregator):**
-   - 최근 60분 내 강남구 제보의 `keywords` 빈도 집계
+   - 최근 60분 내 해당 지역(구·시)의 제보 `keywords` 빈도 집계(처음엔 강남구 1곳, ADR-091부터 지역별)
    - 최근 60분 내 동일 `gear_props`를 서로 다른 세션 2명 이상이 제보하면(ADR-009) 방의 활성 소품 목록에 반영
 
 ## 3. vLLM 출력 JSON 스키마 (`WeatherReportHarnessOutput`)
@@ -155,26 +155,30 @@ weather-chat/
 │  │  ├─ store/            # sqlite_repo.py, realtime.py(RealtimeStore 인터페이스 + Redis 구현)
 │  │  ├─ aggregator.py     # 키워드·소품·무드 60분 집계 (ADR-009)
 │  │  ├─ moderation/       # banned_words.txt, filter.py
-│  │  ├─ room/             # broadcaster.py(인터페이스), manager.py, tilemap.py, ws.py
-│  │  └─ api/              # health.py, reports.py, board.py
+│  │  ├─ room/             # broadcaster.py(인터페이스), manager.py, hub.py(장소별 방, ADR-091), tilemap.py, wardrobe.py(outfit 허용 목록·정규화, ADR-073), ws.py
+│  │  ├─ regions/          # regions.json(지역 37 + 장소 38, `tools/build_regions.py`가 생성) + 로더 (ADR-088·092)
+│  │  ├─ kma/              # 기상청 수집·KmaHub(격자별, ADR-090)
+│  │  └─ api/              # health.py, reports.py, board.py, places.py
 │  └─ tests/
 ├─ client/                 # Vite + TypeScript + Phaser 3 (ADR-006·015)
 │  ├─ index.html, vite.config.ts, tsconfig.json, package.json
-│  ├─ public/assets/       # tiles/ characters/(character_0..7.png, 색 변형은 닉네임 태그로 결정: game/characterVariant.ts) props/ ui/ maps/ (docs/06-assets-2d.md)
+│  ├─ public/assets/       # tiles/ characters/({m,f}_0..7.png + _sit, 색 변형은 닉네임 태그로 결정: game/characterVariant.ts) props/ decor/ wardrobe/ maps/ fonts/ (docs/06-assets-2d.md; ui/는 빈 폴더)
 │  └─ src/
 │     ├─ main.ts           # Phaser 설정 (§4.2)
 │     ├─ assets/manifest.ts# 에셋 키 ↔ 경로·프레임 규격 단일 관리 (ADR-012)
 │     ├─ protocol/         # REST·WS 메시지 타입 (§5와 1:1)
 │     ├─ net/              # ws client, api client
 │     ├─ scenes/           # BootScene, PlazaScene
+│     ├─ game/             # 순수 함수·연출: signal.ts(신호 주기, ADR-102), timeOfDay.ts·todFx.ts·vehicleLights.ts(시간대·밤 불빛, ADR-101), traffic.ts·taxi.ts, wardrobe.ts(옷 목록·추천, ADR-073), mapFeatures.ts, placeSign*.ts, viewScale.ts, chatWeather.ts 등
 │     └─ ui/               # 바닐라 DOM 오버레이 (입장, 제보, 현황판, 관람 배너)
 ├─ tools/gen_placeholder_assets.py  # 임시 플레이스홀더 맵·거치대 받침 생성 (표준 라이브러리만, 외부 다운로드 없음)
-├─ tools/build_character_tinytown.py # 캐릭터 시트 8종(character_0..7.png) 자체 제작 도트 생성 (ADR-035)
+├─ tools/build_character_tinytown.py # (옛, ADR-040·041에서 PixelLab 치비 `build_character_pixellab.py`로 대체됨) 캐릭터 시트 자체 제작 도트 생성 (ADR-035)
+├─ tools/                  # build_pixellab_tiles.py·map_variants.py(맵 변형)·build_regions.py·build_traffic_light.py·build_wardrobe_pixellab.py·build_bus_red2_pixellab.py 등
 └─ infra/redis.conf        # ADR-011
 ```
 
 ### 4.1 공유 맵 파일
-- 경로: `client/public/assets/maps/gangnam_plaza.json` (Tiled JSON, orthogonal, 16px, **30 x 20 타일**). 서버는 설정값 `MAP_PATH`로 같은 파일을 읽어 충돌을 검증한다(ADR-016).
+- 경로: `client/public/assets/maps/gangnam_plaza.json`(변형 0, 처음 MVP의 맵; 변형 1~5는 아래 '변형' 항목) (Tiled JSON, orthogonal, 16px, **30 x 20 타일**). 서버는 설정값 `MAP_PATH`로 같은 파일을 읽어 충돌을 검증한다(ADR-016).
 - 레이어:
   - `ground`: 타일 레이어(표시용). 보도블록↔차도 경계를 코너 규칙으로 이은 Wang 바닥 타일 16종 + 횡단보도(16)·중앙선(17) 타일을 쓴다(ADR-042·046). 차도 위아래 경계 칸은 절반이 보도블록인 경계 타일이다.
   - `decor`: 타일 레이어(표시용, 맨 끝 배열). 투명 배경 타일(현황판 표지판)을 `ground` 위에 겹쳐 그린다(클라이언트 depth 1, 캐릭터·받침보다 아래). 서버는 읽지 않으며 충돌은 `collision`만 따른다. 근거: 배경이 포함된 타일은 바닥 종류가 바뀔 때마다 색 네모가 비쳐 보이기 때문(ADR-032).
@@ -190,7 +194,7 @@ weather-chat/
     - `taxi_bay` (1개): `x,y,width,height` = 베이 영역(참고용), `properties.lane_front_y` = 정면 택시가 차선에 들어섰을 때의 윗변 y. 주차 자리는 `decor_image` `taxi` 오브젝트가 정하고, 택시가 오가는 차선은 `dir:-1`인 첫 `bus_lane`이다. 둘 중 하나라도 없으면 택시는 움직이지 않고 주차한 그림만 보인다. 강남: 32,144,64,48, lane_front_y 192.
     - `place_sign` (1개, R7·ADR-094): `x,y,width,height` = 장소 이름판 **슬롯**(픽셀). 판은 이 사각형의 아래 가운데에 붙고 내용이 크면 위로 자란다(그림 크기는 `game/placeSign.ts`가 내용으로 계산). depth = 슬롯 아래 y(판 뒤 칸의 캐릭터는 가려짐). 없으면 판을 그리지 않는다. 강남: 112,64,176,80(보도 4~8행, 아래 가장자리 y144 = 벤치 윗변; 슬롯 안 장식은 옮겼다 — ADR-094). 판 최대 높이는 슬롯 높이이며 넘으면 띠·영문을 뺀다. 서버 충돌에는 보도 8행 8~16열(밑동 144px)만 추가됐다(`tools/gen_placeholder_assets.py`의 `PLACE_SIGN_RECT`·`PLACE_SIGN_BASE_TILES`).
     - **변형(ADR-100, R9):** `station_cross`는 변형 0~5. 변형 0 = `gangnam_plaza.json`, n≥1 = `maps/station_cross_v{n}.json`(생성: `tools/gen_placeholder_assets.py`, 표: `tools/map_variants.py`). 변형끼리 바닥·decor 타일 레이어와 모든 연출 오브젝트(`spawn`·`board`·`prop_stand`·`billboard`·`bus_lane`·`crosswalk`·`taxi_bay`·`place_sign`·`taxi`·`taxi_sign`)가 같고, `decor_image`(`street_row_v{n}`·`foot_strip_v{n}` 외벽 그림, 가로수·화분·벤치·자판기·자전거 거치대)와 그 밑동 `collision`만 다르다. 서버는 `RoomHub`가 장소의 (template, variant)로 맵을 고르고(`template_map_path`), 시작 때 쓰이는 모든 맵을 읽어 `check_common_rules`(스폰끼리·board·거치대·벤치 앞 칸 도달)를 확인한다. `GET /api/places`와 `welcome.place`에 `template`·`variant`(선택, 없으면 0)가 있고 클라이언트 `PlazaScene.showMapFor`가 장소 선택 때 그 맵·거리 그림을 지연 로드해 decor 그림·충돌 격자·벤치만 교체한다.
-    - 맵 URL: `assets/manifest.ts`의 `mapUrl(template, variant)`·`mapKey(template, variant)` (템플릿 3종 `station_cross`·`alley_market`·`riverside_park`, 지금은 모두 `gangnam_plaza.json`).
+    - 맵 URL: `assets/manifest.ts`의 `mapUrl(template, variant)`·`mapKey(template, variant)` (템플릿 3종 `station_cross`·`alley_market`·`riverside_park`; 지금 맵 파일이 있는 것은 `station_cross` 변형 0~5뿐이고 나머지 두 템플릿은 2단계 전까지 `gangnam_plaza.json`을 쓴다).
 - 플레이어끼리는 겹칠 수 있다(플레이어 간 충돌 없음).
 - 실제 에셋으로 교체할 때는 같은 레이어·오브젝트 규칙으로 Tiled에서 맵을 다시 만든다(타일 인덱스는 에셋마다 달라지므로 맵 파일도 함께 교체).
 
@@ -239,7 +243,7 @@ weather-chat/
 | `GET /api/health` | - | `200 {"status":"ok"\|"degraded","llm_provider":"mock"\|"vllm","llm":"ok"\|"down"\|"mock"}`. `mock`이면 `llm:"mock"`. `vllm`이면 `GET {VLLM_BASE_URL}/models`(타임아웃 2초)로 확인하고 결과를 **30초 캐시**(동시 호출은 락으로 1회만 확인)해 외부 감시가 자주 불러도 vLLM에 부담이 없다. LLM이 죽어도 HTTP는 **200**(`status:"degraded"`, `llm:"down"`) — 외부 감시는 본문 키워드 `"llm":"down"`/`"degraded"`로 구분하고, 앱이 죽으면 응답 자체가 없다. 내부 주소·모델명은 응답·로그에 싣지 않는다 |
 | `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120), "place_id": str(선택, 기본 `gu-gangnam`)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
 | `GET /api/board?region=` | 쿼리 `region`(지역 코드, 생략=`SEOUL_GANGNAM`, 모르는 값 `422 invalid_region`) | `200 BoardSnapshot` + 읽기 전용 `player_count`(**그 지역 모든 방**의 플레이어 수 합계, 관람자 제외)·`capacity`(방 하나의 정원) — 입장 모달 '현관' 표시용(ADR-070). 두 필드는 REST에만 있고 WS의 `board`에는 없다 |
-| `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area}], places:[{id, kind:"gu"\|"city"\|"station", region, label}]}` — 장소 고르기(검색·탭)용 정적 목록, 격자·좌표는 싣지 않는다. `Cache-Control: public, max-age=300`. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093) |
+| `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area, center:[위도, 경도]}], places:[{id, kind:"gu"\|"city"\|"station", region, label, template?, variant?}]}` — 장소 고르기(검색·탭)용 정적 목록. 기상청 격자는 싣지 않고, `center`(구청·시청 대략 좌표, ADR-101)는 클라이언트가 일출·일몰 계산에만 쓴다. `Cache-Control: public, max-age=300`. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093) |
 | `GET /api/places/summary` | - | `200 {generated_at, places:[{id, player_count}], regions:[{code, dominant_mood, player_count}]}` — 입장 화면용. 사람이 있는 장소(인원 많은 순)와, 사람이 있거나 최근 60분 분위기가 있는 지역. **기상청 값은 싣지 않는다**(호출량 보호). `PLACES_SUMMARY_CACHE_SECONDS`(30초) 캐시(ADR-091) |
 
 처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.
