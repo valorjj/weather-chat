@@ -251,15 +251,22 @@ canvas { image-rendering: pixelated; display: block; }
 }
 
 /* 채팅 기록 창 (ADR-051) — 데스크톱: 광장 왼쪽 아래 반투명 로그. 평소 흐리게, 입력창 포커스·마우스 올림 시 진하게 */
-#chatlog { position: absolute; left: 8px; bottom: 8px; z-index: 4; width: 340px; display: flex; flex-direction: column; pointer-events: none; font-size: 12px; line-height: 17px; }
+#chatlog { position: absolute; left: 8px; bottom: 8px; z-index: 4; width: var(--cl-w, 340px); display: flex; flex-direction: column; pointer-events: none; font-size: 12px; line-height: 17px; }
 #chatlog[hidden] { display: none; }
 #chatlog-head, #chatlog-close, #chatlog-badge { display: none; }
-#chatlog-list { position: relative; height: 136px; /* 8줄 */ margin: 0; padding: 4px 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; border-radius: 6px 6px 0 0; background: rgba(12, 12, 20, 0.34); opacity: 0.6; pointer-events: auto; transition: opacity 0.15s, background 0.15s; scrollbar-width: thin; }
+#chatlog-list { position: relative; height: var(--cl-h, 136px); /* 기본 8줄 */ margin: 0; padding: 4px 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; border-radius: 6px 6px 0 0; background: rgba(12, 12, 20, 0.34); opacity: 0.6; pointer-events: auto; transition: opacity 0.15s, background 0.15s; scrollbar-width: thin; }
 #chatlog.hover #chatlog-list, #chatlog.typing #chatlog-list { opacity: 1; background: rgba(12, 12, 20, 0.82); }
 #chatlog-foot { margin: 0; padding: 2px 6px; border-radius: 0 0 6px 6px; background: rgba(12, 12, 20, 0.34); color: var(--muted); font-size: 10px; line-height: 14px; opacity: 0.6; }
 #chatlog.hover #chatlog-foot, #chatlog.typing #chatlog-foot { opacity: 1; background: rgba(12, 12, 20, 0.82); }
 #chatlog-new { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 2px 10px; border: 0; border-radius: 10px; background: #2f7dd1; color: #fff; font: inherit; font-size: 11px; cursor: pointer; pointer-events: auto; }
 #chatlog-new[hidden] { display: none; }
+/* PC 크기 조절 손잡이 (ADR-107): 오른쪽 위 모서리. 픽셀풍 ㄱ자 점 모양, 평소 흐리게 */
+#chatlog-grip { position: absolute; top: 0; right: 0; z-index: 2; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; cursor: nesw-resize; pointer-events: auto; touch-action: none; opacity: 0.35; transition: opacity 0.15s; }
+#chatlog-grip::before { content: ''; position: absolute; top: 2px; right: 2px; width: 2px; height: 2px; background: #cfd6e4; box-shadow: -4px 0 #cfd6e4, -8px 0 #cfd6e4, 0 4px #cfd6e4, 0 8px #cfd6e4, -4px 4px #cfd6e4; }
+#chatlog.hover #chatlog-grip, #chatlog.typing #chatlog-grip, #chatlog.resizing #chatlog-grip, #chatlog-grip:hover, #chatlog-grip:focus-visible { opacity: 1; }
+#chatlog-grip:focus-visible { outline: 2px solid #ffd166; outline-offset: -2px; }
+#chatlog.resizing #chatlog-list, #chatlog.resizing #chatlog-foot { opacity: 1; background: rgba(12, 12, 20, 0.82); }
+#chatlog.resizing { user-select: none; -webkit-user-select: none; }
 .cl-line { display: flex; gap: 6px; align-items: baseline; word-break: break-all; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
 .cl-time { flex: none; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .cl-nick { flex: none; max-width: 9em; padding: 0; border: 0; background: none; color: #bcd9ff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -277,6 +284,7 @@ canvas { image-rendering: pixelated; display: block; }
   #chatlog { left: 6px; right: 6px; bottom: 6px; width: auto; pointer-events: auto; cursor: pointer; }
   #chatlog-list { height: auto; max-height: 54px; /* 3줄 */ overflow: hidden; opacity: 0.85; border-radius: 6px; pointer-events: none; }
   #chatlog-foot { display: none; }
+  #chatlog-grip { display: none; }
   #chatlog-new { display: none; }
   #chatlog-badge { position: absolute; right: 4px; top: -20px; padding: 1px 8px; border-radius: 10px; background: #2f7dd1; color: #fff; font-size: 11px; line-height: 17px; }
   #chatlog-badge[hidden] { display: none; }
