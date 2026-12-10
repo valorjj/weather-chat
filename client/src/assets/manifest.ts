@@ -15,9 +15,16 @@ export const DEFAULT_MAP_TEMPLATE: MapTemplate = 'station_cross';
 const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangnam_plaza' };
 /** station_cross 변형 수(tools/map_variants.py, ADR-100). 변형 0 = 강남 맵, 1~ = station_cross_v{n} */
 export const STATION_CROSS_VARIANTS = 6;
-/** 파일이 아직 없는 템플릿은 강남 맵으로 대신한다. 변형 번호가 없거나 범위 밖이면 변형 0 */
+/** alley_market 변형 수(R12, ADR-109). 맵은 변형 0도 alley_market_v0 */
+export const ALLEY_MARKET_VARIANTS = 3;
+/** riverside_park 변형 수(R14, ADR-112). 맵은 변형 0도 riverside_park_v0 */
+export const RIVERSIDE_PARK_VARIANTS = 3;
+const validVariant = (v: number, count: number): number => (Number.isInteger(v) && v > 0 && v < count ? v : 0);
+/** 변형 번호가 없거나 범위 밖이면 변형 0 */
 const mapFile = (t: MapTemplate, v = 0): string => {
-  const variant = Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS && t === 'station_cross' ? v : 0;
+  if (t === 'alley_market') return `alley_market_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`;
+  if (t === 'riverside_park') return `riverside_park_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`;
+  const variant = t === 'station_cross' ? validVariant(v, STATION_CROSS_VARIANTS) : 0;
   return variant === 0 ? (MAP_FILES[t] ?? 'gangnam_plaza') : `${t}_v${variant}`;
 };
 export const mapKey = (t: MapTemplate = DEFAULT_MAP_TEMPLATE, v = 0): string => mapFile(t, v);
@@ -28,6 +35,10 @@ export const mapKeyOfPlace = (p: { template?: string; variant?: number } | null 
 export const mapUrlOfPlace = (p: { template?: string; variant?: number } | null | undefined): string =>
   mapUrl((p?.template as MapTemplate | undefined) ?? DEFAULT_MAP_TEMPLATE, p?.variant ?? 0);
 
+/** 바닥 타일셋을 나누는 '그림 계열': alley_market 은 alley_tiles, riverside_park 는 park_tiles, 나머지는 plaza_tiles. 계열이 바뀌면 바닥 레이어·차도 연출(버스·택시)을 갈아 끼운다 */
+export type TemplateFamily = 'station' | 'alley' | 'park';
+export const familyOfPlace = (p: { template?: string } | null | undefined): TemplateFamily =>
+  (p?.template === 'alley_market' ? 'alley' : p?.template === 'riverside_park' ? 'park' : 'station');
 export const MAP = {
   key: mapKey(),
   url: mapUrl(),
@@ -42,19 +53,42 @@ export const TILESET = {
   frameHeight: TILE_SIZE,
 } as const;
 
+/** 계열별 타일셋(맵 JSON의 tilesets[0].name 과 같은 이름, 텍스처 키, 파일). station 은 시작 때 불러온 TILESET, alley 는 그 장소에 들어갈 때 지연 로드 */
+export const TILESETS: Record<TemplateFamily, { name: string; key: string; url: string }> = {
+  station: { name: MAP.tilesetName, key: TILESET.key, url: TILESET.url },
+  alley: { name: 'alley_tiles', key: 'tiles_alley', url: `${BASE}/tiles/alley_tiles.png` },
+  park: { name: 'park_tiles', key: 'tiles_park', url: `${BASE}/tiles/park_tiles.png` },
+};
+
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
 export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'traffic_light_y', 'traffic_light_r', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
 /** 변형 거리 그림(ADR-100): street_row_v1.. / foot_strip_v1.. . 변형 0은 위 street_row·foot_strip 그대로 */
 export const VARIANT_DECOR_NAMES = Array.from({ length: STATION_CROSS_VARIANTS - 1 }, (_, i) => [`street_row_v${i + 1}`, `foot_strip_v${i + 1}`] as const).flat();
-export type DecorName = (typeof DECOR_NAMES)[number] | `street_row_v${number}` | `foot_strip_v${number}`;
+/** alley_market 전용 그림(R12): 템플릿 공통(발밑 띠·담장·전봇대·좌판·포장마차·상자·화분·의자)과 변형별 외벽 줄 alley_row_v{n}. 장소에 들어갈 때 지연 로드 */
+export const ALLEY_COMMON_DECOR = ['alley_foot_strip', 'alley_walls', 'alley_pole', 'alley_stall_red', 'alley_stall_green', 'alley_stall_blue', 'alley_cart', 'alley_crates', 'alley_pot', 'alley_pot_row', 'alley_stool'] as const;
+export const ALLEY_ROW_NAMES = Array.from({ length: ALLEY_MARKET_VARIANTS }, (_, i) => `alley_row_v${i}` as const);
+/** riverside_park 전용 그림(R14): 바닥에 깔리는 그림(강둑 띠·자전거길 표시·돗자리, depth 2)과 나무·화단·생울타리·억새·운동기구·정자, 변형별 원경 park_far_v{n}. 장소에 들어갈 때 지연 로드 */
+export const PARK_FLAT_DECOR = ['park_bank', 'park_mark_bike', 'park_mark_bike_l', 'park_mark_arrow', 'park_mark_arrow_l', 'park_blanket'] as const;
+export const PARK_COMMON_DECOR = [...PARK_FLAT_DECOR, 'park_tree_a', 'park_tree_b', 'park_pine', 'park_flowerbed_pink', 'park_flowerbed_violet', 'park_flowerbed_red', 'park_hedge', 'park_pampas', 'park_gym_walker', 'park_gym_bars', 'park_pavilion'] as const;
+export const PARK_FAR_NAMES = Array.from({ length: RIVERSIDE_PARK_VARIANTS }, (_, i) => `park_far_v${i}` as const);
+export type DecorName = (typeof DECOR_NAMES)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
 
 export function isDecorName(v: unknown): v is DecorName {
-  return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v));
+  return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v)
+    || (ALLEY_COMMON_DECOR as readonly string[]).includes(v) || (ALLEY_ROW_NAMES as readonly string[]).includes(v)
+    || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v));
 }
 
-/** 장소의 변형이 새로 필요로 하는 decor 그림 이름(변형 0이면 없다: 처음부터 로드돼 있다) */
-export function variantDecorNames(p: { variant?: number } | null | undefined): DecorName[] {
+/** 바닥에 깔리는 그림(캐릭터 아래 depth 2): 발밑 띠·골목 담장·공원 강둑 띠와 바닥 표시 (ADR-054, R12, R14) */
+export function isGroundDecor(name: string): boolean {
+  return name.startsWith('foot_strip') || name === 'alley_foot_strip' || name === 'alley_walls' || (PARK_FLAT_DECOR as readonly string[]).includes(name);
+}
+
+/** 장소가 시작 때 불러온 것 말고 새로 필요로 하는 decor 그림 이름(station_cross 변형 0이면 없다: 처음부터 로드돼 있다) */
+export function variantDecorNames(p: { template?: string; variant?: number } | null | undefined): DecorName[] {
   const v = p?.variant ?? 0;
+  if (p?.template === 'alley_market') return [...ALLEY_COMMON_DECOR, `alley_row_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`];
+  if (p?.template === 'riverside_park') return [...PARK_COMMON_DECOR, `park_far_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`];
   return Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS ? [`street_row_v${v}`, `foot_strip_v${v}`] : [];
 }
 
@@ -156,12 +190,12 @@ export function propUrl(prop: Exclude<GearProp, 'NONE'>): string {
 
 export const PROP_ORDER = Object.keys(PROP_FILES) as Exclude<GearProp, 'NONE'>[];
 
-/** 캔버스 위 월드 텍스트(이름표·말풍선) 폰트: 갈무리 Galmuri11, SIL OFL 1.1 (ADR-031). 기준 크기 11px의 정수배로만 쓴다. */
+/** 캔버스 위 월드 텍스트(이름표·말풍선) 폰트: 갈무리 Galmuri11, SIL OFL 1.1 (ADR-031). 기준 크기 12px(갈무리는 12px 격자 — 11px로 그리면 'ㅊ' 가로획·'ㅌ' 가운데 획이 사라진다, T50)의 정수배로만 쓴다. */
 export const FONT = {
   family: 'Galmuri11',
   url: `${BASE}/fonts/Galmuri11.woff2`,
   licenseUrl: `${BASE}/fonts/OFL.txt`,
-  basePx: 11,
+  basePx: 12,
 } as const;
 
 /** 배경음악(ADR-105). 키 → 파일. 날씨별 곡(빗소리·눈)이 생기면 여기에 키를 더하고 `pickBgmKey`만 바꾼다. 경로 규칙: `audio/{키}.mp3` */

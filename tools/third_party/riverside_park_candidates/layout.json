@@ -1,0 +1,452 @@
+{
+ "map": [
+  30,
+  20
+ ],
+ "tile": 16,
+ "far_view": {
+  "layer": "far_view_480x64.png (0,0)",
+  "bank_strip": "bank_strip_480x16.png (0,64, 위 8px만)"
+ },
+ "ground_rows": [
+  "                              ",
+  "                              ",
+  "                              ",
+  "                              ",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGDDGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGDDGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGDDGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGDDGG",
+  "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+  "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+  "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "DGGGGGGGGGDDDDDDDDDDDGGGGGGGGD",
+  "GGGGGGGGGGGDDDDDDDDGGGGGGGGGGG",
+  "GGGGGGGGGGGDDDDDDDDGGGGGGGGGGG",
+  "GGGGGGGGGGGDDDDDDDDGGGGGGGGGGG",
+  "DGGGGGGGGGDDDDDDDDDDGGGGGGGGGD",
+  "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+ ],
+ "ground_legend": {
+  "G": "잔디(흙길 접경은 trans_* 타일)",
+  "D": "흙길",
+  "B": "자전거길(9행 윗줄·10행 아랫줄·흰 실선)",
+  " ": "원경(0~3행)"
+ },
+ "water_rows": [
+  2,
+  3
+ ],
+ "spawn_row": 18,
+ "objects": [
+  {
+   "name": "lane_mark",
+   "x": 72,
+   "y": 148,
+   "w": 16,
+   "h": 16,
+   "depth_y": 148,
+   "blocks": false,
+   "note": "자전거길 바닥 자전거 그림"
+  },
+  {
+   "name": "lane_mark",
+   "x": 112,
+   "y": 150,
+   "w": 16,
+   "h": 8,
+   "depth_y": 150,
+   "blocks": false,
+   "note": "자전거길 화살표(→)"
+  },
+  {
+   "name": "lane_mark",
+   "x": 344,
+   "y": 164,
+   "w": 16,
+   "h": 16,
+   "depth_y": 164,
+   "blocks": false,
+   "note": "자전거길 바닥 자전거 그림"
+  },
+  {
+   "name": "lane_mark",
+   "x": 304,
+   "y": 166,
+   "w": 16,
+   "h": 8,
+   "depth_y": 166,
+   "blocks": false,
+   "note": "자전거길 화살표(←, 목업은 같은 그림)"
+  },
+  {
+   "name": "blanket",
+   "x": 312,
+   "y": 108,
+   "w": 32,
+   "h": 20,
+   "depth_y": 108,
+   "blocks": false,
+   "note": "피크닉 돗자리(통행 가능)"
+  },
+  {
+   "name": "tree_a",
+   "x": 0,
+   "y": 70,
+   "w": 48,
+   "h": 56,
+   "depth_y": 126,
+   "blocks": true,
+   "note": "활엽수(왼쪽 틀, 밑동 1칸)"
+  },
+  {
+   "name": "pine",
+   "x": 44,
+   "y": 88,
+   "w": 32,
+   "h": 56,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "소나무 계열"
+  },
+  {
+   "name": "tree_b",
+   "x": 432,
+   "y": 72,
+   "w": 48,
+   "h": 56,
+   "depth_y": 128,
+   "blocks": true,
+   "note": "활엽수(오른쪽 틀)"
+  },
+  {
+   "name": "pine",
+   "x": 392,
+   "y": 94,
+   "w": 32,
+   "h": 56,
+   "depth_y": 150,
+   "blocks": true,
+   "note": "소나무 계열"
+  },
+  {
+   "name": "streetlight",
+   "x": 100,
+   "y": 112,
+   "w": 16,
+   "h": 32,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "가로등(밤 불빛 자리)"
+  },
+  {
+   "name": "streetlight",
+   "x": 360,
+   "y": 104,
+   "w": 16,
+   "h": 32,
+   "depth_y": 136,
+   "blocks": true,
+   "note": "가로등(밤 불빛 자리)"
+  },
+  {
+   "name": "pampas",
+   "x": 92,
+   "y": 80,
+   "w": 16,
+   "h": 24,
+   "depth_y": 104,
+   "blocks": true,
+   "note": "억새"
+  },
+  {
+   "name": "pampas",
+   "x": 288,
+   "y": 78,
+   "w": 16,
+   "h": 24,
+   "depth_y": 102,
+   "blocks": true,
+   "note": "억새"
+  },
+  {
+   "name": "pampas",
+   "x": 366,
+   "y": 76,
+   "w": 16,
+   "h": 24,
+   "depth_y": 100,
+   "blocks": true,
+   "note": "억새"
+  },
+  {
+   "name": "flowerbed",
+   "x": 104,
+   "y": 128,
+   "w": 32,
+   "h": 16,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "화단(이름판 왼쪽)"
+  },
+  {
+   "name": "flowerbed",
+   "x": 268,
+   "y": 128,
+   "w": 32,
+   "h": 16,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "화단(이름판 오른쪽)"
+  },
+  {
+   "name": "hedge",
+   "x": 16,
+   "y": 128,
+   "w": 32,
+   "h": 16,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "생울타리"
+  },
+  {
+   "name": "trash_bin",
+   "x": 340,
+   "y": 128,
+   "w": 16,
+   "h": 16,
+   "depth_y": 144,
+   "blocks": true,
+   "note": "쓰레기통"
+  },
+  {
+   "name": "bench",
+   "x": 96,
+   "y": 180,
+   "w": 64,
+   "h": 16,
+   "depth_y": 196,
+   "blocks": true,
+   "note": "벤치(강 쪽을 향함)"
+  },
+  {
+   "name": "bench",
+   "x": 288,
+   "y": 180,
+   "w": 64,
+   "h": 16,
+   "depth_y": 196,
+   "blocks": true,
+   "note": "벤치"
+  },
+  {
+   "name": "streetlight",
+   "x": 20,
+   "y": 176,
+   "w": 16,
+   "h": 32,
+   "depth_y": 208,
+   "blocks": true,
+   "note": "가로등(밤 불빛 자리)"
+  },
+  {
+   "name": "streetlight",
+   "x": 200,
+   "y": 180,
+   "w": 16,
+   "h": 32,
+   "depth_y": 212,
+   "blocks": true,
+   "note": "가로등(밤 불빛 자리)"
+  },
+  {
+   "name": "streetlight",
+   "x": 440,
+   "y": 190,
+   "w": 16,
+   "h": 32,
+   "depth_y": 222,
+   "blocks": true,
+   "note": "가로등(밤 불빛 자리)"
+  },
+  {
+   "name": "vending",
+   "x": 400,
+   "y": 180,
+   "w": 16,
+   "h": 32,
+   "depth_y": 212,
+   "blocks": true,
+   "note": "자판기"
+  },
+  {
+   "name": "trash_bin",
+   "x": 376,
+   "y": 196,
+   "w": 16,
+   "h": 16,
+   "depth_y": 212,
+   "blocks": true,
+   "note": "쓰레기통"
+  },
+  {
+   "name": "bike_rack",
+   "x": 232,
+   "y": 206,
+   "w": 32,
+   "h": 16,
+   "depth_y": 222,
+   "blocks": true,
+   "note": "자전거 거치대"
+  },
+  {
+   "name": "tree_a",
+   "x": 0,
+   "y": 218,
+   "w": 48,
+   "h": 56,
+   "depth_y": 274,
+   "blocks": true,
+   "note": "활엽수(왼쪽 아래 틀)"
+  },
+  {
+   "name": "gym",
+   "x": 52,
+   "y": 238,
+   "w": 48,
+   "h": 32,
+   "depth_y": 270,
+   "blocks": true,
+   "note": "운동기구(허리돌리기·PixelLab)"
+  },
+  {
+   "name": "gym",
+   "x": 108,
+   "y": 238,
+   "w": 48,
+   "h": 32,
+   "depth_y": 270,
+   "blocks": true,
+   "note": "운동기구(철봉·평행봉, PixelLab)"
+  },
+  {
+   "name": "flowerbed",
+   "x": 56,
+   "y": 214,
+   "w": 32,
+   "h": 16,
+   "depth_y": 230,
+   "blocks": true,
+   "note": "화단"
+  },
+  {
+   "name": "pampas",
+   "x": 164,
+   "y": 250,
+   "w": 16,
+   "h": 24,
+   "depth_y": 274,
+   "blocks": true,
+   "note": "억새"
+  },
+  {
+   "name": "bench",
+   "x": 200,
+   "y": 244,
+   "w": 64,
+   "h": 16,
+   "depth_y": 260,
+   "blocks": true,
+   "note": "벤치"
+  },
+  {
+   "name": "pavilion",
+   "x": 344,
+   "y": 222,
+   "w": 64,
+   "h": 48,
+   "depth_y": 270,
+   "blocks": true,
+   "note": "정자(PixelLab)"
+  },
+  {
+   "name": "flowerbed",
+   "x": 400,
+   "y": 242,
+   "w": 32,
+   "h": 16,
+   "depth_y": 258,
+   "blocks": true,
+   "note": "화단"
+  },
+  {
+   "name": "tree_b",
+   "x": 432,
+   "y": 216,
+   "w": 48,
+   "h": 56,
+   "depth_y": 272,
+   "blocks": true,
+   "note": "활엽수(오른쪽 아래 틀)"
+  },
+  {
+   "name": "pine",
+   "x": 312,
+   "y": 228,
+   "w": 32,
+   "h": 56,
+   "depth_y": 284,
+   "blocks": true,
+   "note": "소나무 계열"
+  },
+  {
+   "name": "hedge",
+   "x": 380,
+   "y": 262,
+   "w": 32,
+   "h": 16,
+   "depth_y": 278,
+   "blocks": true,
+   "note": "생울타리"
+  },
+  {
+   "name": "pampas",
+   "x": 268,
+   "y": 256,
+   "w": 16,
+   "h": 24,
+   "depth_y": 280,
+   "blocks": true,
+   "note": "억새"
+  },
+  {
+   "name": "postbox",
+   "x": 424,
+   "y": 190,
+   "w": 16,
+   "h": 16,
+   "depth_y": 206,
+   "blocks": true,
+   "note": "우체통"
+  },
+  {
+   "name": "place_sign",
+   "x": 112,
+   "y": 64,
+   "w": 176,
+   "h": 80,
+   "note": "이름판 슬롯(판은 슬롯 아래 가운데)"
+  },
+  {
+   "name": "billboard",
+   "x": 362,
+   "y": 2,
+   "w": 116,
+   "h": 36,
+   "note": "전광판(기온)"
+  }
+ ]
+}

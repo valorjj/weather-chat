@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facadeWindows, findWindows, hash32, isGlass, litPixels, mergeWindows, pickLit, type WindowRect } from './buildingLights';
+import { facadeWindows, findWindows, windowsOf, hash32, isGlass, litPixels, mergeWindows, pickLit, type WindowRect } from './buildingLights';
 
 /** w×h 투명 그림에 사각형 칸을 칠한다 */
 function img(w: number, h: number, rects: [number, number, number, number, number[]][]): Uint8ClampedArray {
@@ -76,6 +76,22 @@ describe('켜질 창의 결정적 선택', () => {
     const r: WindowRect[] = [{ x0: 1, y0: 1, x1: 2, y1: 2, area: 4, big: true }, { x0: 5, y0: 5, x1: 6, y1: 5, area: 2, big: false }];
     expect(litPixels(r, [true, false], 10).map((p) => p.idx)).toEqual([11, 12, 21, 22]);
     expect(litPixels(r, [false, false], 10)).toEqual([]);
+  });
+});
+
+describe('공원 원경 창문 표 (R14)', () => {
+  it('변형마다 빌딩 창문 칸이 있고 하늘·물 영역(y 29 이후)에는 없다', () => {
+    for (const v of [0, 1, 2]) {
+      const t = facadeWindows(`decor_park_far_v${v}`);
+      expect(t.length).toBeGreaterThan(100);
+      for (const [x0, y0, x1, y1] of t) { expect(x0).toBeGreaterThanOrEqual(0); expect(x1).toBeLessThan(480); expect(y0).toBeGreaterThanOrEqual(5); expect(y1).toBeLessThanOrEqual(28); }
+    }
+    expect(facadeWindows('decor_park_far_v9')).toEqual([]);
+  });
+  it('색 판정(하늘·물이 유리색으로 잡힘)을 쓰지 않고 표만 쓴다', () => {
+    const w = 480, h = 64, data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) { data[i * 4] = 100; data[i * 4 + 1] = 160; data[i * 4 + 2] = 210; data[i * 4 + 3] = 255; } // 온통 물색(유리색 판정이면 크게 잡힘)
+    expect(windowsOf('decor_park_far_v0', data, w, h)).toHaveLength(facadeWindows('decor_park_far_v0').length);
   });
 });
 

@@ -99,6 +99,12 @@ export class Traffic {
     return currentSignal(this.clock);
   }
 
+  /** 장소의 맵이 바뀌어 차도가 없어지거나 달라질 때: 달리는 버스를 모두 지운다 */
+  destroy(): void {
+    for (const r of this.running) r.img.destroy();
+    this.running = [];
+  }
+
   /** 지금 달리는 버스 그림들(밤 불빛이 따라다닌다, ADR-101) */
   images(): Phaser.GameObjects.Image[] {
     return this.running.map((r) => r.img);

@@ -4,8 +4,8 @@
  * 폰트 없이도(vitest) 계산·검증할 수 있다. 실제로 캔버스에 칠하는 일은 placeSignDraw.ts가 한다.
  *
  * 규칙 요약
- *  - 한글 이름은 항상 11px × 2(=22px). 넘쳐도 글자를 줄이지 않고 폭 단계(144 → 176) → 이름 2줄 → 칩 줄 분리 순으로 푼다.
- *  - 영문은 11px(갈무리 기준 크기)로 판 폭에 맞춰 최대 2줄까지 줄바꿈, 그래도 안 들어가면 영문 줄을 생략한다.
+ *  - 한글 이름은 항상 12px × 2(=24px). 넘쳐도 글자를 줄이지 않고 폭 단계(144 → 176) → 이름 2줄 → 칩 줄 분리 순으로 푼다.
+ *  - 영문은 12px(갈무리 기준 크기)로 판 폭에 맞춰 최대 2줄까지 줄바꿈, 그래도 안 들어가면 영문 줄을 생략한다.
  *  - 모든 좌표는 정수 픽셀. 판 크기는 내용에 따라 정해지고, 장면에서는 슬롯 아래 가운데에 붙는다.
  *  - 실제 역 표지의 판 색·서체·로고와 구청 CI 색은 쓰지 않는다.
  */
@@ -33,11 +33,11 @@ export interface PlaceSignInfo {
 /** 장소 정보가 없을 때(옛 서버·옛 링크)의 기본 판: 강남구 (ADR-085 호환) */
 export const DEFAULT_PLACE_SIGN: PlaceSignInfo = { type: 'gu', text: '강남구', en: 'Gangnam-gu', group: 'seoul', livingArea: 'se' };
 
-export const NAME_PX = 22; // 한글 이름: 갈무리 11px의 2배
-export const SMALL_PX = 11; // 영문·작은 글씨·칩 글자: 갈무리 기준 크기
+export const NAME_PX = 24; // 한글 이름: 갈무리 12px의 2배
+export const SMALL_PX = 12; // 영문·작은 글씨·칩 글자: 갈무리 기준 크기(12px 격자)
 export const STATION_STEPS = [144, 176] as const;
-export const EN_LINE = 12; // 영문 줄 간격: 11px 글자 + 내림 글자(g, y) 1px
-export const CHIP = 13; // 노선 칩 한 변(글자 11px + 둘레 1px)
+export const EN_LINE = 13; // 영문 줄 간격: 12px 글자 + 내림 글자(g, y) 1px
+export const CHIP = 14; // 노선 칩 한 변(글자 12px + 둘레 1px)
 export const MAX_CHIPS = 3;
 
 const BORDER = 2;
@@ -281,7 +281,7 @@ const AREA_FACE_LIT = { rim: '#27508f', edge: '#ffffff', fill: '#3b86e6', ink: '
 const POST = { body: '#7b8392', light: '#a4acba', dark: '#515867', foot: '#3f4552' };
 
 /**
- * 구·시 이름판(ADR-103): 국내 도심 청색 안내 표지판 — 파란 판, 흰 테두리(둥근 모서리), 위에 한글 지역명(22px), 아래 로마자(11px).
+ * 구·시 이름판(ADR-103): 국내 도심 청색 안내 표지판 — 파란 판, 흰 테두리(둥근 모서리), 위에 한글 지역명(24px), 아래 로마자(12px).
  * 판은 기둥 2개에 매단 문형이고 폭은 항상 128(기둥 자리가 맵 충돌과 맞아야 해서 고정). 한글 4글자·로마자 15자(최장 Yeongdeungpo-gu)까지 한 줄에 들어간다.
  * '서울특별시'·'경기도' 보조 문구는 뺐다(도로 표지에 없고 판이 작아 글씨가 빽빽해짐 — 어느 시·도인지는 화면 제목·장소 고르기가 알려 준다).
  * lit=true면 밤 반사 덧그림(판 면만, 기둥 없음).

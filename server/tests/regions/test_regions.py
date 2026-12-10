@@ -126,3 +126,44 @@ def test_adr092_grids(code, grid):
 def test_places_have_no_own_grid():
     for p in all_places():
         assert "kma" not in p.sign and not hasattr(p, "nx")
+
+
+ALLEY_PLACES = {
+    "gu-mapo", "gu-jungnang", "gu-dobong", "gu-gangbuk", "gu-seongbuk", "gu-dongdaemun",
+    "gu-seodaemun", "gu-eunpyeong", "gu-gwanak", "city-ansan", "city-gwangmyeong", "city-siheung",
+}
+
+
+PARK_PLACES = {
+    "gu-gwangjin", "gu-seongdong", "gu-yangcheon", "gu-geumcheon", "gu-dongjak",
+    "gu-songpa", "gu-gangdong", "gu-gangseo", "gu-nowon",
+    "city-yongin", "city-seongnam", "city-anyang", "city-gwacheon",
+    "city-gunpo", "city-uiwang", "city-hanam",
+}
+
+
+def test_template_assignment_is_the_confirmed_twelve_and_sixteen():
+    """ADR-110: 골목 12곳·공원 16곳만 해당 템플릿이고 나머지는 station_cross(강남 변형 0)."""
+    got = {p.id for p in all_places() if p.template == "alley_market"}
+    assert got == ALLEY_PLACES
+    assert {p.id for p in all_places() if p.template == "riverside_park"} == PARK_PLACES
+    rest = {p.template for p in all_places() if p.id not in ALLEY_PLACES | PARK_PLACES}
+    assert rest == {"station_cross"}
+    gangnam = get_place("gu-gangnam")
+    assert (gangnam.template, gangnam.variant) == ("station_cross", 0)
+
+
+def test_variants_in_range_and_neighbors_differ_within_template():
+    """변형은 템플릿 범위 안(station 0~5, alley·park 0~2)이고 같은 템플릿 이웃끼리 다르다."""
+    tool = _tool()
+    by_id = {p.id: p for p in all_places()}
+
+    def pid(slug):
+        return by_id.get(f"gu-{slug}") or by_id[f"city-{slug}"]
+
+    for p in all_places():
+        assert 0 <= p.variant < (3 if p.template in ("alley_market", "riverside_park") else 6), p.id
+    for a, b in tool.adjacent_pairs():
+        pa, pb = pid(a), pid(b)
+        if pa.template == pb.template:
+            assert pa.variant != pb.variant, (a, b)

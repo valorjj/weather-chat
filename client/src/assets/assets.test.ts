@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DECOR_NAMES, STATION_CROSS_VARIANTS, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
+import { ALLEY_MARKET_VARIANTS, DECOR_NAMES, RIVERSIDE_PARK_VARIANTS, STATION_CROSS_VARIANTS, TILESETS, familyOfPlace, isDecorName, isGroundDecor, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
 const script = resolve(clientDir, '../tools/gen_placeholder_assets.py');
+const alleyScript = resolve(clientDir, '../tools/build_alley_market.py');
+const parkScript = resolve(clientDir, '../tools/build_riverside_park.py');
 
 function pngSize(path: string): [number, number] {
   const b = readFileSync(path);
@@ -121,8 +123,108 @@ describe('placeholder assets', () => {
     expect(mapKeyOfPlace({ variant: 0 })).toBe('gangnam_plaza');
     expect(mapKeyOfPlace({ template: 'station_cross', variant: 3 })).toBe('station_cross_v3');
     expect(mapKeyOfPlace({ template: 'station_cross', variant: 99 })).toBe('gangnam_plaza');
-    expect(mapKeyOfPlace({ template: 'riverside_park', variant: 2 })).toBe('gangnam_plaza');
+    expect(mapKeyOfPlace({ template: 'riverside_park', variant: 2 })).toBe('riverside_park_v2');
+    expect(mapKeyOfPlace({ template: 'riverside_park', variant: 99 })).toBe('riverside_park_v0');
+    expect(mapKeyOfPlace({ template: 'no_such_template', variant: 2 })).toBe('gangnam_plaza');
     expect(variantDecorNames({ variant: 0 })).toEqual([]);
     expect(variantDecorNames({ variant: 2 })).toEqual(['street_row_v2', 'foot_strip_v2']);
+  });
+
+  it('alley_market tool output is deterministic (R12)', () => {
+    const files = ['tiles/alley_tiles.png', 'decor/alley_row_v0.png', 'decor/alley_walls.png', 'maps/alley_market_v2.json'].map((f) => join(assetsDir, f));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [alleyScript]);
+    const a = sum();
+    execFileSync('python3', [alleyScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('alley_market maps: own tileset, no road features, same stage slots as Gangnam, decor files match (R12, ADR-088·109)', () => {
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    const slotOf = (m: { layers: { objects?: { type: string; x: number; y: number; width: number; height: number }[] }[] }, t: string) =>
+      m.layers[2].objects!.filter((o) => o.type === t).map((o) => [o.x, o.y, o.width, o.height]);
+    expect(pngSize(rel(TILESETS.alley.url))).toEqual([112, 16]);
+    for (let v = 0; v < ALLEY_MARKET_VARIANTS; v++) {
+      const place = { template: 'alley_market', variant: v };
+      expect(mapKeyOfPlace(place)).toBe(`alley_market_v${v}`);
+      expect(familyOfPlace(place)).toBe('alley');
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+      expect(map.tilesets[0].name).toBe(TILESETS.alley.name);
+      expect(map.tilesets[0].image).toBe('../tiles/alley_tiles.png');
+      const gids = new Set<number>(map.layers[0].data);
+      expect(Math.max(...gids)).toBeLessThanOrEqual(7);
+      const objs: { type: string; name: string; x: number; y: number; width: number; height: number }[] = map.layers[2].objects;
+      for (const t of ['bus_lane', 'crosswalk', 'taxi_bay']) expect(objs.filter((o) => o.type === t)).toHaveLength(0);
+      for (const n of ['taxi', 'taxi_sign', 'traffic_light', 'bus_stop']) expect(objs.filter((o) => o.name === n)).toHaveLength(0);
+      expect(slotOf(map, 'billboard')).toEqual(slotOf(base, 'billboard'));
+      expect(slotOf(map, 'place_sign')).toEqual(slotOf(base, 'place_sign'));
+      expect(objs.filter((o) => o.type === 'spawn')).toHaveLength(8);
+      expect(objs.filter((o) => o.type === 'prop_stand')).toHaveLength(6);
+      const collision: number[] = map.layers[1].data;
+      const decors = objs.filter((o) => o.type === 'decor_image');
+      expect(decors.map((o) => o.name)).toContain(`alley_row_v${v}`);
+      for (const o of decors) {
+        expect(isDecorName(o.name)).toBe(true);
+        expect(pngSize(join(assetsDir, 'decor', `${o.name}.png`))).toEqual([o.width, o.height]);
+        if (isGroundDecor(o.name) || o.name.startsWith('alley_row')) continue;
+        const by = (o.y + o.height) / 16 - 1;
+        for (let x = o.x / 16; x < (o.x + o.width) / 16; x++) expect(collision[by * 30 + x]).not.toBe(0);
+      }
+      for (const n of variantDecorNames(place)) expect(pngSize(rel(decorUrl(n)))[0]).toBeGreaterThan(0);
+    }
+    expect(variantDecorNames({ template: 'alley_market', variant: 1 })).toContain('alley_row_v1');
+    expect(mapKeyOfPlace({ template: 'alley_market', variant: 99 })).toBe('alley_market_v0');
+    expect(familyOfPlace({ template: 'station_cross' })).toBe('station');
+  });
+  it('riverside_park tool output is deterministic (R14)', () => {
+    const files = ['tiles/park_tiles.png', 'decor/park_far_v0.png', 'decor/park_far_v2.png', 'decor/park_gym_walker.png', 'maps/riverside_park_v1.json'].map((f) => join(assetsDir, f));
+    files.push(resolve(clientDir, 'src/game/parkFarWindows.ts'));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [parkScript]);
+    const a = sum();
+    execFileSync('python3', [parkScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('riverside_park maps: own tileset, no road features, same stage slots as Gangnam, water and bank blocked, decor files match (R14, ADR-088·112)', () => {
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    const slotOf = (m: { layers: { objects?: { type: string; x: number; y: number; width: number; height: number }[] }[] }, t: string) =>
+      m.layers[2].objects!.filter((o) => o.type === t).map((o) => [o.x, o.y, o.width, o.height]);
+    const tiles = pngSize(rel(TILESETS.park.url));
+    expect(tiles[1]).toBe(16);
+    for (let v = 0; v < RIVERSIDE_PARK_VARIANTS; v++) {
+      const place = { template: 'riverside_park', variant: v };
+      expect(mapKeyOfPlace(place)).toBe(`riverside_park_v${v}`);
+      expect(familyOfPlace(place)).toBe('park');
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+      expect(map.tilesets[0].name).toBe(TILESETS.park.name);
+      expect(map.tilesets[0].image).toBe('../tiles/park_tiles.png');
+      expect(map.tilesets[0].imagewidth).toBe(tiles[0]);
+      expect(Math.max(...(map.layers[0].data as number[]))).toBeLessThanOrEqual(tiles[0] / 16);
+      const objs: { type: string; name: string; x: number; y: number; width: number; height: number }[] = map.layers[2].objects;
+      for (const t of ['bus_lane', 'crosswalk', 'taxi_bay']) expect(objs.filter((o) => o.type === t)).toHaveLength(0);
+      for (const n of ['taxi', 'taxi_sign', 'traffic_light', 'bus_stop']) expect(objs.filter((o) => o.name === n)).toHaveLength(0);
+      expect(slotOf(map, 'billboard')).toEqual(slotOf(base, 'billboard'));
+      expect(slotOf(map, 'place_sign')).toEqual(slotOf(base, 'place_sign'));
+      expect(objs.filter((o) => o.type === 'spawn')).toHaveLength(8);
+      expect(objs.filter((o) => o.type === 'prop_stand')).toHaveLength(6);
+      const collision: number[] = map.layers[1].data;
+      for (let x = 0; x < 30; x++) for (let y = 0; y < 5; y++) expect(collision[y * 30 + x]).not.toBe(0); // 원경 물(0~3행)·강둑(4행)
+      const decors = objs.filter((o) => o.type === 'decor_image');
+      expect(decors.map((o) => o.name)).toContain(`park_far_v${v}`);
+      for (const o of decors) {
+        expect(isDecorName(o.name)).toBe(true);
+        expect(pngSize(join(assetsDir, 'decor', `${o.name}.png`))).toEqual([o.width, o.height]);
+        if (isGroundDecor(o.name) || o.name.startsWith('park_far')) continue;
+        const by = (o.y + o.height) / 16 - 1;
+        let blocked = 0;
+        for (let x = o.x / 16; x < (o.x + o.width) / 16; x++) if (collision[by * 30 + x] !== 0) blocked++;
+        expect(blocked).toBeGreaterThan(0); // 밑동 줄에 막는 칸이 있다
+      }
+      for (const n of variantDecorNames(place)) expect(pngSize(rel(decorUrl(n)))[0]).toBeGreaterThan(0);
+      expect(new Set(map.layers[0].data as number[]).size).toBeGreaterThanOrEqual(6); // 잔디·흙·자전거길·가장자리 타일을 섞어 쓴다
+    }
+    expect(variantDecorNames({ template: 'riverside_park', variant: 1 })).toContain('park_far_v1');
+    expect(familyOfPlace({ template: 'alley_market' })).toBe('alley');
   });
 });

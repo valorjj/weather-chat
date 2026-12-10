@@ -1,0 +1,175 @@
+{
+ "calls": [
+  {
+   "name": "far_towers_a",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "distant city skyline across a wide river seen from the bank: a row of tall apartment towers of different heights and a few glass office towers, muted blue-gray and beige colors with small lit window grids, a few low buildings at both ends, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, distant view, hazy muted colors, flat bottom edge, transparent sky, no sky, no people, no cars, no real brand names, no logos, no text",
+    "image_size": {
+     "width": 240,
+     "height": 48
+    },
+    "seed": 1301,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1205.0,
+   "balance_after": 1186.0,
+   "balance_diff_mixed": 19.0,
+   "cost": 9
+  },
+  {
+   "name": "prop_gym_walker",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "public outdoor fitness equipment in a Korean riverside park, seen from the front: a pair of metal waist-twister / air-walker machines on a small rubber mat, painted blue and yellow steel frames, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 48,
+     "height": 32
+    },
+    "seed": 1401,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1186.0,
+   "balance_after": 1181.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "prop_gym_bars",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "public outdoor fitness equipment in a Korean riverside park, seen from the front: a pull-up bar and parallel bars set, green and gray steel posts on a small rubber mat, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 48,
+     "height": 32
+    },
+    "seed": 1402,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1181.0,
+   "balance_after": 1176.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "far_towers_b",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "distant city skyline across a wide river seen from the bank: mid-rise apartment blocks and one slim tall tower, a hill with trees behind, muted blue-gray and beige colors with small window grids, a few low buildings at both ends, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, distant view, hazy muted colors, flat bottom edge, transparent sky, no sky, no people, no cars, no real brand names, no logos, no text",
+    "image_size": {
+     "width": 240,
+     "height": 48
+    },
+    "seed": 1302,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1176.0,
+   "balance_after": 1167.0,
+   "balance_diff_mixed": 9.0,
+   "cost": 9
+  },
+  {
+   "name": "prop_pavilion",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "small Korean riverside park rest pavilion seen from the front: four wooden posts, a green tiled hip roof, a wooden bench platform under the roof, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 64,
+     "height": 48
+    },
+    "seed": 1403,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1167.0,
+   "balance_after": 1162.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "prop_gym_walker_l",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "public outdoor fitness equipment in a Korean riverside park, seen from the front: a pair of tall metal waist-twister / air-walker machines on a rubber mat, painted blue and yellow steel frames, fills the whole canvas, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 64,
+     "height": 48
+    },
+    "seed": 1411,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1012.0,
+   "balance_after": 1007.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 7,
+   "round": "R14"
+  },
+  {
+   "name": "prop_gym_bars_l",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "public outdoor fitness equipment in a Korean riverside park, seen from the front: a tall pull-up bar and parallel bars set, green and gray steel posts on a rubber mat, fills the whole canvas, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 64,
+     "height": 48
+    },
+    "seed": 1412,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1007.0,
+   "balance_after": 992.0,
+   "balance_diff_mixed": 15.0,
+   "cost": 7,
+   "round": "R14"
+  },
+  {
+   "name": "prop_pavilion_l",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "Korean riverside park rest pavilion seen from the front: four wooden posts, a green tiled hip roof with upturned corners, a wooden bench platform under the roof, fills the whole canvas, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view, no people, no text, no logos",
+    "image_size": {
+     "width": 80,
+     "height": 64
+    },
+    "seed": 1413,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 992.0,
+   "balance_after": 987.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 7,
+   "round": "R14"
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import { PARK_FAR_WINDOWS } from './parkFarWindows';
 import { closeGaps } from './vehicleLights';
 
 /**
@@ -105,8 +106,16 @@ const FACADE_WINDOWS: Record<'F3' | 'F1' | 'F2', readonly (readonly [number, num
 };
 const FACADE_BY_VARIANT = ['F3', 'F1', 'F2', 'F3', 'F1', 'F2'] as const;
 
-/** 텍스처 키(`decor_street_row`·`decor_street_row_v3`)의 외벽 표. 모르는 이름이면 빈 목록(유리 색 판정만 쓴다) */
+/** 공원 원경 텍스처 키(`decor_park_far_v1`)의 변형 번호. 아니면 null */
+function parkFarVariant(texKey: string): number | null {
+  const m = /^decor_park_far_v(\d+)$/.exec(texKey);
+  return m ? Number(m[1]) : null;
+}
+
+/** 텍스처 키(`decor_street_row`·`decor_street_row_v3`·공원 원경 `decor_park_far_v1`)의 창문 표. 모르는 이름이면 빈 목록(유리 색 판정만 쓴다) */
 export function facadeWindows(texKey: string): readonly (readonly [number, number, number, number])[] {
+  const pv = parkFarVariant(texKey);
+  if (pv !== null) return PARK_FAR_WINDOWS[pv] ?? [];
   const m = /^decor_street_row(?:_v(\d+))?$/.exec(texKey);
   if (!m) return [];
   const f = FACADE_BY_VARIANT[m[1] ? Number(m[1]) : 0];
@@ -123,5 +132,7 @@ export function mergeWindows(auto: readonly WindowRect[], table: readonly (reado
 
 /** 그림 한 장의 창문 목록(유리 색 판정 + 외벽 표) */
 export function windowsOf(texKey: string, data: ArrayLike<number>, w: number, h: number): WindowRect[] {
+  // 공원 원경은 물·하늘이 유리색으로 잡히니 색 판정을 쓰지 않고 도구가 만든 창문 칸 표만 쓴다(tools/build_riverside_park.py)
+  if (parkFarVariant(texKey) !== null) return mergeWindows([], facadeWindows(texKey));
   return mergeWindows(findWindows(data, w, h), facadeWindows(texKey));
 }

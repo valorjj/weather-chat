@@ -104,6 +104,12 @@ export class TaxiStand {
     this.traffic.obstacles = obstacles;
   }
 
+  /** 장소의 맵이 바뀌어 택시 승강장이 없어질 때: 택시 그림을 모두 지운다 */
+  destroy(): void {
+    for (const t of this.taxis) t.img.destroy();
+    this.taxis = [];
+  }
+
   /** 보이는 택시 그림들(밤 불빛이 따라다닌다, ADR-101) */
   images(): Phaser.GameObjects.Image[] {
     return this.taxis.filter((t) => t.img.visible).map((t) => t.img);

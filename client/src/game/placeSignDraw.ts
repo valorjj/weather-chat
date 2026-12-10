@@ -2,7 +2,7 @@ import { FONT } from '../assets/manifest';
 import { roundedRuns, type DrawOp, type Measure, type SignLayout } from './placeSign';
 
 /**
- * 이름판 그리기(R7, ADR-086 개정): 레이아웃의 명령을 캔버스에 칠한다. 글자는 Galmuri11 웹폰트를 11px(정수배)로 그린 뒤
+ * 이름판 그리기(R7, ADR-086 개정): 레이아웃의 명령을 캔버스에 칠한다. 글자는 Galmuri11 웹폰트를 12px(정수배, 갈무리 12px 격자)로 그린 뒤
  * 알파 임계값(≥128 → 불투명, 미만 → 투명)으로 반투명 가장자리를 없애 도트처럼 보이게 한다.
  * 폰트가 아직 안 올라왔을 때는 CSS 폴백 폰트로 그려지므로 호출하는 쪽이 폰트 로딩 뒤에 다시 그린다.
  */
@@ -38,9 +38,9 @@ function drawPlate(ctx: CanvasRenderingContext2D, o: Extract<DrawOp, { op: 'plat
 
 /** 글자 한 덩어리: 따로 그려 알파를 이진화한 뒤 본 캔버스에 얹는다 */
 function drawText(ctx: CanvasRenderingContext2D, o: Extract<DrawOp, { op: 'text' }>): void {
-  // 갈무리는 알파벳 기준선에서 위로 10/11 만큼(정수 격자)이 잉크라서, 기준선을 정수 칸에 맞춰야 위·아래 줄이 잘리지 않고 또렷하다.
+  // 갈무리는 12px 격자라 11px로 그리면 'ㅊ' 가로획·'ㅌ' 가운데 획이 사라진다(T50). 알파벳 기준선에서 위로 11/12 만큼(12px→11행, 24px→22행, 실측)(정수 격자)이 잉크라서, 기준선을 정수 칸에 맞춰야 위·아래 줄이 잘리지 않고 또렷하다.
   // 'top' 기준선은 잉크가 0.7px 위로 삐져나와 윗줄이 잘렸다(캡처로 확인). 내림 글자(g, '(')를 위해 아래 여유 4px.
-  const asc = Math.round((o.px * 10) / 11);
+  const asc = Math.round((o.px * 11) / 12);
   const w = Math.max(1, o.w + 2), h = asc + 4;
   const scratch = document.createElement('canvas');
   scratch.width = w;

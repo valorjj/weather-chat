@@ -1,0 +1,106 @@
+{
+ "calls": [
+  {
+   "name": "facade_market",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "traditional Korean street market shop row, three low one-story shops side by side under a long striped canvas awning (red-white and green-white), wooden crates of fruit and vegetables stacked in front, small plain signboards reading only generic words like 'fruit' and 'snack', tiled roof eaves, warm brick and plaster walls, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 101,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1413.0,
+   "balance_after": 1407.0,
+   "balance_diff_mixed": 6.0,
+   "cost": 6
+  },
+  {
+   "name": "facade_house",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "old residential neighborhood two-story brick villa row house, pale red brick wall, small square windows with white frames, an air conditioner outdoor unit and a small balcony with laundry, green metal front door, flat concrete roof with a water tank, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 202,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1407.0,
+   "balance_after": 1391.0,
+   "balance_diff_mixed": 16.0,
+   "cost": 6
+  },
+  {
+   "name": "facade_hardware",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "low two-story mixed shop building in a Korean backstreet, ground floor shops with glass fronts: a hardware store with tools and buckets outside, a laundromat, plain blue signboards reading only generic words like 'hardware', beige tiled wall, pipes on the wall, flat roof, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos",
+    "image_size": {
+     "width": 160,
+     "height": 48
+    },
+    "seed": 303,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1391.0,
+   "balance_after": 1375.0,
+   "balance_diff_mixed": 16.0,
+   "cost": 6
+  },
+  {
+   "name": "prop_stall_fruit",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "small market stall seen from the front: wooden table with crates of apples, oranges and green vegetables, a striped red-and-white canvas awning on two poles above, no text, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos",
+    "image_size": {
+     "width": 48,
+     "height": 32
+    },
+    "seed": 404,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1325.0,
+   "balance_after": 1320.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "prop_cart_snack",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "Korean street snack food cart seen from the front: a small wheeled cart with a glass steam box showing skewers and rice cakes in red sauce, a blue-and-white canopy on top, a stack of paper cups, a gas tank below, no text, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view of a street-level building row seen straight on, the building fills the whole image from left wall to right wall and from roof line to ground line, flat roof line at the top, no sky, no background, no people, no cars, no real brand names or logos",
+    "image_size": {
+     "width": 48,
+     "height": 32
+    },
+    "seed": 505,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 1320.0,
+   "balance_after": 1305.0,
+   "balance_diff_mixed": 15.0,
+   "cost": 5
+  }
+ ]
+}

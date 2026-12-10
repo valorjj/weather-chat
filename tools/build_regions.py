@@ -16,6 +16,9 @@ import math
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from map_variants import ALLEY_VARIANT_COUNT, PARK_VARIANT_COUNT, VARIANT_COUNT  # noqa: E402
+
 OUT = Path(__file__).resolve().parents[1] / "server" / "app" / "regions" / "regions.json"
 # 기상청 공식 '동네예보지점좌표' 2단계 행 (tools/extract_kma_grid.py가 만든 CSV, ADR-092)
 KMA_CSV = Path(__file__).resolve().parent / "third_party" / "kma_grid" / "grid_seoul_gyeonggi_260930.csv"
@@ -130,42 +133,64 @@ STATIONS = [
 # ── station_cross 변형 배정 (R9, ADR-100) ─────────────────────────
 # 변형 0~5는 tools/map_variants.py. 강남구는 0 고정, 나머지는 이웃(아래 ADJACENT)끼리 같은 변형이 되지 않게 1~5를 고르게 나눴다.
 # 키는 구·시 slug(places id 의 'gu-'·'city-' 뒤). 역 장소는 소속 구·시가 아니라 0 이다(역 꾸밈은 3단계).
+#
+# R12(ADR-109·110): alley_market(주택가 골목·시장)으로 배정된 12곳은 변형 번호가 alley_market 변형(0~2, tools/map_variants.py)이다.
+# R14(ADR-110·112): riverside_park(하천·공원)으로 배정된 16곳의 변형 번호는 riverside_park 변형(0~2, tools/map_variants.py)이다.
+# 나머지(강남 포함 10곳)는 station_cross 변형이다(0~5).
+ALLEY_MARKET_SLUGS = frozenset({
+    "mapo", "jungnang", "dobong", "gangbuk", "seongbuk", "dongdaemun", "seodaemun", "eunpyeong", "gwanak",  # 서울 9
+    "ansan", "gwangmyeong", "siheung",  # 경기 3
+})
+
+
+RIVERSIDE_PARK_SLUGS = frozenset({
+    "gwangjin", "seongdong", "yangcheon", "geumcheon", "dongjak", "songpa", "gangdong", "gangseo", "nowon",  # 서울 9
+    "yongin", "seongnam", "anyang", "gwacheon", "gunpo", "uiwang", "hanam",  # 경기 7
+})
+
+
+def template_of(slug: str) -> str:
+    if slug in ALLEY_MARKET_SLUGS:
+        return "alley_market"
+    return "riverside_park" if slug in RIVERSIDE_PARK_SLUGS else "station_cross"
+
+
 VARIANT_BY_SLUG = {
     "jongno": 1,
     "jung": 2,
     "yongsan": 3,
-    "seongdong": 4,
-    "gwangjin": 5,
-    "dongdaemun": 3,
+    "seongdong": 0,
+    "gwangjin": 1,
+    "dongdaemun": 0,
     "jungnang": 1,
     "seongbuk": 2,
-    "gangbuk": 4,
-    "dobong": 5,
-    "nowon": 3,
-    "eunpyeong": 2,
-    "seodaemun": 4,
-    "mapo": 1,
-    "yangcheon": 5,
-    "gangseo": 2,
+    "gangbuk": 0,
+    "dobong": 1,
+    "nowon": 2,
+    "eunpyeong": 0,
+    "seodaemun": 1,
+    "mapo": 2,
+    "yangcheon": 1,
+    "gangseo": 0,
     "guro": 1,
-    "geumcheon": 3,
+    "geumcheon": 2,
     "yeongdeungpo": 4,
-    "dongjak": 5,
-    "gwanak": 2,
+    "dongjak": 2,
+    "gwanak": 0,
     "seocho": 1,
     "gangnam": 0,
-    "songpa": 3,
-    "gangdong": 4,
+    "songpa": 2,
+    "gangdong": 0,
     "suwon": 5,
     "yongin": 1,
-    "seongnam": 2,
-    "ansan": 3,
-    "anyang": 4,
-    "gwangmyeong": 5,
-    "gwacheon": 3,
-    "gunpo": 2,
-    "uiwang": 1,
-    "hanam": 5,
+    "seongnam": 0,
+    "ansan": 0,
+    "anyang": 0,
+    "gwangmyeong": 2,
+    "gwacheon": 1,
+    "gunpo": 1,
+    "uiwang": 2,
+    "hanam": 1,
     "bucheon": 4,
     "siheung": 1,
 }
@@ -213,11 +238,19 @@ def adjacent_pairs() -> list[tuple[str, str]]:
 def check_variants(slugs: list[str]) -> None:
     if set(VARIANT_BY_SLUG) != set(slugs):
         raise SystemExit(f"변형 배정표 구·시가 목록과 다릅니다: {sorted(set(VARIANT_BY_SLUG) ^ set(slugs))}")
-    if VARIANT_BY_SLUG["gangnam"] != 0:
-        raise SystemExit("강남구 광장은 변형 0 이어야 합니다")
+    if not (ALLEY_MARKET_SLUGS | RIVERSIDE_PARK_SLUGS) <= set(slugs):
+        raise SystemExit(f"템플릿 배정에 목록에 없는 구·시가 있습니다: {sorted((ALLEY_MARKET_SLUGS | RIVERSIDE_PARK_SLUGS) - set(slugs))}")
+    if ALLEY_MARKET_SLUGS & RIVERSIDE_PARK_SLUGS:
+        raise SystemExit(f"두 템플릿에 모두 배정된 곳이 있습니다: {sorted(ALLEY_MARKET_SLUGS & RIVERSIDE_PARK_SLUGS)}")
+    if VARIANT_BY_SLUG["gangnam"] != 0 or template_of("gangnam") != "station_cross":
+        raise SystemExit("강남구 광장은 station_cross 변형 0 이어야 합니다")
+    for slug, v in VARIANT_BY_SLUG.items():
+        limit = {"alley_market": ALLEY_VARIANT_COUNT, "riverside_park": PARK_VARIANT_COUNT}.get(template_of(slug), VARIANT_COUNT)
+        if not 0 <= v < limit:
+            raise SystemExit(f"{slug} 변형 {v} 이 {template_of(slug)} 변형 범위(0~{limit - 1})를 벗어납니다")
     for a, b in adjacent_pairs():
-        if VARIANT_BY_SLUG[a] == VARIANT_BY_SLUG[b]:
-            raise SystemExit(f"이웃한 {a}·{b} 가 같은 변형({VARIANT_BY_SLUG[a]})입니다")
+        if template_of(a) == template_of(b) and VARIANT_BY_SLUG[a] == VARIANT_BY_SLUG[b]:
+            raise SystemExit(f"이웃한 {a}·{b} 가 같은 템플릿에서 같은 변형({VARIANT_BY_SLUG[a]})입니다")
 
 
 def load_official_grid() -> dict[str, tuple[int, int]]:
@@ -269,7 +302,7 @@ def build() -> dict:
                 "kind": "gu",
                 "region": code,
                 "label": label,
-                "template": "station_cross",
+                "template": template_of(slug),
                 "variant": VARIANT_BY_SLUG[slug],
                 "sign": {"type": "gu", "text": label, "en": roman_admin(slug, "gu")},
             }
@@ -293,7 +326,7 @@ def build() -> dict:
                 "kind": "city",
                 "region": code,
                 "label": label,
-                "template": "station_cross",
+                "template": template_of(slug),
                 "variant": VARIANT_BY_SLUG[slug],
                 "sign": {"type": "city", "text": label, "en": roman_admin(slug, "si")},
             }

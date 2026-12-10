@@ -14,6 +14,10 @@ export const SIGN_DEMOS: Record<string, PlaceSignInfo> = {
   gu_dongdaemun: { type: 'gu', text: '동대문구', en: 'Dongdaemun-gu', group: 'seoul', livingArea: 'ne' },
   gu_jung: { type: 'gu', text: '중구', en: 'Jung-gu', group: 'seoul', livingArea: 'downtown' },
   gu_gangnam: { type: 'gu', text: '강남구', en: 'Gangnam-gu', group: 'seoul', livingArea: 'se' },
+  gu_seocho: { type: 'gu', text: '서초구', en: 'Seocho-gu', group: 'seoul', livingArea: 'se' },
+  gu_geumcheon: { type: 'gu', text: '금천구', en: 'Geumcheon-gu', group: 'seoul', livingArea: 'sw' },
+  city_gwacheon: { type: 'city', text: '과천시', en: 'Gwacheon-si', group: 'gyeonggi', livingArea: null },
+  city_bucheon: { type: 'city', text: '부천시', en: 'Bucheon-si', group: 'gyeonggi', livingArea: null },
   city_siheung: { type: 'city', text: '시흥시', en: 'Siheung-si', group: 'gyeonggi', livingArea: null },
   city_gwangmyeong: { type: 'city', text: '광명시', en: 'Gwangmyeong-si', group: 'gyeonggi', livingArea: null },
 };

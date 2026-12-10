@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 import uuid
 
-PORT = 8081
+PORT = int(os.environ.get("DEMO_PORT", "8081"))  # 다른 데모와 겹치면 DEMO_PORT=8082 처럼 바꾼다
 REPORTS = [  # (닉네임, 제보 문구) — mock 규칙에 걸리도록 고른 문구
     ("우산러", "비가 갑자기 쏟아져요"),
     ("목도리", "칼바람이 너무 매서워요"),
