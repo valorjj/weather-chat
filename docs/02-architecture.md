@@ -250,6 +250,27 @@ weather-chat/
 | `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area, center:[위도, 경도]}], places:[{id, kind:"gu"\|"city"\|"station", region, label, template?, variant?}]}` — 장소 고르기(검색·탭)용 정적 목록. 기상청 격자는 싣지 않고, `center`(구청·시청 대략 좌표, ADR-101)는 클라이언트가 일출·일몰 계산에만 쓴다. `Cache-Control: public, max-age=300`. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093) |
 | `GET /api/places/summary` | - | `200 {generated_at, places:[{id, player_count}], regions:[{code, dominant_mood, player_count}]}` — 입장 화면용. 사람이 있는 장소(인원 많은 순)와, 사람이 있거나 최근 60분 분위기가 있는 지역. **기상청 값은 싣지 않는다**(호출량 보호). `PLACES_SUMMARY_CACHE_SECONDS`(30초) 캐시(ADR-091) |
 
+**건의함 API (T53, ADR-121, `server/app/api/feedback.py`).** 경로는 `/api/feedback`이다(`/api/board`는 위 현황판이 이미 쓴다). 모든 응답은 JSON, 해시 열은 응답에 나가지 않는다.
+| Method / Path | 요청 | 응답 |
+|---|---|---|
+| `GET /api/feedback` | 쿼리 `before=<id>`·`limit`(1~50, 기본 20)·`category`·`status` | `200 {posts:[Post], has_more, admin}`. 최신순. 숨긴 글은 관리자에게만 |
+| `GET /api/feedback/{id}` | - | `200 {post, comments:[Comment], admin}` (댓글은 평면 목록, `parent_id`로 1단계 묶음). 숨긴 글은 일반 방문자에게 404 |
+| `POST /api/feedback` | `{category, title(1~40), body(1~500), nickname(0~10), password(숫자 4자리)}` | `201 {post}` |
+| `PUT /api/feedback/{id}` / `POST /api/feedback/{id}/delete` | `{category,title,body,password}` / `{password}` | 수정은 `{post}`, 삭제는 `{ok}`. 삭제는 내용을 비우고 `deleted=true`('삭제된 글입니다'), 댓글은 남는다 |
+| `POST /api/feedback/{id}/like` | - | `{liked, likes}`. 같은 접속은 1표, 다시 누르면 취소 |
+| `POST /api/feedback/{id}/comments` | `{body(1~200), nickname, password, parent_id?}` | `201 {comment}`. 대댓글은 같은 글의 최상위 댓글에만(아니면 `422 invalid_parent`) |
+| `PUT /api/feedback/comments/{cid}` / `POST /api/feedback/comments/{cid}/delete` | `{body,password}` / `{password}` | 글과 같음 |
+| `PUT /api/feedback/{id}/status` | 관리자. `{status: received\|reviewing\|done\|hold}` | `{status}` |
+| `PUT /api/feedback/{id}/hidden` / `PUT /api/feedback/comments/{cid}/hidden` | 관리자. `{hidden: bool}` | `{hidden}`. 숨긴 댓글은 일반 방문자에게 자리만 남는다(본문·닉네임 빈 값, 대댓글 구조 유지) |
+- **분류 키:** `feature`(기능 제안)·`inconvenience`(불편해요)·`bug`·`design`·`other`.
+- **오류:** `422` `banned_title|body|nickname`·`reserved_nickname`('관리자'·'운영자'·'운영진'·'admin' 포함 닉네임)·`invalid_nickname`('#')·`invalid_parent`, `403 wrong_password|invalid_admin|admin_only`, `404 not_found`, `409 deleted`, `429 rate_limited|too_many_attempts`(+`retry_after_seconds`·`Retry-After`).
+- **접속 구분:** `CF-Connecting-IP`(없으면 소켓 주소)를 서버 비밀값으로 HMAC-SHA256한 앞 16자만 쓴다. IP 원본은 저장·로그하지 않는다. 도배(글·댓글 각각 같은 접속 1분 1개·하루 20개)·공감 중복·틀린 시도 제한에만 쓴다. 제한 카운터는 프로세스 메모리(재시작하면 초기화), 공감·작성자 해시는 SQLite.
+- **비밀번호:** 숫자 4자리를 `PBKDF2-HMAC-SHA256(5만 회, 무작위 솔트 16바이트 + 서버 후추)`로만 저장. 틀린 시도는 (글/댓글 × 접속)당 1시간 5회, 넘으면 맞는 번호여도 429. 지워진 글·댓글은 수정·삭제 불가.
+- **관리자:** `.env`의 `BOARD_ADMIN_TOKEN`(별칭 `WC_BOARD_ADMIN_TOKEN`, 32자 미만이면 기능 끔)을 요청 헤더 `X-Board-Key`로 받아 `hmac.compare_digest`로 비교. 틀린 값은 접속당 1시간 5회(`403 invalid_admin`, 넘으면 `429`). 토큰이 꺼져 있으면 헤더를 무시하고 관리자 API는 모두 `403 admin_only`. 관리자의 글·댓글에는 `is_admin=true`('(관리자)' 배지)이고 닉네임 제한을 받지 않는다.
+- **금칙어·마스킹:** 제보와 같은 `moderation.filter.is_allowed`(제목·본문·댓글·닉네임)로 거절하고, 통과한 글은 `harness.preprocess.mask_pii`로 전화번호·상세 주소를 `***`로 바꿔 저장한다. 거절(422)은 도배 한도를 쓰지 않는다.
+- **테이블(`server/app/store/feedback_repo.py`, 제보와 같은 SQLite 파일, 별도 연결):** `feedback_posts(id, category, title, body, nickname, is_admin, status, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_comments(id, post_id, parent_id, body, nickname, is_admin, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_likes(post_id, voter_hash, PK 둘)`. 제보 보관 기간 삭제(ADR-026)는 건의함에 적용하지 않는다.
+- **페이지:** `/board`는 Vite 다중 페이지 `client/board.html`(Phaser 없음, `client/src/board/`). 운영은 `static.py`가 `/about`처럼 `/board`·`/board/`를 no-cache로 연결하고, dev는 vite `page-routes` 미들웨어가 한다. 관리자 키는 `/board#key=<값>` → localStorage(`wc-board-key`) 저장 후 `history.replaceState`로 주소에서 제거, 이후 모든 요청에 `X-Board-Key`를 붙인다(틀린 키는 지움). 모든 사용자 문자열은 `textContent`로만 넣는다.
+
 처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.
 
 `BoardSnapshot`:
@@ -361,6 +382,7 @@ weather-chat/
 | `KMA_DAILY_CALL_BUDGET` | `8000` | ADR-090. 하루(KST) 실제 API 호출 상한. 80% 초과 시 비강남 격자 주기 2배(20분), 상한 도달 시 비강남 수집 중지(강남은 계속) |
 | `KMA_ACTIVE_WINDOW_SECONDS` | `1800` | ADR-090. 비강남 격자는 마지막 `touch`(사람·제보) 후 이 시간 안일 때만 수집 |
 | `KMA_MAX_CONCURRENCY` | `2` | ADR-090. 동시 기상청 호출 수 |
+| `BOARD_ADMIN_TOKEN` | `""` | ADR-121. 건의함 관리자 비밀값(`WC_` 없이 `.env`의 `BOARD_ADMIN_TOKEN`도 됨). 무작위 64자(`openssl rand -hex 32`). 32자 미만·빈 값이면 관리자 기능 전부 끔. 로그·문서에 남기지 않는다 |
 | `CLIENT_DIST_PATH` | `../client/dist` | 빌드된 클라이언트 서빙(단일 출처, ADR-023). 상대 경로는 `server/` 기준. 없으면 경고 로그만 남기고 `/` 는 안내 404. 해시 번들 `/assets/index-*.js·css` 는 immutable 1년, `index.html` 은 no-cache, 그 외 `/assets/**` 는 `max-age=300` |
 
 ### 5.6 기상청 실황 수집 (`server/app/kma/`, ADR-050)

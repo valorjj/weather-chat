@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.aggregator import build_board_snapshot
-from app.api import board, health, kma, places, reports
+from app.api import board, feedback, health, kma, places, reports
 from app.config import Settings
 from app.harness.providers import build_provider
 from app.kma import build_kma_hub
@@ -18,7 +18,7 @@ from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.hub import RoomHub, load_template_maps
 from app.static import mount_client
-from app.store import SqliteReportRepo, build_realtime_store
+from app.store import FeedbackRepo, SqliteReportRepo, build_realtime_store
 
 logger = logging.getLogger(__name__)
 
@@ -68,11 +68,14 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.repo = SqliteReportRepo(settings.SQLITE_PATH)
+        app.state.feedback_repo = FeedbackRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
-        app.state.tagger = NicknameTagger(
-            load_or_create_secret(settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH)
+        tag_secret = load_or_create_secret(
+            settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH
         )
+        app.state.tagger = NicknameTagger(tag_secret)
+        app.state.feedback = feedback.FeedbackGuard(settings, tag_secret)
         # 규칙 위반 맵은 여기서 시작 실패
         tilemaps = load_template_maps({(p.template, p.variant) for p in all_places()}, settings)
         try:  # 지역화 이전 Redis 키를 강남 키로 1회 이전(새 키가 있으면 건너뜀)
@@ -151,6 +154,7 @@ def create_app(
             closer = getattr(app.state.provider, "aclose", None)
             if closer is not None:
                 await closer()
+            app.state.feedback_repo.close()
             app.state.repo.close()
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
@@ -175,6 +179,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(reports.router)
     app.include_router(board.router)
+    app.include_router(feedback.router)
     app.include_router(places.router)
     app.include_router(kma.router)
     app.include_router(room_ws.router)

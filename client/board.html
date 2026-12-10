@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>강남 체감날씨 — 건의함</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="description" content="강남 체감날씨 광장이 더 좋아졌으면 하는 점을 익명으로 남기는 건의함이에요." />
+    <meta name="robots" content="noindex" />
+    <link rel="preload" href="/assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back px-btn mini" href="/">← 광장으로</a>
+      <header class="sign step">
+        <div class="face">
+          <h1>건의함</h1>
+          <p>더 좋아졌으면 하는 점을 익명으로 남겨 주세요</p>
+        </div>
+      </header>
+      <p id="admin-note" class="admin-note" hidden>관리자 모드로 보고 있어요</p>
+
+      <section class="write note step tone-0" aria-labelledby="h-write">
+        <span class="pin" aria-hidden="true"></span>
+        <div class="face">
+          <h2 id="h-write">건의 쓰기</h2>
+          <div id="composer"></div>
+          <noscript><p>글을 쓰려면 JavaScript가 필요해요.</p></noscript>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-list">
+        <h2 id="h-list" class="list-title">붙은 쪽지들</h2>
+        <div id="filters" class="chips filters" role="group" aria-label="분류별로 보기"></div>
+        <p id="state" class="state" role="status"></p>
+        <div id="list" class="list"></div>
+        <div class="more-wrap"><button id="more" class="px-btn" type="button" hidden>더 보기</button></div>
+      </section>
+      <footer class="foot">
+        <a href="/about">이 서비스는 어떻게 만들어졌나요</a>
+      </footer>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/board/main.ts"></script>
+  </body>
+</html>

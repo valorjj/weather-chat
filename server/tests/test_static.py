@@ -14,6 +14,7 @@ def dist(tmp_path):
     (d / "assets/maps").mkdir(parents=True)
     (d / "index.html").write_text("<html>plaza</html>")
     (d / "about.html").write_text("<html>about</html>")
+    (d / "board.html").write_text("<html>board</html>")
     (d / "assets/about-Ab12Cd34.js").write_text("console.log(2)")
     (d / "assets/index-CWsZXrai.js").write_text("console.log(1)")
     (d / "assets/index-EMh83pvp.css").write_text("body{}")
@@ -115,3 +116,13 @@ def test_about_missing_in_dist_is_404_not_index(dist):
     with TestClient(create_app(s)) as c:
         assert c.get("/about").status_code == 404
         assert c.get("/").status_code == 200
+
+
+def test_board_page_served_without_extension_no_cache(web):
+    # ADR-121: /board 는 board.html, /api/board(현황판 API)는 그대로
+    for path in ("/board", "/board/", "/board.html"):
+        r = web.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["cache-control"] == "no-cache"
+        assert "board" in r.text
+    assert web.get("/api/board").headers["content-type"].startswith("application/json")

@@ -64,6 +64,11 @@ class Settings(BaseSettings):
     KMA_MAX_CONCURRENCY: int = 2  # 동시 기상청 호출 수
     KMA_MOCK_TEMP: float | None = None  # mock 일 때 모든 격자 기온 고정(데모·테스트용)
     KMA_MOCK_WIND: float | None = None  # mock 일 때 모든 격자 풍속(m/s) 고정
+    # 건의함 관리자 비밀값 (ADR-121). 무작위 64자. 비었거나 32자 미만이면 관리자 기능을 모두 끈다.
+    BOARD_ADMIN_TOKEN: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("BOARD_ADMIN_TOKEN", "WC_BOARD_ADMIN_TOKEN"),
+    )
 
     @model_validator(mode="after")
     def _validate(self) -> "Settings":

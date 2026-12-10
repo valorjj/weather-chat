@@ -5,6 +5,7 @@ import { pickViewZoom } from './game/viewScale';
 import { failBoot, setBootProgress } from './ui/bootScreen';
 import { BootScene } from './scenes/BootScene';
 import { PlazaScene } from './scenes/PlazaScene';
+import { setupFeedbackButton } from './ui/feedbackButton';
 import { setupMusic } from './ui/music';
 import './style.css';
 
@@ -18,6 +19,7 @@ let renderZoom = currentZoom();
 const applyZoomVar = (z: number): void => { document.documentElement.style.setProperty('--zoom', String(z)); };
 applyZoomVar(renderZoom);
 setupMusic();
+setupFeedbackButton();
 setBootProgress('font', 0);
 void loadGameFont().then(() => {
   setBootProgress('assets', 0);

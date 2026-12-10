@@ -1,0 +1,7 @@
+/* 건의함 버튼 (ADR-121): 꾸미기·음악·장소 버튼 아래(휴대폰은 장소 버튼 오른쪽 옆, 아이콘만) */
+.px-btn.px-feedback { position: absolute; z-index: 4; left: 10px; top: 136px; min-height: 32px; padding: 4px 10px; gap: 6px; font-size: 12px; text-decoration: none; --px-bg: #7a5230; --px-hi: #a77b4f; --px-lo: #442c16; }
+.px-feedback svg { width: 24px; height: 24px; }
+@media (max-width: 959px) {
+  .px-btn.px-feedback { left: 156px; top: 6px; min-height: 44px; min-width: 44px; padding: 6px; }
+  .px-feedback .px-label { display: none; }
+}

@@ -6,11 +6,13 @@ const backend = (globalThis as { process?: { env: Record<string, string | undefi
 export default defineConfig({
   plugins: [
     {
-      // 개발 서버에서도 운영처럼 /about 으로 소개 페이지를 연다(서버는 static.py 가 같은 일을 한다)
-      name: 'about-route',
+      // 개발 서버에서도 운영처럼 /about·/board 로 페이지를 연다(서버는 static.py 가 같은 일을 한다)
+      name: 'page-routes',
       configureServer(server) {
         server.middlewares.use((req: { url?: string }, _res, next) => {
           if (req.url === '/about' || req.url === '/about/' || req.url?.startsWith('/about?')) req.url = '/about.html';
+          // 건의함(ADR-121): /board → board.html (/api/board 는 건드리지 않는다)
+          if (req.url === '/board' || req.url === '/board/' || req.url?.startsWith('/board?')) req.url = '/board.html';
           next();
         });
       },
@@ -19,8 +21,8 @@ export default defineConfig({
   build: {
     // Phaser(약 1.2MB)는 거의 안 바뀌므로 앱 코드와 분리해 브라우저 캐시를 재사용한다(ADR-038)
     rollupOptions: {
-      // 다중 페이지: 광장(index.html) + 구조 소개(about.html, Phaser 미사용·ADR-039)
-      input: { main: 'index.html', about: 'about.html' },
+      // 다중 페이지: 광장(index.html) + 구조 소개(about.html, ADR-039) + 건의함(board.html, ADR-121). Phaser는 광장만 쓴다
+      input: { main: 'index.html', about: 'about.html', board: 'board.html' },
       output: {
         manualChunks: (id: string) => (id.includes('node_modules/phaser') ? 'phaser' : undefined),
       },

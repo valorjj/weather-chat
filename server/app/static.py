@@ -27,7 +27,7 @@ NOT_BUILT_MESSAGE = (
 
 def cache_control_for(path: str) -> str:
     path = path.lstrip("/")
-    if path in ("", ".", "index.html", "about.html"):
+    if path in ("", ".", "index.html", "about.html", "board.html"):
         return CACHE_NO_CACHE
     if HASHED_BUNDLE.match(path):
         return CACHE_IMMUTABLE
@@ -42,17 +42,23 @@ class ClientStaticFiles(StaticFiles):
         return response
 
 
+def _add_page_routes(app: FastAPI, name: str, page: Path) -> None:
+    async def _page() -> FileResponse:
+        return FileResponse(page, headers={"Cache-Control": CACHE_NO_CACHE})
+
+    for route in (f"/{name}", f"/{name}/"):
+        app.add_api_route(route, _page, include_in_schema=False, methods=["GET", "HEAD"])
+
+
 def mount_client(app: FastAPI, dist_path: Path) -> bool:
     """dist 가 있으면 `/` 에 마운트. 없으면 경고만 남기고 안내 404 를 돌려준다."""
     if (dist_path / "index.html").is_file():
-        about = dist_path / "about.html"
-        if about.is_file():
-            # 구조 소개 페이지(ADR-039): `/about` → about.html. 캐시는 index.html 과 같이 no-cache.
-            async def _about() -> FileResponse:
-                return FileResponse(about, headers={"Cache-Control": CACHE_NO_CACHE})
-
-            for route in ("/about", "/about/"):
-                app.add_api_route(route, _about, include_in_schema=False, methods=["GET", "HEAD"])
+        # 확장자 없는 소개(ADR-039)·건의함(ADR-121) 페이지: `/about`, `/board`.
+        # 캐시는 index.html 과 같이 no-cache.
+        for name in ("about", "board"):
+            page = dist_path / f"{name}.html"
+            if page.is_file():
+                _add_page_routes(app, name, page)
         # 디렉터리 목록은 없고(html=True 는 index.html 만 제공), StaticFiles 가 경로 탈출을 막는다.
         app.mount("/", ClientStaticFiles(directory=dist_path, html=True), name="client")
         return True
