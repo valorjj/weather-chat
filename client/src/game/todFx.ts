@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { MAP_COLS, MAP_ROWS, TILE_SIZE } from '../assets/manifest';
 import type { SignalState } from './signal';
 import { TONES, toneAt, type Coord, type TimeOfDay, type Tone } from './timeOfDay';
+import { litPixels, pickLit, windowsOf, type WindowRect } from './buildingLights';
 import { VEHICLE_LIGHTS, closeGaps, facing, lampX, paneIndexes } from './vehicleLights';
 
 /**
@@ -17,6 +18,8 @@ const LIGHT_DEPTH = 99_995; // 덧씌우기 위 = 어둠 속에서 빛난다
 const GLOW = 'tod_glow';
 const LAMP = 'tod_lamp';
 const WARM_WINDOW = [255, 226, 140]; // 창문 불빛 색(RGB)
+const BUILDING_ALPHA = { big: 235, small: 165 }; // 빌딩 창문: 가게 진열창·문은 더 밝게, 위층 작은 창은 은은하게(픽셀 알파)
+const BUILDING_SPRITE_ALPHA = 0.6; // 빌딩 줄 불빛 전체 세기(× 밤 정도)
 const FADE_PER_SEC = 2.2; // 시간대 강제 전환·경계 보정이 이 속도로 따라간다
 
 /** 신호등 불빛 번짐 색 (signal.ts의 currentSignal 색을 따른다) */
@@ -42,6 +45,10 @@ export class TodFx {
   private vehicles = new Map<Phaser.GameObjects.Image, VehicleEntry>();
   private statics: { head: Phaser.GameObjects.Image; sig: boolean; px: number; py: number }[] = [];
   private paneTex = new Map<string, string | null>();
+  /** 빌딩 줄 창문 불빛(ADR-101 ④): 그림별 창 목록 캐시(텍스처 로드 뒤 한 번), 현재 오버레이 */
+  private windowCache = new Map<string, WindowRect[] | null>();
+  private building: { src: Phaser.GameObjects.Image; texKey: string; seed: string; overlay: Phaser.GameObjects.Image; litCount: number } | null = null;
+  private buildingSeq = 0;
 
   constructor(private scene: Phaser.Scene, private coord: () => Coord) {
     TodFx.makeTextures(scene);
@@ -115,6 +122,65 @@ export class TodFx {
     });
   }
 
+  /** 그림에서 창문 칸을 찾아 목록으로 캐시한다(그림당 한 번). 읽을 수 없으면 null */
+  private windowsFor(texKey: string): WindowRect[] | null {
+    const have = this.windowCache.get(texKey);
+    if (have !== undefined) return have;
+    let rects: WindowRect[] | null = null;
+    try {
+      const src = this.scene.textures.get(texKey).getSourceImage() as CanvasImageSource & { width: number; height: number };
+      const tmp = document.createElement('canvas');
+      tmp.width = src.width; tmp.height = src.height;
+      const c = tmp.getContext('2d');
+      if (c) {
+        c.drawImage(src, 0, 0);
+        rects = windowsOf(texKey, c.getImageData(0, 0, src.width, src.height).data, src.width, src.height);
+      }
+    } catch { rects = null; }
+    this.windowCache.set(texKey, rects);
+    return rects;
+  }
+
+  private dropBuilding(): void {
+    if (!this.building) return;
+    const name = this.building.overlay.texture.key;
+    this.building.overlay.destroy();
+    if (name.startsWith('tod_b_')) this.scene.textures.remove(name);
+    this.building = null;
+  }
+
+  /** 빌딩 줄 그림(street_row*)에 밤 창문 불빛을 붙인다. 같은 그림·같은 장소면 그대로 두고, 바뀌면 새로 만든다. null이면 뗀다.
+   * 어떤 창이 켜질지는 장소 id(seed)와 창 위치로 정해진다(같은 방 = 같은 모습). 켜진 창 수를 돌려준다(확인용) */
+  setBuilding(img: Phaser.GameObjects.Image | null, seed: string): number {
+    if (!img || !img.active) { this.dropBuilding(); return 0; }
+    const texKey = img.texture.key;
+    const b = this.building;
+    if (b && b.src === img && b.texKey === texKey && b.seed === seed) return b.litCount;
+    this.dropBuilding();
+    const rects = this.windowsFor(texKey);
+    if (!rects || rects.length === 0) return 0;
+    const lit = pickLit(rects, seed);
+    const w = img.width, h = img.height;
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (const p of litPixels(rects, lit, w)) {
+      const k = p.idx * 4;
+      out[k] = WARM_WINDOW[0]; out[k + 1] = WARM_WINDOW[1]; out[k + 2] = WARM_WINDOW[2];
+      out[k + 3] = p.big ? BUILDING_ALPHA.big : BUILDING_ALPHA.small;
+    }
+    const name = `tod_b_${texKey}_${++this.buildingSeq}`;
+    const tex = this.scene.textures.createCanvas(name, w, h);
+    if (!tex) return 0;
+    tex.context.putImageData(new ImageData(out, w, h), 0, 0);
+    tex.refresh();
+    const overlay = this.scene.add.image(img.x, img.y, name).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(LIGHT_DEPTH).setVisible(false);
+    const litCount = lit.filter(Boolean).length;
+    this.building = { src: img, texKey, seed, overlay, litCount };
+    return litCount;
+  }
+
+  /** 켜진 빌딩 창 수(개발 확인용) */
+  get buildingLit(): number { return this.building?.litCount ?? 0; }
+
   /** 지금 불빛 세기(0~1) */
   get light(): number { return this.cur.light; }
 
@@ -133,6 +199,12 @@ export class TodFx {
     const lv = this.cur.light;
     const lit = lv > 0.02;
     this.syncVehicles(vehicles, lit, lv);
+    if (this.building) {
+      const bo = this.building.overlay;
+      const show = lit && this.building.src.active;
+      bo.setVisible(show);
+      if (show) bo.setPosition(this.building.src.x, this.building.src.y).setAlpha(BUILDING_SPRITE_ALPHA * lv);
+    }
     for (const s of this.statics) {
       const img = s.head.getData('img') as Phaser.GameObjects.Image | undefined;
       if (!lit || !img || !img.active) { s.head.setVisible(false); continue; }
@@ -200,6 +272,7 @@ export class TodFx {
     this.vehicles.clear();
     for (const s of this.statics) s.head.destroy();
     this.statics = [];
+    this.dropBuilding();
   }
 }
 

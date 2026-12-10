@@ -260,6 +260,7 @@ export class PlazaScene extends Phaser.Scene {
       this.decorImgs.push(img);
     }
     this.refreshNightStatics();
+    this.refreshNightBuilding();
     this.applySignalImages(this.traffic?.signal() ?? 'green');
   }
 
@@ -273,6 +274,13 @@ export class PlazaScene extends Phaser.Scene {
       else if (i.getData('signal')) items.push({ img: i, kind: 'signal' });
     }
     this.tod.setStatics(items);
+  }
+
+  /** 빌딩 줄 그림(street_row*)에 밤 창문 불빛을 붙인다 (ADR-101 ④). 장소(seed)·변형이 바뀔 때마다 다시 */
+  private refreshNightBuilding(): void {
+    if (!this.tod) return;
+    const row = this.decorImgs.find((i) => String(i.getData('decor')).startsWith('street_row'));
+    this.tod.setBuilding(row ?? null, this.place?.id ?? '');
   }
 
   private lightShown: SignalState | null = null;
@@ -318,6 +326,7 @@ export class PlazaScene extends Phaser.Scene {
   private choosePlace(place: PlaceInfo): void {
     this.place = place;
     void this.showMapFor(place);
+    this.refreshNightBuilding(); // 같은 변형이면 맵을 다시 안 만드니 장소만 바뀌어도 창 고르기를 갱신
     if (!(import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
