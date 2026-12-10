@@ -1,0 +1,9 @@
+/* '내 제보가 쓰였어요' 토스트 (ADR-131): 광장 아래쪽 가운데, 채팅 기록(왼쪽)·제보 버튼(오른쪽) 사이. 이름판·전광판·HUD 띠·안내 띠가 있는 위쪽과 안 겹친다 */
+#used-toast { position: absolute; z-index: 6; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 340px - 200px); padding: 8px 14px; font-family: var(--pixel-font); font-size: 13px; line-height: 1.35; -webkit-font-smoothing: none; background: #3b2a17; color: #ffe9b8; box-shadow: 0 0 0 2px #0a0d13, inset 0 0 0 2px #6b4a28, inset 0 -4px 0 rgba(0, 0, 0, 0.3); pointer-events: none; }
+#used-toast[hidden] { display: none; }
+#used-toast .ut-star { flex: none; color: var(--fc-amber); }
+#used-toast .ut-text { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 959px) {
+  /* 지도가 작아 아래쪽(채팅 미리보기·제보 버튼)이 꽉 차므로, 이름판 슬롯(월드 y 0~66 = 높이의 약 21%) 아래 빈 길 위에 둔다 */
+  #used-toast { top: 24%; bottom: auto; max-width: calc(100% - 24px); font-size: 12px; }
+}

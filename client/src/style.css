@@ -491,3 +491,4 @@ html.chatlog-open, html.chatlog-open body { overflow: hidden; overscroll-behavio
   /* 좁은 화면: 창이 화면보다 길면 안에서 스크롤하고, 닫기 버튼은 아래에 붙여 둔다 */
   .modal.m-look .modal-actions { position: sticky; bottom: -12px; z-index: 1; padding: 6px 0 0; background: var(--fc-bg); }
 }
+.slot-mine { flex: none; margin-left: -2px; color: #ffb347; font-size: 11px; line-height: 1; }

@@ -7,6 +7,7 @@ import { MOOD_LABEL, PROP_LABEL } from './labels';
 import {
   compareLine, fmtTemp, observedLabel, precipText, skyLabel, windText,
 } from './kmaView';
+import { normWord } from './usedModel';
 import { gapCardModel } from '../game/gapView';
 import { iconCanvas, sectionIconCanvas, type SectionIconKey } from './pixelDraw';
 import { keywordBar, kmaIconKey, propsPanelModel, KEYWORD_BAR_CELLS, SECTION_STYLE, type SectionKey } from './panelModel';
@@ -77,7 +78,7 @@ export class BoardPanel {
     window.setTimeout(() => this.kma.classList.remove('flash'), 1600);
   }
 
-  update(board: BoardSnapshot, weather: WeatherDecision = NO_WEATHER): void {
+  update(board: BoardSnapshot, weather: WeatherDecision = NO_WEATHER, mine: ReadonlySet<string> = new Set()): void {
     this.last = board;
     this.weatherLine.textContent = weather.label ? `지금 날씨: ${weather.label}` : '지금 날씨: 맑음';
     this.renderKma(board);
@@ -86,7 +87,7 @@ export class BoardPanel {
     this.mood.dataset.mood = board.dominant_mood;
 
     this.keywords.replaceChildren(
-      ...(board.top_keywords.length ? this.keywordSlots(board.top_keywords) : [this.empty('아직 키워드가 없어요')]),
+      ...(board.top_keywords.length ? this.keywordSlots(board.top_keywords, mine) : [this.empty('아직 키워드가 없어요')]),
     );
 
     const pm = propsPanelModel(PROP_ORDER, board.active_props);
@@ -165,7 +166,7 @@ export class BoardPanel {
   }
 
   /** 키워드 = 아이템 칸(슬롯): 순위 칸 · 말 · ■ 막대(최다=가득 8칸) · 횟수 */
-  private keywordSlots(list: BoardSnapshot['top_keywords']): HTMLElement[] {
+  private keywordSlots(list: BoardSnapshot['top_keywords'], mine: ReadonlySet<string>): HTMLElement[] {
     const max = Math.max(...list.map((k) => k.count));
     return list.map((k, i) => {
       const fill = keywordBar(k.count, max);
@@ -173,6 +174,7 @@ export class BoardPanel {
       return el('li', { class: 'slot', attrs: { title: `${k.keyword} ${k.count}회` } }, [
         el('span', { class: 'slot-rank', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }),
         el('span', { class: 'slot-word', text: k.keyword }),
+        ...(mine.has(normWord(k.keyword)) ? [el('span', { class: 'slot-mine', text: '★', attrs: { title: '내가 말한 단어', 'aria-label': '내가 말한 단어' } })] : []),
         el('span', { class: 'slot-bar', attrs: { 'aria-hidden': 'true' } }, cells),
         el('span', { class: 'slot-count', text: String(k.count) }),
       ]);

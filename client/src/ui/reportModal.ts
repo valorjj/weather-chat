@@ -22,7 +22,7 @@ export function isReportModalOpen(): boolean { return isOpen; }
 export function reportCooldownLeft(): number { return Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000)); }
 
 /** 제보 모달 (관람자도 사용 가능). 이미 열려 있으면 무시 */
-export function openReportModal(nickname: string, post: typeof postReport = postReport, prefill = ''): void {
+export function openReportModal(nickname: string, post: typeof postReport = postReport, prefill = '', onReported?: (res: PostReportResponse) => void): void {
   if (isOpen) return;
   isOpen = true;
   modalOpened();
@@ -111,6 +111,7 @@ export function openReportModal(nickname: string, post: typeof postReport = post
       const res = await post({ nickname: stripTag(nickname), location_hint: hint.value.trim(), text: body });
       cooldownUntil = Date.now() + REPORT_COOLDOWN_MS; // 접수되면 서버도 5분 쿨다운을 건다. 채팅 → 제보 버튼이 남은 시간을 알 수 있게 미리 기억
       showResult(res);
+      try { onReported?.(res); } catch { /* 알림 기록 실패가 제보 결과 화면을 막지 않게 */ }
     } catch (e) {
       submit.disabled = false;
       submit.textContent = '제보하기';

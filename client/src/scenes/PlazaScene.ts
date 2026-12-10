@@ -36,7 +36,7 @@ import { getSessionId } from '../net/session';
 import { AppearanceSender } from '../net/appearanceSender';
 import { loadOutfit, saveOutfit } from '../net/outfit';
 import { RoomSocket } from '../net/ws';
-import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, Role, ServerMessageOf } from '../protocol';
+import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, PostReportResponse, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { setupPlaceButton } from '../ui/placeButton';
@@ -57,6 +57,8 @@ import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut, moveKeyDir } from '../ui/shortcuts';
 import { openForecastWindow } from '../ui/forecastWindow';
 import { showToast } from '../ui/toast';
+import { UsedToast } from '../ui/usedToast';
+import { addMyReport, detectHits, hitText, loadUsed, myActiveWords, recapText, saveUsed, takeRecap } from '../ui/usedModel';
 
 const STEP_MS = 120;
 
@@ -133,6 +135,11 @@ export class PlazaScene extends Phaser.Scene {
   private nudgeFetching = false;
   private porchBoard: BoardResponse | null = null;
   private lastBoard: BoardSnapshot | null = null;
+  /** 내 제보 단어가 현황판에 올랐는지 기록·알림 (ADR-131 4단계, 이 브라우저에만 저장) */
+  private used = loadUsed();
+  private usedToast = new UsedToast();
+  private usedEntryPending = true; // 첫 입장의 현황판은 토스트 대신 '지난번 제보 N번' 요약으로
+  private regionLabel = '';
   /** 내 옷차림(꾸미기 창에서 고르는 즉시 반영, localStorage에 기억). 서버가 outfit을 돌려주면 그 값을 따른다 (ADR-073) */
   private myOutfit: Outfit = { ...NO_OUTFIT };
   private appearanceSender = new AppearanceSender<AppearanceState>((s) =>
@@ -435,6 +442,7 @@ export class PlazaScene extends Phaser.Scene {
     if (!(import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
+    this.regionLabel = region?.label ?? place.label;
     this.panel.setRegion(region?.label ?? place.label);
     this.placeBtn.setTitle(placeTitle(place));
     this.porchBoard = null;
@@ -673,6 +681,7 @@ export class PlazaScene extends Phaser.Scene {
     this.chatLog.show(true);
     m.players.forEach((p) => this.upsertPlayer(p));
     this.applyBoard(m.board);
+    if (this.usedEntryPending) this.showUsedRecap();
     this.panel.setStatus('연결됨');
     this.applyRole(m.player_count, m.capacity, m.player_count < m.capacity);
     this.refreshNudge();
@@ -719,9 +728,39 @@ export class PlazaScene extends Phaser.Scene {
     const decision = decideWeather({ moodCounts: board.mood_counts, dominantMood: board.dominant_mood, kma: board.kma });
     if (!sameWeather(decision, this.weather)) this.fx.set(decision);
     this.weather = decision;
-    this.panel.update(board, decision);
+    this.panel.update(board, decision, myActiveWords(this.used, board.region_code, Date.now()));
+    if (this.welcomed) this.checkUsed(board);
     this.billboardFrame = billboardFrame(board.kma);
     this.drawBillboard(this.billboardFrame);
+  }
+
+  /** 내 제보 단어가 현황판에 올랐으면 센다. 첫 입장 현황판은 요약용으로만 세고, 이후는 토스트 */
+  private checkUsed(board: BoardSnapshot): void {
+    const entry = this.usedEntryPending;
+    const { state, fresh } = detectHits(this.used, board.region_code, board.top_keywords.map((k) => k.keyword), Date.now(), !entry);
+    if (fresh.length) { this.used = state; saveUsed(state); }
+    if (entry) return;
+    if (fresh.length) this.usedToast.push(hitText(fresh.map((h) => h.word), fresh[0].label)); // 같은 호출의 hit는 모두 같은 지역
+  }
+
+  /** 입장 직후 한 번: 마지막 방문 이후 내 제보가 올랐던 횟수 */
+  private showUsedRecap(): void {
+    this.usedEntryPending = false;
+    const { state, count } = takeRecap(this.used, Date.now());
+    if (!count) return;
+    this.used = state;
+    saveUsed(state);
+    this.usedToast.push(recapText(count));
+  }
+
+  /** 제보 성공: 기록하고, 이미 도착한 현황판에 내 단어가 있으면 바로 알린다(방송이 응답보다 먼저 올 수 있음) */
+  private onReported(res: PostReportResponse): void {
+    const r = res.result;
+    if (res.is_fallback || r.safety_flag || !this.lastBoard) return;
+    this.used = addMyReport(this.used, { at: Date.now(), region: this.lastBoard.region_code, label: this.regionLabel || r.region_label, words: r.keywords }, Date.now());
+    saveUsed(this.used);
+    this.checkUsed(this.lastBoard);
+    this.panel.update(this.lastBoard, this.weather, myActiveWords(this.used, this.lastBoard.region_code, Date.now()));
   }
 
   /** 체감 차이 연출 계획을 다시 정한다(보드가 오거나 실내·실외 맵이 바뀔 때). 승강장은 비·바람만 끈다 */
@@ -772,7 +811,7 @@ export class PlazaScene extends Phaser.Scene {
   private openReport(prefill = ''): void {
     if (!this.welcomed || isModalOpen()) return;
     this.releaseKeys();
-    openReportModal(this.nickname, undefined, prefill);
+    openReportModal(this.nickname, undefined, prefill, (res) => this.onReported(res));
   }
 
   // ---------------------------------------------------------------- 캐릭터
