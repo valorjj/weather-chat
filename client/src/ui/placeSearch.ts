@@ -37,6 +37,7 @@ export function nameMatches(name: string, query: string): boolean {
 function placeNames(p: PlaceInfo): string[] {
   const names = [p.label, placeTitle(p)];
   if (p.kind === 'station') names.push(`${p.label}역`);
+  if (p.aliases?.length) names.push(...p.aliases);
   return names;
 }
 

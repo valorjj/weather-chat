@@ -37,6 +37,7 @@ class Place:
     template: str
     variant: int
     sign: dict[str, Any]
+    aliases: tuple[str, ...] = ()  # 검색 별칭(역: 괄호 안 이름·옛 이름, 예 DDP·총신대입구)
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,7 @@ def load_table() -> RegionTable:
             template=p["template"],
             variant=p["variant"],
             sign=p["sign"],
+            aliases=tuple(p.get("aliases", ())),
         )
         for p in raw["places"]
     )

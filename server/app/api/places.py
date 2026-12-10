@@ -76,6 +76,8 @@ class PlaceInfo(BaseModel):
     variant: int = 0
     # 이름판 데이터(text·en·노선·이전/다음 역). 클라이언트 placeSignInfoOf 가 읽는다(ADR-087·103)
     sign: dict[str, Any] | None = None
+    # 검색 별칭(역만, 예 DDP·총신대입구)
+    aliases: list[str] = []
 
 
 class PlacesList(BaseModel):
@@ -107,6 +109,7 @@ async def get_places(response: Response) -> PlacesList:
                 template=p.template,
                 variant=p.variant,
                 sign=p.sign or None,
+                aliases=list(p.aliases),
             )
             for p in all_places()
         ],

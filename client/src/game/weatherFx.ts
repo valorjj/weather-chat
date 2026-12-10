@@ -53,6 +53,8 @@ export class WeatherFx {
   private splashes: Splash[] = [];
   private splashNext = 0;
   private reduced: boolean;
+  /** 실내(지하 승강장 등, ADR-120): 비·눈·바람 연출과 화면 톤을 끈다 */
+  private indoor = false;
   private scale: number; // 파티클 수 배율(휴대폰은 줄인다)
 
   constructor(scene: Phaser.Scene, lowPower: boolean) {
@@ -84,6 +86,13 @@ export class WeatherFx {
     return { img, vx: 0, vy, landY: 0, on: false, phase: Math.random() * Math.PI * 2 };
   }
 
+  setIndoor(on: boolean): void {
+    this.indoor = on;
+    if (!on) return;
+    for (const d of [...this.rain, ...this.snow, ...this.leaves]) d.img.setVisible(false); // 날아가던 입자도 바로 치운다
+    for (const s of this.splashes) s.img.setVisible(false);
+  }
+
   set(decision: WeatherDecision): void {
     this.target = decision;
     this.windTarget = decision.windy ? 1 : 0;
@@ -102,11 +111,11 @@ export class WeatherFx {
     const dt = Math.min(deltaMs, 50) / 1000; // 탭 복귀 직후 큰 delta로 튀지 않게
     const step = FADE_PER_SEC * dt;
     const approach = (cur: number, to: number): number => (cur < to ? Math.min(to, cur + step) : Math.max(to, cur - step));
-    const p = this.target.precip;
+    const p = this.indoor ? 'none' : this.target.precip;
     this.rainLevel = approach(this.rainLevel, p === 'rain' || p === 'heavy_rain' ? 1 : 0);
     this.heavy = approach(this.heavy, p === 'heavy_rain' ? 1 : 0);
     this.snowLevel = approach(this.snowLevel, p === 'snow' ? 1 : 0);
-    this.windLevel = approach(this.windLevel, this.windTarget);
+    this.windLevel = approach(this.windLevel, this.indoor ? 0 : this.windTarget);
 
     // 화면 톤: 비는 어둡고 푸르게, 눈은 살짝 밝고 차갑게. 사라질 때도 부드럽게 줄어든다
     const toneTarget = p === 'heavy_rain' ? 0.34 : p === 'rain' ? 0.2 : p === 'snow' ? 0.1 : 0;

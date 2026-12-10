@@ -2,7 +2,7 @@
 
 export interface RegionInfo { code: string; label: string; group: 'seoul' | 'gyeonggi' | string; living_area: string | null; center?: [number, number] | null }
 /** template·variant: 맵 템플릿과 변형 번호(ADR-100). 구버전 서버에는 없다 → station_cross 변형 0 */
-export interface PlaceInfo { id: string; kind: 'gu' | 'city' | 'station' | string; region: string; label: string; template?: string; variant?: number; sign?: unknown }
+export interface PlaceInfo { id: string; kind: 'gu' | 'city' | 'station' | string; region: string; label: string; template?: string; variant?: number; sign?: unknown; /** 검색 별칭(역: 괄호 안 이름·옛 이름. 예 DDP·총신대입구) */ aliases?: string[] }
 export interface PlacesTable { regions: RegionInfo[]; places: PlaceInfo[] }
 export interface PlacesSummary {
   generated_at: string;

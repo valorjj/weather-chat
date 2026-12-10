@@ -19,6 +19,8 @@ import { parseMapFeatures, pointInRect, tileInRect, type MapFeatures } from '../
 import { TaxiStand } from '../game/taxi';
 import { PlaceSignView } from '../game/placeSignView';
 import { DEFAULT_PLACE_SIGN, placeSignInfoOf, type PlaceSignInfo } from '../game/placeSign';
+import { lineStyle } from '../game/subwaySign';
+import { SHELL_H, SHELL_W, tintShellData } from '../game/subwayTint';
 import { SIGN_DEMOS, signDemoFromQuery } from '../game/placeSignDemo';
 import { getBoard, getPlaces, getPlacesSummary } from '../net/api';
 import {
@@ -207,7 +209,7 @@ export class PlazaScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      this.input.setDefaultCursor(this.onBillboard(p) ? 'pointer' : '');
+      this.input.setDefaultCursor(this.onBillboard(p) ? 'var(--cur-hand)' : '');
     });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -266,7 +268,7 @@ export class PlazaScene extends Phaser.Scene {
   private addDecorImages(objs: Phaser.Types.Tilemaps.TiledObject[]): void {
     for (const o of objs) {
       if (o.type !== 'decor_image' || o.name === 'taxi' || !isDecorName(o.name)) continue;
-      const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
+      const img = this.add.image(o.x ?? 0, o.y ?? 0, o.name === 'subway_shell' ? this.tintedShell(this.place) : decorKey(o.name)).setOrigin(0, 0);
       img.setDepth(isGroundDecor(o.name) ? 2 : img.y + img.height); // 발밑 띠·골목 담장은 캐릭터 아래 바닥에 깔린다 (ADR-054, R12)
       if (o.name === 'traffic_light') img.setData('signal', true); // 신호 상태에 따라 그림을 바꾼다 (ADR-102)
       img.setData('decor', o.name);
@@ -275,6 +277,32 @@ export class PlazaScene extends Phaser.Scene {
     this.refreshNightStatics();
     this.refreshNightBuilding();
     this.applySignalImages(this.traffic?.signal() ?? 'green');
+  }
+
+  /** 지하 승강장 껍데기를 장소의 대표 노선색으로 칠한 텍스처 키(R18, ADR-122). 노선색별로 한 번만 칠해 캐시한다. 원본이 아직 없으면 원본 키 */
+  private tintedShell(place: PlaceInfo | null): string {
+    const base = decorKey('subway_shell');
+    const main = place ? placeSignInfoOf(place, this.table.regions).lines?.[0] : undefined;
+    const hex = lineStyle(main ?? '').color;
+    const key = `subway_shell_${hex.slice(1)}`;
+    if (!this.textures.exists(key) && this.textures.exists(base)) {
+      const tex = this.textures.createCanvas(key, SHELL_W, SHELL_H);
+      if (tex) {
+        const ctx = tex.getContext();
+        ctx.drawImage(this.textures.get(base).getSourceImage() as CanvasImageSource, 0, 0);
+        const data = ctx.getImageData(0, 0, SHELL_W, SHELL_H);
+        tintShellData(data.data, SHELL_W, hex);
+        ctx.putImageData(data, 0, 0);
+        tex.refresh();
+      }
+    }
+    return this.textures.exists(key) ? key : base;
+  }
+
+  /** 같은 지하 승강장 맵 안에서 장소(노선)가 바뀌면 껍데기 색만 다시 칠한 텍스처로 바꾼다 */
+  private retintSubway(place: PlaceInfo): void {
+    if (familyOfPlace(place) !== 'subway') return;
+    for (const i of this.decorImgs) if (i.getData('decor') === 'subway_shell') i.setTexture(this.tintedShell(place));
   }
 
   /** 가로등·신호등 그림에 밤 빛 번짐을 붙인다 (ADR-101). 맵·decor가 바뀔 때마다 다시 */
@@ -346,6 +374,10 @@ export class PlazaScene extends Phaser.Scene {
       this.curFamily = family;
       this.features = parseMapFeatures(objs);
       this.buildTraffic(objs);
+      const indoor = family === 'subway'; // 지하 승강장은 실내라 비·눈·바람 연출과 가로등 번짐이 없고 밤 톤만 약하다(ADR-120)
+      this.fx.setIndoor(indoor);
+      this.tod.setIndoor(indoor);
+      if (this.features.placeSign) void this.placeSignView?.setSlots(this.features.placeSign, this.features.entranceSign).then(() => this.refreshNightBuilding()); // 이름판 슬롯·안내판 자리가 맵마다 다르다
     } else {
       map.destroy();
     }
@@ -356,6 +388,7 @@ export class PlazaScene extends Phaser.Scene {
   private choosePlace(place: PlaceInfo): void {
     this.place = place;
     void this.showMapFor(place);
+    this.retintSubway(place); // 같은 승강장 맵이면 showMapFor가 일찍 끝나니 노선색만 다시 칠한다
     this.refreshNightBuilding(); // 같은 변형이면 맵을 다시 안 만드니 장소만 바뀌어도 창 고르기를 갱신
     if (!(import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
     const region = regionOf(this.table, place);

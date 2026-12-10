@@ -31,3 +31,8 @@
 - **곡:** 정확한 곡 제목은 모름 — 제목 확인 필요.
 - **출처:** [Pixabay](https://pixabay.com) — 올린 사람 andriig, Pixabay 번호 639298, 원본 파일명 `andriig-no-copyright-music-639298.mp3`.
 - **라이선스:** Pixabay Content License. 용량을 줄이려고 모노 48kbps로 변환해 사용(약 5분 3초, 1.8MB). 원본은 `downloads/`에만 두고 커밋하지 않는다.
+
+## 마우스 커서 `cursors/*.png` (T54)
+
+- `tools/build_cursors.py`(Pillow)가 코드로 그린 자체 제작 그림이다. 외부 에셋·출처 표기 없음. (Kenney Cursor Pixel Pack(CC0)을 비교용으로만 봤고 쓰지 않았다.)
+- 지하 승강장(R18): 직접 그린 자체 제작물, 외부 출처 없음.

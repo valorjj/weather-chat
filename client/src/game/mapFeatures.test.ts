@@ -45,7 +45,7 @@ describe('place_sign 슬롯은 기존 장식(decor_image)을 가리지 않는다
 
 describe('parseMapFeatures: 없거나 잘못된 오브젝트', () => {
   it('오브젝트가 없으면 모두 꺼진다', () => {
-    expect(parseMapFeatures([{ type: 'spawn', x: 0, y: 0 }])).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null });
+    expect(parseMapFeatures([{ type: 'spawn', x: 0, y: 0 }])).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null });
   });
   it('필수 필드가 빠지거나 값이 이상하면 무시한다', () => {
     const f = parseMapFeatures([
@@ -54,7 +54,7 @@ describe('parseMapFeatures: 없거나 잘못된 오브젝트', () => {
       { type: 'taxi_bay', x: 0, y: 0, width: 16, height: 16 }, // lane_front_y 없음
       { type: 'billboard', x: 0, y: 0, width: 0, height: 10 },
     ]);
-    expect(f).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null });
+    expect(f).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null });
   });
   it('차선은 y 오름차순, 동쪽 차선의 stop_x는 무시, 풀린 객체 properties도 받는다', () => {
     const f = parseMapFeatures([

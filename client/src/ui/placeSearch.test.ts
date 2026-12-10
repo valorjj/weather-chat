@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import regionsRaw from '../../../server/app/regions/regions.json?raw';
 import { FALLBACK_TABLE, findPlace, placeFromSearch, placeTitle, loadLastPlace, saveLastPlace, type PlacesTable } from '../net/places';
 import { areaKeyOf } from './regionPalette';
 import { choseong, isChoseongQuery, livePlaces, nameMatches, placesForTab, searchPlaces } from './placeSearch';
@@ -84,5 +85,29 @@ describe('places 모듈', () => {
   it('areaKeyOf', () => {
     expect(areaKeyOf({ group: 'gyeonggi', living_area: null })).toBe('gyeonggi');
     expect(areaKeyOf({ group: 'seoul', living_area: 'sw' })).toBe('sw');
+  });
+});
+
+describe('역 307곳이 들어간 장소 표 (R18): 별칭 검색·성능', () => {
+  const raw = JSON.parse(regionsRaw) as { regions: PlacesTable['regions']; places: PlacesTable['places'] };
+  const table: PlacesTable = { regions: raw.regions, places: raw.places };
+  it('장소 344곳(구 25 + 시 12 + 역 307), 역 탭은 가나다순 307개', () => {
+    expect(table.places).toHaveLength(344);
+    expect(placesForTab(table, 'station')).toHaveLength(307);
+    expect(placesForTab(table, 'seoul')).toHaveLength(25);
+  });
+  it('별칭으로 찾는다: DDP·총신대입구·옛 이름', () => {
+    expect(searchPlaces(table, 'DDP')[0].id).toBe('stn-dongdaemun-history-culture-park');
+    expect(searchPlaces(table, 'ddp')[0].label).toBe('동대문역사문화공원');
+    expect(searchPlaces(table, '총신대입구')[0].id).toBe('stn-isu');
+    expect(searchPlaces(table, '어린이대공원후문')[0].label).toBe('아차산');
+    expect(searchPlaces(table, 'ㄷㄷㅁㅇㅅㅁㅎㄱㅇ')[0].label).toBe('동대문역사문화공원');
+  });
+  it('역삼은 정확히 한 곳이고 최대 30개만 돌려주며, 백 번 검색해도 빠르다', () => {
+    expect(searchPlaces(table, '역삼')[0].id).toBe('stn-yeoksam');
+    expect(searchPlaces(table, '역').length).toBeLessThanOrEqual(30);
+    const t0 = performance.now();
+    for (let i = 0; i < 100; i++) searchPlaces(table, i % 2 ? 'ㅅㅇ' : '서울');
+    expect(performance.now() - t0).toBeLessThan(500);
   });
 });

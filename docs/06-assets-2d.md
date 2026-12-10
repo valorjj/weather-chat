@@ -66,3 +66,9 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
 - **가로등 `streetlight.png`(16x32, 코드 생성):** `tools/build_streetlight.py`(Pillow, 결정적)가 `tools/third_party/pixellab_city/streetlight.png`를 만들고 `build_pixellab_tiles.py`가 decor로 복사한다. 가는 회색·남색 2px 기둥, 오른쪽으로 꺾인 팔, 납작한 LED 헤드(흰빛 바 `(10..13, 5)`). 크기·밑동(맨 아래 줄 쪽 충돌 1칸)은 옛 그림과 같고 밤 번짐 위치만 `todFx.ts STREETLIGHT_HEAD`를 (11,6)으로 옮김. 에셋 키는 `streetlight` 하나라 station_cross·alley_market·riverside_park가 모두 같은 그림을 쓴다.
 - **station_cross 비우기:** 위쪽 가로수 4·아래 보도 화분·거치대·자판기 제거, 아래 보도는 신호등만.
 - **이름판 슬롯:** 세 템플릿 `place_sign` = 152,0,176,66(외벽에 걸림, 충돌 없음).
+
+## (2026-12-10) T54 마우스 커서
+- `cursors/{arrow,hand}.png`(32x32)·`{arrow,hand}@2x.png`(64x64): `tools/build_cursors.py`(Pillow)로 코드 생성, 외부 에셋 없음. 핫스팟 화살표 (1,1)·손 (13,1). CSS는 `client/src/ui/cursor.css`.
+
+## R18 지하 승강장 에셋
+`tiles/subway_tiles.png`, `decor/subway_shell.png`, `maps/subway_platform_v0.json` — `tools/build_subway_platform.py`가 결정적으로 생성. 노선색은 마젠타 키(#FF00FF·#C800C8·#FF96FF)를 클라이언트가 입장 시 교체. 자체 제작, 외부 에셋 없음.

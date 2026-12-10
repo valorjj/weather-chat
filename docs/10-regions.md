@@ -595,3 +595,6 @@ id는 client `LINE_STYLES` 키와 같다. 매핑 없는 서울 행이 생기면 
 - 한계: 목업은 낮 장면 정적 그림이다. 열차가 서 있는 연출(도착·출발)은 없다. 행선 전광판 글자·출입구 번호·'EXIT' 기호는 자리만 있다. 기둥 3개 이상 겹치는 y 정렬·통행 BFS(스폰 8곳 서로 도달, 벤치 앞 칸, 기둥 밑동)는 맵 JSON이 없어 아직 서버 규칙으로 검증하지 못했다(좌표는 `layout.json`). 막힌 영역 4면 + 기둥 4칸으로 스폰 y288 줄과 가운데 통로는 열려 있다.
 - 본 제작 시: `subway_platform` 템플릿 + 역 307곳 `template` 지정, `tools/gen_placeholder_assets.py` 계열 생성기에 맵·타일(바닥 슬랩 16x16 타일로 환산)·decor(위쪽 벽 480x62, 좌우·아래 벽, 기둥 16x96) 추가, 클라이언트 `recolor` + 노선별 텍스처 캐시, 이름판 레이아웃(17.6) 코드 반영과 `placeSign.test.ts`·`placeSignDemo.ts` 기대값 갱신, 서버 `check_common_rules`(스폰·벤치·기둥), 실내 연출 끄기·밤 14% 덮개.
 
+
+## 18. R18 — 지하철역 307곳 (2026-12-10)
+역은 모두 `subway_platform` variant 0, 날씨·현황판은 소속 구 것을 쓴다. 자료는 `stations.json`, 생성은 `tools/build_regions.py`(`--check`). 장소 344곳(구 25·시 12·역 307).

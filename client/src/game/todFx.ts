@@ -42,6 +42,7 @@ export class TodFx {
   private target: Tone = { ...TONES.day };
   private lastCalc = -Infinity;
   private forced: TimeOfDay | null = null;
+  private indoor = false;
   private vehicles = new Map<Phaser.GameObjects.Image, VehicleEntry>();
   private statics: { head: Phaser.GameObjects.Image; sig: boolean; px: number; py: number }[] = [];
   private paneTex = new Map<string, string | null>();
@@ -58,6 +59,12 @@ export class TodFx {
   /** 개발·데모 전용: 시간대를 고정한다(null = 실제 시각). 운영 빌드에서는 PlazaScene이 호출하지 않는다 */
   force(p: TimeOfDay | null): void {
     this.forced = p;
+    this.lastCalc = -Infinity;
+  }
+
+  /** 실내(지하 승강장, ADR-120): 밤 불빛(가로등·창문·차량)은 없고 낮이 아닐 때만 화면을 14%(밤 기준) 어둡게 한다 */
+  setIndoor(on: boolean): void {
+    this.indoor = on;
     this.lastCalc = -Infinity;
   }
 
@@ -196,6 +203,7 @@ export class TodFx {
       this.lastCalc = nowMs;
       const c = this.coord();
       this.target = this.forced ? { ...TONES[this.forced] } : toneAt(nowMs, c.lat, c.lon);
+      if (this.indoor) this.target = indoorTone(this.target);
     }
     const k = 1 - Math.exp(-FADE_PER_SEC * Math.min(deltaMs, 100) / 1000);
     this.cur = approachTone(this.cur, this.target, k);
@@ -281,6 +289,13 @@ export class TodFx {
     this.statics = [];
     this.dropBuilding();
   }
+}
+
+/** 실내 톤: 밤 기준 14%, 저녁·아침은 불빛 세기에 비례해 약하게. 불빛 세기는 0(가로등·창문·차량 불빛 없음). R17 §17.5 */
+export const INDOOR_NIGHT_ALPHA = 0.14;
+export const INDOOR_COLOR = 0x0e142e;
+export function indoorTone(t: Tone): Tone {
+  return { color: INDOOR_COLOR, alpha: INDOOR_NIGHT_ALPHA * t.light, light: 0 };
 }
 
 /** 현재 톤을 목표 톤으로 k(0~1)만큼 다가간다. 낮(alpha 0)에서 시작하면 색은 목표 색으로 바로 맞춰 칙칙한 중간색을 막는다 */

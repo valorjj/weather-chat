@@ -1,5 +1,5 @@
 import { FONT } from '../assets/manifest';
-import { roundedRuns, type DrawOp, type Measure, type SignLayout } from './placeSign';
+import { roundedRuns, roundedRunsR, type DrawOp, type Measure, type SignLayout } from './placeSign';
 
 /**
  * 이름판 그리기(R7, ADR-086 개정): 레이아웃의 명령을 캔버스에 칠한다. 글자는 Galmuri11 웹폰트를 12px(정수배, 갈무리 12px 격자)로 그린 뒤
@@ -66,6 +66,7 @@ export function paintPlaceSign(ctx: CanvasRenderingContext2D, layout: SignLayout
   for (const o of layout.ops) {
     if (o.op === 'plate') drawPlate(ctx, o);
     else if (o.op === 'rect') { ctx.fillStyle = o.color; ctx.fillRect(o.x, o.y, o.w, o.h); }
+    else if (o.op === 'rrect') { ctx.fillStyle = o.color; for (const r of roundedRunsR(o.w, o.h, o.r)) ctx.fillRect(o.x + r.x, o.y + r.y, r.w, r.h); }
     else drawText(ctx, o);
   }
 }

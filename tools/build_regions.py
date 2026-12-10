@@ -110,24 +110,13 @@ LIVING_AREAS = {
     "se": "동남권",
 }
 
-# 0단계 역 장소(손으로). 노선 색 HEX는 넣지 않는다(구현 때 공식 표기 대조).
-STATIONS = [
-    {
-        "id": "stn-yeoksam",
-        "label": "역삼",
-        "region": "SEOUL_GANGNAM",
-        "sign": {
-            "type": "station",
-            "name": "역삼",
-            "roman": "Yeoksam",
-            "lines": [{"id": "2", "label": "2"}],
-            "main_line": "2",
-            "number": "221",
-            "prev": "강남",
-            "next": "선릉",
-        },
-    },
-]
+# 역 장소(R18, ADR-114·120): tools/build_stations.py 가 만든 stations.json 307곳을 전부 subway_platform(변형 0 하나)으로 장소 목록에 올린다.
+# 역삼역(stn-yeoksam)의 옛 손 데이터는 stations.json 값(같은 값)으로 대신했다.
+STATIONS_JSON = Path(__file__).resolve().parent.parent / "server" / "app" / "regions" / "stations.json"
+
+
+def load_stations() -> list[dict]:
+    return json.loads(STATIONS_JSON.read_text(encoding="utf-8"))["stations"]
 
 
 # ── station_cross 변형 배정 (R9, ADR-100) ─────────────────────────
@@ -331,18 +320,19 @@ def build() -> dict:
                 "sign": {"type": "city", "text": label, "en": roman_admin(slug, "si")},
             }
         )
-    for st in STATIONS:
-        places.append(
-            {
-                "id": st["id"],
-                "kind": "station",
-                "region": st["region"],
-                "label": st["label"],
-                "template": "station_cross",
-                "variant": 0,
-                "sign": st["sign"],
-            }
-        )
+    for st in load_stations():
+        place = {
+            "id": st["id"],
+            "kind": "station",
+            "region": st["region"],
+            "label": st["label"],
+            "template": "subway_platform",
+            "variant": 0,
+            "sign": st["sign"],
+        }
+        if st["aliases"]:
+            place["aliases"] = st["aliases"]
+        places.append(place)
     return {"version": 1, "living_areas": LIVING_AREAS, "regions": regions, "places": places}
 
 

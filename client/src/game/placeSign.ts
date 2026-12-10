@@ -28,6 +28,10 @@ export interface PlaceSignInfo {
   /** 구 표지 색(서울 생활권). 경기 시는 null */
   livingArea?: LivingArea | null;
   group?: 'seoul' | 'gyeonggi';
+  /** 역 표지 번호(예 '221'). 없는 역(코레일 선로 일련번호만 있던 41곳)은 판이 노선 약칭을 대신 쓴다 */
+  number?: string;
+  /** 지하 승강장(subway_platform) 장소: 역명판을 승강장 알약 모양(layoutSubwayPlate)으로 그린다. 사거리 맵 역 판과 구·시 판은 그대로 */
+  subway?: boolean;
 }
 
 /** 장소 정보가 없을 때(옛 서버·옛 링크)의 기본 판: 강남구 (ADR-085 호환) */
@@ -80,10 +84,12 @@ const STATION = { border: '#3b414d', fill: '#f7f8fa', ink: '#2a2f3a', sub: '#5a6
 export type DrawOp =
   | { op: 'plate'; x: number; y: number; w: number; h: number; border: string; fill: string; edge: number; corner: number }
   | { op: 'rect'; x: number; y: number; w: number; h: number; color: string }
+  /** 반지름 r(px)로 둥글게 깎은 사각형(승강장 역명판·번호 원·안내판 노선 원) */
+  | { op: 'rrect'; x: number; y: number; w: number; h: number; r: number; color: string }
   | { op: 'text'; x: number; y: number; w: number; px: number; text: string; color: string };
 
 export interface SignLayout {
-  kind: 'station' | 'area';
+  kind: 'station' | 'area' | 'subway' | 'board';
   w: number;
   h: number;
   ops: DrawOp[];
@@ -328,6 +334,7 @@ export function placeSignInfoOf(
   const main = str(raw.main_line);
   const lines = main && ids.includes(main) ? [main, ...ids.filter((x) => x !== main)] : ids;
   const prev = str(raw.prev), next = str(raw.next);
+  const number = str(raw.number);
   return {
     type,
     text,
@@ -335,6 +342,8 @@ export function placeSignInfoOf(
     ...(lines.length ? { lines } : {}),
     ...(prev ? { prev } : {}),
     ...(next ? { next } : {}),
+    ...(number ? { number } : {}),
+    ...(type === 'station' && place.template === 'subway_platform' ? { subway: true } : {}),
     group: key === 'gyeonggi' ? 'gyeonggi' : 'seoul',
     livingArea: key === 'gyeonggi' ? null : key,
   };
@@ -360,6 +369,18 @@ export function roundedRuns(w: number, h: number, corner: number): { x: number; 
     const fromEdge = Math.min(y, h - 1 - y);
     const i = fromEdge < ins.length ? ins[fromEdge] : 0;
     out.push({ x: i, y, w: w - 2 * i, h: 1 });
+  }
+  return out;
+}
+
+/** 반지름 r 로 둥글게 깎은 사각형을 줄 단위 사각형 목록으로(위·아래 모서리). inset = r - round(sqrt(r² - dy²)) */
+export function roundedRunsR(w: number, h: number, r: number): { x: number; y: number; w: number; h: number }[] {
+  const rr = Math.max(0, Math.min(r, Math.floor(Math.min(w, h) / 2)));
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  for (let y = 0; y < h; y++) {
+    const dy = y < rr ? rr - y - 0.5 : y >= h - rr ? y - (h - rr) + 0.5 : 0;
+    const inset = dy > 0 ? rr - Math.round(Math.sqrt(Math.max(0, rr * rr - dy * dy))) : 0;
+    out.push({ x: inset, y, w: w - 2 * inset, h: 1 });
   }
   return out;
 }

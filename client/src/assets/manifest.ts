@@ -10,7 +10,7 @@ export const MAP_ROWS = 20;
 const BASE = '/assets';
 
 /** 맵 템플릿(docs/10-regions.md §4.2, ADR-084). 장소마다 쓸 템플릿이 정해지고, 템플릿별 맵 파일이 생기면 여기 한 줄씩 추가한다. */
-export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park';
+export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park' | 'subway_platform';
 export const DEFAULT_MAP_TEMPLATE: MapTemplate = 'station_cross';
 const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangnam_plaza' };
 /** station_cross 변형 수(tools/map_variants.py, ADR-100). 변형 0 = 강남 맵, 1~ = station_cross_v{n} */
@@ -19,11 +19,14 @@ export const STATION_CROSS_VARIANTS = 6;
 export const ALLEY_MARKET_VARIANTS = 3;
 /** riverside_park 변형 수(R14, ADR-112). 맵은 변형 0도 riverside_park_v0 */
 export const RIVERSIDE_PARK_VARIANTS = 3;
+/** subway_platform 변형 수(R18, ADR-120). 지하철역 307곳이 변형 0 하나를 쓰고 노선색만 바뀐다. 맵은 subway_platform_v0 */
+export const SUBWAY_PLATFORM_VARIANTS = 1;
 const validVariant = (v: number, count: number): number => (Number.isInteger(v) && v > 0 && v < count ? v : 0);
 /** 변형 번호가 없거나 범위 밖이면 변형 0 */
 const mapFile = (t: MapTemplate, v = 0): string => {
   if (t === 'alley_market') return `alley_market_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`;
   if (t === 'riverside_park') return `riverside_park_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`;
+  if (t === 'subway_platform') return `subway_platform_v${validVariant(v, SUBWAY_PLATFORM_VARIANTS)}`;
   const variant = t === 'station_cross' ? validVariant(v, STATION_CROSS_VARIANTS) : 0;
   return variant === 0 ? (MAP_FILES[t] ?? 'gangnam_plaza') : `${t}_v${variant}`;
 };
@@ -35,10 +38,10 @@ export const mapKeyOfPlace = (p: { template?: string; variant?: number } | null 
 export const mapUrlOfPlace = (p: { template?: string; variant?: number } | null | undefined): string =>
   mapUrl((p?.template as MapTemplate | undefined) ?? DEFAULT_MAP_TEMPLATE, p?.variant ?? 0);
 
-/** 바닥 타일셋을 나누는 '그림 계열': alley_market 은 alley_tiles, riverside_park 는 park_tiles, 나머지는 plaza_tiles. 계열이 바뀌면 바닥 레이어·차도 연출(버스·택시)을 갈아 끼운다 */
-export type TemplateFamily = 'station' | 'alley' | 'park';
+/** 바닥 타일셋을 나누는 '그림 계열': alley_market 은 alley_tiles, riverside_park 는 park_tiles, subway_platform 은 subway_tiles, 나머지는 plaza_tiles. 계열이 바뀌면 바닥 레이어·차도 연출(버스·택시)을 갈아 끼운다 */
+export type TemplateFamily = 'station' | 'alley' | 'park' | 'subway';
 export const familyOfPlace = (p: { template?: string } | null | undefined): TemplateFamily =>
-  (p?.template === 'alley_market' ? 'alley' : p?.template === 'riverside_park' ? 'park' : 'station');
+  (p?.template === 'alley_market' ? 'alley' : p?.template === 'riverside_park' ? 'park' : p?.template === 'subway_platform' ? 'subway' : 'station');
 export const MAP = {
   key: mapKey(),
   url: mapUrl(),
@@ -58,6 +61,7 @@ export const TILESETS: Record<TemplateFamily, { name: string; key: string; url: 
   station: { name: MAP.tilesetName, key: TILESET.key, url: TILESET.url },
   alley: { name: 'alley_tiles', key: 'tiles_alley', url: `${BASE}/tiles/alley_tiles.png` },
   park: { name: 'park_tiles', key: 'tiles_park', url: `${BASE}/tiles/park_tiles.png` },
+  subway: { name: 'subway_tiles', key: 'tiles_subway', url: `${BASE}/tiles/subway_tiles.png` },
 };
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
@@ -71,23 +75,26 @@ export const ALLEY_ROW_NAMES = Array.from({ length: ALLEY_MARKET_VARIANTS }, (_,
 export const PARK_FLAT_DECOR = ['park_bank', 'park_mark_bike', 'park_mark_bike_l', 'park_mark_arrow', 'park_mark_arrow_l', 'park_blanket'] as const;
 export const PARK_COMMON_DECOR = [...PARK_FLAT_DECOR, 'park_tree_a', 'park_tree_b', 'park_pine', 'park_flowerbed_pink', 'park_flowerbed_violet', 'park_flowerbed_red', 'park_hedge', 'park_pampas', 'park_gym_walker', 'park_gym_bars', 'park_pavilion'] as const;
 export const PARK_FAR_NAMES = Array.from({ length: RIVERSIDE_PARK_VARIANTS }, (_, i) => `park_far_v${i}` as const);
-export type DecorName = (typeof DECOR_NAMES)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
+/** subway_platform 전용 그림(R18): 노선색 키가 든 480x320 껍데기. 장소에 들어갈 때 지연 로드하고 노선색으로 칠한 텍스처를 쓴다(game/subwayTint.ts) */
+export const SUBWAY_COMMON_DECOR = ['subway_shell'] as const;
+export type DecorName = (typeof DECOR_NAMES)[number] | (typeof SUBWAY_COMMON_DECOR)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
 
 export function isDecorName(v: unknown): v is DecorName {
   return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v)
     || (ALLEY_COMMON_DECOR as readonly string[]).includes(v) || (ALLEY_ROW_NAMES as readonly string[]).includes(v)
-    || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v));
+    || (SUBWAY_COMMON_DECOR as readonly string[]).includes(v) || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v));
 }
 
 /** 바닥에 깔리는 그림(캐릭터 아래 depth 2): 발밑 띠·골목 담장·공원 강둑 띠와 바닥 표시 (ADR-054, R12, R14) */
 export function isGroundDecor(name: string): boolean {
-  return name.startsWith('foot_strip') || name === 'alley_foot_strip' || name === 'alley_walls' || (PARK_FLAT_DECOR as readonly string[]).includes(name);
+  return name.startsWith('foot_strip') || name === 'alley_foot_strip' || name === 'alley_walls' || (PARK_FLAT_DECOR as readonly string[]).includes(name) || name === 'subway_shell';
 }
 
 /** 장소가 시작 때 불러온 것 말고 새로 필요로 하는 decor 그림 이름(station_cross 변형 0이면 없다: 처음부터 로드돼 있다) */
 export function variantDecorNames(p: { template?: string; variant?: number } | null | undefined): DecorName[] {
   const v = p?.variant ?? 0;
   if (p?.template === 'alley_market') return [...ALLEY_COMMON_DECOR, `alley_row_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`];
+  if (p?.template === 'subway_platform') return [...SUBWAY_COMMON_DECOR];
   if (p?.template === 'riverside_park') return [...PARK_COMMON_DECOR, `park_far_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`];
   return Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS ? [`street_row_v${v}`, `foot_strip_v${v}`] : [];
 }

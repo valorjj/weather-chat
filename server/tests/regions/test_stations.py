@@ -124,9 +124,16 @@ def test_yeoksam_matches_hand_written_place():
     assert [x["id"] for x in gen["sign"]["lines"]] == [x["id"] for x in hand.sign["lines"]]
 
 
-def test_stations_not_exposed_in_place_list_yet():
-    stations = [p.id for p in all_places() if p.kind == "station"]
-    assert stations == ["stn-yeoksam"]  # 역 300여 곳은 다음 작업(역 맵 템플릿 결정) 뒤 노출
+def test_all_stations_are_exposed_as_subway_platform_places():
+    """R18: stations.json 307곳이 장소 목록에 그대로(이름·구·이웃·별칭) 올라간다."""
+    placed = {p.id: p for p in all_places() if p.kind == "station"}
+    assert set(placed) == {s["id"] for s in DATA["stations"]}
+    for s in DATA["stations"]:
+        p = placed[s["id"]]
+        assert (p.region, p.label, p.sign) == (s["region"], s["label"], s["sign"])
+        assert (p.template, p.variant) == ("subway_platform", 0)
+        assert list(p.aliases) == s["aliases"]
+    assert list(placed["stn-yeoksam"].sign["lines"]) == [{"id": "2", "label": "2"}]
 
 
 def test_source_metadata_and_tool_is_deterministic():

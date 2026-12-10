@@ -10,6 +10,7 @@ const assetsDir = join(clientDir, 'public/assets');
 const script = resolve(clientDir, '../tools/gen_placeholder_assets.py');
 const alleyScript = resolve(clientDir, '../tools/build_alley_market.py');
 const parkScript = resolve(clientDir, '../tools/build_riverside_park.py');
+const subwayScript = resolve(clientDir, '../tools/build_subway_platform.py');
 
 function pngSize(path: string): [number, number] {
   const b = readFileSync(path);
@@ -226,5 +227,47 @@ describe('placeholder assets', () => {
     }
     expect(variantDecorNames({ template: 'riverside_park', variant: 1 })).toContain('park_far_v1');
     expect(familyOfPlace({ template: 'alley_market' })).toBe('alley');
+  });
+});
+
+describe('subway_platform 템플릿 (R18, ADR-120·122)', () => {
+  it('tool output is deterministic', () => {
+    const files = ['tiles/subway_tiles.png', 'decor/subway_shell.png', 'maps/subway_platform_v0.json'].map((f) => join(assetsDir, f));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [subwayScript]);
+    const a = sum();
+    execFileSync('python3', [subwayScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('manifest: 지하철역은 subway 계열·변형 0 하나·껍데기 그림 하나를 쓴다', () => {
+    const place = { template: 'subway_platform', variant: 0 };
+    expect(mapKeyOfPlace(place)).toBe('subway_platform_v0');
+    expect(mapKeyOfPlace({ template: 'subway_platform', variant: 5 })).toBe('subway_platform_v0');
+    expect(familyOfPlace(place)).toBe('subway');
+    expect(variantDecorNames(place)).toEqual(['subway_shell']);
+    expect(isDecorName('subway_shell') && isGroundDecor('subway_shell')).toBe(true);
+    expect(pngSize(rel(decorUrl('subway_shell')))).toEqual([480, 320]);
+  });
+
+  it('map: own tileset, no road features, same stage slots, six benches, board only at the base row, shell matches', () => {
+    const place = { template: 'subway_platform', variant: 0 };
+    const tiles = pngSize(rel(TILESETS.subway.url));
+    expect(tiles).toEqual([96, 16]);
+    const map = JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+    expect(map.tilesets[0].name).toBe(TILESETS.subway.name);
+    expect(map.tilesets[0].image).toBe('../tiles/subway_tiles.png');
+    expect(Math.max(...(map.layers[0].data as number[]))).toBeLessThanOrEqual(6);
+    expect(Math.min(...(map.layers[0].data as number[]))).toBeGreaterThanOrEqual(1);
+    const objs: { type: string; name: string; x: number; y: number; width: number; height: number }[] = map.layers[2].objects;
+    for (const t of ['bus_lane', 'crosswalk', 'taxi_bay']) expect(objs.filter((o) => o.type === t)).toHaveLength(0);
+    expect(objs.filter((o) => o.type === 'decor_image').map((o) => o.name).sort()).toEqual(['bench', 'bench', 'bench', 'bench', 'bench', 'bench', 'subway_shell', 'trash_bin', 'vending']);
+    for (const o of objs.filter((q) => q.type === 'decor_image')) {
+      expect(isDecorName(o.name)).toBe(true);
+      expect(pngSize(join(assetsDir, 'decor', `${o.name}.png`))).toEqual([o.width, o.height]);
+    }
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    const bill = (m: { layers: { objects?: { type: string; x: number; y: number; width: number; height: number }[] }[] }) => m.layers[2].objects!.filter((o) => o.type === 'billboard').map((o) => [o.x, o.y, o.width, o.height]);
+    expect(bill(map)).toEqual(bill(base));
   });
 });

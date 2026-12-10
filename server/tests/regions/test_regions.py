@@ -147,8 +147,13 @@ def test_template_assignment_is_the_confirmed_twelve_and_sixteen():
     got = {p.id for p in all_places() if p.template == "alley_market"}
     assert got == ALLEY_PLACES
     assert {p.id for p in all_places() if p.template == "riverside_park"} == PARK_PLACES
-    rest = {p.template for p in all_places() if p.id not in ALLEY_PLACES | PARK_PLACES}
+    others = ALLEY_PLACES | PARK_PLACES
+    rest = {p.template for p in all_places() if p.kind != "station" and p.id not in others}
     assert rest == {"station_cross"}
+    # R18(ADR-120): 서울 역 307곳은 모두 지하 승강장(변형 0 하나)
+    stations = [p for p in all_places() if p.kind == "station"]
+    assert len(stations) == 307
+    assert {(p.template, p.variant) for p in stations} == {("subway_platform", 0)}
     gangnam = get_place("gu-gangnam")
     assert (gangnam.template, gangnam.variant) == ("station_cross", 0)
 
@@ -162,6 +167,9 @@ def test_variants_in_range_and_neighbors_differ_within_template():
         return by_id.get(f"gu-{slug}") or by_id[f"city-{slug}"]
 
     for p in all_places():
+        if p.kind == "station":
+            assert p.variant == 0  # 지하 승강장은 변형 하나
+            continue
         assert 0 <= p.variant < (3 if p.template in ("alley_market", "riverside_park") else 6), p.id
     for a, b in tool.adjacent_pairs():
         pa, pb = pid(a), pid(b)

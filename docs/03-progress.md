@@ -645,3 +645,18 @@
 - **검증:** 서버 pytest 625 통과(신규 건의함 25 + static 1)·ruff 통과, 클라이언트 tsc 통과·vitest 545 통과(신규 8). 화면(데모 8088·vite 5181, 임시 관리자 토큰): 데스크톱 1100px·375px에서 글쓰기 폼, 목록(격자/한 줄), 펼치기, 공감 토글, 댓글·대댓글, 수정·삭제(틀린 비밀번호 오류·맞으면 '삭제된 글입니다'), 도배 제한 문구, 관리자 키 저장 후 주소 제거·배지·상태 변경·글/댓글 숨김·'반영됨만' 필터, 가장 긴 제목(40)·본문(500)·닉네임(10)·댓글(200), XSS 문자열이 글자 그대로 보임. 가로 스크롤 없음(375px에서 scrollWidth 375). 광장 버튼은 데스크톱에서 장소 버튼(94~128)과 겹치지 않고(건의함 136~168) 클릭하면 같은 탭에서 `/board`로 이동. 확인 뒤 띄운 8088·5181만 종료.
 - **남은 이슈:** (1) 운영 반영 전 `server/.env`에 `BOARD_ADMIN_TOKEN` 추가·서버 재시작·`npm run build` 필요(이 세션은 금지라 하지 않음). (2) 건의함 데이터 보관 기간·백업은 정하지 않음(제보 7일 삭제 대상 아님). (3) 모바일 광장에서 장소 버튼이 입장 전에는 숨겨져 있어 건의함 버튼 왼쪽이 비어 보인다(입장 후엔 연속). (4) 목록 새로 고침(실시간 갱신)은 없다. 페이지를 다시 열면 보인다.
 
+
+## (2026-12-10) T54 픽셀 커서
+- **그림:** `tools/build_cursors.py`(Pillow, 결정적)가 16x16 격자를 코드로 그려 `client/public/assets/cursors/{arrow,hand}.png`(32px)·`@2x.png`(64px)를 만든다. 갈색 테두리(#2a1a0d)·크림(#fff3d6)·오른쪽/아래 앰버 그늘(#f0b040). 화살표는 윈도 고전 모양, 손은 검지 하나.
+- **출처 비교:** Kenney Cursor Pixel Pack(CC0, 16x16)도 확대 비교했다(`kenney_cursor-pixel-pack.zip`의 tile_0026 화살표·tile_0134/0137 손). 흑백 테두리라 갈색·앰버 UI와 겉돌아 직접 그린 쪽을 골랐다. Kenney 파일은 저장소에 복사하지 않았다. 비교 이미지 `/private/tmp/claude-501/s/077717758119/scratchpad/cursor_compare.png`(왼쪽부터 내 화살표·Kenney 화살표·내 손·Kenney 손 2종, 아래 줄은 실제 크기).
+- **CSS:** `client/src/ui/cursor.css` 하나. `--cur-arrow`/`--cur-hand` 변수, `image-set(1x, 2x)`(미지원이면 바로 앞 1x `url()` 변수 유지). 핫스팟 화살표 (1,1)·손 (13,1)(32px 기준 CSS px). `html,body,canvas,label`은 화살표, `a[href]`·`button:not(:disabled)`·`[role=button|tab]`·select·체크/라디오 등은 `!important` 손(기존 `cursor:pointer`가 여러 곳에 흩어져 있어서). 글자 입력칸 I빔·not-allowed·크기조절·grab은 기본 커서 그대로. 터치 기기는 커서가 없어 영향 없음.
+- **연결:** 세 진입 스크립트(`main.ts`·`about/main.ts`·`board/main.ts`)에 import 한 줄씩. `PlazaScene.ts`는 전광판 위 `setDefaultCursor('pointer')`를 `'var(--cur-hand)'`로 한 줄만 바꿨다(인라인 `pointer`가 CSS를 덮지 않게). Phaser 캔버스의 기본 인라인 커서는 빈 값이라 CSS 화살표가 보인다.
+- **검증:** `tsc --noEmit` 통과, vitest 44파일 569개 통과. 크롬에서 세 페이지 `getComputedStyle(el).cursor` 전수 조사: 버튼·링크 손, 입력칸·textarea text, 비활성 버튼 not-allowed, 나머지 화살표, 평범한 `pointer` 남은 곳 없음. 스크린샷에는 커서가 안 찍혀 PNG 확대본과 계산된 값으로 확인. 맵 클릭 이동은 포인터 좌표를 쓰므로 커서 그림과 무관.
+- **남은 이슈:** 모바일 터치는 해당 없음. 사파리·파이어폭스에서 image-set 커서는 직접 못 봤다(미지원 시 1x 대체). 화살표 속이 얇아 거의 앰버로 보임.
+
+## (2026-12-10) R18 지하 승강장 제작
+- **완료:** `subway_platform` 템플릿 제작과 서울 307개 역 노출. 마젠타 키 노선색 재색칠(클라이언트, 색별 캐시, 밝은 노선은 바닥 표시 어둡게). 안내판 1개·벤치 6개(모두 앉기·BFS 도달)·자판기·쓰레기통·EXIT. 역 이름판(R17 알약), 실내 연출, 별칭 검색. 옛 역삼 손 데이터 제거(역삼은 `stn-yeoksam`). PixelLab 0회.
+- **변경 파일:** `tools/build_subway_platform.py`(결정적), `tools/build_regions.py`, `server/app/regions/{__init__.py,regions.json}`, `server/app/api/places.py`, 서버 테스트 4개, 클라이언트 `assets/manifest.ts`, `game/{mapFeatures,placeSign,placeSignDraw,placeSignView,subwaySign,subwayTint,weatherFx,todFx}.ts`, `scenes/PlazaScene.ts`, `net/places.ts`, `ui/placeSearch.ts`, 테스트, 에셋 3종.
+- **검증:** pytest 634·ruff·tsc·vitest 569(44파일)·`build_regions --check`·`build_stations --check`·도구 두 번 실행 결과 동일. 브라우저(데모 8089/vite 5182): 역삼·동작(4/9)·신논현(9)·사당·동대문역사문화공원(최악 이름)·남영(번호 없음) 데스크톱, 남영 375px, 벤치 6개 전부 앉기, 밤, 굵은 비 제보에서 역 안 비 0, 구↔역 전환, 선택창 307개 스크롤·검색(DDP·총신대입구 0.6ms 이하).
+- **고친 것:** 구에서 역으로 갈 때 날리던 비 입자가 남을 수 있어 `setIndoor(true)` 시 숨김.
+- **남은 이슈:** (1) `/api/places` 약 110KB, gzip 없음. (2) 출입구 번호는 자리표시 '1'. (3) 안내판 48px(지시 '약 2칸'보다 넓음)·최대 3줄. (4) 서울지방병무청·4호선·9호선 일부와 375px 전부는 직접 못 봄(위 표본으로 갈음). (5) T53 파일은 건드리지 않음.
