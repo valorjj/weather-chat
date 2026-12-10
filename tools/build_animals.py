@@ -108,6 +108,32 @@ def recolor(im: Image.Image, hue, sat, vmul):
 CAT_COATS = {"cheese": None, "mackerel": (215, 0.10, 0.80), "tuxedo": (240, 0.16, 0.42)}
 
 
+PIGEON_SCALE = 0.6  # 사용자: "60%로 줄이기" — 사람 키의 약 1/5, 고양이보다 작게
+
+
+def shrink(im: Image.Image, k: float = PIGEON_SCALE) -> Image.Image:
+    """도트 축소: 알파 가중 BOX 평균 → 알파 이진화 → 원본 팔레트의 가장 가까운 색으로 맞춰 흐림을 없앤다"""
+    w, h = max(1, round(im.width * k)), max(1, round(im.height * k))
+    pal = sorted({px[:3] for px in im.getdata() if px[3] >= 128})
+    pre = Image.new("RGBA", im.size)
+    src, dst = im.load(), pre.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = src[x, y]
+            dst[x, y] = (r * a // 255, g * a // 255, b * a // 255, a)
+    small = pre.resize((w, h), Image.BOX)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sp, op = small.load(), out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = sp[x, y]
+            if a < 110 or not pal:
+                continue
+            r, g, b = (r * 255 // a, g * 255 // a, b * 255 // a)
+            op[x, y] = (*min(pal, key=lambda c: (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2), 255)
+    return out
+
+
 def build():
     cat, pig = SRC / "cat", SRC / "pigeon"
     # 고양이 행: 걷기 하·좌·우·상 · 서기 하·좌·우·상 · 앉아서 꼬리(왼쪽) · 웅크려 자기(왼쪽) · 그루밍(왼쪽)
@@ -125,6 +151,7 @@ def build():
             [f.transpose(Image.FLIP_LEFT_RIGHT) for f in walk_l],
             [clean(f) for f in frames_of(pig, "custom-walks away", "north")],
             [clean(f) for f in frames_of(pig, "custom-pecks", "west")], fly]
+    prow = [[shrink(f) for f in row] for row in prow]
     pig_sheet, pw, ph = place(prow)
     OUT.mkdir(parents=True, exist_ok=True)
     out = {"pigeon": pig_sheet}

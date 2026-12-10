@@ -215,7 +215,7 @@ export type BgmKey = keyof typeof BGM_FILES;
  */
 export const ANIMAL = {
   cols: 4,
-  pigeon: { key: 'animal_pigeon', url: `${BASE}/animals/pigeon.png`, frameWidth: 34, frameHeight: 26 },
+  pigeon: { key: 'animal_pigeon', url: `${BASE}/animals/pigeon.png`, frameWidth: 20, frameHeight: 15 },
   cat: { frameWidth: 30, frameHeight: 21, coats: ['cheese', 'mackerel', 'tuxedo'] as const },
 } as const;
 export type CatCoat = (typeof ANIMAL.cat.coats)[number];
