@@ -1,4 +1,4 @@
-/* 배경음악 버튼 (ADR-105): 꾸미기 버튼 아래(휴대폰은 왼쪽 세로 줄, 이름판 비킴 T55). 켜짐 = 밝은 음표, 꺼짐 = 흐린 음표 + 사선 */
+/* 배경음악 버튼 (ADR-105): 꾸미기 버튼 아래(휴대폰은 맵 위 띠, T56). 켜짐 = 밝은 음표, 꺼짐 = 흐린 음표 + 사선 */
 .px-btn.px-music { position: absolute; z-index: 4; left: 10px; top: 52px; min-height: 32px; min-width: 40px; padding: 4px 8px; --px-bg: #2f4a5a; --px-hi: #5a869e; --px-lo: #1a2a35; }
 .px-music svg { width: 28px; height: 24px; }
 .px-music .mu-note { fill: #8fe3ff; }
@@ -7,5 +7,5 @@
 .px-music[aria-pressed='false'] .mu-note { fill: #7c869b; }
 .px-music[aria-pressed='false'] .mu-slash { display: inline; }
 @media (max-width: 959px) {
-  .px-btn.px-music { left: 6px; top: 52px; min-height: 44px; min-width: 44px; padding: 6px; }
+  .px-btn.px-music { left: 56px; top: -46px; min-height: 44px; min-width: 44px; padding: 6px; }
 }

@@ -871,3 +871,4 @@
 - **테스트:** `test_places_list_is_gzipped`, `test_gzip_for_big_text_but_not_images_or_small_files`.
 
 - **ADR-130 갱신(2026-12-10, 사용자: "맵 밖으로"):** 모바일(<960px)에서는 HUD 버튼(꾸미기·음악·장소·건의함)을 맵 위에 겹치지 않고, 맵(캔버스) 바깥 위쪽 띠에 한 줄로 둔다. 왼쪽 세로 줄 안은 맵 왼쪽 구석, 승강장 안내판, 캐릭터를 가려서 폐기한다. 데스크톱은 그대로 둔다.
+- **ADR-130 구현(T56):** 모바일 HUD 띠 = `#stage` 위 48px(`--hud-h`), 버튼 `top:-46px`·left 6/56/106/156(꾸미기·음악·건의함·장소), `#stage{margin-top; overflow:visible}`·`#stage::before`가 띠 배경. 폭 상한 `(100dvh-띠)x1.5`(812x375 맵 폭 562→490). 위 L자 배치와 '한계' 줄은 폐기. 테스트는 `hudOverlap.test.ts`.

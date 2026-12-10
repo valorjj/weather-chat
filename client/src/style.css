@@ -220,14 +220,17 @@ canvas { image-rendering: pixelated; display: block; }
   /* 입력줄은 한 줄(아이콘·입력칸·말하기), 제보·꾸미기는 광장 위 버튼. 터치 영역은 44px 이상 */
   .chat-ico { display: none; }
   .px-send { min-width: 88px; min-height: 44px; padding-inline: 10px; }
-  .px-look { min-height: 44px; min-width: 44px; padding: 6px; left: 6px; top: 6px; }
+  .px-look { min-height: 44px; min-width: 44px; padding: 6px; left: 6px; top: -46px; }
   .px-look .px-label, .px-key, .lb-long { display: none; }
   /* 채팅 3줄 미리보기(왼쪽 아래 전체 폭)·새 메시지 배지 위로 올린다 */
   .px-report { right: 6px; bottom: 92px; min-height: 44px; min-width: 44px; padding: 4px 10px; gap: 6px; font-size: 13px; }
   .px-report svg { width: 22px; height: 19px; }
   /* 가로 모드처럼 화면 높이가 낮으면 지도 전체가 한 화면에 들어오도록 폭을 높이의 1.5배(3:2)로 제한하고 가운데 정렬 */
-  #main { max-width: calc(100dvh * 1.5); margin-inline: auto; }
-  #stage { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  /* HUD 띠(T56, ADR-130): 꾸미기·음악·건의함·장소 버튼은 맵 위가 아니라 캔버스 바로 위 48px 띠에 한 줄로 둔다.
+     버튼은 #stage 기준 음수 top 으로 띠 안에 놓고(left 는 각 버튼 CSS), 맵은 띠 높이만큼 아래로 내려간다. 높이가 낮은 화면은 띠 높이를 뺀 만큼으로 폭을 제한 */
+  #main { --hud-h: 48px; max-width: calc((100dvh - var(--hud-h)) * 1.5); margin-inline: auto; }
+  #stage { width: 100%; height: auto; aspect-ratio: 3 / 2; margin-top: var(--hud-h); overflow: visible; }
+  #stage::before { content: ''; position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--hud-h) * -1); height: var(--hud-h); background: #2b2016; box-shadow: inset 0 -2px 0 #0a0d13, inset 0 -4px 0 #6b4a28, inset 0 2px 0 #4a3520; pointer-events: none; }
   #game { width: 100%; height: 100%; }
   canvas { width: 100% !important; height: 100% !important; image-rendering: auto; }
   /* 모달은 작아진 스테이지가 아니라 화면 전체 기준으로 띄운다 */
