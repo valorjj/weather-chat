@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALLEY_MARKET_VARIANTS, DECOR_NAMES, RIVERSIDE_PARK_VARIANTS, STATION_CROSS_VARIANTS, TILESETS, familyOfPlace, isDecorName, isGroundDecor, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
+import { ANIMAL, CAT_ROW, PIGEON_ROW, catSheetUrl, ALLEY_MARKET_VARIANTS, DECOR_NAMES, RIVERSIDE_PARK_VARIANTS, STATION_CROSS_VARIANTS, TILESETS, familyOfPlace, isDecorName, isGroundDecor, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -32,6 +32,17 @@ function hashTree(dir: string): string {
 }
 
 const rel = (url: string) => join(assetsDir, url.replace('/assets/', ''));
+
+describe('광장 동물 시트 (T58)', () => {
+  it('PNG 크기가 매니페스트(칸 크기 x 열 4 x 행 수)와 같다', () => {
+    const cat = [ANIMAL.cat.frameWidth * ANIMAL.cols, ANIMAL.cat.frameHeight * (Object.keys(CAT_ROW).length + 3)]; // 걷기 4방향 + 서기 + 앉기·자기·그루밍
+    for (const coat of ANIMAL.cat.coats) expect(pngSize(rel(catSheetUrl(coat)))).toEqual(cat);
+    expect(pngSize(rel(ANIMAL.pigeon.url))).toEqual([ANIMAL.pigeon.frameWidth * ANIMAL.cols, ANIMAL.pigeon.frameHeight * 7]);
+    expect(Math.max(...Object.values(PIGEON_ROW).flatMap((v) => (typeof v === 'number' ? [v] : Object.values(v))))).toBe(6);
+    expect(Math.max(...Object.values(CAT_ROW).flatMap((v) => (typeof v === 'number' ? [v] : Object.values(v))))).toBe(7);
+    expect(ANIMAL.cat.coats).toHaveLength(3);
+  });
+});
 
 describe('placeholder assets', () => {
   it('generator output is deterministic', () => {

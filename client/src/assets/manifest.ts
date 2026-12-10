@@ -208,3 +208,19 @@ export const FONT = {
 /** 배경음악(ADR-105). 키 → 파일. 날씨별 곡(빗소리·눈)이 생기면 여기에 키를 더하고 `pickBgmKey`만 바꾼다. 경로 규칙: `audio/{키}.mp3` */
 export const BGM_FILES = { bgm_calm: `${BASE}/audio/bgm_calm.mp3` } as const;
 export type BgmKey = keyof typeof BGM_FILES;
+
+/**
+ * 광장 동물(T58, ADR-131 2단계): 비둘기 시트 1장 + 고양이 털색 3장. 모두 `tools/build_animals.py` 가 PixelLab 원본으로 조립한 시트이고
+ * 열 = 프레임 4개, 행 = 아래 ANIMAL_ROW. 비둘기·고양이 모두 '왼쪽'과 '오른쪽'을 따로 그린 행이 있는 것(걷기·서기)과 왼쪽만 있는 것(쪼기·날기·앉기·자기·그루밍)이 있고, 왼쪽만 있는 행은 오른쪽을 볼 때 좌우 반전한다.
+ */
+export const ANIMAL = {
+  cols: 4,
+  pigeon: { key: 'animal_pigeon', url: `${BASE}/animals/pigeon.png`, frameWidth: 34, frameHeight: 26 },
+  cat: { frameWidth: 30, frameHeight: 21, coats: ['cheese', 'mackerel', 'tuxedo'] as const },
+} as const;
+export type CatCoat = (typeof ANIMAL.cat.coats)[number];
+export const catSheetKey = (coat: CatCoat): string => `animal_cat_${coat}`;
+export const catSheetUrl = (coat: CatCoat): string => `${BASE}/animals/cat_${coat}.png`;
+/** 시트 행 번호. 방향 행은 하·좌·우·상 순서의 열 0~3(서기) 또는 방향마다 한 행(걷기) */
+export const PIGEON_ROW = { stand: 0, walk: { down: 1, left: 2, right: 3, up: 4 }, peck: 5, fly: 6 } as const;
+export const CAT_ROW = { walk: { down: 0, left: 1, right: 2, up: 3 }, stand: 4, sit: 5, sleep: 6, groom: 7 } as const;

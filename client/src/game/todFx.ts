@@ -197,6 +197,8 @@ export class TodFx {
 
   /** 지금 불빛 세기(0~1) */
   get light(): number { return this.cur.light; }
+  /** 곧 도달할 불빛 세기(페이드 중이 아니라 목표값). 동물처럼 밤이냐 아니냐만 필요한 쪽이 쓴다 */
+  get targetLight(): number { return this.target.light; }
 
   update(deltaMs: number, nowMs: number, vehicles: readonly Phaser.GameObjects.Image[], signal: SignalState): void {
     if (nowMs - this.lastCalc > 1000) { // 톤 목표는 초당 한 번만 계산

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { failBoot, setBootProgress } from '../ui/bootScreen';
-import { CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, TILESET, characterKey, characterSitKey, characterSitUrl, characterUrl, propKey, propUrl } from '../assets/manifest';
+import { ANIMAL, catSheetKey, catSheetUrl, CHARACTER, DECOR_NAMES, decorKey, decorUrl, CHARACTER_KINDS, MAP, PROP_ORDER, PROP_SIZE, TILESET, characterKey, characterSitKey, characterSitUrl, characterUrl, propKey, propUrl } from '../assets/manifest';
 
 /** 매니페스트 에셋을 로드한 뒤 PlazaScene으로 넘어간다. */
 export class BootScene extends Phaser.Scene {
@@ -27,6 +27,8 @@ export class BootScene extends Phaser.Scene {
         this.load.image(characterSitKey(kind, v), characterSitUrl(kind, v)); // 벤치에 앉은 자세 (ADR-048)
       }
     }
+    this.load.spritesheet(ANIMAL.pigeon.key, ANIMAL.pigeon.url, { frameWidth: ANIMAL.pigeon.frameWidth, frameHeight: ANIMAL.pigeon.frameHeight }); // 광장 동물 (T58)
+    for (const coat of ANIMAL.cat.coats) this.load.spritesheet(catSheetKey(coat), catSheetUrl(coat), { frameWidth: ANIMAL.cat.frameWidth, frameHeight: ANIMAL.cat.frameHeight });
     for (const p of PROP_ORDER) {
       this.load.spritesheet(propKey(p), propUrl(p), { frameWidth: PROP_SIZE, frameHeight: PROP_SIZE });
     }

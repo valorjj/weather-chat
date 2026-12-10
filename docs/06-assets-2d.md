@@ -72,3 +72,12 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
 
 ## R18 지하 승강장 에셋
 `tiles/subway_tiles.png`, `decor/subway_shell.png`, `maps/subway_platform_v0.json` — `tools/build_subway_platform.py`가 결정적으로 생성. 노선색은 마젠타 키(#FF00FF·#C800C8·#FF96FF)를 클라이언트가 입장 시 교체. 자체 제작, 외부 에셋 없음.
+
+## (2026-12-10) T58 광장 동물 에셋 (ADR-131 2단계)
+`client/public/assets/animals/{pigeon,cat_cheese,cat_mackerel,cat_tuxedo}.png` — PixelLab 원본(`tools/third_party/pixellab_animals/`)을 `tools/build_animals.py`(Pillow, 결정적)가 같은 칸 크기로 조립한 스프라이트시트. 열 4, 칸 크기는 `manifest.ts ANIMAL`(비둘기 34x26, 고양이 30x21), 발 위치 = 칸 가로 중앙·맨 아랫줄(Phaser origin 0.5,1). 그림자·잡티는 도구가 지운다.
+- **텍스처 키:** `animal_pigeon`, `animal_cat_{cheese|mackerel|tuxedo}`(`catSheetKey`), 하트 말풍선 `animal_heart`(코드 생성 11x12). BootScene이 시작 때 모두 로드한다.
+- **비둘기 행(`PIGEON_ROW`):** 0 서기(열 = 하·좌·우·상), 1~4 걷기(하·좌·우·상, 우는 좌를 도구가 좌우 반전), 5 쪼기(왼쪽만), 6 날기(왼쪽만, 4칸 날갯짓). 왼쪽만 있는 행은 오른쪽을 볼 때 좌우 반전한다.
+- **고양이 행(`CAT_ROW`):** 0~3 걷기(하·좌·우·상), 4 서기(열 = 하·좌·우·상), 5 앉기·꼬리 흔들기(왼쪽만, 프레임 1~3 반복), 6 웅크려 자기(왼쪽만, 1~3 숨쉬기), 7 그루밍(왼쪽만).
+- **애니메이션 키:** `pg_walk_{dir}`·`pg_peck`·`pg_fly`, `ct_{coat}_{walk_{dir}|sit|sleep|groom}` (`animalsFx.ts`가 장면에 한 번 정의).
+- **털색:** cheese(원본 주황) · mackerel(회색 고등어) · tuxedo(검정+흰색): 주황 몸 픽셀의 색상·채도·밝기만 바꾸는 팔레트 교체.
+- 깊이는 캐릭터와 같은 발밑 y. 날고 있는 비둘기는 95000(날씨 연출 아래), 하트 150000, 벤치 위 고양이는 `(벤치 밑동 행+1)*16+1`(앉은 캐릭터와 같음).

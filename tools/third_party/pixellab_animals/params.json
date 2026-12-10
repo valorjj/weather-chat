@@ -1,0 +1,326 @@
+{
+ "cap": 60,
+ "note": "1번 호출은 프로세스가 중간에 끊겨 기록 대신 잔액(897→896)과 /characters 목록으로 복구함",
+ "start_balance": 897,
+ "calls": [
+  {
+   "n": 1,
+   "name": "cat_create",
+   "endpoint": "/v2/create-character-with-4-directions",
+   "request": {
+    "description": "cute chibi orange tabby cat ...",
+    "image_size": "20x20(실제 캔버스 28x28)",
+    "template_id": "cat",
+    "view": "low top-down",
+    "seed": 5801
+   },
+   "status": "completed",
+   "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+   "balance_before": 897,
+   "balance_after": 896
+  },
+  {
+   "n": 2,
+   "name": "cat_walk-4-frames",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "template_animation_id": "walk-4-frames",
+    "mode": "template",
+    "animation_name": "walk-4-frames"
+   },
+   "status": "processing",
+   "balance_before": 896.0,
+   "balance_after": 896.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 3,
+   "name": "cat_sitting",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "template_animation_id": "sitting",
+    "mode": "template",
+    "animation_name": "sitting",
+    "directions": [
+     "south"
+    ]
+   },
+   "status": "processing",
+   "balance_before": 896.0,
+   "balance_after": 896.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 4,
+   "name": "cat_seated-on-belly-idle",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "template_animation_id": "seated-on-belly-idle",
+    "mode": "template",
+    "animation_name": "seated-on-belly-idle",
+    "directions": [
+     "south"
+    ]
+   },
+   "status": "processing",
+   "balance_before": 896.0,
+   "balance_after": 896.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 5,
+   "name": "cat_licking",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "template_animation_id": "licking",
+    "mode": "template",
+    "animation_name": "licking",
+    "directions": [
+     "south"
+    ]
+   },
+   "status": "processing",
+   "balance_before": 896.0,
+   "balance_after": 896.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 6,
+   "name": "cat_idle",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "template_animation_id": "idle",
+    "mode": "template",
+    "animation_name": "idle",
+    "directions": [
+     "south"
+    ]
+   },
+   "status": "processing",
+   "balance_before": 896.0,
+   "balance_after": 895.0,
+   "balance_diff_mixed": 1.0
+  },
+  {
+   "n": 7,
+   "name": "cat_sleep",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "mode": "pixminimax",
+    "animation_name": "sleep",
+    "action_description": "lies down and curls up into a round loaf, tucks its head and sleeps, body gently rising and falling with slow breathing",
+    "initial_pose": "standing on all four legs",
+    "subject_description": "a chibi orange tabby cat seen from the side, facing left",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 888.0,
+   "balance_after": 888.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 8,
+   "name": "cat_sittail",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "mode": "pixminimax",
+    "animation_name": "sittail",
+    "action_description": "sits down upright on its haunches, then swishes its tail left and right while sitting still",
+    "initial_pose": "standing on all four legs",
+    "subject_description": "a chibi orange tabby cat seen from the side, facing left",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 888.0,
+   "balance_after": 888.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 9,
+   "name": "cat_groom",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "83abab48-333e-462b-91b6-907d6838b022",
+    "mode": "pixminimax",
+    "animation_name": "groom",
+    "action_description": "sits upright and licks its front paw, raising the paw to its mouth and lowering it",
+    "initial_pose": "standing on all four legs",
+    "subject_description": "a chibi orange tabby cat seen from the side, facing left",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 888.0,
+   "balance_after": 888.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 10,
+   "name": "pigeon_create",
+   "endpoint": "/v2/create-character-pro-flash",
+   "request": {
+    "description": "cute chibi grey city pigeon, round plump body, blue-grey feathers, small head with green and purple iridescent neck, orange eye, short dark beak, pink feet, cozy village rpg pixel art, thick dark outline, flat colors",
+    "name": "pigeon",
+    "view": "low top-down",
+    "template_id": "custom",
+    "seed": 5802,
+    "n_directions": 8
+   },
+   "status": "completed",
+   "balance_before": 886.0,
+   "balance_after": 879.0,
+   "balance_diff_mixed": 7.0
+  },
+  {
+   "n": 11,
+   "name": "pigeon_walkW",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "walkW",
+    "action_description": "walks forward with small quick steps, head bobbing back and forth, feet alternating",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 879.0,
+   "balance_after": 879.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 12,
+   "name": "pigeon_walkS",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "walkS",
+    "action_description": "walks toward the viewer with small quick steps, head bobbing, feet alternating",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "south"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 879.0,
+   "balance_after": 879.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 13,
+   "name": "pigeon_walkN",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "walkN",
+    "action_description": "walks away from the viewer with small quick steps, head bobbing, feet alternating",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "north"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 879.0,
+   "balance_after": 879.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 14,
+   "name": "pigeon_peckW",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "peckW",
+    "action_description": "pecks at the ground, bobbing its head down to the ground and back up quickly",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 878.0,
+   "balance_after": 878.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 15,
+   "name": "pigeon_flyW",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "flyW",
+    "action_description": "flaps its wings and flies, wings spread wide and flapping up and down, feet tucked",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 4,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 877.0,
+   "balance_after": 877.0,
+   "balance_diff_mixed": 0.0
+  },
+  {
+   "n": 16,
+   "name": "pigeon_fly2",
+   "endpoint": "/v2/animate-character",
+   "request": {
+    "character_id": "c70d3134-0de0-4d27-a1fa-8a16019f5044",
+    "mode": "pixminimax",
+    "animation_name": "fly2",
+    "action_description": "takes off and flies in the air, both wings spread wide open and flapping strongly up and down, body slightly raised, feet tucked under",
+    "initial_pose": "standing on the ground",
+    "subject_description": "a chibi grey city pigeon",
+    "directions": [
+     "west"
+    ],
+    "frame_count": 8,
+    "keep_first_frame": false
+   },
+   "status": "processing",
+   "balance_before": 874.0,
+   "balance_after": 874.0,
+   "balance_diff_mixed": 0.0
+  }
+ ],
+ "end_balance": 873
+}

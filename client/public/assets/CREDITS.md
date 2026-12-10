@@ -36,3 +36,10 @@
 
 - `tools/build_cursors.py`(Pillow)가 코드로 그린 자체 제작 그림이다. 외부 에셋·출처 표기 없음. (Kenney Cursor Pixel Pack(CC0)을 비교용으로만 봤고 쓰지 않았다.)
 - 지하 승강장(R18): 직접 그린 자체 제작물, 외부 출처 없음.
+
+## 광장 동물 `animals/*.png` (T58, ADR-131)
+
+- 비둘기 `pigeon.png`, 고양이 `cat_{cheese,mackerel,tuxedo}.png`: [PixelLab](https://www.pixellab.ai) 2026-12-10 생성분(Tier 1 구독 계정 = 프로젝트 소유자 계정). 고양이는 `create-character-with-4-directions`(cat 템플릿, 낮은 탑다운) + 템플릿 걷기·`pixminimax` 앉기·웅크려 자기·그루밍, 비둘기는 `create-character-pro-flash`(custom 몸) + `pixminimax` 걷기·쪼기·날기. API 호출 16회(잔액 897 → 873, 생성 24건). 원본 프레임·요청 파라미터·호출 기록 `tools/third_party/pixellab_animals/`(`params.json`), 조립 `tools/build_animals.py`.
+- 털색 mackerel·tuxedo는 외부 호출 없이 cheese 시트의 주황 몸 픽셀 색만 바꾼 팔레트 교체(자체 제작).
+- 코드로 직접 그린 옆모습 후보(`tools/build_animals_code.py`)는 비교용으로만 남기고 게임에는 쓰지 않는다(비교 시트 `tools/third_party/pixellab_animals/compare_code_vs_pixellab.png`).
+- 약관 근거는 위 캐릭터 항목과 같다(생성물 소유·상업/공개 이용 가능).

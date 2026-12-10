@@ -10,7 +10,9 @@ import { BillboardLabels } from '../ui/billboardLabels';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
 import { NO_OUTFIT, hatRisePx, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
-import { WeatherFx } from '../game/weatherFx';
+import { WeatherFx, prefersReducedMotion } from '../game/weatherFx';
+import { Animals } from '../game/animalsFx';
+import { NIGHT_LIGHT } from '../game/animals';
 import { TodFx } from '../game/todFx';
 import { coordOf, parseTod } from '../game/timeOfDay';
 import { Traffic, crosswalkSpan } from '../game/traffic';
@@ -95,6 +97,8 @@ export class PlazaScene extends Phaser.Scene {
   private mapSeq = 0;
   private fx!: WeatherFx;
   private tod!: TodFx;
+  private animals!: Animals; // 비둘기·고양이 (T58, ADR-131 2단계)
+  private mapObjs: Phaser.Types.Tilemaps.TiledObject[] = [];
   private features!: MapFeatures;
   private placeSignView: PlaceSignView | null = null; // 맵에 place_sign 슬롯이 있을 때만 (R7, ADR-086)
   private traffic!: Traffic;
@@ -173,6 +177,7 @@ export class PlazaScene extends Phaser.Scene {
 
     const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
     this.addDecorImages(objs);
+    this.mapObjs = objs;
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
     this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedTex.add(f.key); this.loadingTex.delete(f.key); });
@@ -195,10 +200,18 @@ export class PlazaScene extends Phaser.Scene {
     // 시간대 색 덧씌우기·밤 불빛 (ADR-101). 좌표 = 장소가 속한 지역 중심(없으면 서울 시청)
     this.tod = new TodFx(this, () => coordOf(this.place ? regionOf(this.table, this.place)?.center : null));
     this.refreshNightStatics();
+    this.animals = new Animals(this, {
+      players: () => [...this.entities.values()].map((e) => e.tile),
+      conditions: () => ({ night: this.tod.targetLight >= NIGHT_LIGHT, precip: this.weather.precip }),
+      now: () => this.time.now,
+      lowPower: isTouchPrimary() || window.innerWidth < 960,
+      reduced: prefersReducedMotion(),
+    });
     if (import.meta.env.DEV) { // 개발·데모 전용 시간대 강제(?tod=morning|day|evening|night). 운영 빌드에서는 이 블록이 통째로 빠진다
       this.tod.force(parseTod(window.location.search));
       (window as unknown as Record<string, unknown>).__tod = this.tod;
       (window as unknown as Record<string, unknown>).__fx = this.fx; // 날씨 연출과 겹침 확인용(개발 전용)
+      (window as unknown as Record<string, unknown>).__animals = this.animals; // 동물 상태 확인용(개발 전용)
       (window as unknown as Record<string, unknown>).__setTod = (p: string | null) => this.tod.force(p ? parseTod(`?tod=${p}`) : null);
     }
 
@@ -217,7 +230,7 @@ export class PlazaScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      this.input.setDefaultCursor(this.onBillboard(p) ? 'var(--cur-hand)' : '');
+      this.input.setDefaultCursor(this.onBillboard(p) || this.animals.hitCat(p.worldX, p.worldY) ? 'var(--cur-hand)' : '');
     });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -225,6 +238,7 @@ export class PlazaScene extends Phaser.Scene {
     const nudgeTimer = window.setInterval(() => this.refreshNudge(), 30_000); // 혼자일 때만 실제로 요청한다
     this.events.once('shutdown', () => {
       window.clearInterval(nudgeTimer);
+      this.animals.destroy();
       stageObserver?.disconnect();
       this.appearanceSender.dispose();
       window.removeEventListener('keydown', this.onKeyDown);
@@ -348,7 +362,7 @@ export class PlazaScene extends Phaser.Scene {
   private async showMapFor(place: PlaceInfo): Promise<void> {
     const key = mapKeyOfPlace(place);
     const seq = ++this.mapSeq;
-    if (key === this.curMapKey) return;
+    if (key === this.curMapKey) { this.syncAnimals(); return; } // 같은 맵이어도 장소가 다르면 동물 구성이 다르다
     const family = familyOfPlace(place);
     const tileset = TILESETS[family];
     const needTiles = family !== this.curFamily && !this.textures.exists(tileset.key);
@@ -375,6 +389,7 @@ export class PlazaScene extends Phaser.Scene {
     this.decorImgs.forEach((i) => i.destroy());
     this.decorImgs = [];
     this.addDecorImages(objs);
+    this.mapObjs = objs;
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     if (ts) { // 계열이 바뀜: 새 맵의 바닥·decor 레이어를 살리고(맵은 지우지 않는다) 옛 맵·레이어를 지운다
       map.createLayer(MAP.layers.ground, ts, 0, 0);
@@ -392,6 +407,13 @@ export class PlazaScene extends Phaser.Scene {
       map.destroy();
     }
     this.curMapKey = key;
+    this.syncAnimals();
+  }
+
+  /** 지금 장소·맵으로 동물을 지우고 다시 만든다(장소·템플릿 전환 때 누수 없이 정리). 장소를 아직 안 골랐으면 동물은 없다 */
+  private syncAnimals(): void {
+    const place = this.place;
+    this.animals.rebuild(place ? { grid: this.grid, objs: this.mapObjs, family: this.curFamily, placeId: place.id, exclude: this.features.crosswalk ? [this.features.crosswalk] : [] } : null);
   }
 
   /** 장소를 정하고 현황판·예보·현관 현황이 그 지역을 따르게 한다 */
@@ -1012,6 +1034,7 @@ export class PlazaScene extends Phaser.Scene {
   private onPointer(p: Phaser.Input.Pointer): void {
     if (isTyping()) (document.activeElement as HTMLElement).blur();
     if (isModalOpen()) return;
+    if (this.animals.hitCat(p.worldX, p.worldY)) { this.animals.petCat(); return; } // 고양이를 누르면 하트 (맵 클릭 이동과 겹치지 않게 여기서 끝낸다)
     if (this.onBillboard(p)) { this.openForecast(); return; } // 전광판을 누르면 시간대별 예보 창(ADR-053)
     if (!this.welcomed) return;
     const tile = { x: Math.floor(p.worldX / TILE_SIZE), y: Math.floor(p.worldY / TILE_SIZE) };
@@ -1094,6 +1117,7 @@ export class PlazaScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.stepLocal(time);
     this.fx.update(time, delta);
+    this.animals.update(this.time.now, delta);
     const busy = this.crosswalkBusy();
     this.traffic.update(delta, busy);
     const sig = this.traffic.signal();
