@@ -3,6 +3,7 @@
 import logging
 import math
 import re
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import unquote
@@ -302,6 +303,7 @@ class KmaApiProvider:
         self._timeout = timeout
         self._client = client or httpx.AsyncClient(timeout=timeout)
         self._memo: dict[str, Any] = {}
+        self.on_call: Callable[[], None] | None = None  # 실제 HTTP 호출 1번마다(호출량 집계)
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -328,6 +330,8 @@ class KmaApiProvider:
             "base_date": date_str(base), "base_time": time_str(base),
             "nx": self._nx, "ny": self._ny,
         }  # fmt: skip
+        if self.on_call is not None:
+            self.on_call()
         try:
             resp = await self._client.get(f"{self._endpoint}/{op}", params=params)
             resp.raise_for_status()
@@ -416,11 +420,21 @@ class MockKmaProvider:
 
     def __init__(self, temp_c: float = 3.0, wind_ms: float = 4.0, humidity: int = 55) -> None:
         self.temp_c, self.wind_ms, self.humidity = temp_c, wind_ms, humidity
+        self.on_call: Callable[[], None] | None = None
+
+    @classmethod
+    def for_grid(cls, nx: int, ny: int) -> "MockKmaProvider":
+        """격자별로 약간 다른 고정값. 강남(61,126)은 기본값 그대로."""
+        k = ((nx - 61) * 3 + (ny - 126) * 7) % 13
+        return cls(temp_c=3.0 + k * 0.5, wind_ms=4.0 + (k % 4) * 0.5, humidity=55 + k % 10)
 
     async def aclose(self) -> None:
         return None
 
     async def fetch(self, now: datetime) -> KmaSnapshot:
+        if self.on_call is not None:  # 실제 호출은 없지만 실 API 의 한 번 수집(3회)과 같게 센다
+            for _ in range(3):
+                self.on_call()
         now = now.astimezone(KST)
         base = ncst_base(now)
         ncst = {
@@ -481,15 +495,24 @@ class MockKmaProvider:
         )
 
 
-def build_kma_provider(settings: Settings) -> KmaProvider | None:
+def build_kma_provider(
+    settings: Settings, nx: int | None = None, ny: int | None = None
+) -> KmaProvider | None:
+    """nx·ny 를 주면 그 격자용, 없으면 설정의 강남 격자(KMA_NX·KMA_NY)."""
+    nx = settings.KMA_NX if nx is None else nx
+    ny = settings.KMA_NY if ny is None else ny
     mode = settings.KMA_PROVIDER
     key = settings.KMA_API_KEY.get_secret_value().strip()
     if mode == "mock":
-        return MockKmaProvider()
+        if settings.KMA_MOCK_TEMP is not None or settings.KMA_MOCK_WIND is not None:
+            # 데모·테스트: 격자 구분 없이 같은 값(주지 않은 쪽은 기본값)
+            return MockKmaProvider(
+                3.0 if settings.KMA_MOCK_TEMP is None else settings.KMA_MOCK_TEMP,
+                4.0 if settings.KMA_MOCK_WIND is None else settings.KMA_MOCK_WIND,
+            )
+        return MockKmaProvider.for_grid(nx, ny)
     if mode == "off" or (mode == "auto" and not key):
         return None
     if not key:
         raise ValueError("KMA_PROVIDER=real 이면 WEATHER_OPEN_API_KEY 가 필요합니다")
-    return KmaApiProvider(
-        settings.KMA_ENDPOINT, key, settings.KMA_NX, settings.KMA_NY, settings.KMA_TIMEOUT_SECONDS
-    )
+    return KmaApiProvider(settings.KMA_ENDPOINT, key, nx, ny, settings.KMA_TIMEOUT_SECONDS)

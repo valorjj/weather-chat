@@ -1,8 +1,18 @@
-import { CHARACTER_KINDS, CHARACTER_VARIANTS, characterUrl, type CharacterKind } from '../assets/manifest';
+import { CHARACTER_KINDS, CHARACTER_VARIANTS, WARDROBE_PARTS, type CharacterKind } from '../assets/manifest';
+import { DEFAULT_NAME, NO_OUTFIT, PART_NAME, itemsFor, sanitizeOutfit, type WardrobePart } from '../game/wardrobe';
+import type { Outfit } from '../protocol';
 import { byId, el, modalClosed, modalOpened } from './dom';
+import { colorSwatchOutfit, lookBackground } from './lookStack';
 import { modalIcon } from './modalIcons';
 
 const KIND_NAME: Record<CharacterKind, string> = { m: '남자', f: '여자' };
+
+export interface AppearanceState {
+  kind: CharacterKind;
+  /** 머리색 0~7 (옷은 종류마다 고정 색, ADR-073) */
+  color: number;
+  outfit: Outfit;
+}
 
 export interface AppearanceModal {
   close(): void;
@@ -14,42 +24,125 @@ export function isAppearanceModalOpen(): boolean {
   return current !== null;
 }
 
+function sprite(kind: CharacterKind, color: number, outfit: Outfit, extra = ''): HTMLElement {
+  const s = el('span', { class: `char-sprite ${extra}`.trim(), attrs: { 'aria-hidden': 'true' } });
+  s.style.backgroundImage = lookBackground(kind, color, outfit);
+  return s;
+}
+
 /**
- * 꾸미기 창(ADR-047): 성별 2 × 옷 색 8 = 16종을 실제 캐릭터 시트의 정면 대기 프레임으로 보여 주고,
- * 하나를 고르면 onPick(kind, color)을 부르고 닫는다. Esc·바깥 클릭·닫기 버튼으로도 닫는다.
+ * 꾸미기 창(ADR-047·073): 성별·머리색(8종)과 부위별 옷(상의·하의·모자·가방)을 고른다. 칸을 누르면 바로
+ * onChange(새 상태)를 부르고 창은 열어 둔다(닫기·Esc·바깥 클릭으로 닫는다). 칸 그림은 실제 시트의 정면 대기 프레임에
+ * 그 옷을 얹은 모습, 위쪽 큰 미리보기는 지금 고른 조합 전체다. `recommended`에 든 옷 키에는 '오늘 추천' 배지가 붙는다.
  */
 export function openAppearanceModal(
-  selected: { kind: CharacterKind; color: number },
-  onPick: (kind: CharacterKind, color: number) => void,
+  initial: AppearanceState,
+  recommended: ReadonlySet<string>,
+  onChange: (state: AppearanceState) => void,
 ): AppearanceModal {
   current?.close();
   const root = byId('modal-root');
-  const choices: HTMLButtonElement[] = [];
-  for (const kind of CHARACTER_KINDS) {
-    for (let color = 0; color < CHARACTER_VARIANTS; color++) {
-      const sprite = el('span', { class: 'char-sprite', attrs: { 'aria-hidden': 'true' } });
-      sprite.style.backgroundImage = `url(${characterUrl(kind, color)})`;
-      const on = kind === selected.kind && color === selected.color;
-      const b = el('button', {
-        class: 'char-choice small',
-        attrs: {
-          type: 'button', role: 'radio', 'aria-checked': String(on),
-          'aria-label': `${KIND_NAME[kind]} ${color + 1}번 색`, 'data-kind': kind, 'data-color': String(color),
-        },
-      }, [sprite]);
-      b.addEventListener('click', () => { modal.close(); onPick(kind, color); });
-      choices.push(b);
-    }
-  }
-  const grid = el('div', { class: 'look-grid', attrs: { role: 'radiogroup', 'aria-label': '외형 선택' } }, choices);
+  const state: AppearanceState = { kind: initial.kind, color: initial.color, outfit: sanitizeOutfit(initial.outfit, initial.kind) };
+  let part: WardrobePart = 'top';
+
+  const commit = (focus: string): void => {
+    onChange({ kind: state.kind, color: state.color, outfit: { ...state.outfit } });
+    render(focus);
+  };
+
+  const body = el('div', { class: 'look-body' });
   const closeBtn = el('button', { class: 'px-btn', text: '닫기', attrs: { type: 'button' } });
   const dialog = el('div', { class: 'modal wide m-look', attrs: { role: 'dialog', 'aria-label': '꾸미기' } }, [
     el('h2', {}, [modalIcon('look'), '꾸미기']),
-    el('p', { class: 'muted', text: '남자·여자 8가지 색 중에서 골라 주세요. 모두에게 바로 보여요.' }),
-    grid,
+    el('p', { class: 'muted', text: '성별·머리색과 옷을 골라 보세요. 누르면 바로 적용되고 모두에게 보여요.' }),
+    body,
     el('div', { class: 'modal-actions' }, [closeBtn]),
   ]);
   const backdrop = el('div', { class: 'backdrop' }, [dialog]);
+
+  const section = (title: string): HTMLElement => el('p', { class: 'look-label', text: title });
+
+  function render(focus: string): void {
+    // 1) 큰 미리보기 + 성별
+    const kindBtns = CHARACTER_KINDS.map((k) => {
+      const b = el('button', {
+        class: 'px-btn wd-seg', text: KIND_NAME[k],
+        attrs: { type: 'button', role: 'radio', 'aria-checked': String(k === state.kind), 'data-focus': `kind:${k}` },
+      });
+      b.addEventListener('click', () => { state.kind = k; state.outfit = sanitizeOutfit(state.outfit, k); commit(`kind:${k}`); });
+      return b;
+    });
+    const head = el('div', { class: 'look-head' }, [
+      el('div', { class: 'look-preview', attrs: { role: 'img', 'aria-label': '지금 고른 모습' } }, [sprite(state.kind, state.color, state.outfit, 'xl')]),
+      el('div', { class: 'look-head-side' }, [
+        section('성별'),
+        el('div', { class: 'look-kinds', attrs: { role: 'radiogroup', 'aria-label': '성별' } }, kindBtns),
+      ]),
+    ]);
+
+    // 2) 머리색 8종(지금 입은 옷을 얹은 모습. 모자는 머리를 가리므로 뺀다)
+    const colors: HTMLButtonElement[] = [];
+    for (let c = 0; c < CHARACTER_VARIANTS; c++) {
+      const b = el('button', {
+        class: 'char-choice small',
+        attrs: {
+          type: 'button', role: 'radio', 'aria-checked': String(c === state.color),
+          'aria-label': `머리색 ${c + 1}번`, 'data-focus': `color:${c}`,
+        },
+      }, [sprite(state.kind, c, colorSwatchOutfit(state.outfit))]);
+      b.addEventListener('click', () => { state.color = c; commit(`color:${c}`); });
+      colors.push(b);
+    }
+
+    // 3) 부위 탭 + 옷 칸
+    const tabs = WARDROBE_PARTS.map((p) => {
+      const b = el('button', {
+        class: 'wd-tab', text: PART_NAME[p],
+        attrs: { type: 'button', role: 'tab', 'aria-selected': String(p === part), 'data-focus': `tab:${p}` },
+      });
+      b.addEventListener('click', () => { part = p; render(`tab:${p}`); });
+      return b;
+    });
+    const cells: (string | null)[] = [null, ...itemsFor(part, state.kind).map((i) => i.key)];
+    const itemBtns = cells.map((key) => {
+      const it = key ? itemsFor(part, state.kind).find((i) => i.key === key)! : null;
+      const name = it ? it.name : DEFAULT_NAME[part];
+      const rec = key !== null && recommended.has(key);
+      const on = state.outfit[part] === key;
+      const thumb = sprite(state.kind, state.color, { ...NO_OUTFIT, [part]: key });
+      const b = el('button', {
+        class: 'wd-item',
+        attrs: {
+          type: 'button', role: 'radio', 'aria-checked': String(on),
+          'aria-label': `${PART_NAME[part]} ${name}${rec ? ', 오늘 추천' : ''}`, 'data-focus': `item:${part}:${key ?? ''}`,
+        },
+      }, [
+        el('span', { class: 'wd-thumb' }, [thumb]),
+        el('span', { class: 'wd-name', text: name }),
+        ...(rec ? [el('span', { class: 'wd-rec', text: '오늘 추천', attrs: { 'aria-hidden': 'true' } })] : []),
+      ]);
+      b.addEventListener('click', () => { state.outfit = { ...state.outfit, [part]: key }; commit(`item:${part}:${key ?? ''}`); });
+      return b;
+    });
+
+    // 넓은 화면(960px 이상)에서는 왼쪽(미리보기·성별·머리색)과 오른쪽(옷) 두 단, 좁은 화면에서는 위아래로 쌓는다
+    body.replaceChildren(
+      el('div', { class: 'look-col' }, [
+        head,
+        section('머리색'),
+        el('div', { class: 'look-grid', attrs: { role: 'radiogroup', 'aria-label': '머리색 선택' } }, colors),
+      ]),
+      el('div', { class: 'look-col' }, [
+        section('옷'),
+        el('div', { class: 'wd-tabs', attrs: { role: 'tablist', 'aria-label': '옷 부위' } }, tabs),
+        el('div', { class: 'wd-grid', attrs: { role: 'radiogroup', 'aria-label': `${PART_NAME[part]} 고르기` } }, itemBtns),
+      ]),
+    );
+    for (const target of body.querySelectorAll<HTMLElement>('[data-focus]')) {
+      if (target.dataset.focus === focus) { target.focus(); break; }
+    }
+  }
+
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); modal.close(); }
   };
@@ -70,6 +163,6 @@ export function openAppearanceModal(
   root.append(backdrop);
   modalOpened();
   current = modal;
-  choices.find((b) => b.getAttribute('aria-checked') === 'true')?.focus();
+  render('tab:top');
   return modal;
 }

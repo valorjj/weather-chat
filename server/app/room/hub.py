@@ -1,0 +1,216 @@
+"""장소(place) → RoomManager 허브 (docs/10-regions.md §1.3·§2.4, ADR-080~088).
+
+방은 처음 입장할 때 만들고, 빈 뒤 `idle_reap_seconds` 가 지나면 지운다(기본 강남 광장은 유지).
+같은 session_id 가 다른 방에 들어오면 이전 방에서 내보낸다. 전체 접속 수 상한을 둔다.
+"""
+
+import logging
+import time
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+
+from app.config import Settings
+from app.regions import DEFAULT_PLACE_ID, Place
+from app.room.manager import ChatFilter, Connection, Member, RoomManager, _error
+from app.room.tilemap import Tilemap, load_tilemap
+
+logger = logging.getLogger(__name__)
+
+# 맵 템플릿 → 맵 파일. 지금은 모든 템플릿이 강남 사거리 맵 하나(R6/2단계에서 템플릿별로 늘어난다).
+# 템플릿 경로를 정하는 곳은 여기 한 곳뿐이다.
+DEFAULT_TEMPLATE = "station_cross"
+
+
+def template_map_path(template: str, settings: Settings) -> Path:
+    return settings.MAP_PATH
+
+
+def load_template_maps(templates: set[str], settings: Settings) -> dict[str, Tilemap]:
+    """템플릿별 맵을 한 번씩 읽는다(같은 파일은 공유). 규칙 위반 맵은 여기서 시작 실패."""
+    by_path: dict[Path, Tilemap] = {}
+    out: dict[str, Tilemap] = {}
+    for t in sorted(templates | {DEFAULT_TEMPLATE}):
+        path = template_map_path(t, settings)
+        if path not in by_path:
+            by_path[path] = load_tilemap(path)
+        out[t] = by_path[path]
+    return out
+
+
+def place_info(place: Place) -> dict:
+    return {"id": place.id, "label": place.label, "kind": place.kind, "region": place.region}
+
+
+BoardFor = Callable[[str], Awaitable[dict]]
+
+
+class RoomHub:
+    def __init__(
+        self,
+        *,
+        tilemaps: dict[str, Tilemap],
+        settings: Settings,
+        board_for: BoardFor,
+        chat_filter: ChatFilter,
+        clock_ms: Callable[[], float] | None = None,
+        wall_clock_s: Callable[[], float] | None = None,
+        seed: int | None = None,
+        now_s: Callable[[], float] = time.monotonic,
+        pinned: frozenset[str] = frozenset({DEFAULT_PLACE_ID}),
+        on_activity: Callable[[str], object] | None = None,
+    ) -> None:
+        self._on_activity = on_activity  # 사람이 있는 지역 알림(기상청 touch)
+        self._tilemaps = tilemaps
+        self._settings = settings
+        self._board_for = board_for
+        self._chat_filter = chat_filter
+        self._clock_ms = clock_ms
+        self._wall_clock_s = wall_clock_s
+        self._seed = seed
+        self._now = now_s
+        self._pinned = pinned
+        self.idle_reap_seconds = settings.ROOM_IDLE_REAP_SECONDS
+        self.total_cap = settings.TOTAL_CONNECTION_CAP
+        self.rooms: dict[str, RoomManager] = {}
+        self._empty_since: dict[str, float] = {}
+        self._session_place: dict[str, str] = {}
+
+    # ---- 방 ----
+    def room_for(self, place: Place) -> RoomManager:
+        room = self.rooms.get(place.id)
+        if room is None:
+            tilemap = self._tilemaps.get(place.template) or self._tilemaps[DEFAULT_TEMPLATE]
+            region = place.region
+
+            async def provider(region: str = region) -> dict:
+                return await self._board_for(region)
+
+            s = self._settings
+            room = RoomManager(
+                tilemap,
+                capacity=s.ROOM_CAPACITY,
+                spectator_capacity=s.SPECTATOR_CAPACITY,
+                move_min_interval_ms=s.MOVE_MIN_INTERVAL_MS,
+                chat_min_interval_ms=s.CHAT_MIN_INTERVAL_MS,
+                board_provider=provider,
+                chat_filter=self._chat_filter,
+                clock_ms=self._clock_ms,
+                wall_clock_s=self._wall_clock_s,
+                seed=self._seed,
+                place=place_info(place),
+            )
+            self.rooms[place.id] = room
+        self._empty_since.pop(place.id, None)
+        return room
+
+    def total_members(self) -> int:
+        return sum(r.member_count for r in self.rooms.values())
+
+    def region_player_count(self, region: str) -> int:
+        return sum(r.player_count for r in self.rooms.values() if r.region == region)
+
+    def place_player_counts(self) -> dict[str, int]:
+        return {pid: r.player_count for pid, r in self.rooms.items() if r.player_count > 0}
+
+    def _active_regions(self) -> set[str]:
+        return {r.region for r in self.rooms.values() if r.member_count > 0}
+
+    # ---- 입장/퇴장 ----
+    async def join(
+        self,
+        ws: Connection,
+        place: Place,
+        session_id: str,
+        nickname: str,
+        character: str,
+        color: int | None,
+        outfit: object = None,
+    ) -> Member | None:
+        """입장. 정원·접속 상한 초과면 오류를 보내고 None(호출자가 연결 종료)."""
+        if session_id not in self._session_place and self.total_members() >= self.total_cap:
+            try:
+                await ws.send_json(_error("server_busy", "지금 붐벼요. 잠시 뒤 다시 와 주세요"))
+            except Exception:
+                pass
+            return None
+        prev_id = self._session_place.get(session_id)
+        if prev_id is not None and prev_id != place.id:
+            prev = self.rooms.get(prev_id)
+            if prev is not None:
+                await prev.evict(session_id)
+                self._mark_if_empty(prev_id)
+        room = self.room_for(place)
+        self._touch(place.region)
+        member = await room.join(ws, session_id, nickname, character, color, outfit)
+        if member is None:
+            self._mark_if_empty(place.id)
+            return None
+        member.place_id = place.id
+        self._session_place[session_id] = place.id
+        return member
+
+    async def disconnect(self, member: Member) -> None:
+        room = self.rooms.get(member.place_id)
+        if room is None:
+            return
+        await room.disconnect(member)
+        if not room.has_member(member.session_id) and (
+            self._session_place.get(member.session_id) == member.place_id
+        ):
+            del self._session_place[member.session_id]
+        self._mark_if_empty(member.place_id)
+
+    def _touch(self, region: str) -> None:
+        if self._on_activity is not None:
+            try:
+                self._on_activity(region)
+            except Exception:
+                logger.exception("지역 활동 알림 실패")
+
+    def _mark_if_empty(self, place_id: str) -> None:
+        room = self.rooms.get(place_id)
+        if room is not None and room.member_count == 0:
+            room.reset_board_sig()
+            self._empty_since.setdefault(place_id, self._now())
+
+    # ---- 정리 ----
+    def reap(self) -> list[str]:
+        """빈 지 `idle_reap_seconds` 넘은 방을 지운다(고정 방 제외). 지운 장소 id 목록."""
+        now = self._now()
+        reaped = []
+        for pid, room in list(self.rooms.items()):
+            if room.member_count > 0:
+                self._empty_since.pop(pid, None)
+                continue
+            if pid in self._pinned:
+                continue
+            since = self._empty_since.setdefault(pid, now)
+            if now - since >= self.idle_reap_seconds:
+                del self.rooms[pid]
+                del self._empty_since[pid]
+                reaped.append(pid)
+        if reaped:
+            logger.info("빈 방 %d곳 정리", len(reaped))
+        return reaped
+
+    # ---- 방송 ----
+    async def broadcast_region(self, region: str, message: dict) -> None:
+        """그 지역의 살아 있는 모든 방에 보낸다(report_added)."""
+        for room in list(self.rooms.values()):
+            if room.region == region:
+                await room.broadcast(message)
+
+    async def broadcast(self, message: dict) -> None:
+        for room in list(self.rooms.values()):
+            await room.broadcast(message)
+
+    async def refresh_boards(self) -> int:
+        """사람이 있는 방의 지역만, 지역당 1회 계산해 그 지역 방들에 반영한다. 계산한 지역 수."""
+        regions = self._active_regions()
+        for region in regions:
+            self._touch(region)  # 오래 머무는 사람이 있어도 수집이 끊기지 않게
+            board = await self._board_for(region)
+            for room in list(self.rooms.values()):
+                if room.region == region and room.member_count > 0:
+                    await room.apply_board(board)
+        return len(regions)

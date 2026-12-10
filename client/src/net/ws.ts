@@ -1,4 +1,4 @@
-import type { CharacterKind, ClientMessage, ServerMessage, ServerMessageOf, ServerMessageType } from '../protocol';
+import type { CharacterKind, ClientMessage, Outfit, ServerMessage, ServerMessageOf, ServerMessageType } from '../protocol';
 
 export const MAX_RECONNECTS = 5;
 export const BASE_BACKOFF_MS = 500;
@@ -16,6 +16,10 @@ export interface RoomSocketOptions {
   character: CharacterKind;
   /** 옷 색 0~7. 없으면 서버가 자동(닉네임 태그) */
   color?: number | null;
+  /** 꾸미기 옷차림(ADR-073). 서버 지원은 다음 단계 — 지금 서버는 읽지 않고 무시한다 */
+  outfit?: Outfit | null;
+  /** 들어갈 장소(ADR-080). 없으면 서버가 강남 광장으로 */
+  placeId?: string | null;
   url?: string;
   /** 테스트용 주입 */
   createSocket?: (url: string) => WebSocket;
@@ -39,7 +43,7 @@ export class RoomSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.attempts = 0;
-      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}) });
+      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}), ...(this.opts.outfit ? { outfit: this.opts.outfit } : {}), ...(this.opts.placeId ? { place_id: this.opts.placeId } : {}) });
       this.openListeners.forEach((fn) => fn());
     };
     ws.onmessage = (ev) => {
@@ -75,9 +79,10 @@ export class RoomSocket {
   }
 
   /** 재접속 때 다시 보낼 join 값을 현재 외형으로 맞춘다(서버가 재시작해 상태를 잃은 경우 대비) */
-  setAppearance(character: CharacterKind, color: number): void {
+  setAppearance(character: CharacterKind, color: number, outfit?: Outfit): void {
     this.opts.character = character;
     this.opts.color = color;
+    if (outfit) this.opts.outfit = outfit;
   }
 
   onOpen(fn: () => void): void { this.openListeners.add(fn); }
@@ -90,6 +95,14 @@ export class RoomSocket {
       return true;
     }
     return false;
+  }
+
+  /** 이 소켓의 모든 처리기를 떼고 닫는다(장소를 바꿀 때 옛 연결의 종료·오류가 화면에 영향을 주지 않게) */
+  detach(): void {
+    this.handlers.clear();
+    this.openListeners.clear();
+    this.closeListeners.clear();
+    this.close();
   }
 
   close(): void {

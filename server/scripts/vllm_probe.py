@@ -46,10 +46,10 @@ class RecordingProvider:
         self.last_raw: dict | None = None
         self.last_error: str | None = None
 
-    async def generate(self, text: str, location_hint: str) -> dict:
+    async def generate(self, text: str, location_hint: str, **kwargs) -> dict:
         self.last_raw, self.last_error = None, None
         try:
-            raw = await self._inner.generate(text, location_hint)
+            raw = await self._inner.generate(text, location_hint, **kwargs)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:200]
             raise
@@ -201,14 +201,23 @@ async def check_connection(
 
 
 async def run_samples(
-    samples: list[dict], provider: LLMHarnessProvider, default_location: str = "강남구"
+    samples: list[dict],
+    provider: LLMHarnessProvider,
+    default_location: str = "강남구",
+    region=None,
 ) -> list[dict]:
     rec = RecordingProvider(provider)
     results: list[dict] = []
     for s in samples:
         start = time.perf_counter()
         hr = await run_harness(
-            s["text"], s.get("location", default_location), rec, parse_kma(s.get("kma_now"))
+            s["text"],
+            region.label
+            if region
+            else s.get("location", default_location),  # 지역 지정 시 힌트도 그 지역
+            rec,
+            parse_kma(s.get("kma_now")),
+            region=region,
         )
         latency = (time.perf_counter() - start) * 1000
         out = hr.output
@@ -268,6 +277,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--base-url", help="기본: WC_VLLM_BASE_URL / 설정값")
     p.add_argument("--model", help="기본: WC_VLLM_MODEL / 설정값")
     p.add_argument("--api-key", help="기본: env WC_VLLM_API_KEY (값은 출력하지 않음)")
+    p.add_argument("--region", help="지역 코드(예: GG_SUWON, SEOUL_MAPO). 기본 강남(옛 동작)")
     p.add_argument("--n", type=int, help="사용할 샘플 수 (기본 전체)")
     p.add_argument("--samples", type=Path, default=DEFAULT_SAMPLES)
     p.add_argument("--timeout", type=float, help="초 (기본: 설정값)")
@@ -303,7 +313,15 @@ async def amain(args: argparse.Namespace) -> int:
 
     print(f"[2/2] 샘플 {len(samples)}개 처리\n")
     try:
-        results = await run_samples(samples, provider)
+        region = None
+        if args.region:
+            from app.regions import get_region
+
+            region = get_region(args.region)
+            if region is None:
+                print(f"알 수 없는 지역 코드: {args.region}")
+                return 2
+        results = await run_samples(samples, provider, region=region)
     finally:
         if client is not None:
             await client.aclose()

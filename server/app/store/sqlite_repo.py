@@ -17,10 +17,21 @@ CREATE TABLE IF NOT EXISTS reports (
     weather_mood TEXT,
     is_fallback INTEGER,
     safety_flag INTEGER,
-    created_at INTEGER
+    created_at INTEGER,
+    region_code TEXT NOT NULL DEFAULT 'SEOUL_GANGNAM',
+    place_id TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_reports_created_at ON reports(created_at);
 """
+
+DEFAULT_REGION = "SEOUL_GANGNAM"
+
+# 지역화 이전 DB(열 없음)에 추가형으로 붙인다(docs/10 §2.1). 열을 무시하면 되돌려진다.
+_MIGRATIONS = (
+    ("region_code", "TEXT NOT NULL DEFAULT 'SEOUL_GANGNAM'"),
+    ("place_id", "TEXT"),
+)
+_INDEX = "CREATE INDEX IF NOT EXISTS idx_reports_region ON reports(region_code, created_at)"
 
 
 class SqliteReportRepo:
@@ -33,7 +44,16 @@ class SqliteReportRepo:
         self._conn.row_factory = sqlite3.Row
         self._lock = asyncio.Lock()
         self._conn.executescript(_SCHEMA)
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        """옛 DB 파일에 region_code·place_id 열과 인덱스를 더한다(여러 번 실행해도 안전)."""
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(reports)")}
+        for col, decl in _MIGRATIONS:
+            if col not in have:
+                self._conn.execute(f"ALTER TABLE reports ADD COLUMN {col} {decl}")
+        self._conn.execute(_INDEX)
 
     def close(self) -> None:
         self._conn.close()
@@ -50,6 +70,8 @@ class SqliteReportRepo:
         is_fallback: bool,
         safety_flag: bool,
         created_at: int,
+        region_code: str = DEFAULT_REGION,
+        place_id: str | None = None,
     ) -> int:
         row = (
             session_id,
@@ -61,13 +83,16 @@ class SqliteReportRepo:
             int(is_fallback),
             int(safety_flag),
             created_at,
+            region_code,
+            place_id,
         )
 
         def _do() -> int:
             cur = self._conn.execute(
                 "INSERT INTO reports (session_id, nickname, location_hint_masked, text_masked,"
-                " result_json, weather_mood, is_fallback, safety_flag, created_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?)",
+                " result_json, weather_mood, is_fallback, safety_flag, created_at,"
+                " region_code, place_id)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 row,
             )
             self._conn.commit()
@@ -87,15 +112,17 @@ class SqliteReportRepo:
         async with self._lock:
             return await asyncio.to_thread(_do)
 
-    async def recent_reports(self, limit: int = 10) -> list[dict[str, Any]]:
-        """폴백·safety_flag 제외 최신순. 시간 제한 없음 (ADR-020)."""
+    async def recent_reports(
+        self, limit: int = 10, region: str = DEFAULT_REGION
+    ) -> list[dict[str, Any]]:
+        """폴백·safety_flag 제외 최신순, 그 지역만. 시간 제한 없음 (ADR-020)."""
 
         def _do() -> list[sqlite3.Row]:
             return self._conn.execute(
                 "SELECT id, nickname, weather_mood, result_json, created_at FROM reports"
-                " WHERE is_fallback = 0 AND safety_flag = 0"
+                " WHERE is_fallback = 0 AND safety_flag = 0 AND region_code = ?"
                 " ORDER BY created_at DESC, id DESC LIMIT ?",
-                (limit,),
+                (region, limit),
             ).fetchall()
 
         async with self._lock:

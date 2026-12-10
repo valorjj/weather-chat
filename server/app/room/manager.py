@@ -10,11 +10,12 @@ import random
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.room.tilemap import Tilemap
+from app.room.wardrobe import Outfit, empty_outfit, normalize_outfit
 
 logger = logging.getLogger(__name__)
 
@@ -68,9 +69,11 @@ class Member:
     character: str = DEFAULT_CHARACTER
     color: int | None = None
     sitting: bool = False  # 벤치에 앉은 상태 (ADR-048). 이동하면 자동으로 일어난다.
+    outfit: Outfit = field(default_factory=empty_outfit)  # 꾸미기 옷차림(ADR-073)
     last_move_ms: float | None = None
     last_chat_ms: float | None = None
     last_appearance_ms: float | None = None
+    place_id: str = ""  # RoomHub 가 채운다(퇴장 때 어느 방인지 찾는 용도)
 
     def player_dict(self) -> dict:
         return {
@@ -82,6 +85,7 @@ class Member:
             "character": self.character,
             "color": self.color,
             "sitting": self.sitting,
+            "outfit": dict(self.outfit),
         }
 
     def you(self) -> dict:
@@ -93,6 +97,7 @@ class Member:
         }
 
 
+_UNSET: Any = object()  # appearance 메시지에 outfit 필드가 없음을 나타내는 표식
 BoardProvider = Callable[[], Awaitable[dict]]
 ChatFilter = Callable[[str], bool]
 
@@ -119,7 +124,10 @@ class RoomManager:
         clock_ms: Callable[[], float] | None = None,
         wall_clock_s: Callable[[], float] | None = None,
         seed: int | None = None,
+        place: dict | None = None,
     ) -> None:
+        self.place = place  # {id, label, kind, region}. welcome 에 실린다(ADR-080). None 이면 생략
+        self.region: str = place["region"] if place else "SEOUL_GANGNAM"
         self.tilemap = tilemap
         self.capacity = capacity
         self.spectator_capacity = spectator_capacity
@@ -144,6 +152,17 @@ class RoomManager:
     @property
     def spectator_count(self) -> int:
         return len(self._members) - self.player_count
+
+    @property
+    def member_count(self) -> int:
+        return len(self._members)
+
+    def reset_board_sig(self) -> None:
+        """방이 비면 기준값을 버린다(다시 열릴 때 입장 시점 현황판이 새 기준값이 된다)."""
+        self._board_sig = None
+
+    def has_member(self, session_id: str) -> bool:
+        return session_id in self._members
 
     def _players(self) -> list[Member]:
         return [m for m in self._members.values() if m.role == "player"]
@@ -222,10 +241,13 @@ class RoomManager:
         nickname: str,
         character: str = DEFAULT_CHARACTER,
         color: int | None = None,
+        outfit: object = None,
     ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
         async with self._lock:
+            if self._board_sig is None:  # 새 방: 입장 때 본 현황판이 기준값
+                self._board_sig = self._signature(board)
             old = self._members.get(session_id)
             if old is not None:
                 member = Member(
@@ -239,7 +261,8 @@ class RoomManager:
                     old.character,
                     old.color,
                     old.sitting,
-                )  # 재접속은 서버가 가진 현재 외형을 유지(입장 후 변경은 appearance 메시지로만)
+                )
+                member.outfit = dict(old.outfit)  # 재접속: 서버가 가진 현재 옷차림 유지
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 member.last_appearance_ms = old.last_appearance_ms
                 await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
@@ -270,6 +293,7 @@ class RoomManager:
                 character=normalize_character(character),
                 color=normalize_color(color),
             )
+            member.outfit = normalize_outfit(outfit, member.character)
             if role == "player":
                 member.x, member.y = self._spawn_tile()
             self._members[session_id] = member
@@ -282,7 +306,9 @@ class RoomManager:
             return member
 
     def _welcome(self, member: Member, board: dict) -> dict:
+        extra = {"place": self.place} if self.place else {}
         return {
+            **extra,
             "type": "welcome",
             "you": member.you(),
             "players": [m.player_dict() for m in self._players()],
@@ -304,6 +330,20 @@ class RoomManager:
     async def send_error(self, member: Member, code: str, message: str) -> None:
         async with self._lock:
             await self._deliver(member, _error(code, message))
+
+    async def evict(self, session_id: str) -> None:
+        """같은 session_id 가 다른 방에 입장했을 때 이 방에서 내보낸다(ADR-080)."""
+        async with self._lock:
+            old = self._members.get(session_id)
+            if old is None:
+                return
+            await self._deliver(old, _error("replaced", "다른 방으로 이동했습니다"))
+            try:
+                await old.ws.close()
+            except Exception:
+                pass
+            for msg in self._remove_locked(old):
+                await self._send_all_locked(msg)
 
     async def disconnect(self, member: Member) -> None:
         async with self._lock:
@@ -412,7 +452,9 @@ class RoomManager:
                 }
             )
 
-    async def appearance(self, member: Member, character: object, color: object) -> None:
+    async def appearance(
+        self, member: Member, character: object, color: object, outfit: object = _UNSET
+    ) -> None:
         """외형(성별·옷 색) 변경 (ADR-047). 값이 잘못되면 무시, 너무 잦으면 거절."""
         if character not in CHARACTER_KINDS or normalize_color(color) is None:
             return
@@ -428,6 +470,9 @@ class RoomManager:
                 return
             member.last_appearance_ms = now
             member.character, member.color = character, normalize_color(color)
+            if outfit is _UNSET:  # 구버전(outfit 없음): 값 유지, 성별 바뀌면 맞는 옷만
+                outfit = member.outfit
+            member.outfit = normalize_outfit(outfit, character)
             msg = {"type": "player_updated", "player": member.player_dict()}
             if member.role == "player":
                 await self._send_all_locked(msg)  # 관람자는 화면에 그려지지 않으므로 본인에게만
@@ -473,7 +518,10 @@ class RoomManager:
 
         첫 호출은 기준값만 저장한다(전송 없음). 전송했으면 True.
         """
-        board = await self._board_provider()
+        return await self.apply_board(await self._board_provider())
+
+    async def apply_board(self, board: dict) -> bool:
+        """이미 계산된 보드를 반영한다(지역당 1회 계산 → 그 지역 방들에 적용, docs/10 §1.3)."""
         sig = self._signature(board)
         async with self._lock:
             prev, self._board_sig = self._board_sig, sig

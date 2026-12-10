@@ -38,7 +38,48 @@
     "safety_flag"
   ],
   "properties": {
-    "region_code": { "type": "string", "enum": ["SEOUL_GANGNAM"] },
+    "region_code": {
+      "type": "string",
+      "enum": [
+        "SEOUL_JONGNO",
+        "SEOUL_JUNG",
+        "SEOUL_YONGSAN",
+        "SEOUL_SEONGDONG",
+        "SEOUL_GWANGJIN",
+        "SEOUL_DONGDAEMUN",
+        "SEOUL_JUNGNANG",
+        "SEOUL_SEONGBUK",
+        "SEOUL_GANGBUK",
+        "SEOUL_DOBONG",
+        "SEOUL_NOWON",
+        "SEOUL_EUNPYEONG",
+        "SEOUL_SEODAEMUN",
+        "SEOUL_MAPO",
+        "SEOUL_YANGCHEON",
+        "SEOUL_GANGSEO",
+        "SEOUL_GURO",
+        "SEOUL_GEUMCHEON",
+        "SEOUL_YEONGDEUNGPO",
+        "SEOUL_DONGJAK",
+        "SEOUL_GWANAK",
+        "SEOUL_SEOCHO",
+        "SEOUL_GANGNAM",
+        "SEOUL_SONGPA",
+        "SEOUL_GANGDONG",
+        "GG_SUWON",
+        "GG_YONGIN",
+        "GG_SEONGNAM",
+        "GG_ANSAN",
+        "GG_ANYANG",
+        "GG_GWANGMYEONG",
+        "GG_GWACHEON",
+        "GG_GUNPO",
+        "GG_UIWANG",
+        "GG_HANAM",
+        "GG_BUCHEON",
+        "GG_SIHEUNG"
+      ]
+    },
     "region_label": { "type": "string", "maxLength": 20 },
     "weather_mood": {
       "type": "string",
@@ -94,8 +135,8 @@
 ```
 
 - **정본(canonical) 스키마 파일:** 위 JSON을 `server/app/harness/weather_report.schema.json`에 그대로 두고, vLLM `response_format`에는 이 파일을 그대로 전달한다. Pydantic 모델은 응답 검증용이며, 둘의 일치는 테스트로 확인한다(Pydantic이 생성하는 `$defs`/`title`이 붙은 스키마를 vLLM에 보내지 않는다).
-- **폴백 카드(`UNCLEAR`)** 고정값: `region_label="강남구"`, `weather_mood="UNCLEAR"`, `forecast_gap="MATCHES_FORECAST"`, `summary_line="제보를 정리하지 못했어요"`, `keywords=["확인중"]`, `gear_props=[]`, `board_callout=""`, `safety_flag=false`. 폴백 제보는 SQLite에만 저장하고 **집계·현황판·`report_added` 브로드캐스트에서 제외**한다.
-- **후처리 보정:** `region_code="SEOUL_GANGNAM"`, `region_label="강남구"`로 강제. 길이 초과 문자열은 최대 길이로 자르고, `keywords`의 빈 문자열·중복은 제거(결과가 0개면 폴백). `gear_props`에 `NONE`이 다른 값과 섞이면 `NONE` 제거, 중복 제거. 보정 후에도 Pydantic 검증 실패 시 폴백.
+- **폴백 카드(`UNCLEAR`)** 고정값: `region_label`=선택한 지역 이름(기본 "강남구"), `weather_mood="UNCLEAR"`, `forecast_gap="MATCHES_FORECAST"`, `summary_line="제보를 정리하지 못했어요"`, `keywords=["확인중"]`, `gear_props=[]`, `board_callout=""`, `safety_flag=false`. 폴백 제보는 SQLite에만 저장하고 **집계·현황판·`report_added` 브로드캐스트에서 제외**한다.
+- **후처리 보정:** `region_code`·`region_label`을 호출부가 넘긴 지역(`run_harness(region=)`, 없으면 강남구)으로 강제(ADR-089). 스키마 enum은 `regions.json` 37개 코드, 프롬프트의 지역 이름도 그 지역. 길이 초과 문자열은 최대 길이로 자르고, `keywords`의 빈 문자열·중복은 제거(결과가 0개면 폴백). `gear_props`에 `NONE`이 다른 값과 섞이면 `NONE` 제거, 중복 제거. 보정 후에도 Pydantic 검증 실패 시 폴백.
 - **제보 일관성 보정 (ADR-063, `harness/consistency.py`):** 원문에 뚜렷한 더위 표현(더워·덥·더운·쪄·찜통·땀. '더워지'·'안 더워'·'덥지 않' 제외)만 있는데 분위기가 BITING_COLD/CHILLY_WIND/MILD_OK/UNCLEAR면 HOT(습함 표현이 있으면 HUMID_STUFFY)로, `forecast_gap`이 COLDER 계열이면 MATCHES_FORECAST로 되돌린다. 뚜렷한 추위 표현(추워·춥·추운·시려·얼어)만 있는데 HOT/HUMID_STUFFY면 BITING_COLD로. 더위·추위가 함께 있거나 `safety_flag=true`면 손대지 않는다. `summary_line`·`board_callout`·`keywords`가 반대 의미면 분위기별 기본 문구로 교체. 보정하면 INFO 로그 한 줄. 추가로 근거 없는 분위기를 걷어 낸다(`_ground`): 더위 어휘가 전혀 없는 HOT/HUMID_STUFFY는 UNCLEAR(비 얘기면 SUDDEN_RAIN), '안 더워요'처럼 부정뿐이면 MILD_OK, '습하다' 말 없는 더위는 HOT, 원문에 없는 '습함' 키워드는 제거.
 - **`weather_mood` HOT(더워요):** 그냥 덥다/더워/쪄/땀 → HOT, 습하다·끈적·후덥지근 → HUMID_STUFFY. 광장 날씨 연출은 맑음 취급(효과 없음). 제보자 체감이 최우선이며, 실황은 모델에 주지 않고 `forecast_gap`만 서버가 계산한다(ADR-064).
 
@@ -139,7 +180,14 @@ weather-chat/
   - `collision`: 타일 레이어. gid가 0이 아니면 통과 불가. 클라이언트에서는 보이지 않게 둔다.
   - `objects`: 오브젝트 레이어. 각 오브젝트는 `type` 필드로 구분하고(`spawn` 8개, `board` 1개(호환용, 그리지 않음), `prop_stand` 6개(호환용, 그리지 않음)), 좌표는 **타일 좌상단 픽셀**(16의 배수)이며 서버·클라이언트는 `x/16, y/16`으로 타일 좌표를 얻는다. `prop_stand`는 `name`에 `gear_props` 값(`UMBRELLA` 등)을 넣어 소품별 위치를 고정한다.
   - **`decor_image` 오브젝트(표시 전용, ADR-046·054~059):** 스카이라인+거리 외벽 `street_row`(30x4칸 = 480x64)·발밑 띠 `foot_strip`(30x1칸)·버스 정류장 4x2·긴 벤치 4x1·신호등·가로등·가로수·자판기 1x2·택시 승강장(택시 2x2) 등 여러 칸 그림은 `decor/{name}.png`를 별도 이미지로 로드해 `type: "decor_image"`, `name`(이미지 이름), `x/y`(그림 **왼쪽 위** 픽셀, 16의 배수), `width/height`(픽셀)로 배치한다(전체 이름·크기: `06-assets-2d.md` §1). 클라이언트는 그림 아래 가장자리 y를 depth로 써서 캐릭터(depth = 발밑 y)가 그림 앞/뒤로 지나가게 한다(가로등 뒤로 걸으면 가려짐). 예외: `foot_strip`은 depth 2(바닥), `taxi`는 `TaxiStand`가 직접 그려 움직인다(ADR-059). 충돌은 `collision` 레이어에 그림 **밑동 줄만** 칠한다(`foot_strip`은 칠하지 않음). 서버 파서(`tilemap.py`)는 `spawn/board/prop_stand` 외의 type을 무시하되, 이름이 `bench`·`bus_stop`(`SEAT_DECOR`)인 `decor_image`만 읽어 **밑동 칸**(그림 맨 아랫줄 전체, 4칸이면 4칸)을 `Tilemap.benches`로 보관한다(앉기 검증용, ADR-048·055; 테스트로 고정). `board`는 서버가 정확히 1개를 요구하지만 그림·충돌 없이 호환용으로만 남는다(ADR-055). 타일로 잘라 decor 레이어에 넣는 방식은 쓰지 않았다: 장식이 한 장의 그림이라 정렬(depth)·교체가 쉽고 타일셋에 타일이 불어나지 않는다.
-  - **차량 연출(ADR-057~059, 클라이언트 전용 장식):** `game/traffic.ts`가 위 차선(13행, 서쪽 진행)·아래 차선(15행, 동쪽 진행)에 파랑·초록 버스를 번갈아 달리게 한다. 위 차선 버스는 정류장 앞(`STOP_X`)에서 4.5초 서고, 횡단보도(13~16열·12~16행)에 캐릭터가 있으면 아직 들어가지 않은 버스는 그 앞에서 기다리며 앞차와 10px 안으로 가까워지면 멈춘다. `game/taxi.ts`의 `TaxiStand`는 승강장 택시가 가끔 나가고 돌아오게 한다. 둘 다 서버·충돌과 무관하고 `prefers-reduced-motion`이면 정지한다.
+  - **차량 연출(ADR-057~059, 클라이언트 전용 장식):** `game/traffic.ts`가 맵의 `bus_lane` 차선(강남: 위 차선 13행 서쪽 진행·아래 차선 15행 동쪽 진행)에 파랑·초록 버스를 번갈아 달리게 한다. 정류장 앞(`stop_x`)이 있는 차선의 버스는 거기서 4.5초 서고, 맵의 `crosswalk`(강남 13~16열·12~16행)에 캐릭터가 있으면 아직 들어가지 않은 버스는 그 앞에서 기다리며 앞차와 10px 안으로 가까워지면 멈춘다. `game/taxi.ts`의 `TaxiStand`는 승강장 택시가 가끔 나가고 돌아오게 한다. 둘 다 서버·충돌과 무관하고 `prefers-reduced-motion`이면 정지한다.
+  - **연출 위치 오브젝트(ADR-088, 클라이언트 전용, 서버는 무시):** 좌표·크기는 **픽셀**(16의 배수 아님). 클라이언트는 `game/mapFeatures.ts`(`parseMapFeatures`)로 읽고, **해당 오브젝트가 없으면 그 기능을 끈다**(버스·택시·횡단보도 대기·전광판 없음 = 차도 없는 맵도 가능). 값 필드는 Tiled 오브젝트 `properties`(`name`/`type`/`value` 배열)로 둔다.
+    - `billboard` (맵에 1개): `x,y` = 전광판 왼쪽 위, `width,height` = 크기(탭 판정에 쓰며 그림 크기는 `game/billboard.ts`의 116x36이라 같아야 한다). 강남: 362,2,116,36.
+    - `bus_lane` (차선당 1개, 여러 개): `y` = 버스 그림 윗변(`x`·`width`·`height`는 참고용), `properties`: `dir`(-1 서쪽·1 동쪽), `speed`(px/s), `gap_min`·`gap_max`(다음 버스까지 ms), 선택 `stop_x`(정차할 때 버스 왼쪽 x, 서쪽 진행 차선에서만 쓰며 없으면 정차 없음). 오브젝트 순서와 무관하게 y 오름차순으로 쓴다. 강남: `bus_lane_1`(y194, 서쪽, 34, 9000~17000, stop_x 296)·`bus_lane_2`(y228, 동쪽, 30, 12000~20000).
+    - `crosswalk` (1개): `x,y,width,height` = 횡단보도 영역. 버스는 이 영역의 가로 범위 앞에서 기다리고, 영역 안 칸에 캐릭터가 있으면 '사람 있음'이다. 강남: 208,192,64,80(13~16열·12~16행).
+    - `taxi_bay` (1개): `x,y,width,height` = 베이 영역(참고용), `properties.lane_front_y` = 정면 택시가 차선에 들어섰을 때의 윗변 y. 주차 자리는 `decor_image` `taxi` 오브젝트가 정하고, 택시가 오가는 차선은 `dir:-1`인 첫 `bus_lane`이다. 둘 중 하나라도 없으면 택시는 움직이지 않고 주차한 그림만 보인다. 강남: 32,144,64,48, lane_front_y 192.
+    - `place_sign` (1개, R7·ADR-094): `x,y,width,height` = 장소 이름판 **슬롯**(픽셀). 판은 이 사각형의 아래 가운데에 붙고 내용이 크면 위로 자란다(그림 크기는 `game/placeSign.ts`가 내용으로 계산). depth = 슬롯 아래 y(판 뒤 칸의 캐릭터는 가려짐). 없으면 판을 그리지 않는다. 강남: 112,64,176,80(보도 4~8행, 아래 가장자리 y144 = 벤치 윗변; 슬롯 안 장식은 옮겼다 — ADR-094). 판 최대 높이는 슬롯 높이이며 넘으면 띠·영문을 뺀다. 서버 충돌에는 보도 8행 8~16열(밑동 144px)만 추가됐다(`tools/gen_placeholder_assets.py`의 `PLACE_SIGN_RECT`·`PLACE_SIGN_BASE_TILES`).
+    - 맵 URL: `assets/manifest.ts`의 `mapUrl(template)`·`mapKey(template)` (템플릿 3종 `station_cross`·`alley_market`·`riverside_park`, 지금은 모두 `gangnam_plaza.json`).
 - 플레이어끼리는 겹칠 수 있다(플레이어 간 충돌 없음).
 - 실제 에셋으로 교체할 때는 같은 레이어·오브젝트 규칙으로 Tiled에서 맵을 다시 만든다(타일 인덱스는 에셋마다 달라지므로 맵 파일도 함께 교체).
 
@@ -148,6 +196,7 @@ weather-chat/
 - 페이지 레이아웃: 좌측 캔버스 960x640 + 우측 DOM 현황판 패널 폭 320px, 캔버스 아래 채팅 입력줄. 모달(입장·제보)과 관람 배너는 캔버스 위 오버레이.
 - **좁은 화면(뷰포트 960px 미만, ADR-034):** 내부 해상도를 정수 3배(1440x960)로 그리고(`main.ts`: 480x320 x 줌, Phaser zoom 1; `PlazaScene`: 카메라 줌 = 내부 폭/480) CSS로 폭 100%에 맞춰 줄이며 `image-rendering: auto`. 960px 이상은 줌 2(960x640, `pixelated`). 이름표·말풍선 DOM은 캔버스 표시 폭/480 배율로 위치만 맞추고 글자는 줄이지 않는다(`EntityLabels`, `game/viewScale.ts`). 모달은 `position: fixed`로 화면 전체 기준. 줌은 로드 시점의 `innerWidth`로 정한다.
 - 캐릭터(16x32)는 발밑 타일 기준으로 그리고 `depth = y`로 정렬한다.
+- **입장 흐름(ADR-085·093):** 1단계 장소 고르기 창('어디서 만날까요?', `ui/placePicker.ts`; 검색·탭 3개·지금 사람 있는 곳·이어서 들어가기) → 2단계 현관+닉네임·캐릭터 창(맨 위에 고른 장소 이름과 '바꾸기', `ui/joinModal.ts`). `?p=<place_id>`면 1단계를 건너뛰고 그 장소의 닉네임 창(모르는 id는 1단계). 같은 탭 새로고침은 모달 없이 그 탭의 마지막 장소로 재입장(sessionStorage → localStorage `wc:lastPlace` → 링크 → 강남 순). 현황판 헤더·기상청 카드·예보 창 제목은 지금 장소의 지역 이름, 광장 안에서는 현황판 위 '장소 바꾸기' 버튼으로 1단계 창을 다시 연다(연결을 닫고 같은 세션 id 로 새 장소에 다시 `join`).
 
 ### 4.3 광장 전광판과 날씨 연출 (ADR-050·052, 클라이언트 전용·에셋 없음)
 - **전광판:** 오른쪽 약국 지붕 위(월드 x362,y2, 116x36, depth 200000 — 날씨 연출보다 앞, ADR-054·064)에 `CanvasTexture`로 그린다. 5x7 숫자(2배로 확대)·8x8 아이콘(해·구름·구름많음·비·눈·체감 온도계)은 `game/billboard.ts`가 코드로 정의한 비트맵이며 외부 폰트·이미지 없음. 한 화면에 `[하늘/강수 아이콘] 기온°(노랑)  [온도계] 체감°(하늘색 #6fd8ff)`를 고정 표시한다(번갈아 바꾸지 않음, ADR-064). 체감이 반올림 기온과 같거나 없으면 기온만 가운데, `kma` 없음·`stale`·기온 null이면 `--°`. 현황판 기상청 카드의 '체감'도 같은 하늘색. 숫자 아래 글자 라벨 `기온`·`체감온도`(ADR-068·072)는 도트가 아니라 전광판 테두리 안쪽 아래 띠에 얹는 `#labels` 위 DOM 오버레이(`ui/billboardLabels.ts`, 갈무리 폰트·숫자와 같은 색, 위치는 화면 배율에 맞추고 글자는 8~11px)이며 체감이 같아 기온만 보이면 `기온`만, `--°`이면 없다. 기상청 카드도 `기온`/`체감온도` 글자를 쓴다. 전광판(사방 4px 여유)을 누르면 시간대별 예보 창(ADR-053)이 열린다.
@@ -164,6 +213,13 @@ weather-chat/
 - **효과 (`game/weatherFx.ts`):** 텍스처는 Graphics로 생성(빗줄기 1x4·1x5, 눈 2x2, 잎·먼지 2~3px, 물튐 3x1), 파티클은 고정 풀(비 180·굵은 비 최대 340·눈 90·잎 6·물튐 24 — 상한)에 정수 좌표로 그린다. 비·눈·바람 레이어별 level이 약 1.2초에 걸쳐 0↔1로 움직여 페이드 전환. 화면 톤은 전체 사각형(비 파랑 α0.2, 굵은 비 0.34, 눈 0.1 밝은 파랑). 바람이 있으면 빗줄기·눈이 기울고 잎·먼지가 가끔 가로로 지나간다. depth 10만(빌딩·캐릭터 위), interactive 아님(입력 불투과). 휴대폰·좁은 화면은 개수 65%, `prefers-reduced-motion`이면 15%·물튐·잎 없이 톤만. 탭이 숨겨지면 Phaser 루프가 멈춘다.
 - 현황판 '지금 분위기' 밑에 '광장 날씨: 비 (제보 다수)' 근거 한 줄(없으면 '맑음').
 
+### 4.4 장소 이름판 (R7, ADR-086 개정·ADR-094, 클라이언트 전용·에셋 없음)
+- **구성:** `game/placeSign.ts`(순수 레이아웃 — `layoutPlaceSign(info, measure)` → `{w,h,ops}`, ops는 `plate`·`rect`·`text` 명령, 글자 너비는 주입받은 측정 함수) · `game/placeSignDraw.ts`(Galmuri11 11px/22px로 칠하고 글자 알파를 ≥128 기준으로 이진화해 도트로 만듦, `waitForSignFont`) · `game/placeSignView.ts`(`PlaceSignView.set(info|null)`: CanvasTexture→Phaser 이미지, 슬롯 아래 가운데) · `game/placeSignDemo.ts`(`?signdemo=<키>` 최악 값 데모, 이때만 `window.__setSign(키)`와 입장 창 숨김 CSS가 생김).
+- **데이터 `PlaceSignInfo`:** `{type:'station'|'gu'|'city', text, en?, lines?: string[](노선 키, 대표 노선 먼저), prev?, next?, livingArea?, group?}`. `placeSignInfoOf(장소, 지역표)`가 장소 목록 항목(+ 서버가 줄 수 있는 `sign`)에서 만든다. 장소 정보가 없으면 `DEFAULT_PLACE_SIGN`(강남구).
+- **PlazaScene:** 맵에 `place_sign`이 있으면 `PlaceSignView`를 만들어 강남구 판(또는 데모 값)을 걸고, 씬 이벤트 `place-changed`(R8)를 들으면 `setPlaceSign(placeSignInfoOf(...))`로 바꾼다.
+- **역 판:** 판 폭 144 → 176, 한글 이름 22px 고정, 이름 2줄·칩 아랫줄·영문 2줄/생략 규칙, 노선 칩 13px(`LINE_STYLES` 표 — 공식 표기 대조 필요)·최대 3 + `+N`, 판 안 아래 이전/다음 역 띠. **구·시 판:** 폭 96/112/144/176, 색은 `ui/regionPalette.ts`(고르기 화면과 같은 정본), '서울특별시'/'경기도'.
+- **그리기 주의:** 글자 기준선은 `alphabetic`을 정수 칸에 맞춘다(`top`은 갈무리 잉크가 0.7px 위로 삐져나와 윗줄이 잘림). 영문 줄 간격 12px.
+
 ## 5. 통신 규격 (REST / WebSocket)
 
 ### 5.1 세션 식별
@@ -176,8 +232,10 @@ weather-chat/
 | Method / Path | 요청 | 응답 |
 |---|---|---|
 | `GET /api/health` | - | `200 {"status":"ok"\|"degraded","llm_provider":"mock"\|"vllm","llm":"ok"\|"down"\|"mock"}`. `mock`이면 `llm:"mock"`. `vllm`이면 `GET {VLLM_BASE_URL}/models`(타임아웃 2초)로 확인하고 결과를 **30초 캐시**(동시 호출은 락으로 1회만 확인)해 외부 감시가 자주 불러도 vLLM에 부담이 없다. LLM이 죽어도 HTTP는 **200**(`status:"degraded"`, `llm:"down"`) — 외부 감시는 본문 키워드 `"llm":"down"`/`"degraded"`로 구분하고, 앱이 죽으면 응답 자체가 없다. 내부 주소·모델명은 응답·로그에 싣지 않는다 |
-| `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
-| `GET /api/board` | - | `200 BoardSnapshot` + 읽기 전용 `player_count`(현재 입장 중 플레이어 수, 관람자 제외)·`capacity`(방 정원) — 입장 모달 '현관' 표시용(ADR-070). 두 필드는 REST에만 있고 WS의 `board`에는 없다 |
+| `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120), "place_id": str(선택, 기본 `gu-gangnam`)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
+| `GET /api/board?region=` | 쿼리 `region`(지역 코드, 생략=`SEOUL_GANGNAM`, 모르는 값 `422 invalid_region`) | `200 BoardSnapshot` + 읽기 전용 `player_count`(**그 지역 모든 방**의 플레이어 수 합계, 관람자 제외)·`capacity`(방 하나의 정원) — 입장 모달 '현관' 표시용(ADR-070). 두 필드는 REST에만 있고 WS의 `board`에는 없다 |
+| `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area}], places:[{id, kind:"gu"\|"city"\|"station", region, label}]}` — 장소 고르기(검색·탭)용 정적 목록, 격자·좌표는 싣지 않는다. `Cache-Control: public, max-age=300`. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093) |
+| `GET /api/places/summary` | - | `200 {generated_at, places:[{id, player_count}], regions:[{code, dominant_mood, player_count}]}` — 입장 화면용. 사람이 있는 장소(인원 많은 순)와, 사람이 있거나 최근 60분 분위기가 있는 지역. **기상청 값은 싣지 않는다**(호출량 보호). `PLACES_SUMMARY_CACHE_SECONDS`(30초) 캐시(ADR-091) |
 
 처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.
 
@@ -211,7 +269,7 @@ weather-chat/
 클라이언트 → 서버
 | type | 필드 | 규칙 |
 |---|---|---|
-| `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택), `color`(0~7 정수, 선택) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. `color`는 옷 색(ADR-047): 범위 밖·누락은 null=클라이언트가 닉네임 태그로 자동(ADR-035). 같은 `session_id` 재접속은 서버가 가진 현재 외형을 유지 |
+| `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택), `color`(0~7 정수, 선택), `place_id`(선택, 없으면 `gu-gangnam`) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. `color`는 옷 색(ADR-047): 범위 밖·누락은 null=클라이언트가 닉네임 태그로 자동(ADR-035). 같은 `session_id` 재접속은 서버가 가진 현재 외형을 유지 | **장소(ADR-091):** 모르는 `place_id`는 `error invalid_place`(연결 유지, 다시 `join` 가능). 같은 `session_id`가 다른 장소 방에 `join`하면 이전 방에서 자동 퇴장(이전 연결엔 `error replaced`). 전 방 합계 접속이 `TOTAL_CONNECTION_CAP`을 넘으면 `error server_busy` 후 종료(이미 접속 중인 session 재접속은 제외).
 | `sit` | `sitting`(bool, 기본 true) | 벤치에 앉기/일어나기(ADR-048). 앉기는 서버가 플레이어의 **현재 칸 바로 위가 벤치 밑동 칸**인지(`Tilemap.can_sit_at`)와 같은 칸에 이미 앉은 사람이 없는지 검증한다(칸마다 1명, 4칸 벤치·정류장은 4명). 실패하면 본인에게 `sit_rejected`. 관람자는 `invalid_message`. 앉으면 `dir`은 `down` |
 | `appearance` | `kind`(`"m"`\|`"f"`), `color`(0~7 정수) | 입장 후 외형 변경(ADR-047). 값이 잘못되면 조용히 무시. 1초에 1회(`APPEARANCE_MIN_INTERVAL_MS`), 초과 시 `appearance_rejected`. 관람자도 보낼 수 있고 승격 때 반영 |
 | `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 서버 최소 간격 100ms(클라이언트는 120ms 간격으로 전송 — 네트워크 지터 여유) (ADR-016) |
@@ -221,7 +279,7 @@ weather-chat/
 서버 → 클라이언트
 | type | 필드 | 비고 |
 |---|---|---|
-| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int`, `recent_chat: [ChatEntry]` | `Player = {session_id, nickname, x, y, dir, character, color, sitting}`(`sitting` = 벤치에 앉은 상태, ADR-048 — 스냅샷·재접속·외형 변경(`player_updated`)에도 유지, 이동하면 서버가 false로 되돌린다; `character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
+| `welcome` | `you: {session_id, nickname, role, character}`, `players: [Player]`, `board: BoardSnapshot`, `capacity: int`, `player_count: int`, `recent_chat: [ChatEntry]`, `place: {id, label, kind, region}`(ADR-091) | `Player = {session_id, nickname, x, y, dir, character, color, sitting}`(`sitting` = 벤치에 앉은 상태, ADR-048 — 스냅샷·재접속·외형 변경(`player_updated`)에도 유지, 이동하면 서버가 false로 되돌린다; `character` = `m`·`f`, `color` = 0~7 또는 null — null이면 클라이언트가 닉네임 태그로 색 변형을 정함). `role`이 `player`면 `players`에 본인 포함 |
 | `player_joined` | `player: Player` | 입장 또는 관람자 전환 시 |
 | `player_updated` | `player: Player` | 외형 변경 알림(ADR-047). player는 방 전체에, 관람자는 본인에게만. 클라이언트는 위치·이동 상태를 유지한 채 텍스처·애니메이션만 교체 |
 | `player_sat` | `session_id`, `sitting`, `x`, `y`, `dir` | 앉기/일어나기 알림(ADR-048). 방 전체에 전송. 논리 칸(x,y)은 벤치 바로 아래 칸 그대로이고 그림만 좌석 위치로 올린다 |
@@ -243,6 +301,16 @@ weather-chat/
 - 구현 메모(T5): `capacity`·`player_joined`는 입장·승격한 본인을 제외한 연결에 보낸다(본인은 `welcome`/`promoted`로 받음). 관람자의 `move`는 `error invalid_message`. `BOARD_REFRESH_SECONDS=0`이면 주기 작업을 끈다(테스트용). `report_added`로 이미 보낸 보드는 `board_updated` 비교 기준에 반영된다.
 - 같은 `session_id`로 다시 접속하면 이전 연결에 `error replaced`를 보내고 닫은 뒤, 새 연결이 그 자리(역할·위치)를 이어받는다.
 - 잘못된 JSON이나 알 수 없는 `type`은 `error invalid_message`로 응답하고 연결은 유지한다.
+- 꾸미기 옷차림 `outfit`(ADR-073, **서버 지원 2026-12-10**): `join`·`appearance`에 선택 필드 `outfit: {top, bottom, hat, bag}`(옷 키 문자열, 기본 옷·없음은 `null`)을 싣는다. 서버(`server/app/room/wardrobe.py` `normalize_outfit`)는 허용 목록(`WARDROBE_ASSETS`: 키→부위·성별, 에셋 폴더와 테스트로 동기)으로 **칸마다** 검증한다 — 모르는 키·부위 불일치·다른 성별 옷·잘못된 형식은 그 칸만 `null`(메시지 전체는 거부하지 않음). `Player.outfit`(항상 4칸 객체)을 `welcome.players`·`player_joined`·`player_updated`·`promoted.player`에 싣고, 같은 방에만 간다(관람자 변경은 본인에게만, 재접속은 서버가 가진 값 유지). `appearance`에서 `outfit`이 **없으면 기존 값 유지**(구버전 호환)하되 성별이 바뀌면 그 성별에 없는 옷은 `null`로 빠진다. `join`에 `outfit`이 없으면 전부 `null`. 클라이언트는 서버가 보낸 값을 따르고(내 것 포함, 빠르게 바꾸는 동안은 전송 대기 중이면 로컬 값 유지), 필드가 없으면 가진 값을 유지한다. 클라이언트는 `appearance`를 1.1초 간격으로 마지막 값만 보낸다(서버 1초 1회 제한). 옷 목록·키·에셋 규칙은 `docs/09-wardrobe.md`·`docs/06-assets-2d.md`.
+
+### 5.3.1 다중 방·지역별 집계 (ADR-091, `server/app/room/hub.py`)
+
+- **`RoomHub`**(`app.state.hub`): 장소 id → `RoomManager`. 처음 `join` 때 만들고(맵은 장소 `template`→`template_map_path()` 한 곳, 지금은 전부 `MAP_PATH`), 비고 나서 `ROOM_IDLE_REAP_SECONDS`가 지나면 지운다(채팅 기록도 함께 사라짐). 강남 광장(`gu-gangnam`)은 항상 유지하며 `app.state.room`이 그 방이다.
+- **지역 방송:** `POST /api/reports`의 `report_added`는 `hub.broadcast_region(region, msg)`로 **그 지역의 살아 있는 모든 방**에 간다. 60초 보드 재계산은 사람이 있는 방의 지역만, 지역당 1회 계산해 그 지역 방들에 반영한다(`hub.refresh_boards`, `RoomManager.apply_board`).
+- **SQLite `reports`:** `region_code TEXT NOT NULL DEFAULT 'SEOUL_GANGNAM'`, `place_id TEXT` + 인덱스 `idx_reports_region(region_code, created_at)`. 기동 때 옛 DB에 `ALTER TABLE … ADD COLUMN`(열이 있으면 건너뜀, 멱등). `recent_reports(limit, region)`.
+- **Redis 키:** `wc:r:{region}:kw:events`·`wc:r:{region}:mood:events`·`wc:r:{region}:prop:{PROP}`(TTL 60분+5분). 쿨다운 `wc:cooldown:{sid}`는 전 지역 공통(그대로). 기동 시 1회 옛 키(`wc:kw:events`·`wc:mood:events`·`wc:prop:*`)를 강남 키로 `RENAME`(새 키가 이미 있으면 건너뜀, TTL 유지).
+- **기상청 연결부:** 보드·하네스 호출은 `app.state.kma_for(region_code) -> KmaSnapshot | None`(= `KmaHub.current`)만 쓴다. `app.state.kma`는 `KmaHub`(꺼져 있으면 `None`). 방 입장(`RoomHub.join`)·제보(쿨다운 통과 뒤)·60초 보드 재계산 때 사람이 있는 지역에 `touch(region)`을 불러 그 격자를 수집 대상으로 깨운다(`app.state.touch_region`).
+- 하네스 호출은 `api/reports.py::_call_harness` 한 곳에 모았다. 강남 광장은 인자 없이(옛 동작), 강남의 다른 장소는 `place_label`, 강남 밖 지역은 `region`·`place_label`까지 넘긴다(ADR-089).
 
 ### 5.4 설정값 (`server/app/config.py`, 환경변수 `WC_` 접두사, `server/.env` 로드)
 | 이름 | 기본값 | 근거 |
@@ -253,8 +321,11 @@ weather-chat/
 | `VLLM_TIMEOUT_SECONDS` | `8` | |
 | `VLLM_MAX_CONCURRENCY` | `8` | ADR-036. vLLM 동시 호출 상한(`--max-num-seqs`와 같게) |
 | `VLLM_MAX_QUEUE` | `16` | ADR-036. 슬롯 대기 상한, 초과하면 즉시 폴백(`ProviderBusy`) |
-| `ROOM_CAPACITY` | `20` | ADR-007 |
+| `ROOM_CAPACITY` | `20` | ADR-007. **방(장소) 하나**의 정원 |
 | `SPECTATOR_CAPACITY` | `100` | ADR-008 |
+| `TOTAL_CONNECTION_CAP` | `300` | ADR-091. 전 방 합계 동시 접속(플레이어+관람자) 상한. 초과하면 `server_busy` |
+| `ROOM_IDLE_REAP_SECONDS` | `600` | ADR-091. 빈 방을 지우기까지 시간(강남 광장 방은 유지) |
+| `PLACES_SUMMARY_CACHE_SECONDS` | `30` | ADR-091. `GET /api/places/summary` 캐시 |
 | `PROP_WINDOW_MINUTES` | `60` | ADR-009 |
 | `PROP_MIN_DISTINCT_REPORTERS` | `2` | ADR-009 |
 | `REPORT_COOLDOWN_SECONDS` | `300` | ADR-019 |
@@ -274,6 +345,9 @@ weather-chat/
 | `KMA_REFRESH_SECONDS` | `600` | 수집 주기(0이면 주기 작업 끔). 실패 시 `interval×2^연속실패` 지수 백오프, 최대 `KMA_MAX_BACKOFF_SECONDS`(1800) |
 | `KMA_STALE_SECONDS` | `5400` | 마지막 성공이 이보다 오래되면 `stale=true`(클라이언트 '지연') |
 | `KMA_TIMEOUT_SECONDS` | `8` | |
+| `KMA_DAILY_CALL_BUDGET` | `8000` | ADR-090. 하루(KST) 실제 API 호출 상한. 80% 초과 시 비강남 격자 주기 2배(20분), 상한 도달 시 비강남 수집 중지(강남은 계속) |
+| `KMA_ACTIVE_WINDOW_SECONDS` | `1800` | ADR-090. 비강남 격자는 마지막 `touch`(사람·제보) 후 이 시간 안일 때만 수집 |
+| `KMA_MAX_CONCURRENCY` | `2` | ADR-090. 동시 기상청 호출 수 |
 | `CLIENT_DIST_PATH` | `../client/dist` | 빌드된 클라이언트 서빙(단일 출처, ADR-023). 상대 경로는 `server/` 기준. 없으면 경고 로그만 남기고 `/` 는 안내 404. 해시 번들 `/assets/index-*.js·css` 는 immutable 1년, `index.html` 은 no-cache, 그 외 `/assets/**` 는 `max-age=300` |
 
 ### 5.6 기상청 실황 수집 (`server/app/kma/`, ADR-050)
@@ -287,6 +361,7 @@ weather-chat/
 - **시간대별 예보 (ADR-053, T28):** `GET /api/kma/forecast`(보드 스냅샷은 키우지 않는다, `Cache-Control: public, max-age=60`)가 캐시된 `KmaForecast`를 돌려준다. 단기예보 `getVilageFcst`(발표 시각이 바뀔 때만 호출, `numOfRows=1000`, `totalCount`가 크면 최대 5쪽까지)의 응답을 `KmaApiProvider._memo`에 원본 items로 보관하고, `provider.forecast(now)`(네트워크 호출 없음)가 오늘·내일(KST) 1시간 칸으로 정규화한다. TMP·SKY·PTY·POP·PCP·SNO·REH·WSD·VEC + TMN/TMX. 가까운 몇 시간은 초단기예보(T1H·SKY·PTY·RN1·REH·WSD·VEC)로 덮어쓰고(`src:"ultra"`), POP·SNO는 단기 값 유지. `PCP`/`SNO` 문자열은 `parse_amount`: '강수없음'·'적설없음'·'-'→0, '1mm 미만'→0.1, '30.0~50.0mm'·'50.0mm 이상'→상한값(50.0), '2.5mm'→2.5. `KmaService`가 수집 때마다 `provider.forecast`를 호출해 메모리 + Redis `wc:kma:forecast`(TTL 6시간)에 보관하고, 응답의 `stale`은 읽는 시점에 계산한다. 실패하면 이전 값을 유지한다.
   - 응답 `KmaForecast`: `source:"기상청"`, `available`, `reason`(`disabled`=기능 꺼짐 | `pending`=수집 전 | `no_data`), `announced_at`(단기예보 발표 기준 KST ISO), `fetched_at`, `stale`, `days[]`(오늘·내일 최대 2개: `date`, `temp_min`, `temp_max`, `hours[]`). 칸 `ForecastHour`: `time`(KST 정시), `sky`, `precip`, `temp_c`, `pop`, `rain_mm`, `snow_cm`, `humidity`, `wind_speed`(m/s), `wind_dir_deg`, `src`(`short`|`ultra`). 오늘은 발표 시각 이후 칸만 있다(지난 시각 칸 없음). Mock provider도 같은 형태(오늘 0시 직전부터·내일 24칸, 내일 오후 비).
   - **클라이언트(`ui/forecastWindow.ts` + 순수 `forecastModel.ts`, `pixelDraw.ts`):** 도트 게임 메뉴 창(계단 모서리 테두리·정수 3배 캔버스·Galmuri 폰트). 열기: 전광판 클릭/탭(이전의 '현황판 기상청 카드로 스크롤'은 창의 '현황판 카드' 버튼으로 이동), 현황판 기상청 카드 '시간대별 예보' 버튼, 단축키 `F`(한글 자판 `ㄹ`·`KeyF` 포함; 입력창 포커스·다른 모달·터치·IME 중에는 무시, 창 안에서 다시 누르면 닫힘). 닫기: Esc·바깥 클릭·✕, Tab 포커스 트랩, 닫으면 이전 포커스 복귀. 탭 오늘/내일(←→), 상단 요약(최저/최고·대표 하늘·최대 강수확률), 시간별 칸(시각·하늘 아이콘 10종(해·달·구름많음·구름많음(밤)·흐림·비·소나기·눈·비/눈·?)·기온 계단 선 그래프+디더 채움·기온·강수확률 막대·강수 mm(눈은 cm)·바람 화살표 8방향+m/s), 현재 시각 칸 강조, 하단 '출처: 기상청 · 발표 HH:MM'(`stale`이면 '⚠ 업데이트 지연'). 데이터 없음·불러오기 실패는 도트 '?' 아이콘+안내+'다시 불러오기'. 밤 판정은 월별 일출·일몰 근사표(`isNightHour`). 휴대폰 ≤600px는 전체 화면 시트(시간 줄만 창 안에서 가로 스와이프), 데스크톱은 마우스 끌기 스크롤. 열림 애니메이션은 `prefers-reduced-motion`이면 끈다.
+- **다중 격자 (ADR-090, `kma/hub.py`):** `KmaHub`가 격자 (nx,ny)별 `KmaService`를 관리(같은 격자 지역은 공유, 지역→격자는 `regions.get_region`, `SEOUL_GANGNAM`은 설정 `KMA_NX/NY`). API: `current(region)`·`forecast_current(region)`·`touch(region)`·`load_cache()`·`start()`·`aclose()`, 생성은 `build_kma_hub(settings, store, clock)`(꺼짐/키 없음이면 None). 강남 격자는 늘 수집, 다른 격자는 `touch` 후 30분 안일 때만 10분 주기, 처음 touch면 즉시 1회(캐시가 있으면 먼저 보임). 캐시 키 `kma:{nx}_{ny}:latest`·`:forecast`; 기동 시 옛 `kma:latest`·`kma:forecast`가 있고 강남 새 키가 없으면 옮김. 호출량은 `KmaApiProvider.on_call`(HTTP 1번=1, 예보 쪽수 포함)로 세어 Redis `kma:calls:YYYYMMDD`(KST, TTL 2일)에 저장하고 `KMA_DAILY_CALL_BUDGET`과 비교. `GET /api/kma/forecast?region=`(생략=강남, 모르는 값 422, 응답 형태 불변). Mock은 격자별로 약간 다른 고정값(`MockKmaProvider.for_grid`, 강남은 기본값).
 - **하네스와 실황 (ADR-067, ADR-050 개정):** 기상청 실황은 **모델(제공자)에 넘기지 않는다**(제보 해석 오염 방지). `run_harness(text, hint, provider, kma)`의 `kma`(최신 `KmaSnapshot`, 없으면 `None`)는 후처리 `harness/gap.py`가 `forecast_gap`을 서버에서 계산하는 데만 쓴다. `stale`이거나 데이터가 없으면 모델이 낸 gap을 그대로 둔다. `safety_flag=true`도 손대지 않는다. 규칙 표(체감 = `feels_like_c`, 없으면 `temp_c`; 임계값은 `gap.py` 상수 `HOT_MATCH_MIN=25`·`COLD_MATCH_MAX=8`·`COLD_MUCH_MIN=17`):
 
 | 분위기 | 조건 | forecast_gap |

@@ -7,27 +7,28 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.aggregator import build_board_snapshot
-from app.api import board, health, kma, reports
+from app.api import board, health, kma, places, reports
 from app.config import Settings
 from app.harness.providers import build_provider
-from app.kma import KmaService, build_kma_provider
+from app.kma import build_kma_hub
 from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
+from app.regions import DEFAULT_PLACE_ID, all_places, get_place
 from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
-from app.room.manager import RoomManager
-from app.room.tilemap import load_tilemap
+from app.room.hub import RoomHub, load_template_maps
 from app.static import mount_client
 from app.store import SqliteReportRepo, build_realtime_store
 
 logger = logging.getLogger(__name__)
 
 
-async def _board_refresh_loop(room: RoomManager, interval: float) -> None:
+async def _board_refresh_loop(hub: RoomHub, interval: float) -> None:
     while True:
         await asyncio.sleep(interval)
         try:
-            await room.refresh_board()
+            await hub.refresh_boards()
+            hub.reap()
         except Exception:
             logger.exception("현황판 주기 갱신 실패")
 
@@ -72,56 +73,50 @@ def create_app(
         app.state.tagger = NicknameTagger(
             load_or_create_secret(settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH)
         )
-        tilemap = load_tilemap(settings.MAP_PATH)  # 규칙 위반 맵은 여기서 시작 실패
+        # 규칙 위반 맵은 여기서 시작 실패
+        tilemaps = load_template_maps({p.template for p in all_places()}, settings)
+        try:  # 지역화 이전 Redis 키를 강남 키로 1회 이전(새 키가 있으면 건너뜀)
+            moved = await app.state.store.migrate_legacy_keys()
+            if moved:
+                logger.info("옛 Redis 키 %d개를 강남 키로 이전", moved)
+        except Exception:  # Redis 가 아직 없어도 서버는 뜬다
+            logger.exception("옛 Redis 키 이전 실패")
 
-        kma_provider = build_kma_provider(settings)
-        kma = None
-        if kma_provider is not None:
-            kma = KmaService(
-                kma_provider,
-                app.state.store,
-                interval=settings.KMA_REFRESH_SECONDS,
-                max_backoff=settings.KMA_MAX_BACKOFF_SECONDS,
-                stale_seconds=settings.KMA_STALE_SECONDS,
-                clock=lambda: app.state.clock(),
-            )
+        kma = build_kma_hub(settings, app.state.store, clock=lambda: app.state.clock())
+        if kma is not None:
             await kma.load_cache()
             if settings.KMA_REFRESH_SECONDS > 0:
                 kma.start()
         app.state.kma = kma
 
-        async def board_provider() -> dict:
+        async def board_for(region: str) -> dict:
             snap = await build_board_snapshot(
                 app.state.store,
                 app.state.repo,
                 settings,
                 app.state.clock(),
-                kma.current() if kma else None,
+                app.state.kma_for(region),
+                region,
             )
             return snap.model_dump()
 
-        room = RoomManager(
-            tilemap,
-            capacity=settings.ROOM_CAPACITY,
-            spectator_capacity=settings.SPECTATOR_CAPACITY,
-            move_min_interval_ms=settings.MOVE_MIN_INTERVAL_MS,
-            chat_min_interval_ms=settings.CHAT_MIN_INTERVAL_MS,
-            board_provider=board_provider,
+        hub = RoomHub(
+            tilemaps=tilemaps,
+            settings=settings,
+            board_for=board_for,
             chat_filter=is_allowed,
             clock_ms=room_clock_ms,
             seed=room_seed,
+            on_activity=app.state.touch_region,
         )
-        app.state.room = room
+        app.state.hub = hub
+        app.state.room = hub.room_for(get_place(DEFAULT_PLACE_ID))  # 강남 광장(항상 유지)
         if isinstance(app.state.broadcaster, NullBroadcaster):  # 테스트가 주입한 것은 유지
-            app.state.broadcaster = room
+            app.state.broadcaster = hub
         refresh_task = None
-        if settings.BOARD_REFRESH_SECONDS > 0:
-            try:
-                await room.refresh_board()  # 기준값 저장
-            except Exception:  # Redis 가 아직 없어도 서버는 뜬다
-                logger.exception("현황판 기준값 저장 실패")
+        if settings.BOARD_REFRESH_SECONDS > 0:  # 방의 기준값은 첫 입장 때 정해진다
             refresh_task = asyncio.create_task(
-                _board_refresh_loop(room, settings.BOARD_REFRESH_SECONDS)
+                _board_refresh_loop(hub, settings.BOARD_REFRESH_SECONDS)
             )
         purge_task = None
         if settings.REPORT_RETENTION_DAYS > 0:  # 기동 시 1회 + 1시간마다
@@ -149,12 +144,27 @@ def create_app(
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
     app.state.settings = settings
-    app.state.kma = None  # lifespan 에서 KmaService 로 교체(비활성이면 None)
+    app.state.kma = None  # lifespan 에서 KmaHub 로 교체(비활성이면 None)
     app.state.broadcaster = NullBroadcaster()  # lifespan 에서 room manager 로 교체
     app.state.clock = lambda: int(time.time())  # 테스트에서 고정 시계로 교체
+
+    def kma_for(region_code: str):
+        """지역의 기상청 실황(KmaHub, ADR-090). 꺼져 있거나 아직 수집 전이면 None."""
+        hub = app.state.kma
+        return hub.current(region_code) if hub is not None else None
+
+    def touch_region(region_code: str) -> None:
+        """사람이 들어왔거나 제보가 온 지역의 격자를 수집 대상으로 깨운다."""
+        hub = app.state.kma
+        if hub is not None:
+            hub.touch(region_code)
+
+    app.state.kma_for = kma_for
+    app.state.touch_region = touch_region
     app.include_router(health.router)
     app.include_router(reports.router)
     app.include_router(board.router)
+    app.include_router(places.router)
     app.include_router(kma.router)
     app.include_router(room_ws.router)
     mount_client(app, settings.CLIENT_DIST_PATH)  # 마지막: API·WS 라우트가 우선

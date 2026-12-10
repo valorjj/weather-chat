@@ -121,3 +121,60 @@ def test_decor_image_objects_ignored():
     decor = {"type": "decor_image", "name": "bldg_a", "x": 7, "y": 5, "width": 160, "height": 48}
     m["layers"][2]["objects"] = _objs(BOARD, decor)
     assert parse_tilemap(m).board_tile() == (2, 2)
+
+
+def test_client_only_scene_objects_ignored():
+    """billboard·bus_lane·crosswalk·taxi_bay(ADR-088)는 클라이언트 전용:
+    16의 배수가 아닌 픽셀 좌표여도 서버는 무시한다."""
+    m = make_map()
+    extra = [
+        {
+            "id": 5,
+            "type": "billboard",
+            "name": "billboard",
+            "x": 362,
+            "y": 2,
+            "width": 116,
+            "height": 36,
+        },
+        {
+            "id": 6,
+            "type": "bus_lane",
+            "name": "bus_lane_1",
+            "x": 0,
+            "y": 194,
+            "width": 480,
+            "height": 32,
+            "properties": [{"name": "dir", "type": "int", "value": -1}],
+        },
+        {
+            "id": 7,
+            "type": "crosswalk",
+            "name": "crosswalk",
+            "x": 7,
+            "y": 5,
+            "width": 64,
+            "height": 80,
+        },
+        {
+            "id": 8,
+            "type": "taxi_bay",
+            "name": "taxi_bay",
+            "x": 33,
+            "y": 145,
+            "width": 64,
+            "height": 48,
+        },
+    ]
+    m["layers"][2]["objects"] = _objs(BOARD, *extra)
+    t = parse_tilemap(m)
+    assert t.board_tile() == (2, 2) and t.spawn_points() == [(0, 0)]
+
+
+def test_real_map_has_scene_objects_and_server_unaffected():
+    raw = json.loads(open(Settings(_env_file=None).MAP_PATH, encoding="utf-8").read())
+    types = {
+        o["type"] for layer in raw["layers"] if layer["name"] == "objects" for o in layer["objects"]
+    }
+    assert {"billboard", "bus_lane", "crosswalk", "taxi_bay"} <= types
+    assert len(parse_tilemap(raw).spawn_points()) == 8

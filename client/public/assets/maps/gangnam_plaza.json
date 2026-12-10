@@ -787,18 +787,18 @@
     0,
     0,
     0,
-    3,
-    3,
     0,
     0,
     0,
     0,
     0,
     0,
-    3,
-    3,
     0,
     0,
+    3,
+    3,
+    3,
+    3,
     0,
     3,
     3,
@@ -822,8 +822,8 @@
     0,
     0,
     0,
-    3,
-    3,
+    0,
+    0,
     0,
     0,
     0,
@@ -868,11 +868,6 @@
     0,
     3,
     3,
-    0,
-    0,
-    0,
-    0,
-    0,
     0,
     0,
     0,
@@ -880,10 +875,15 @@
     0,
     0,
     0,
-    0,
-    0,
-    0,
-    0,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
     0,
     0,
     0,
@@ -1138,13 +1138,13 @@
     3,
     3,
     3,
-    0,
     0,
     0,
     0,
     0,
     0,
-    0,
+    3,
+    3,
     0,
     0,
     0,
@@ -1595,7 +1595,7 @@
      "id": 33,
      "name": "street_tree",
      "type": "decor_image",
-     "x": 160,
+     "x": 320,
      "y": 64,
      "width": 32,
      "height": 32,
@@ -1628,8 +1628,8 @@
      "id": 36,
      "name": "bike_rack",
      "type": "decor_image",
-     "x": 240,
-     "y": 96,
+     "x": 96,
+     "y": 272,
      "width": 32,
      "height": 16,
      "rotation": 0,
@@ -1709,6 +1709,128 @@
      "y": 160,
      "width": 32,
      "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 44,
+     "name": "billboard",
+     "type": "billboard",
+     "x": 362,
+     "y": 2,
+     "width": 116,
+     "height": 36,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 45,
+     "name": "bus_lane_1",
+     "type": "bus_lane",
+     "x": 0,
+     "y": 194,
+     "width": 480,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "dir",
+       "type": "int",
+       "value": -1
+      },
+      {
+       "name": "speed",
+       "type": "int",
+       "value": 34
+      },
+      {
+       "name": "gap_min",
+       "type": "int",
+       "value": 9000
+      },
+      {
+       "name": "gap_max",
+       "type": "int",
+       "value": 17000
+      },
+      {
+       "name": "stop_x",
+       "type": "int",
+       "value": 296
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "name": "bus_lane_2",
+     "type": "bus_lane",
+     "x": 0,
+     "y": 228,
+     "width": 480,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "dir",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "speed",
+       "type": "int",
+       "value": 30
+      },
+      {
+       "name": "gap_min",
+       "type": "int",
+       "value": 12000
+      },
+      {
+       "name": "gap_max",
+       "type": "int",
+       "value": 20000
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "name": "crosswalk",
+     "type": "crosswalk",
+     "x": 208,
+     "y": 192,
+     "width": 64,
+     "height": 80,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 48,
+     "name": "taxi_bay",
+     "type": "taxi_bay",
+     "x": 32,
+     "y": 144,
+     "width": 64,
+     "height": 48,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "lane_front_y",
+       "type": "int",
+       "value": 192
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "name": "place_sign",
+     "type": "place_sign",
+     "x": 112,
+     "y": 64,
+     "width": 176,
+     "height": 80,
      "rotation": 0,
      "visible": true
     }
@@ -2329,7 +2451,7 @@
   }
  ],
  "nextlayerid": 5,
- "nextobjectid": 44,
+ "nextobjectid": 50,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

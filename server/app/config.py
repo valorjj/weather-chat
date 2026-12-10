@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     VLLM_MAX_QUEUE: int = 16  # 초과 대기는 즉시 폴백
     ROOM_CAPACITY: int = 20
     SPECTATOR_CAPACITY: int = 100
+    TOTAL_CONNECTION_CAP: int = 300  # 전 방 합계 동시 접속 상한(초과 시 server_busy, docs/10 §1.3)
+    ROOM_IDLE_REAP_SECONDS: int = 600  # 빈 방은 이 시간 뒤 정리(강남 광장은 유지)
+    PLACES_SUMMARY_CACHE_SECONDS: int = 30  # GET /api/places/summary 캐시
     PROP_WINDOW_MINUTES: int = 60
     PROP_MIN_DISTINCT_REPORTERS: int = 2
     REPORT_COOLDOWN_SECONDS: int = 300
@@ -56,6 +59,11 @@ class Settings(BaseSettings):
     KMA_MAX_BACKOFF_SECONDS: int = 1800
     KMA_STALE_SECONDS: int = 5400  # 마지막 성공이 이보다 오래되면 '지연'
     KMA_TIMEOUT_SECONDS: float = 8
+    KMA_DAILY_CALL_BUDGET: int = 8000  # 하루 호출 상한(80%↑ 비강남 20분, 상한 도달 시 중지)
+    KMA_ACTIVE_WINDOW_SECONDS: int = 1800  # 비강남 격자는 마지막 활동 후 이 시간 동안만 수집
+    KMA_MAX_CONCURRENCY: int = 2  # 동시 기상청 호출 수
+    KMA_MOCK_TEMP: float | None = None  # mock 일 때 모든 격자 기온 고정(데모·테스트용)
+    KMA_MOCK_WIND: float | None = None  # mock 일 때 모든 격자 풍속(m/s) 고정
 
     @model_validator(mode="after")
     def _validate(self) -> "Settings":

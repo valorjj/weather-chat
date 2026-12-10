@@ -1,5 +1,9 @@
 /** docs/02-architecture.md §3 / §5.2 와 1:1 */
-export type RegionCode = 'SEOUL_GANGNAM';
+/** 지역 코드: 'SEOUL_GANGNAM' 같은 SEOUL_*·GG_* (docs/10-regions.md). 표는 서버가 주는 /api/places */
+export type RegionCode = string;
+
+/** welcome.place (ADR-080). 구버전 서버에는 없다 → 강남으로 간주 */
+export interface WelcomePlace { id: string; label: string; kind: string; region: string }
 
 export type WeatherMood =
   | 'BITING_COLD' | 'CHILLY_WIND' | 'MILD_OK' | 'HOT' | 'HUMID_STUFFY'
@@ -119,6 +123,14 @@ export type Role = 'player' | 'spectator';
 /** 캐릭터 종류: 남 m · 여 f (ADR-041). 서버 허용값과 같다. */
 export type CharacterKind = 'm' | 'f';
 
+/** 꾸미기 옷차림(ADR-073): 부위별 옷 키. 기본 옷(상의·하의)·없음(모자·가방)은 null. 서버 지원은 다음 단계라 구버전 서버에는 필드가 없다 */
+export interface Outfit {
+  top: string | null;
+  bottom: string | null;
+  hat: string | null;
+  bag: string | null;
+}
+
 export interface Player {
   session_id: string;
   nickname: string;
@@ -130,6 +142,8 @@ export interface Player {
   color?: number | null;
   /** 벤치에 앉은 상태 (ADR-048). 구버전 서버는 필드가 없을 수 있다 */
   sitting?: boolean;
+  /** 꾸미기 옷차림(ADR-073). 없으면 클라이언트가 가진 값을 유지한다(구버전 서버) */
+  outfit?: Outfit | null;
 }
 
 export interface You {
@@ -144,6 +158,8 @@ export interface PostReportRequest {
   nickname: string;
   location_hint: string;
   text: string;
+  /** 없으면 서버가 강남 광장으로 (구버전 호환) */
+  place_id?: string;
 }
 
 export interface PostReportResponse {

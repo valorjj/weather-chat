@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { MAP_COLS, TILE_SIZE, decorKey } from '../assets/manifest';
+import type { LaneSpec, Rect } from './mapFeatures';
 import { prefersReducedMotion } from './weatherFx';
 
 /**
  * 차도를 지나가는 서울 시내버스 (ADR-057, 순수 장식). 파랑(간선)·초록(지선 전기버스) 그림을 번갈아 쓴다.
  * 위 차선은 왼쪽으로(그림을 뒤집음), 아래 차선은 오른쪽으로 달린다. 충돌·서버 상태와 무관하고,
  * depth는 그림 아래 가장자리 y라 횡단보도를 건너는 캐릭터와 앞뒤가 자연스럽게 정렬된다.
- * 위 차선 버스는 정류장 앞(STOP_X)에서 잠깐 서고, 횡단보도(13~16열)에 사람이 있으면 그 앞에서 기다리며,
+ * 위 차선 버스는 정류장 앞(차선의 stopX)에서 잠깐 서고, 횡단보도에 사람이 있으면 그 앞에서 기다리며,
  * 앞차와 너무 가까우면 멈춘다 (ADR-058).
  */
 
@@ -14,19 +15,17 @@ export const BUS_W = 96;
 export const BUS_H = 32;
 const WORLD_W = MAP_COLS * TILE_SIZE;
 
-/** 횡단보도 x 범위(px, 13~16열)와 정류장 앞 정차 위치(버스 왼쪽 x, 정류장 20~23열 가운데에 버스 가운데가 오도록) */
-export const CROSSWALK_X: [number, number] = [13 * TILE_SIZE, 17 * TILE_SIZE];
-export const STOP_X = 21.5 * TILE_SIZE - BUS_W / 2;
 export const DWELL_MS = 4500;
 const HOLD_MARGIN = 4;
 const FOLLOW_GAP = 10;
 
-export interface Lane { y: number; dir: 1 | -1; speed: number; gapMs: [number, number]; stopX?: number }
-/** 차도 12~16행: 위 차선(13행, 서쪽 진행)·아래 차선(15행, 동쪽 진행). y는 그림 윗변 */
-export const LANES: Lane[] = [
-  { y: 13 * TILE_SIZE - 14, dir: -1, speed: 34, gapMs: [9000, 17000], stopX: STOP_X },
-  { y: 15 * TILE_SIZE - 12, dir: 1, speed: 30, gapMs: [12000, 20000] },
-];
+/** 차선 사양은 맵의 bus_lane 오브젝트에서 온다(mapFeatures.ts, ADR-088) */
+export type Lane = LaneSpec;
+
+/** 횡단보도 사각형 → 가로 범위 [왼쪽 x, 오른쪽 x) */
+export function crosswalkSpan(r: Rect | null): [number, number] | null {
+  return r ? [r.x, r.x + r.w] : null;
+}
 
 /** 버스가 화면 밖에서 시작하는 x(왼쪽 윗변 기준) */
 export function startX(dir: 1 | -1): number {
@@ -44,11 +43,11 @@ export function nextGap(lane: Lane, r: number): number {
 }
 
 /** 횡단보도에 사람이 있어 아직 들어가지 않은 버스는 그 앞에서 기다린다. step = 이번 프레임에 가는 px(부호 포함) */
-export function crosswalkHold(x: number, dir: 1 | -1, step: number, busy: boolean): boolean {
-  if (!busy) return false;
-  if (dir === -1) return x > CROSSWALK_X[1] && x + step <= CROSSWALK_X[1] + HOLD_MARGIN;
+export function crosswalkHold(x: number, dir: 1 | -1, step: number, busy: boolean, span: [number, number] | null): boolean {
+  if (!busy || !span) return false;
+  if (dir === -1) return x > span[1] && x + step <= span[1] + HOLD_MARGIN;
   const front = x + BUS_W;
-  return front < CROSSWALK_X[0] && front + step >= CROSSWALK_X[0] - HOLD_MARGIN;
+  return front < span[0] && front + step >= span[0] - HOLD_MARGIN;
 }
 
 /** 앞차(같은 진행 방향으로 앞선 차)와 너무 가까우면 기다린다. leadX는 앞차 왼쪽 x(없으면 null), w·leadW는 차 폭 */
@@ -75,13 +74,13 @@ export class Traffic {
     return this.running.filter((r) => r.lane.dir === -1).map((r) => ({ x: r.img.x, w: BUS_W }));
   }
 
-  constructor(private scene: Phaser.Scene) {
-    this.wait = LANES.map((l, i) => (i === 0 ? 2500 : 6000) + nextGap(l, Math.random()) * 0.2);
+  constructor(private scene: Phaser.Scene, private lanes: readonly Lane[] = [], private crosswalk: [number, number] | null = null) {
+    this.wait = lanes.map((l, i) => (i === 0 ? 2500 : 6000) + nextGap(l, Math.random()) * 0.2);
   }
 
   update(delta: number, crosswalkBusy = false): void {
     if (this.reduced) return; // 움직임 줄이기: 버스를 달리게 하지 않는다
-    LANES.forEach((lane, i) => {
+    this.lanes.forEach((lane, i) => {
       this.wait[i] -= delta;
       if (this.wait[i] <= 0) {
         this.spawn(lane);
@@ -102,7 +101,7 @@ export class Traffic {
           if (o.x < img.x && (leadX === null || o.x + o.w > leadX + BUS_W)) { leadX = o.x; leadW = o.w; }
         }
       }
-      if (!(crosswalkHold(img.x, lane.dir, step, crosswalkBusy) || followHold(img.x, lane.dir, leadX, BUS_W, leadW))) {
+      if (!(crosswalkHold(img.x, lane.dir, step, crosswalkBusy, this.crosswalk) || followHold(img.x, lane.dir, leadX, BUS_W, leadW))) {
         img.x += step;
         if (lane.stopX !== undefined && !r.dwelled && lane.dir === -1 && img.x <= lane.stopX) {
           img.x = lane.stopX;

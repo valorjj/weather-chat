@@ -1,6 +1,7 @@
 import type {
   BoardResponse, CooldownResponse, KmaForecast, PostReportRequest, PostReportResponse,
 } from '../protocol';
+import { getCurrentPlace, type PlacesSummary, type PlacesTable } from './places';
 import { getSessionId } from './session';
 
 export class ApiError extends Error {
@@ -25,17 +26,32 @@ async function request<T>(path: string, init: RequestInit = {}, fetchImpl: typeo
 }
 
 export function postReport(req: PostReportRequest, fetchImpl?: typeof fetch): Promise<PostReportResponse> {
+  const place = getCurrentPlace()?.place.id; // 지금 있는 장소의 지역으로 집계된다. 아직 모르면 서버 기본(강남)
+  const body = req.place_id || !place ? req : { ...req, place_id: place };
   return request<PostReportResponse>(
     '/api/reports',
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) },
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
     fetchImpl,
   );
 }
 
-export function getBoard(fetchImpl?: typeof fetch): Promise<BoardResponse> {
-  return request<BoardResponse>('/api/board', {}, fetchImpl);
+const regionQuery = (region?: string): string => (region ? `?region=${encodeURIComponent(region)}` : '');
+
+/** region 생략 시 지금 있는 장소의 지역(아직 모르면 서버 기본 강남) */
+export function getBoard(fetchImpl?: typeof fetch, region: string | undefined = getCurrentPlace()?.place.region): Promise<BoardResponse> {
+  return request<BoardResponse>(`/api/board${regionQuery(region)}`, {}, fetchImpl);
 }
 
-export function getKmaForecast(fetchImpl?: typeof fetch): Promise<KmaForecast> {
-  return request<KmaForecast>('/api/kma/forecast', {}, fetchImpl);
+export function getKmaForecast(fetchImpl?: typeof fetch, region: string | undefined = getCurrentPlace()?.place.region): Promise<KmaForecast> {
+  return request<KmaForecast>(`/api/kma/forecast${regionQuery(region)}`, {}, fetchImpl);
+}
+
+/** 고르기 화면용 지역·장소 목록 (정적, 5분 캐시) */
+export function getPlaces(fetchImpl?: typeof fetch): Promise<PlacesTable> {
+  return request<PlacesTable>('/api/places', {}, fetchImpl);
+}
+
+/** 사람 있는 장소·지역 분위기 (30초 캐시) */
+export function getPlacesSummary(fetchImpl?: typeof fetch): Promise<PlacesSummary> {
+  return request<PlacesSummary>('/api/places/summary', {}, fetchImpl);
 }

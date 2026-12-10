@@ -5,6 +5,8 @@
   uv run --directory server python ../tools/demo_server.py   # 데모 서버 (fake Redis·mock LLM·임시 SQLite)
   python3 tools/demo_server.py --seed                        # 실행 중인 데모 서버에 서로 다른 세션으로 제보 주입
   python3 tools/demo_server.py --seed rain|heavy|snow|wind   # 날씨 연출 확인용: 그 날씨 제보 3건 주입 (ADR-052, 60분 안에 쌓이면 다수)
+  DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10 uv run ...              # 기상청 mock 값 고정(모든 격자, 체감 -31°)
+  DEMO_KMA_REAL=1 uv run ...                                 # 실제 기상청 API 사용(기본은 mock — 호출 안 함)
 클라이언트: WC_DEV_BACKEND=127.0.0.1:8081 npm --prefix client run dev -- --port 5174
 mock 제공자에 없는 규칙(얇은 겉옷·마스크)은 이 스크립트 안에서만 덧붙이며 server/ 코드는 바꾸지 않는다.
 """
@@ -46,6 +48,18 @@ def seed(scenario=None) -> None:
         print(nick, "->", body["result"]["gear_props"], "fallback" if body["is_fallback"] else "")
 
 
+def kma_env() -> dict[str, str]:
+    """데모의 기상청 환경 변수. 기본은 mock(실제 API 호출 없음, 지역을 옮길 때마다 격자 호출이 생기므로)."""
+    if os.environ.get("DEMO_KMA_REAL"):
+        return {}
+    env = {"WC_KMA_PROVIDER": "mock"}
+    if os.environ.get("DEMO_KMA_TEMP"):  # 전광판 긴 숫자 확인용: DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10
+        env["WC_KMA_MOCK_TEMP"] = os.environ["DEMO_KMA_TEMP"]
+    if os.environ.get("DEMO_KMA_WIND"):
+        env["WC_KMA_MOCK_WIND"] = os.environ["DEMO_KMA_WIND"]
+    return env
+
+
 def serve() -> None:
     tmp = tempfile.mkdtemp(prefix="wc_demo_")
     os.environ.update({
@@ -54,13 +68,7 @@ def serve() -> None:
         "WC_CLIENT_DIST_PATH": f"{tmp}/none",
     })
     sys.path.insert(0, os.getcwd())  # server/ 에서 실행해야 app 패키지를 찾는다
-    if os.environ.get("DEMO_KMA_TEMP"):  # 전광판 긴 숫자 확인용: DEMO_KMA_TEMP=-12 DEMO_KMA_WIND=9
-        from app.kma import provider as kp
-
-        os.environ["WC_KMA_PROVIDER"] = "mock"
-        kp.MockKmaProvider.__init__.__defaults__ = (
-            float(os.environ["DEMO_KMA_TEMP"]), float(os.environ.get("DEMO_KMA_WIND", "4")), 55,
-        )
+    os.environ.update(kma_env())
     from app.harness.providers import mock
 
     mock._RULES.extend([
@@ -70,6 +78,7 @@ def serve() -> None:
     ])
     mock._RULES.insert(0, mock._RULES.pop())  # 폭우를 '비'보다 먼저 판정
     import uvicorn
+
     from app.main import create_app
 
     uvicorn.run(create_app(), host="127.0.0.1", port=PORT)

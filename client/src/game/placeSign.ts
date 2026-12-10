@@ -1,0 +1,353 @@
+/**
+ * 장소 이름판 레이아웃 (R7, ADR-086·087, docs/10-regions.md §4.3).
+ * 입력 = 장소의 sign 데이터, 출력 = 판 크기와 그리기 명령(사각형·글자) 목록. 글자 너비는 측정 함수를 주입받아
+ * 폰트 없이도(vitest) 계산·검증할 수 있다. 실제로 캔버스에 칠하는 일은 placeSignDraw.ts가 한다.
+ *
+ * 규칙 요약
+ *  - 한글 이름은 항상 11px × 2(=22px). 넘쳐도 글자를 줄이지 않고 폭 단계(144 → 176) → 이름 2줄 → 칩 줄 분리 순으로 푼다.
+ *  - 영문은 11px(갈무리 기준 크기)로 판 폭에 맞춰 최대 2줄까지 줄바꿈, 그래도 안 들어가면 영문 줄을 생략한다.
+ *  - 모든 좌표는 정수 픽셀. 판 크기는 내용에 따라 정해지고, 장면에서는 슬롯 아래 가운데에 붙는다.
+ *  - 실제 역 표지의 판 색·서체·로고와 구청 CI 색은 쓰지 않는다.
+ */
+
+import { AREA_PALETTE, areaKeyOf } from '../ui/regionPalette';
+import type { PlaceInfo, RegionInfo } from '../net/places';
+
+export type Measure = (text: string, px: number) => number;
+
+export type LivingArea = 'downtown' | 'ne' | 'nw' | 'sw' | 'se';
+
+/** 장소의 sign 데이터(regions.json `sign` + 지역 정보). 노선은 LINE_STYLES의 키 목록, 대표 노선이 맨 앞 */
+export interface PlaceSignInfo {
+  type: 'station' | 'gu' | 'city';
+  text: string;
+  en?: string;
+  lines?: string[];
+  prev?: string;
+  next?: string;
+  /** 구 표지 색(서울 생활권). 경기 시는 null */
+  livingArea?: LivingArea | null;
+  group?: 'seoul' | 'gyeonggi';
+}
+
+/** 장소 정보가 없을 때(옛 서버·옛 링크)의 기본 판: 강남구 (ADR-085 호환) */
+export const DEFAULT_PLACE_SIGN: PlaceSignInfo = { type: 'gu', text: '강남구', group: 'seoul', livingArea: 'se' };
+
+export const NAME_PX = 22; // 한글 이름: 갈무리 11px의 2배
+export const SMALL_PX = 11; // 영문·작은 글씨·칩 글자: 갈무리 기준 크기
+export const STATION_STEPS = [144, 176] as const;
+export const AREA_STEPS = [96, 112, 144, 176] as const;
+export const EN_LINE = 12; // 영문 줄 간격: 11px 글자 + 내림 글자(g, y) 1px
+export const CHIP = 13; // 노선 칩 한 변(글자 11px + 둘레 1px)
+export const MAX_CHIPS = 3;
+
+const BORDER = 2;
+const PAD_X = 4;
+const PAD_Y = 3;
+const GAP = 4; // 이름과 칩 사이
+const CHIP_GAP = 2;
+const BAND_H = 13;
+
+/** 노선 칩 표. 색은 지도 앱들이 길 안내에 쓰는 공용 색 — **운영 기관 공식 표기와 대조 필요**(ADR-086). */
+export const LINE_STYLES: Record<string, { label: string; color: string }> = {
+  '1': { label: '1', color: '#0052A4' },
+  '2': { label: '2', color: '#00A84D' },
+  '3': { label: '3', color: '#EF7C1C' },
+  '4': { label: '4', color: '#00A5DE' },
+  '5': { label: '5', color: '#996CAC' },
+  '6': { label: '6', color: '#CD7C2F' },
+  '7': { label: '7', color: '#747F00' },
+  '8': { label: '8', color: '#E6186C' },
+  '9': { label: '9', color: '#BDB092' },
+  신분당: { label: '신', color: '#D4003B' },
+  수인분당: { label: '수', color: '#F5A200' },
+  경의중앙: { label: '경', color: '#77C4A3' },
+  공항철도: { label: '공', color: '#0090D2' },
+  경춘: { label: '춘', color: '#0C8E72' },
+  경강: { label: '강', color: '#003DA5' },
+  서해: { label: '서', color: '#81A914' },
+  신림: { label: '림', color: '#6789CA' },
+  우이신설: { label: '우', color: '#B0CE18' },
+  의정부: { label: '의', color: '#FDA600' },
+  용인에버라인: { label: '용', color: '#509F22' },
+  김포골드: { label: '김', color: '#A17800' },
+  인천1: { label: '인', color: '#7CA8D5' },
+  'GTX-A': { label: 'A', color: '#9A6292' },
+};
+const UNKNOWN_LINE = '#7a8190';
+
+const STATION = { border: '#3b414d', fill: '#f7f8fa', ink: '#2a2f3a', sub: '#5a6272', band: '#dde1e8', chipEdge: '#2a2f3a', plus: '#5a6272' };
+
+export type DrawOp =
+  | { op: 'plate'; x: number; y: number; w: number; h: number; border: string; fill: string; edge: number; corner: number }
+  | { op: 'rect'; x: number; y: number; w: number; h: number; color: string }
+  | { op: 'text'; x: number; y: number; w: number; px: number; text: string; color: string };
+
+export interface SignLayout {
+  kind: 'station' | 'area';
+  w: number;
+  h: number;
+  ops: DrawOp[];
+}
+
+export const hexLuma = (hex: string): number => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
+
+export const mixHex = (a: string, b: string, t: number): string => {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+};
+
+export interface ChipSpec { label: string; color: string; light: boolean }
+
+/** 노선 키 목록 → 보여 줄 칩(최대 3) + 남은 개수 */
+export function chipsFor(lines: readonly string[] | undefined): { chips: ChipSpec[]; more: number } {
+  const all = lines ?? [];
+  const chips = all.slice(0, MAX_CHIPS).map((k) => {
+    const s = LINE_STYLES[k] ?? { label: k.slice(0, 1) || '?', color: UNKNOWN_LINE };
+    return { label: s.label, color: s.color, light: hexLuma(s.color) > 0.62 };
+  });
+  return { chips, more: Math.max(0, all.length - MAX_CHIPS) };
+}
+
+/** 이름을 두 줄로: 가장 넓은 줄이 가장 좁아지는 자리에서 자른다('('가 있으면 그 앞에서 우선) */
+export function splitName(text: string, measure: Measure, px = NAME_PX): [string, string] | null {
+  const chars = [...text];
+  if (chars.length < 2) return null;
+  const paren = chars.indexOf('(');
+  if (paren > 0) return [chars.slice(0, paren).join(''), chars.slice(paren).join('')];
+  let best: [string, string] | null = null;
+  let bestW = Infinity;
+  for (let i = 1; i < chars.length; i++) {
+    const a = chars.slice(0, i).join(''), b = chars.slice(i).join('');
+    const w = Math.max(measure(a, px), measure(b, px));
+    if (w <= bestW) { bestW = w; best = [a, b]; } // 같으면 윗줄을 더 길게
+  }
+  return best;
+}
+
+/** 단어 단위 줄바꿈. 한 단어가 폭보다 길면 null */
+export function wrapWords(text: string, maxW: number, measure: Measure, px = SMALL_PX): string[] | null {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if (measure(w, px) > maxW) return null;
+    const t = cur ? `${cur} ${w}` : w;
+    if (measure(t, px) <= maxW) cur = t;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** 폭을 넘는 글자는 끝을 '…'로 줄인다(이전·다음 역 띠 전용) */
+export function ellipsize(text: string, maxW: number, measure: Measure, px = SMALL_PX): string {
+  if (measure(text, px) <= maxW) return text;
+  const chars = [...text];
+  while (chars.length > 1 && measure(`${chars.join('')}…`, px) > maxW) chars.pop();
+  return `${chars.join('')}…`;
+}
+
+const chipsWidth = (n: number, more: number, measure: Measure): number =>
+  n === 0 ? 0 : n * CHIP + (n - 1) * CHIP_GAP + (more > 0 ? CHIP_GAP + measure(`+${more}`, SMALL_PX) : 0);
+
+interface NamePlan { lines: string[]; chipsInline: boolean; step: number }
+
+function planName(text: string, cw: number, measure: Measure): NamePlan | null {
+  const withChips = cw > 0 ? GAP + cw : 0;
+  const inner = (s: number) => s - 2 * (BORDER + PAD_X);
+  const one = measure(text, NAME_PX);
+  for (const s of STATION_STEPS) if (one + withChips <= inner(s)) return { lines: [text], chipsInline: true, step: s };
+  const two = splitName(text, measure);
+  if (two) {
+    for (const s of STATION_STEPS) {
+      if (measure(two[0], NAME_PX) <= inner(s) && measure(two[1], NAME_PX) + withChips <= inner(s)) return { lines: two, chipsInline: true, step: s };
+    }
+    // 칩이 이름 줄에 안 들어가면 칩만 아랫줄로
+    const wide = STATION_STEPS[STATION_STEPS.length - 1];
+    if (measure(two[0], NAME_PX) <= inner(wide) && measure(two[1], NAME_PX) <= inner(wide) && cw <= inner(wide)) return { lines: two, chipsInline: false, step: wide };
+  }
+  return null;
+}
+
+interface StationParts { band: boolean; en: boolean }
+
+function stationLayout(info: PlaceSignInfo, measure: Measure, parts: StationParts): SignLayout {
+  const { chips, more } = chipsFor(info.lines);
+  const cw = chipsWidth(chips.length, more, measure);
+  // 어떤 규칙으로도 이름이 안 들어가면(비정상 데이터) 가장 넓은 판에 두 줄로 두고 칩은 아랫줄
+  const plan = planName(info.text, cw, measure) ?? {
+    lines: splitName(info.text, measure) ?? [info.text], chipsInline: false, step: STATION_STEPS[STATION_STEPS.length - 1],
+  };
+  const w = plan.step;
+  const inner = w - 2 * (BORDER + PAD_X);
+  const left = BORDER + PAD_X;
+  const ops: DrawOp[] = [];
+  let y = BORDER + PAD_Y;
+
+  const chipOps = (x: number, cy: number): DrawOp[] => {
+    const out: DrawOp[] = [];
+    let cx = x;
+    for (const c of chips) {
+      if (c.light) out.push({ op: 'rect', x: cx, y: cy, w: CHIP, h: CHIP, color: STATION.chipEdge }, { op: 'rect', x: cx + 1, y: cy + 1, w: CHIP - 2, h: CHIP - 2, color: c.color });
+      else out.push({ op: 'rect', x: cx + 1, y: cy, w: CHIP - 2, h: CHIP, color: c.color }, { op: 'rect', x: cx, y: cy + 1, w: CHIP, h: CHIP - 2, color: c.color });
+      out.push({ op: 'text', x: cx + 1, y: cy + 1, w: SMALL_PX, px: SMALL_PX, text: c.label, color: c.light ? STATION.ink : '#ffffff' });
+      cx += CHIP + CHIP_GAP;
+    }
+    if (more > 0) out.push({ op: 'text', x: cx, y: cy + 1, w: measure(`+${more}`, SMALL_PX), px: SMALL_PX, text: `+${more}`, color: STATION.plus });
+    return out;
+  };
+
+  plan.lines.forEach((line, i) => {
+    const last = i === plan.lines.length - 1;
+    const lw = measure(line, NAME_PX);
+    const group = last && plan.chipsInline && cw > 0 ? lw + GAP + cw : lw;
+    const gx = left + Math.floor((inner - group) / 2);
+    ops.push({ op: 'text', x: gx, y, w: lw, px: NAME_PX, text: line, color: STATION.ink });
+    if (last && plan.chipsInline && cw > 0) ops.push(...chipOps(gx + lw + GAP, y + Math.floor((NAME_PX - CHIP) / 2)));
+    y += NAME_PX;
+  });
+  if (!plan.chipsInline && cw > 0) {
+    y += 2;
+    ops.push(...chipOps(left + Math.floor((inner - cw) / 2), y));
+    y += CHIP;
+  }
+
+  if (info.en && parts.en) {
+    const lines = wrapWords(info.en, inner, measure);
+    if (lines && lines.length <= 2) {
+      y += 2;
+      for (const t of lines) {
+        const tw = measure(t, SMALL_PX);
+        ops.push({ op: 'text', x: left + Math.floor((inner - tw) / 2), y, w: tw, px: SMALL_PX, text: t, color: STATION.sub });
+        y += EN_LINE;
+      }
+    }
+  }
+
+  if (parts.band && (info.prev || info.next)) {
+    y += 3;
+    ops.push({ op: 'rect', x: left, y, w: inner, h: BAND_H, color: STATION.band });
+    const room = inner - 4; // 띠 안 좌우 2px 여백
+    const mw = (t: string) => measure(t, SMALL_PX);
+    const AR = mw('← '); // 화살표 부분 너비(← 와 → 는 같은 폭)
+    const fitName = (name: string, maxW: number): string => ellipsize(name, Math.max(maxW - AR, SMALL_PX * 2), measure);
+    const half = Math.floor((room - 8) / 2);
+    let pn = info.prev ?? '';
+    let nn = info.next ?? '';
+    const total = () => (pn ? AR + mw(pn) : 0) + (nn ? AR + mw(nn) : 0) + (pn && nn ? 8 : 0);
+    if (total() > room) {
+      // 둘 다 있으면 더 긴 쪽부터 줄이고, 그래도 넘치면 둘을 반씩
+      if (pn && nn) {
+        if (mw(pn) >= mw(nn)) pn = fitName(pn, room - 8 - (AR + mw(nn))); else nn = fitName(nn, room - 8 - (AR + mw(pn)));
+        if (total() > room) { pn = fitName(pn, half); nn = fitName(nn, half); }
+      } else if (pn) pn = fitName(pn, room); else nn = fitName(nn, room);
+    }
+    const p = pn ? `← ${pn}` : '';
+    const n = nn ? `${nn} →` : '';
+    if (p) ops.push({ op: 'text', x: left + 2, y: y + 1, w: mw(p), px: SMALL_PX, text: p, color: STATION.ink });
+    if (n) ops.push({ op: 'text', x: left + inner - 2 - mw(n), y: y + 1, w: mw(n), px: SMALL_PX, text: n, color: STATION.ink });
+    y += BAND_H;
+  }
+
+  const h = y + PAD_Y + BORDER;
+  ops.unshift({ op: 'plate', x: 0, y: 0, w, h, border: STATION.border, fill: STATION.fill, edge: BORDER, corner: 2 });
+  return { kind: 'station', w, h, ops };
+}
+
+/**
+ * 역 판. maxH(슬롯 높이)를 넘으면 덜 중요한 것부터 뺀다: 이전·다음 역 띠 → 영문 줄. 한글 이름·칩은 끝까지 지킨다.
+ * (최악 '동대문역사문화공원'+영문 2줄은 띠를 빼야 슬롯 80px에 들어간다 — 판이 외벽을 가리지 않게)
+ */
+export function layoutStationSign(info: PlaceSignInfo, measure: Measure, maxH = Infinity): SignLayout {
+  for (const parts of [{ band: true, en: true }, { band: false, en: true }, { band: false, en: false }]) {
+    const l = stationLayout(info, measure, parts);
+    if (l.h <= maxH) return l;
+  }
+  return stationLayout(info, measure, { band: false, en: false });
+}
+
+/** 구·시 표지: 동네 입구 표지석 느낌 — 생활권 색 몸통, 밝은 안쪽 선, 어두운 받침 */
+export function layoutAreaSign(info: PlaceSignInfo, measure: Measure): SignLayout {
+  // 색은 장소 고르기 화면과 같은 한 표(ui/regionPalette.ts, ADR-087): 면 = bg, 글자 = fg
+  const gg = info.group === 'gyeonggi' || info.type === 'city' || !info.livingArea;
+  const pal = AREA_PALETTE[gg ? 'gyeonggi' : info.livingArea!];
+  const small = info.type === 'city' || info.group === 'gyeonggi' ? '경기도' : '서울특별시';
+  const margin = 2 * (BORDER + 6);
+  const maxStep = AREA_STEPS[AREA_STEPS.length - 1];
+  const need = (ls: string[]) => Math.max(...ls.map((t) => measure(t, NAME_PX)), measure(small, SMALL_PX)) + margin;
+  let lines = [info.text];
+  if (need(lines) > maxStep) lines = splitName(info.text, measure) ?? lines;
+  const w: number = AREA_STEPS.find((s) => s >= need(lines)) ?? maxStep;
+  const BASE_H = 4;
+  const bodyH = BORDER + 5 + lines.length * NAME_PX + 3 + SMALL_PX + 5 + BORDER;
+  const ops: DrawOp[] = [];
+  const dark = mixHex(pal.bg, '#000000', 0.5);
+  ops.push({ op: 'plate', x: 0, y: 0, w, h: bodyH, border: dark, fill: pal.bg, edge: BORDER, corner: 3 });
+  // 안쪽 새김 선(표지석 느낌): 면보다 살짝 어두운 줄
+  const line = mixHex(pal.bg, pal.fg, 0.35);
+  const ix = BORDER + 2, iy = BORDER + 2, iw = w - 2 * ix, ih = bodyH - 2 * iy;
+  ops.push({ op: 'rect', x: ix, y: iy, w: iw, h: 1, color: line }, { op: 'rect', x: ix, y: iy + ih - 1, w: iw, h: 1, color: line },
+    { op: 'rect', x: ix, y: iy, w: 1, h: ih, color: line }, { op: 'rect', x: ix + iw - 1, y: iy, w: 1, h: ih, color: line });
+  let y = BORDER + 5;
+  for (const t of lines) {
+    const tw = measure(t, NAME_PX);
+    ops.push({ op: 'text', x: Math.floor((w - tw) / 2), y, w: tw, px: NAME_PX, text: t, color: pal.fg });
+    y += NAME_PX;
+  }
+  y += 3;
+  const sw = measure(small, SMALL_PX);
+  ops.push({ op: 'text', x: Math.floor((w - sw) / 2), y, w: sw, px: SMALL_PX, text: small, color: pal.fg });
+  ops.push({ op: 'rect', x: 2, y: bodyH, w: w - 4, h: BASE_H, color: dark });
+  return { kind: 'area', w, h: bodyH + BASE_H, ops };
+}
+
+/** 장소 목록의 한 장소 → 이름판 데이터. 서버가 `sign`(en·노선·이전/다음 역)을 주면 그대로 쓰고, 없으면 이름만으로 만든다 */
+export function placeSignInfoOf(
+  place: (PlaceInfo & { sign?: Partial<PlaceSignInfo> }) | null | undefined,
+  regions: readonly RegionInfo[],
+): PlaceSignInfo {
+  if (!place) return DEFAULT_PLACE_SIGN;
+  const region = regions.find((r) => r.code === place.region) ?? null;
+  const key = areaKeyOf(region);
+  const type = place.kind === 'station' || place.kind === 'city' ? place.kind : 'gu';
+  const sign = place.sign ?? {};
+  return {
+    type,
+    text: sign.text ?? place.label,
+    ...(sign.en ? { en: sign.en } : {}),
+    ...(sign.lines ? { lines: sign.lines } : {}),
+    ...(sign.prev ? { prev: sign.prev } : {}),
+    ...(sign.next ? { next: sign.next } : {}),
+    group: key === 'gyeonggi' ? 'gyeonggi' : 'seoul',
+    livingArea: key === 'gyeonggi' ? null : key,
+  };
+}
+
+export function layoutPlaceSign(info: PlaceSignInfo, measure: Measure, maxH = Infinity): SignLayout {
+  return info.type === 'station' ? layoutStationSign(info, measure, maxH) : layoutAreaSign(info, measure);
+}
+
+/** 계단 모서리: 줄(y)마다 왼쪽·오른쪽을 안으로 들이는 칸 수. corner=2 → [2,1], 3 → [3,1,1] */
+export function cornerInsets(corner: number): number[] {
+  if (corner <= 0) return [];
+  if (corner === 1) return [1];
+  if (corner === 2) return [2, 1];
+  return [3, 1, 1];
+}
+
+/** 둥근(계단 모서리) 사각형을 줄 단위 사각형 목록으로. 위·아래 모서리 모두 */
+export function roundedRuns(w: number, h: number, corner: number): { x: number; y: number; w: number; h: number }[] {
+  const ins = cornerInsets(corner);
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  for (let y = 0; y < h; y++) {
+    const fromEdge = Math.min(y, h - 1 - y);
+    const i = fromEdge < ins.length ? ins[fromEdge] : 0;
+    out.push({ x: i, y, w: w - 2 * i, h: 1 });
+  }
+  return out;
+}

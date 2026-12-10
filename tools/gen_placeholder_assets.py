@@ -196,6 +196,22 @@ TAXI_BAY_COLS = range(2, 6)
 TAXI_BAY_ROWS = range(9, 12)
 BUILDING_ROWS = 4  # 0~3행 거리 외벽(맨 위 1행은 스카이라인, ADR-054)
 
+# 클라이언트 연출 위치 오브젝트(ADR-088, 02-architecture §4.1). 좌표·크기는 모두 픽셀이고 16의 배수일 필요 없다.
+BILLBOARD_RECT = (362, 2, 116, 36)  # 전광판: 약국 지붕 위(x, y, w, h)
+# 버스 차선: (이름, 그림 윗변 y, 진행 방향 -1=서쪽·1=동쪽, 속도 px/s, 다음 버스까지 ms 최소·최대, 정차 위치 = 버스 왼쪽 x 또는 None)
+BUS_LANES = [
+    ("bus_lane_1", 13 * 16 - 14, -1, 34, 9000, 17000, int(21.5 * 16 - 48)),  # 위 차선: 정류장(20~23열) 앞에 선다
+    ("bus_lane_2", 15 * 16 - 12, 1, 30, 12000, 20000, None),
+]
+# 장소 이름판 슬롯(R7, ADR-094): 판은 이 사각형의 아래 가운데에 붙는다(내용이 크면 위로 자람, 최대 높이 80 = 외벽 아래 4행 윗변 y64 ~ 벤치 윗변 y144).
+# 슬롯 안에 있던 장식(자전거 거치대 15,6와 10열 가로수)은 다른 빈칸으로 옮겼다 → 판이 기존 장식을 가리지 않는다. 외벽(0~3행)도 가리지 않는다.
+# 통행 규칙: 판 밑동 줄(8행 8~16열 = 가운데 144px)만 통과 불가, 176px 판의 양끝 16px은 걸어 들어가면 판 뒤로 가려진다(벤치·가로수와 같은 depth 규칙).
+PLACE_SIGN_RECT = (7 * 16, 64, 11 * 16, 80)
+PLACE_SIGN_BASE_TILES = [(x, 8) for x in range(8, 17)]
+CROSSWALK_RECT = (13 * 16, 12 * 16, 4 * 16, 5 * 16)  # 횡단보도: 13~16열·12~16행
+TAXI_BAY_RECT = (2 * 16, 9 * 16, 4 * 16, 3 * 16)  # 택시 베이: 2~5열·9~11행. 자리(taxi decor_image)는 따로 있다
+TAXI_BAY_LANE_FRONT_Y = 12 * 16  # 정면 택시가 차선에 들어섰을 때의 윗변 y
+
 # 여러 칸 장식 그림(decor_image 오브젝트): (이름, 왼쪽 위 칸 x, y, 가로 칸, 세로 칸, 막을 칸 = 그림 아래쪽 줄들(밑동)의 행 수)
 # 오브젝트 x·y는 왼쪽 위 픽셀이며 depth는 그림 아래 가장자리 y로 정렬한다. 밑동만 충돌이고 위쪽 칸은 걸어 들어가면 그림 뒤로 가려진다.
 DECOR_IMAGES = [
@@ -210,9 +226,9 @@ DECOR_IMAGES = [
     # 도시 거리 소품(ADR-056): 신호등(횡단보도 모서리 4곳)·가로수·자전거 거치대·자판기·우체통
     ("traffic_light", 12, 10, 1, 2, 1), ("traffic_light", 17, 10, 1, 2, 1),
     ("traffic_light", 12, 17, 1, 2, 1), ("traffic_light", 17, 17, 1, 2, 1),
-    ("street_tree", 4, 4, 2, 2, 1), ("street_tree", 10, 4, 2, 2, 1),
+    ("street_tree", 4, 4, 2, 2, 1), ("street_tree", 20, 4, 2, 2, 1),  # 10열 가로수는 이름판 자리(R7)라 20열로 옮김
     ("street_tree", 18, 4, 2, 2, 1), ("street_tree", 23, 4, 2, 2, 1),
-    ("bike_rack", 15, 6, 2, 1, 1), ("bike_rack", 21, 17, 2, 1, 1),
+    ("bike_rack", 6, 17, 2, 1, 1), ("bike_rack", 21, 17, 2, 1, 1),  # 15,6 거치대는 이름판 자리(R7)라 아래 보도 6열로 옮김
     ("vending", 28, 9, 1, 2, 1), ("vending", 24, 17, 1, 2, 1),
     ("postbox", 28, 11, 1, 1, 1),
     # 택시 승강장(ADR-058): 표지 기둥 + 정면을 향한 택시 2대(밑동 줄은 통과 불가)
@@ -258,6 +274,9 @@ def write_map():
             for xx in range(tx, tx + tw):
                 collision[yy * W + xx] = COLLISION_GID
 
+    for tx, ty in PLACE_SIGN_BASE_TILES:
+        collision[ty * W + tx] = COLLISION_GID
+
     objects = []
     nid = 1
 
@@ -277,6 +296,28 @@ def write_map():
         o = obj(name, "decor_image", tx, ty)
         o["width"], o["height"] = tw * 16, th * 16
         objects.append(o)
+
+    def pobj(name, typ, x, y, w, h, props=None):
+        nonlocal nid
+        o = {"id": nid, "name": name, "type": typ, "x": x, "y": y,
+             "width": w, "height": h, "rotation": 0, "visible": True}
+        if props:
+            o["properties"] = [
+                {"name": k, "type": "float" if isinstance(v, float) else "int", "value": v}
+                for k, v in props.items()
+            ]
+        nid += 1
+        return o
+
+    objects.append(pobj("billboard", "billboard", *BILLBOARD_RECT))
+    for name, ly, ldir, speed, gap_min, gap_max, stop_x in BUS_LANES:
+        props = {"dir": ldir, "speed": speed, "gap_min": gap_min, "gap_max": gap_max}
+        if stop_x is not None:
+            props["stop_x"] = stop_x
+        objects.append(pobj(name, "bus_lane", 0, ly, W * 16, 32, props))
+    objects.append(pobj("crosswalk", "crosswalk", *CROSSWALK_RECT))
+    objects.append(pobj("taxi_bay", "taxi_bay", *TAXI_BAY_RECT, {"lane_front_y": TAXI_BAY_LANE_FRONT_Y}))
+    objects.append(pobj("place_sign", "place_sign", *PLACE_SIGN_RECT))
 
     m = {
         "compressionlevel": -1,

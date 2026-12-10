@@ -1,0 +1,122 @@
+/** 1단계 '어디서 만날까요?' 장소 고르기 창 (ADR-085). 검색·탭·지금 사람 있는 곳·이어서 들어가기 */
+import { placeTitle, regionOf, type PlaceInfo, type PlacesSummary, type PlacesTable } from '../net/places';
+import { byId, el, modalClosed, modalOpened } from './dom';
+import { modalIcon } from './modalIcons';
+import { LIVE_MAX, TABS, TAB_LABEL, livePlaces, placesForTab, searchPlaces, type PlaceTab } from './placeSearch';
+import { AREA_PALETTE, areaKeyOf } from './regionPalette';
+
+export interface PlacePickerOptions {
+  table: PlacesTable;
+  /** 마지막으로 들어간 장소 id (알려진 장소일 때만 '이어서 들어가기'로 보인다) */
+  lastPlaceId: string | null;
+  /** 광장 안에서 열었으면 지금 있는 장소 — 같은 곳을 고르면 그냥 닫고, 취소(✕·Esc)가 가능하다 */
+  currentPlaceId?: string | null;
+  cancelable?: boolean;
+  onPick(place: PlaceInfo): void;
+  onCancel?(): void;
+}
+
+export interface PlacePicker {
+  /** 지금 사람 있는 곳 줄을 채운다(응답이 늦게 와도 됨). 비면 줄을 숨긴다 */
+  setSummary(summary: PlacesSummary | null): void;
+  close(): void;
+}
+
+export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
+  const { table } = opts;
+  const root = byId('modal-root');
+  let tab: PlaceTab = 'seoul';
+  let query = '';
+  let summary: PlacesSummary | null = null;
+
+  const colorize = (b: HTMLElement, p: PlaceInfo): void => {
+    const a = AREA_PALETTE[areaKeyOf(regionOf(table, p))];
+    b.style.setProperty('--pc-bg', a.bg);
+    b.style.setProperty('--pc-fg', a.fg);
+  };
+  const pick = (p: PlaceInfo): void => {
+    if (p.id === opts.currentPlaceId) { cancel(); return; }
+    opts.onPick(p);
+  };
+  const placeBtn = (p: PlaceInfo, label: string, cls = 'place-btn'): HTMLButtonElement => {
+    const b = el('button', { class: cls, text: label, attrs: { type: 'button', 'data-place': p.id } });
+    colorize(b, p);
+    b.addEventListener('click', () => pick(p));
+    return b;
+  };
+
+  const resume = table.places.find((p) => p.id === opts.lastPlaceId) ?? null;
+  const resumeBtn = resume ? placeBtn(resume, `이어서 들어가기 · ${placeTitle(resume)}`, 'place-btn place-resume') : null;
+  if (resumeBtn && resume?.id === opts.currentPlaceId) resumeBtn.hidden = true;
+
+  const liveTitle = el('p', { class: 'place-sub', text: '지금 사람 있는 곳' });
+  const liveRow = el('div', { class: 'place-live', attrs: { 'aria-live': 'polite' } });
+  const liveBox = el('div', { class: 'place-livebox' }, [liveTitle, liveRow]);
+  liveBox.hidden = true;
+
+  const search = el('input', {
+    class: 'field place-search',
+    attrs: { type: 'search', placeholder: '역·구·시 이름 (초성도 돼요: ㄱㄴ)', autocomplete: 'off', 'aria-label': '장소 검색', enterkeyhint: 'search' },
+  });
+  const tabsEl = el('div', { class: 'place-tabs', attrs: { role: 'tablist', 'aria-label': '장소 종류' } });
+  const list = el('div', { class: 'place-list', attrs: { 'aria-live': 'polite' } });
+  const cancelBtn = el('button', { class: 'place-x', text: '✕', attrs: { type: 'button', 'aria-label': '닫기', title: '닫기 (Esc)' } });
+
+  const form = el('div', { class: 'modal m-place', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': '어디서 만날까요?' } }, [
+    el('h2', {}, [modalIcon('join'), '어디서 만날까요?']),
+    ...(opts.cancelable ? [cancelBtn] : []),
+    ...(resumeBtn ? [resumeBtn] : []),
+    liveBox,
+    search,
+    tabsEl,
+    list,
+  ]);
+  const backdrop = el('div', { class: 'backdrop' }, [form]);
+
+  function renderLive(): void {
+    const live = livePlaces(table, summary, LIVE_MAX);
+    liveBox.hidden = live.length === 0;
+    liveRow.replaceChildren(...live.map(({ place, count }) => placeBtn(place, `${placeTitle(place)} ${count}명`, 'place-btn place-chip')));
+  }
+
+  function renderTabs(): void {
+    tabsEl.hidden = query.trim() !== '';
+    tabsEl.replaceChildren(...TABS.map((t) => {
+      const b = el('button', { class: 'place-tab', text: TAB_LABEL[t], attrs: { type: 'button', role: 'tab', 'aria-selected': String(t === tab), 'data-tab': t } });
+      b.addEventListener('click', () => { tab = t; renderTabs(); renderList(); });
+      return b;
+    }));
+  }
+
+  function renderList(): void {
+    const searching = query.trim() !== '';
+    const items = searching ? searchPlaces(table, query) : placesForTab(table, tab);
+    if (!items.length) {
+      list.replaceChildren(el('p', { class: 'place-empty', text: searching ? `'${query.trim()}' 에 맞는 곳이 없어요` : '아직 이 종류의 장소가 없어요' }));
+      return;
+    }
+    list.className = `place-list${searching || tab === 'station' ? ' rows' : ''}`;
+    list.replaceChildren(...items.map((p) => placeBtn(p, searching || tab === 'station' ? placeTitle(p) : p.label)));
+  }
+
+  function cancel(): void { if (opts.cancelable) { close(); opts.onCancel?.(); } }
+  function close(): void { document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
+  function onKey(ev: KeyboardEvent): void { if (ev.key === 'Escape' && opts.cancelable) { ev.preventDefault(); ev.stopPropagation(); cancel(); } }
+
+  search.addEventListener('input', () => { query = search.value; renderTabs(); renderList(); });
+  search.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    const first = searchPlaces(table, query)[0];
+    if (first) pick(first);
+  });
+  cancelBtn.addEventListener('click', cancel);
+  document.addEventListener('keydown', onKey, true);
+
+  root.append(backdrop);
+  modalOpened();
+  renderLive(); renderTabs(); renderList();
+  if (!matchMedia?.('(pointer: coarse)').matches) search.focus(); // 터치에서는 키보드가 화면을 가리지 않게 자동 포커스하지 않는다
+
+  return { setSummary(s) { summary = s; renderLive(); }, close };
+}

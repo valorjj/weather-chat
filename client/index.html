@@ -38,7 +38,7 @@
   </head>
   <body>
     <div id="boot" role="status" aria-live="polite">
-      <h1>강남 체감날씨</h1>
+      <h1>체감날씨 광장</h1>
       <div id="boot-bar"><div id="boot-fill"></div></div>
       <p id="boot-msg">불러오는 중…</p>
       <button id="boot-retry" type="button" onclick="location.reload()">새로고침</button>
@@ -102,7 +102,7 @@
       <aside id="panel" aria-label="현황판">
         <header>
           <div class="title">
-            <h1>강남 체감날씨</h1>
+            <h1 id="panel-title">강남구 체감날씨</h1>
             <a id="about-link" href="/about" target="_blank" rel="noopener" aria-label="이 서비스는 어떻게 만들어졌나요" title="이 서비스는 어떻게 만들어졌나요">
               <svg viewBox="0 0 10 10" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
                 <path d="M3 0h4v1h2v1h1v6h-1v1H7v1H3V9H1V8H0V2h1V1h2z" fill="#3f2631" />
@@ -111,10 +111,11 @@
               </svg>
             </a>
           </div>
+          <button id="place-change" class="px-btn panel-place" type="button" hidden aria-label="장소 바꾸기" title="다른 장소로 옮기기">장소 바꾸기</button>
           <span id="conn-status" class="muted"></span>
         </header>
         <section class="rpg-box" data-sec="kma">
-          <h2>기상청 실황 · 강남구</h2>
+          <h2 id="kma-title">기상청 실황 · 강남구</h2>
           <div id="board-kma" class="kma-card" aria-live="polite"><div class="kma-empty">기상청 정보 없음</div></div>
         </section>
         <section class="rpg-box" data-sec="mood">

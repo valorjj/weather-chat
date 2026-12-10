@@ -26,7 +26,11 @@ class KmaService:
         max_backoff: float,
         stale_seconds: int,
         clock: Callable[[], int] = lambda: int(time.time()),
+        cache_key: str = CACHE_KEY,
+        forecast_cache_key: str = FORECAST_CACHE_KEY,
     ) -> None:
+        self._cache_key = cache_key
+        self._forecast_cache_key = forecast_cache_key
         self._provider = provider
         self._store = store
         self._interval = interval
@@ -60,12 +64,12 @@ class KmaService:
     async def load_cache(self) -> None:
         """재시작 직후 Redis 에 남은 값으로 시작한다."""
         try:
-            raw = await self._store.cache_get(CACHE_KEY)
+            raw = await self._store.cache_get(self._cache_key)
             if raw:
                 snap = KmaSnapshot.model_validate_json(raw)
                 self._latest = snap
                 self._fetched_epoch = int(datetime.fromisoformat(snap.fetched_at).timestamp())
-            raw = await self._store.cache_get(FORECAST_CACHE_KEY)
+            raw = await self._store.cache_get(self._forecast_cache_key)
             if raw:
                 self._forecast = KmaForecast.model_validate_json(raw)
         except Exception:
@@ -95,9 +99,10 @@ class KmaService:
         if fc is not None and fc.available:
             self._forecast = fc
         try:
-            await self._store.cache_set(CACHE_KEY, snap.model_dump_json(), CACHE_TTL)
+            await self._store.cache_set(self._cache_key, snap.model_dump_json(), CACHE_TTL)
             if fc is not None and fc.available:
-                await self._store.cache_set(FORECAST_CACHE_KEY, fc.model_dump_json(), CACHE_TTL)
+                fkey = self._forecast_cache_key
+                await self._store.cache_set(fkey, fc.model_dump_json(), CACHE_TTL)
         except Exception:
             logger.warning("기상청 캐시 쓰기 실패(무시)")
         return True

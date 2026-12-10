@@ -1,4 +1,5 @@
 import { getKmaForecast } from '../net/api';
+import { currentRegionLabel, getCurrentPlace } from '../net/places';
 import type { KmaForecast, KmaForecastDay } from '../protocol';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import {
@@ -32,7 +33,7 @@ export interface ForecastWindowOptions {
 }
 
 let current: ForecastWindow | null = null;
-let cache: { data: KmaForecast; at: number } | null = null;
+let cache: { data: KmaForecast; at: number; region?: string } | null = null;
 
 export function isForecastWindowOpen(): boolean { return current !== null; }
 
@@ -42,6 +43,8 @@ export function openForecastWindow(opts: ForecastWindowOptions = {}): ForecastWi
   const root = byId('modal-root');
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
+  const regionNow = getCurrentPlace()?.place.region;
+  if (cache && cache.region !== regionNow) cache = null; // 다른 지역 예보를 보여 주지 않는다
   let forecast: KmaForecast | null = cache?.data ?? null;
   let loading = true;
   let failed = false;
@@ -62,7 +65,7 @@ export function openForecastWindow(opts: ForecastWindowOptions = {}): ForecastWi
   const head = el('div', { class: 'fc-title' }, [
     titleIcon,
     el('h2', { text: '시간대별 예보', attrs: { id: 'fc-title' } }),
-    el('span', { class: 'fc-where', text: '강남구' }),
+    el('span', { class: 'fc-where', text: currentRegionLabel() }),
     closeBtn,
   ]);
   const inner = el('div', { class: 'fc-inner' }, [head, tabsEl, summaryEl, scrollEl, footEl]);
@@ -211,7 +214,7 @@ export function openForecastWindow(opts: ForecastWindowOptions = {}): ForecastWi
     failed = false;
     render();
     getKmaForecast()
-      .then((f) => { cache = { data: f, at: Date.now() }; forecast = f; failed = false; })
+      .then((f) => { cache = { data: f, at: Date.now(), region: regionNow }; forecast = f; failed = false; })
       .catch(() => { failed = true; })
       .finally(() => {
         loading = false;

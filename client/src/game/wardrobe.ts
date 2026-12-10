@@ -1,0 +1,165 @@
+import { WARDROBE_PARTS, type CharacterKind, type WardrobePart } from '../assets/manifest';
+import type { KmaSnapshot, Outfit, WeatherMood } from '../protocol';
+import { MIN_REPORTS, type PrecipFx } from './weather';
+
+/**
+ * 꾸미기 옷 목록·겹쳐 그리기 순서·'오늘 추천' 규칙 (ADR-073, docs/09-wardrobe.md). 순수 함수 — Phaser·DOM 없음.
+ * 새 옷은 ① WARDROBE_ITEMS에 이미 있으면 에셋 파일을 `public/assets/wardrobe/`에 넣고 LAYER_ASSETS에 한 줄만 더하면
+ * 꾸미기 창에 나타난다(wardrobe.test.ts가 폴더와 LAYER_ASSETS가 어긋나면 실패시킨다). ② 목록에 없으면 WARDROBE_ITEMS에도 한 줄.
+ */
+
+export type { WardrobePart };
+export type ItemSex = CharacterKind | 'both';
+/** 어울리는 날씨(09-wardrobe 표의 열): 무난·쌀쌀·추움·매우 추움·더움·비 */
+export type WeatherTag = 'mild' | 'chilly' | 'cold' | 'freezing' | 'hot' | 'rain';
+
+export interface WardrobeItem {
+  part: WardrobePart;
+  key: string;
+  name: string;
+  /** 대상 성별. 모자·가방은 'both'(그림은 공용이지만 에셋 파일은 몸마다 `_m`·`_f`) */
+  sex: ItemSex;
+  weather: readonly WeatherTag[];
+}
+
+const item = (part: WardrobePart, key: string, name: string, sex: ItemSex, weather: WeatherTag[]): WardrobeItem => ({ part, key, name, sex, weather });
+
+/** 09-wardrobe 2절 목록 전체(기본·없음 제외: 기본 옷·없음은 key=null로 표현한다) */
+export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
+  item('top', 'top_suit', '양복 재킷', 'm', ['mild']),
+  item('top', 'top_blazer', '블레이저', 'f', ['mild']),
+  item('top', 'top_hoodie', '후드티', 'both', ['chilly']),
+  item('top', 'top_track', '운동복 집업', 'both', ['chilly', 'mild']),
+  item('top', 'top_padding', '롱패딩', 'both', ['cold']),
+  item('top', 'top_coat', '롱코트', 'both', ['cold', 'chilly']),
+  item('top', 'top_tshirt', '반팔 티', 'both', ['hot']),
+  item('bottom', 'bottom_slacks', '정장 바지', 'both', ['mild']),
+  item('bottom', 'bottom_jogger', '트레이닝 바지', 'both', ['chilly', 'mild']),
+  item('bottom', 'bottom_shorts', '반바지', 'm', ['hot']),
+  item('bottom', 'bottom_skirt', '치마', 'f', ['mild', 'hot']),
+  item('hat', 'hat_cap', '야구모자', 'both', ['mild', 'hot']),
+  item('hat', 'hat_beanie', '비니', 'both', ['cold']),
+  item('hat', 'hat_bucket', '버킷햇', 'both', ['hot', 'rain']),
+  item('hat', 'hat_earmuff', '귀마개', 'both', ['cold']),
+  item('hat', 'hat_fedora', '중절모', 'both', ['mild']),
+  item('hat', 'hat_trapper', '방한 털모자', 'both', ['freezing']),
+  item('bag', 'bag_backpack', '백팩', 'both', []),
+  item('bag', 'bag_cross', '크로스백', 'both', []),
+  item('bag', 'bag_tote', '에코백', 'both', []),
+  item('bag', 'bag_briefcase', '서류가방', 'both', []),
+  item('bag', 'bag_shopping', '쇼핑백', 'both', []),
+];
+
+/** 에셋 파일이 실제로 있는 옷 → 있는 성별. 파일을 추가하면 여기에 한 줄 더한다(폴더와 같은지 wardrobe.test.ts가 검사). */
+export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = {
+  top_padding: ['m', 'f'],
+  bottom_jogger: ['m'],
+  hat_beanie: ['m', 'f'],
+  bag_briefcase: ['m', 'f'],
+};
+
+/** 기본(상의·하의)·없음(모자·가방) 칸의 한글 이름 */
+export const DEFAULT_NAME: Record<WardrobePart, string> = { top: '기본', bottom: '기본', hat: '없음', bag: '없음' };
+export const PART_NAME: Record<WardrobePart, string> = { top: '상의', bottom: '하의', hat: '모자', bag: '가방' };
+
+/** 겹쳐 그리는 순서(아래 → 위): 몸 → 하의 → 상의 → 가방 → 모자 (docs/09 3절) */
+export const LAYER_ORDER: readonly WardrobePart[] = ['bottom', 'top', 'bag', 'hat'];
+
+/** 모자가 머리 꼭대기보다 위로 솟는 높이(px, 비니 기준 1). 이름표·말풍선 위치 보정용 — 새 모자를 만들면 다시 잰다 */
+export const HAT_RISE_PX = 1;
+
+export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, bag: null };
+
+const BY_KEY = new Map(WARDROBE_ITEMS.map((i) => [i.key, i]));
+
+export const itemByKey = (key: string): WardrobeItem | undefined => BY_KEY.get(key);
+
+/** 그 성별로 입을 수 있고(성별 대상) 에셋도 있는 옷 */
+export function isWearable(it: WardrobeItem, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): boolean {
+  return (it.sex === 'both' || it.sex === kind) && (assets[it.key]?.includes(kind) ?? false);
+}
+
+/** 꾸미기 창에 보일 옷(기본·없음 제외). 에셋 없는 옷과 다른 성별 옷은 거른다 */
+export function itemsFor(part: WardrobePart, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): WardrobeItem[] {
+  return WARDROBE_ITEMS.filter((i) => i.part === part && isWearable(i, kind, assets));
+}
+
+/** 알 수 없는 값·다른 성별 옷·에셋 없는 옷은 기본/없음(null)으로 되돌린다. 서버·localStorage 값은 믿지 않는다 */
+export function sanitizeOutfit(raw: unknown, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): Outfit {
+  const out: Outfit = { ...NO_OUTFIT };
+  if (typeof raw !== 'object' || raw === null) return out;
+  const r = raw as Record<string, unknown>;
+  for (const part of WARDROBE_PARTS) {
+    const key = r[part];
+    const it = typeof key === 'string' ? BY_KEY.get(key) : undefined;
+    if (it && it.part === part && isWearable(it, kind, assets)) out[part] = it.key;
+  }
+  return out;
+}
+
+export function sameOutfit(a: Outfit, b: Outfit): boolean {
+  return WARDROBE_PARTS.every((p) => a[p] === b[p]);
+}
+
+/** 몸 위에 그릴 레이어(아래 → 위). 입고 있는 것만 */
+export function layerParts(outfit: Outfit): { part: WardrobePart; key: string }[] {
+  return LAYER_ORDER.flatMap((part) => (outfit[part] ? [{ part, key: outfit[part]! }] : []));
+}
+
+// ---------------------------------------------------------------- 오늘 추천 (docs/09 5절 ④)
+
+/** 체감온도 경계(°C). 이하/이상 포함 여부는 recommendedKeys 주석 참고 */
+export const TEMP_FREEZING = -10;
+export const TEMP_COLD = 5;
+export const TEMP_HOT = 25;
+
+const REC_FREEZING = ['top_padding', 'hat_trapper', 'hat_earmuff'];
+const REC_COLD = ['top_coat', 'hat_beanie', 'top_hoodie'];
+const REC_RAIN = ['hat_bucket', 'top_hoodie'];
+const REC_HOT = ['top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap'];
+
+export interface RecommendInput {
+  /** 광장 날씨 판단(decideWeather)의 강수. 비·굵은 비만 쓴다 */
+  precip?: PrecipFx | null;
+  /** 기상청 실황: 체감온도를 쓴다. 오래된(stale) 값은 믿지 않는다 */
+  kma?: KmaSnapshot | null;
+  /** 제보 분위기 집계. HOT이 다수면 더위로 본다 */
+  moodCounts?: Partial<Record<WeatherMood, number>> | null;
+  dominantMood?: WeatherMood | null;
+}
+
+/** 제보 다수가 HOT인가: 표본 MIN_REPORTS건 이상, HOT이 최다(동률이면 dominant_mood가 HOT일 때만) */
+export function reportsSayHot(counts: RecommendInput['moodCounts'], dominant?: WeatherMood | null): boolean {
+  if (!counts) return false;
+  const entries = (Object.entries(counts) as [WeatherMood, number][]).filter(([m, n]) => m !== 'UNCLEAR' && n > 0);
+  const total = entries.reduce((s, [, n]) => s + n, 0);
+  const hot = counts.HOT ?? 0;
+  if (total < MIN_REPORTS || hot < MIN_REPORTS) return false;
+  const top = Math.max(...entries.map(([, n]) => n));
+  if (hot < top) return false;
+  const tied = entries.filter(([, n]) => n === top).map(([m]) => m);
+  return tied.length === 1 || dominant === 'HOT';
+}
+
+/**
+ * '오늘 추천' 옷 키 집합. 규칙(체감온도 °C, 서로 겹치면 합친다):
+ * - 체감 -10 이하 → 롱패딩·방한 털모자·귀마개
+ * - 체감 -10 초과 ~ 5 이하 → 롱코트·비니·후드티
+ * - 비·굵은 비 → 버킷햇·후드티
+ * - 체감 25 이상 또는 제보 HOT 다수 → 반팔·반바지·치마·야구모자
+ * - 그 외·데이터 없음 → 빈 집합(표시 없음)
+ * 에셋이 없는 옷은 꾸미기 창 목록에 없으므로 배지도 자연히 안 보인다.
+ */
+export function recommendedKeys(input: RecommendInput): Set<string> {
+  const out = new Set<string>();
+  const kma = input.kma && !input.kma.stale ? input.kma : null;
+  const feels = kma?.feels_like_c;
+  if (typeof feels === 'number' && Number.isFinite(feels)) {
+    if (feels <= TEMP_FREEZING) REC_FREEZING.forEach((k) => out.add(k));
+    else if (feels <= TEMP_COLD) REC_COLD.forEach((k) => out.add(k));
+  }
+  if (input.precip === 'rain' || input.precip === 'heavy_rain') REC_RAIN.forEach((k) => out.add(k));
+  const hot = (typeof feels === 'number' && feels >= TEMP_HOT) || reportsSayHot(input.moodCounts, input.dominantMood);
+  if (hot) REC_HOT.forEach((k) => out.add(k));
+  return out;
+}

@@ -5,13 +5,14 @@ import json
 import httpx
 
 from app.harness.schema import load_schema
+from app.regions import DEFAULT_REGION_CODE, Region
 
-SYSTEM_PROMPT = """\
-너는 서울 강남구 체감날씨 제보를 정리하는 도우미야. 제보(text)와 위치 힌트(location_hint)를 \
+_SYSTEM_TEMPLATE = """\
+너는 @@REGION_NAME@@ 체감날씨 제보를 정리하는 도우미야. 제보(text)와 위치 힌트(location_hint)를 \
 읽고 지정된 JSON 스키마에 맞춰서만 답해. JSON 외의 문장은 쓰지 마.
 
 필드 규칙:
-- region_code는 항상 "SEOUL_GANGNAM", region_label은 "강남구".
+- region_code는 항상 "@@REGION_CODE@@", region_label은 "@@REGION_LABEL@@".
 - weather_mood: BITING_COLD(살을 에는 추위), CHILLY_WIND(쌀쌀한 바람), MILD_OK(무난함), \
 HOT(더워요), HUMID_STUFFY(후덥지근·습함), SUDDEN_RAIN(갑작스런 비), HEAVY_RAIN_WIND(폭우·강풍), \
 SNOW_SLIPPERY(눈·빙판), UNCLEAR(판단 불가).
@@ -42,6 +43,27 @@ gear_props=["NONE"]으로 하고 safety_flag는 false(광고·욕설일 때만 t
 - 날씨와 무관하거나 광고·도배·욕설·비속어·폭언·협박이면 safety_flag=true, weather_mood=UNCLEAR, \
 gear_props=["NONE"]으로 답해(욕설이 섞여 있으면 날씨 얘기가 있어도 true). 그 외에는 false.
 """
+
+
+SYSTEM_PROMPT = (
+    _SYSTEM_TEMPLATE.replace("@@REGION_NAME@@", "서울 강남구")
+    .replace("@@REGION_CODE@@", "SEOUL_GANGNAM")
+    .replace("@@REGION_LABEL@@", "강남구")
+)  # 기본(강남) 프롬프트: 지역화 이전과 글자 그대로 같다.
+
+_GROUP_PREFIX = {"seoul": "서울", "gyeonggi": "경기"}
+
+
+def build_system_prompt(region: Region | None) -> str:
+    """지역 이름만 바꾼 시스템 프롬프트. region이 없거나 강남이면 SYSTEM_PROMPT 그대로."""
+    if region is None or region.code == DEFAULT_REGION_CODE:
+        return SYSTEM_PROMPT
+    name = f"{_GROUP_PREFIX.get(region.group, '')} {region.label}".strip()
+    return (
+        _SYSTEM_TEMPLATE.replace("@@REGION_NAME@@", name)
+        .replace("@@REGION_CODE@@", region.code)
+        .replace("@@REGION_LABEL@@", region.label)
+    )
 
 
 def _example(**kw) -> str:
@@ -154,6 +176,21 @@ FEW_SHOT: list[tuple[str, str]] = [
 ]
 
 
+def build_few_shot(region: Region | None) -> list[tuple[str, str]]:
+    """강남이 아니면 예시의 지역 코드·이름과 강남권 위치 힌트(강남역 등)를 그 지역으로 바꾼다."""
+    if region is None or region.code == DEFAULT_REGION_CODE:
+        return FEW_SHOT
+    out: list[tuple[str, str]] = []
+    for user, assistant in FEW_SHOT:
+        u = json.loads(user)
+        if u["location_hint"]:
+            u["location_hint"] = region.label
+        a = json.loads(assistant)
+        a["region_code"], a["region_label"] = region.code, region.label
+        out.append((json.dumps(u, ensure_ascii=False), json.dumps(a, ensure_ascii=False)))
+    return out
+
+
 class VllmProvider:
     def __init__(
         self,
@@ -167,16 +204,16 @@ class VllmProvider:
         self._timeout = timeout
         self._client = client
 
-    def _body(self, text: str, location_hint: str) -> dict:
+    def _body(self, text: str, location_hint: str, region: Region | None = None) -> dict:
         shots = [
             m
-            for u, a in FEW_SHOT
+            for u, a in build_few_shot(region)
             for m in ({"role": "user", "content": u}, {"role": "assistant", "content": a})
         ]
         return {
             "model": self._model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": build_system_prompt(region)},
                 *shots,
                 {"role": "user", "content": _user(text, location_hint)},
             ],
@@ -188,8 +225,8 @@ class VllmProvider:
             },
         }
 
-    async def generate(self, text: str, location_hint: str) -> dict:
-        body = self._body(text, location_hint)
+    async def generate(self, text: str, location_hint: str, region: Region | None = None) -> dict:
+        body = self._body(text, location_hint, region)
         if self._client is not None:
             resp = await self._client.post(self._url, json=body, timeout=self._timeout)
         else:

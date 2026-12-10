@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { TILE_SIZE, decorKey } from '../assets/manifest';
-import { LANES, crosswalkHold, followHold, type Span, type Traffic } from './traffic';
+import { MAP_COLS, TILE_SIZE, decorKey } from '../assets/manifest';
+import type { TaxiBaySpec } from './mapFeatures';
+import { crosswalkHold, followHold, type Lane, type Span, type Traffic } from './traffic';
 import { prefersReducedMotion } from './weatherFx';
 
 /**
@@ -11,9 +12,7 @@ import { prefersReducedMotion } from './weatherFx';
  */
 export const TAXI_FRONT = 32; // 정면 그림 32x32
 export const TAXI_SIDE_W = 48; // 옆모습 48x32
-const SIDE_Y = LANES[0].y; // 위 차선 버스와 같은 높이
-export const LANE_FRONT_Y = 12 * TILE_SIZE; // 정면 택시가 차선에 들어섰을 때의 윗변 y
-export const BAY_SLOT_Y = 10 * TILE_SIZE; // 베이 안 주차 자리의 윗변 y(맵의 taxi 오브젝트와 같다)
+const WORLD_W = MAP_COLS * TILE_SIZE;
 const SPEED = 34;
 const OUT_SPEED = 40;
 
@@ -35,7 +34,16 @@ export class TaxiStand {
   private taxis: Taxi[];
   private reduced = prefersReducedMotion();
 
-  constructor(scene: Phaser.Scene, private traffic: Traffic, slots: { x: number; y: number }[]) {
+  /**
+   * slots = 맵의 taxi 오브젝트(주차 자리), bay = 맵의 taxi_bay(정면 택시가 차선에 들어서는 y), lane = 택시가 떠나고 돌아오는
+   * 서쪽 진행 차선(맵의 bus_lane). 베이나 서쪽 차선이 없으면 TaxiStand를 만들지 않는다(PlazaScene).
+   */
+  private laneFrontY: number;
+  private sideY: number;
+
+  constructor(scene: Phaser.Scene, private traffic: Traffic, slots: { x: number; y: number }[], bay: TaxiBaySpec, lane: Lane, private crosswalk: [number, number] | null = null) {
+    this.laneFrontY = bay.laneFrontY;
+    this.sideY = lane.y; // 위 차선 버스와 같은 높이
     this.taxis = slots.map((slot, i) => {
       const img = scene.add.image(slot.x, slot.y, decorKey('taxi')).setOrigin(0, 0).setDepth(slot.y + TAXI_FRONT);
       return { img, slot, phase: 'parked' as TaxiPhase, wait: 8000 + i * 9000 + Math.random() * 8000 };
@@ -54,10 +62,10 @@ export class TaxiStand {
           if (t.wait <= 0 && laneClear(slot.x, [...this.traffic.westSpans(), ...this.taxiSpans(t)])) t.phase = 'out';
           break;
         case 'out': // 앞(남쪽)으로 나온다
-          img.y = Math.min(LANE_FRONT_Y, img.y + OUT_SPEED * dt);
+          img.y = Math.min(this.laneFrontY, img.y + OUT_SPEED * dt);
           img.setDepth(img.y + TAXI_FRONT);
-          if (img.y >= LANE_FRONT_Y) {
-            img.setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(slot.x - 8, SIDE_Y).setDepth(SIDE_Y + 32);
+          if (img.y >= this.laneFrontY) {
+            img.setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(slot.x - 8, this.sideY).setDepth(this.sideY + 32);
             t.phase = 'leave';
           }
           break;
@@ -67,17 +75,17 @@ export class TaxiStand {
           break;
         case 'away':
           t.wait -= delta;
-          if (t.wait <= 0 && laneClear(480, [...this.traffic.westSpans(), ...this.taxiSpans(t)], 40)) {
-            img.setVisible(true).setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(480, SIDE_Y).setDepth(SIDE_Y + 32);
+          if (t.wait <= 0 && laneClear(WORLD_W, [...this.traffic.westSpans(), ...this.taxiSpans(t)], 40)) {
+            img.setVisible(true).setTexture(decorKey('taxi_side')).setFlipX(true).setPosition(WORLD_W, this.sideY).setDepth(this.sideY + 32);
             t.phase = 'back';
           }
           break;
         case 'back': { // 서쪽 진행으로 돌아온다(횡단보도·앞차 양보)
           const step = -SPEED * dt;
           const lead = [...this.traffic.westSpans(), ...this.taxiSpans(t)].filter((s) => s.x < img.x).sort((a, b) => b.x - a.x)[0];
-          if (!crosswalkHold(img.x, -1, step, crosswalkBusy) && !followHold(img.x, -1, lead ? lead.x : null, TAXI_SIDE_W, lead ? lead.w : 0)) img.x += step;
+          if (!crosswalkHold(img.x, -1, step, crosswalkBusy, this.crosswalk) && !followHold(img.x, -1, lead ? lead.x : null, TAXI_SIDE_W, lead ? lead.w : 0)) img.x += step;
           if (img.x <= slot.x - 8) {
-            img.setTexture(decorKey('taxi')).setFlipX(false).setPosition(slot.x, LANE_FRONT_Y).setDepth(LANE_FRONT_Y + TAXI_FRONT);
+            img.setTexture(decorKey('taxi')).setFlipX(false).setPosition(slot.x, this.laneFrontY).setDepth(this.laneFrontY + TAXI_FRONT);
             t.phase = 'in';
           }
           break;
@@ -90,7 +98,7 @@ export class TaxiStand {
       }
       // 차선에 걸쳐 있는 택시는 버스가 앞차처럼 피한다
       if (t.phase === 'leave' || t.phase === 'back') obstacles.push({ x: img.x, w: TAXI_SIDE_W });
-      else if ((t.phase === 'out' || t.phase === 'in') && img.y + TAXI_FRONT > 12 * TILE_SIZE + 8) obstacles.push({ x: img.x, w: TAXI_FRONT });
+      else if ((t.phase === 'out' || t.phase === 'in') && img.y + TAXI_FRONT > this.laneFrontY + 8) obstacles.push({ x: img.x, w: TAXI_FRONT });
     }
     this.traffic.obstacles = obstacles;
   }

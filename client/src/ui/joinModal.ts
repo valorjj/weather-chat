@@ -2,7 +2,7 @@ import { CHARACTER_KINDS, characterUrl, type CharacterKind } from '../assets/man
 import { loadCharacterKind, saveCharacterKind } from '../net/characterKind';
 import { NICK_MAX, nicknameError } from '../net/nickname';
 import { byId, el, modalClosed, modalOpened } from './dom';
-import { PORCH_INTRO, porchStatus } from './frontPorchModel';
+import { porchIntro, porchStatus } from './frontPorchModel';
 import { modalIcon } from './modalIcons';
 import type { BoardResponse } from '../protocol';
 
@@ -48,7 +48,16 @@ function characterPicker(initial: CharacterKind): { root: HTMLElement; value: ()
 }
 
 /** 입장 모달. 닉네임·캐릭터 종류 제출 시 onSubmit(trimmed, kind). 고른 종류는 기억해 다음 입장 때 기본값으로 쓴다. */
-export function showJoinModal(onSubmit: (nickname: string, character: CharacterKind) => void, prefill = ''): JoinModal {
+export interface JoinPlaceContext {
+  /** 고른 장소 이름(예: '역삼역', '수원시 광장') */
+  title: string;
+  /** 현관 소개에 쓰는 지역 이름(강남구·수원시) */
+  regionLabel: string;
+  /** '바꾸기' → 1단계(장소 고르기)로 돌아간다 */
+  onChange?: () => void;
+}
+
+export function showJoinModal(onSubmit: (nickname: string, character: CharacterKind) => void, prefill = '', place?: JoinPlaceContext): JoinModal {
   const root = byId('modal-root');
   const input = el('input', {
     class: 'field',
@@ -62,10 +71,16 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
   const logo = el('img', { class: 'porch-logo', attrs: { src: '/favicon-32.png', alt: '', width: '56', height: '56', 'aria-hidden': 'true' } });
   const porch = el('div', { class: 'porch' }, [
     logo,
-    el('div', { class: 'porch-text' }, [el('p', { class: 'porch-intro', text: PORCH_INTRO }), status]),
+    el('div', { class: 'porch-text' }, [el('p', { class: 'porch-intro', text: porchIntro(place?.regionLabel) }), status]),
   ]);
+  const changeBtn = el('button', { class: 'px-btn', text: '바꾸기', attrs: { type: 'button', 'aria-label': '장소 바꾸기' } });
+  changeBtn.addEventListener('click', () => place?.onChange?.());
+  const placeRow = place
+    ? el('div', { class: 'porch-place' }, [el('b', { text: place.title, attrs: { 'data-role': 'place-title' } }), ...(place.onChange ? [changeBtn] : [])])
+    : null;
   const form = el('form', { class: 'modal m-join' }, [
-    el('h2', {}, [modalIcon('join'), '강남 체감날씨 광장']),
+    el('h2', {}, [modalIcon('join'), '체감날씨 광장']),
+    ...(placeRow ? [placeRow] : []),
     porch,
     el('p', { class: 'muted', text: '로그인 없이 닉네임만으로 입장해요. 닉네임 뒤에 #태그가 자동으로 붙어요.' }),
     input,
@@ -103,6 +118,7 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
     setError(message) { error.textContent = message; input.focus(); },
     setBusy(busy, label) {
       button.disabled = busy;
+      changeBtn.disabled = busy;
       input.disabled = busy;
       button.textContent = busy ? (label ?? '연결 중…') : '입장하기';
     },

@@ -12,6 +12,7 @@ from app.harness.providers.base import LLMHarnessProvider
 from app.harness.providers.limited import ProviderBusy
 from app.harness.schema import WeatherReportHarnessOutput, fallback_output
 from app.kma.models import KmaSnapshot
+from app.regions import DEFAULT_REGION_CODE, Region, get_region
 
 logger = logging.getLogger(__name__)
 
@@ -34,11 +35,15 @@ def _clean(text: str, max_len: int) -> str:
     return normalize(mask_pii(normalize(text, 10_000)), max_len)
 
 
-def postprocess(raw: dict) -> dict | None:
-    """02-architecture.md §3 후처리 보정. 보정 불가(키워드 0개)면 None."""
+def postprocess(raw: dict, region: Region | None = None) -> dict | None:
+    """02-architecture.md §3 후처리 보정. 보정 불가(키워드 0개)면 None.
+
+    지역은 사용자가 고른 장소로 이미 정해져 있으므로 모델 값을 버리고 서버가 고른 지역으로 강제한다.
+    """
+    region = region or _default_region()
     data = dict(raw)
-    data["region_code"] = "SEOUL_GANGNAM"
-    data["region_label"] = "강남구"
+    data["region_code"] = region.code
+    data["region_label"] = region.label
     for key in ("summary_line", "board_callout"):
         if isinstance(data.get(key), str):
             data[key] = data[key][: _LIMITS[key]]
@@ -67,27 +72,44 @@ def postprocess(raw: dict) -> dict | None:
     return data
 
 
+def _default_region() -> Region:
+    region = get_region(DEFAULT_REGION_CODE)
+    assert region is not None
+    return region
+
+
 async def run_harness(
     text: str,
     location_hint: str,
     provider: LLMHarnessProvider,
     kma: KmaSnapshot | None = None,
+    region: Region | None = None,
+    place_label: str = "",
 ) -> HarnessResult:
     """kma: 최신 기상청 실황(없거나 stale이면 None). 제공자에는 넘기지 않고, 후처리에서
-    forecast_gap 계산에만 쓴다(ADR-067)."""
+    forecast_gap 계산에만 쓴다(ADR-067).
+
+    region: 사용자가 고른 지역(없으면 강남구 — 기존 동작). place_label: 장소 이름. location_hint가
+    비었을 때만 제공자에 넘기는 위치 힌트로 쓴다(저장용 masked_location은 사용자 입력 그대로)."""
     masked_text = _clean(text, MAX_TEXT_LEN)
     masked_location = _clean(location_hint, MAX_LOCATION_LEN)
+    provider_hint = masked_location or _clean(place_label, MAX_LOCATION_LEN)
+    region_ = region or _default_region()
 
     def fallback() -> HarnessResult:
-        return HarnessResult(fallback_output(), True, masked_text, masked_location)
+        return HarnessResult(fallback_output(region_.code), True, masked_text, masked_location)
 
     if not masked_text:
         return fallback()
     try:
-        raw = await provider.generate(masked_text, masked_location)
+        # 지역이 지정됐을 때만 region 인자를 넘긴다(옛 제공자 시그니처 호환, 강남 기본 동작 불변).
+        if region is None:
+            raw = await provider.generate(masked_text, provider_hint)
+        else:
+            raw = await provider.generate(masked_text, provider_hint, region=region)
         if not isinstance(raw, dict):
             raise TypeError("제공자 응답이 dict가 아닙니다")
-        data = postprocess(raw)
+        data = postprocess(raw, region_)
         if data is None:
             logger.warning("하네스 후처리: 유효한 keywords 없음 → 폴백")
             return fallback()

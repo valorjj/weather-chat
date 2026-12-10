@@ -1,0 +1,1036 @@
+{
+  "version": 1,
+  "living_areas": {
+    "downtown": "도심권",
+    "ne": "동북권",
+    "nw": "서북권",
+    "sw": "서남권",
+    "se": "동남권"
+  },
+  "regions": [
+    {
+      "code": "SEOUL_JONGNO",
+      "label": "종로구",
+      "group": "seoul",
+      "living_area": "downtown",
+      "kma": {
+        "nx": 60,
+        "ny": 127,
+        "name": "종로구"
+      },
+      "center": [
+        37.5735,
+        126.979
+      ]
+    },
+    {
+      "code": "SEOUL_JUNG",
+      "label": "중구",
+      "group": "seoul",
+      "living_area": "downtown",
+      "kma": {
+        "nx": 60,
+        "ny": 127,
+        "name": "중구"
+      },
+      "center": [
+        37.5641,
+        126.9979
+      ]
+    },
+    {
+      "code": "SEOUL_YONGSAN",
+      "label": "용산구",
+      "group": "seoul",
+      "living_area": "downtown",
+      "kma": {
+        "nx": 60,
+        "ny": 126,
+        "name": "용산구"
+      },
+      "center": [
+        37.5324,
+        126.9906
+      ]
+    },
+    {
+      "code": "SEOUL_SEONGDONG",
+      "label": "성동구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 127,
+        "name": "성동구"
+      },
+      "center": [
+        37.5634,
+        127.0369
+      ]
+    },
+    {
+      "code": "SEOUL_GWANGJIN",
+      "label": "광진구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 62,
+        "ny": 126,
+        "name": "광진구"
+      },
+      "center": [
+        37.5385,
+        127.0824
+      ]
+    },
+    {
+      "code": "SEOUL_DONGDAEMUN",
+      "label": "동대문구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 127,
+        "name": "동대문구"
+      },
+      "center": [
+        37.5744,
+        127.0396
+      ]
+    },
+    {
+      "code": "SEOUL_JUNGNANG",
+      "label": "중랑구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 62,
+        "ny": 128,
+        "name": "중랑구"
+      },
+      "center": [
+        37.6063,
+        127.0926
+      ]
+    },
+    {
+      "code": "SEOUL_SEONGBUK",
+      "label": "성북구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 127,
+        "name": "성북구"
+      },
+      "center": [
+        37.5894,
+        127.0167
+      ]
+    },
+    {
+      "code": "SEOUL_GANGBUK",
+      "label": "강북구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 128,
+        "name": "강북구"
+      },
+      "center": [
+        37.6396,
+        127.0257
+      ]
+    },
+    {
+      "code": "SEOUL_DOBONG",
+      "label": "도봉구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 129,
+        "name": "도봉구"
+      },
+      "center": [
+        37.6688,
+        127.0471
+      ]
+    },
+    {
+      "code": "SEOUL_NOWON",
+      "label": "노원구",
+      "group": "seoul",
+      "living_area": "ne",
+      "kma": {
+        "nx": 61,
+        "ny": 129,
+        "name": "노원구"
+      },
+      "center": [
+        37.6542,
+        127.0568
+      ]
+    },
+    {
+      "code": "SEOUL_EUNPYEONG",
+      "label": "은평구",
+      "group": "seoul",
+      "living_area": "nw",
+      "kma": {
+        "nx": 59,
+        "ny": 127,
+        "name": "은평구"
+      },
+      "center": [
+        37.6027,
+        126.9291
+      ]
+    },
+    {
+      "code": "SEOUL_SEODAEMUN",
+      "label": "서대문구",
+      "group": "seoul",
+      "living_area": "nw",
+      "kma": {
+        "nx": 59,
+        "ny": 127,
+        "name": "서대문구"
+      },
+      "center": [
+        37.5791,
+        126.9368
+      ]
+    },
+    {
+      "code": "SEOUL_MAPO",
+      "label": "마포구",
+      "group": "seoul",
+      "living_area": "nw",
+      "kma": {
+        "nx": 59,
+        "ny": 127,
+        "name": "마포구"
+      },
+      "center": [
+        37.5663,
+        126.9019
+      ]
+    },
+    {
+      "code": "SEOUL_YANGCHEON",
+      "label": "양천구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 58,
+        "ny": 126,
+        "name": "양천구"
+      },
+      "center": [
+        37.517,
+        126.8665
+      ]
+    },
+    {
+      "code": "SEOUL_GANGSEO",
+      "label": "강서구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 58,
+        "ny": 126,
+        "name": "강서구"
+      },
+      "center": [
+        37.5509,
+        126.8495
+      ]
+    },
+    {
+      "code": "SEOUL_GURO",
+      "label": "구로구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 58,
+        "ny": 125,
+        "name": "구로구"
+      },
+      "center": [
+        37.4954,
+        126.8874
+      ]
+    },
+    {
+      "code": "SEOUL_GEUMCHEON",
+      "label": "금천구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 59,
+        "ny": 124,
+        "name": "금천구"
+      },
+      "center": [
+        37.4569,
+        126.8955
+      ]
+    },
+    {
+      "code": "SEOUL_YEONGDEUNGPO",
+      "label": "영등포구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 58,
+        "ny": 126,
+        "name": "영등포구"
+      },
+      "center": [
+        37.5264,
+        126.8963
+      ]
+    },
+    {
+      "code": "SEOUL_DONGJAK",
+      "label": "동작구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 59,
+        "ny": 125,
+        "name": "동작구"
+      },
+      "center": [
+        37.5124,
+        126.9393
+      ]
+    },
+    {
+      "code": "SEOUL_GWANAK",
+      "label": "관악구",
+      "group": "seoul",
+      "living_area": "sw",
+      "kma": {
+        "nx": 59,
+        "ny": 125,
+        "name": "관악구"
+      },
+      "center": [
+        37.4784,
+        126.9516
+      ]
+    },
+    {
+      "code": "SEOUL_SEOCHO",
+      "label": "서초구",
+      "group": "seoul",
+      "living_area": "se",
+      "kma": {
+        "nx": 61,
+        "ny": 125,
+        "name": "서초구"
+      },
+      "center": [
+        37.4837,
+        127.0324
+      ]
+    },
+    {
+      "code": "SEOUL_GANGNAM",
+      "label": "강남구",
+      "group": "seoul",
+      "living_area": "se",
+      "kma": {
+        "nx": 61,
+        "ny": 126,
+        "name": "강남구"
+      },
+      "center": [
+        37.5172,
+        127.0473
+      ]
+    },
+    {
+      "code": "SEOUL_SONGPA",
+      "label": "송파구",
+      "group": "seoul",
+      "living_area": "se",
+      "kma": {
+        "nx": 62,
+        "ny": 126,
+        "name": "송파구"
+      },
+      "center": [
+        37.5145,
+        127.1059
+      ]
+    },
+    {
+      "code": "SEOUL_GANGDONG",
+      "label": "강동구",
+      "group": "seoul",
+      "living_area": "se",
+      "kma": {
+        "nx": 62,
+        "ny": 126,
+        "name": "강동구"
+      },
+      "center": [
+        37.5301,
+        127.1238
+      ]
+    },
+    {
+      "code": "GG_SUWON",
+      "label": "수원시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 61,
+        "ny": 120,
+        "name": "수원시영통구"
+      },
+      "center": [
+        37.2636,
+        127.0286
+      ]
+    },
+    {
+      "code": "GG_YONGIN",
+      "label": "용인시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 62,
+        "ny": 120,
+        "name": "용인시기흥구"
+      },
+      "center": [
+        37.2411,
+        127.1775
+      ]
+    },
+    {
+      "code": "GG_SEONGNAM",
+      "label": "성남시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 62,
+        "ny": 123,
+        "name": "성남시분당구"
+      },
+      "center": [
+        37.42,
+        127.1267
+      ]
+    },
+    {
+      "code": "GG_ANSAN",
+      "label": "안산시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 58,
+        "ny": 121,
+        "name": "안산시상록구"
+      },
+      "center": [
+        37.3219,
+        126.8309
+      ]
+    },
+    {
+      "code": "GG_ANYANG",
+      "label": "안양시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 59,
+        "ny": 123,
+        "name": "안양시동안구"
+      },
+      "center": [
+        37.3943,
+        126.9568
+      ]
+    },
+    {
+      "code": "GG_GWANGMYEONG",
+      "label": "광명시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 58,
+        "ny": 125,
+        "name": "광명시"
+      },
+      "center": [
+        37.4786,
+        126.8646
+      ]
+    },
+    {
+      "code": "GG_GWACHEON",
+      "label": "과천시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 60,
+        "ny": 124,
+        "name": "과천시"
+      },
+      "center": [
+        37.4292,
+        126.9876
+      ]
+    },
+    {
+      "code": "GG_GUNPO",
+      "label": "군포시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 59,
+        "ny": 122,
+        "name": "군포시"
+      },
+      "center": [
+        37.3617,
+        126.9352
+      ]
+    },
+    {
+      "code": "GG_UIWANG",
+      "label": "의왕시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 60,
+        "ny": 122,
+        "name": "의왕시"
+      },
+      "center": [
+        37.3449,
+        126.9683
+      ]
+    },
+    {
+      "code": "GG_HANAM",
+      "label": "하남시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 64,
+        "ny": 126,
+        "name": "하남시"
+      },
+      "center": [
+        37.5393,
+        127.2148
+      ]
+    },
+    {
+      "code": "GG_BUCHEON",
+      "label": "부천시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 57,
+        "ny": 125,
+        "name": "부천시원미구"
+      },
+      "center": [
+        37.5034,
+        126.766
+      ]
+    },
+    {
+      "code": "GG_SIHEUNG",
+      "label": "시흥시",
+      "group": "gyeonggi",
+      "living_area": null,
+      "kma": {
+        "nx": 57,
+        "ny": 123,
+        "name": "시흥시"
+      },
+      "center": [
+        37.38,
+        126.8029
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "gu-jongno",
+      "kind": "gu",
+      "region": "SEOUL_JONGNO",
+      "label": "종로구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "종로구"
+      }
+    },
+    {
+      "id": "gu-jung",
+      "kind": "gu",
+      "region": "SEOUL_JUNG",
+      "label": "중구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "중구"
+      }
+    },
+    {
+      "id": "gu-yongsan",
+      "kind": "gu",
+      "region": "SEOUL_YONGSAN",
+      "label": "용산구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "용산구"
+      }
+    },
+    {
+      "id": "gu-seongdong",
+      "kind": "gu",
+      "region": "SEOUL_SEONGDONG",
+      "label": "성동구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "성동구"
+      }
+    },
+    {
+      "id": "gu-gwangjin",
+      "kind": "gu",
+      "region": "SEOUL_GWANGJIN",
+      "label": "광진구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "광진구"
+      }
+    },
+    {
+      "id": "gu-dongdaemun",
+      "kind": "gu",
+      "region": "SEOUL_DONGDAEMUN",
+      "label": "동대문구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "동대문구"
+      }
+    },
+    {
+      "id": "gu-jungnang",
+      "kind": "gu",
+      "region": "SEOUL_JUNGNANG",
+      "label": "중랑구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "중랑구"
+      }
+    },
+    {
+      "id": "gu-seongbuk",
+      "kind": "gu",
+      "region": "SEOUL_SEONGBUK",
+      "label": "성북구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "성북구"
+      }
+    },
+    {
+      "id": "gu-gangbuk",
+      "kind": "gu",
+      "region": "SEOUL_GANGBUK",
+      "label": "강북구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "강북구"
+      }
+    },
+    {
+      "id": "gu-dobong",
+      "kind": "gu",
+      "region": "SEOUL_DOBONG",
+      "label": "도봉구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "도봉구"
+      }
+    },
+    {
+      "id": "gu-nowon",
+      "kind": "gu",
+      "region": "SEOUL_NOWON",
+      "label": "노원구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "노원구"
+      }
+    },
+    {
+      "id": "gu-eunpyeong",
+      "kind": "gu",
+      "region": "SEOUL_EUNPYEONG",
+      "label": "은평구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "은평구"
+      }
+    },
+    {
+      "id": "gu-seodaemun",
+      "kind": "gu",
+      "region": "SEOUL_SEODAEMUN",
+      "label": "서대문구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "서대문구"
+      }
+    },
+    {
+      "id": "gu-mapo",
+      "kind": "gu",
+      "region": "SEOUL_MAPO",
+      "label": "마포구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "마포구"
+      }
+    },
+    {
+      "id": "gu-yangcheon",
+      "kind": "gu",
+      "region": "SEOUL_YANGCHEON",
+      "label": "양천구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "양천구"
+      }
+    },
+    {
+      "id": "gu-gangseo",
+      "kind": "gu",
+      "region": "SEOUL_GANGSEO",
+      "label": "강서구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "강서구"
+      }
+    },
+    {
+      "id": "gu-guro",
+      "kind": "gu",
+      "region": "SEOUL_GURO",
+      "label": "구로구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "구로구"
+      }
+    },
+    {
+      "id": "gu-geumcheon",
+      "kind": "gu",
+      "region": "SEOUL_GEUMCHEON",
+      "label": "금천구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "금천구"
+      }
+    },
+    {
+      "id": "gu-yeongdeungpo",
+      "kind": "gu",
+      "region": "SEOUL_YEONGDEUNGPO",
+      "label": "영등포구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "영등포구"
+      }
+    },
+    {
+      "id": "gu-dongjak",
+      "kind": "gu",
+      "region": "SEOUL_DONGJAK",
+      "label": "동작구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "동작구"
+      }
+    },
+    {
+      "id": "gu-gwanak",
+      "kind": "gu",
+      "region": "SEOUL_GWANAK",
+      "label": "관악구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "관악구"
+      }
+    },
+    {
+      "id": "gu-seocho",
+      "kind": "gu",
+      "region": "SEOUL_SEOCHO",
+      "label": "서초구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "서초구"
+      }
+    },
+    {
+      "id": "gu-gangnam",
+      "kind": "gu",
+      "region": "SEOUL_GANGNAM",
+      "label": "강남구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "강남구"
+      }
+    },
+    {
+      "id": "gu-songpa",
+      "kind": "gu",
+      "region": "SEOUL_SONGPA",
+      "label": "송파구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "송파구"
+      }
+    },
+    {
+      "id": "gu-gangdong",
+      "kind": "gu",
+      "region": "SEOUL_GANGDONG",
+      "label": "강동구",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "gu",
+        "text": "강동구"
+      }
+    },
+    {
+      "id": "city-suwon",
+      "kind": "city",
+      "region": "GG_SUWON",
+      "label": "수원시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "수원시"
+      }
+    },
+    {
+      "id": "city-yongin",
+      "kind": "city",
+      "region": "GG_YONGIN",
+      "label": "용인시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "용인시"
+      }
+    },
+    {
+      "id": "city-seongnam",
+      "kind": "city",
+      "region": "GG_SEONGNAM",
+      "label": "성남시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "성남시"
+      }
+    },
+    {
+      "id": "city-ansan",
+      "kind": "city",
+      "region": "GG_ANSAN",
+      "label": "안산시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "안산시"
+      }
+    },
+    {
+      "id": "city-anyang",
+      "kind": "city",
+      "region": "GG_ANYANG",
+      "label": "안양시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "안양시"
+      }
+    },
+    {
+      "id": "city-gwangmyeong",
+      "kind": "city",
+      "region": "GG_GWANGMYEONG",
+      "label": "광명시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "광명시"
+      }
+    },
+    {
+      "id": "city-gwacheon",
+      "kind": "city",
+      "region": "GG_GWACHEON",
+      "label": "과천시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "과천시"
+      }
+    },
+    {
+      "id": "city-gunpo",
+      "kind": "city",
+      "region": "GG_GUNPO",
+      "label": "군포시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "군포시"
+      }
+    },
+    {
+      "id": "city-uiwang",
+      "kind": "city",
+      "region": "GG_UIWANG",
+      "label": "의왕시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "의왕시"
+      }
+    },
+    {
+      "id": "city-hanam",
+      "kind": "city",
+      "region": "GG_HANAM",
+      "label": "하남시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "하남시"
+      }
+    },
+    {
+      "id": "city-bucheon",
+      "kind": "city",
+      "region": "GG_BUCHEON",
+      "label": "부천시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "부천시"
+      }
+    },
+    {
+      "id": "city-siheung",
+      "kind": "city",
+      "region": "GG_SIHEUNG",
+      "label": "시흥시",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "city",
+        "text": "시흥시"
+      }
+    },
+    {
+      "id": "stn-yeoksam",
+      "kind": "station",
+      "region": "SEOUL_GANGNAM",
+      "label": "역삼",
+      "template": "station_cross",
+      "variant": 0,
+      "sign": {
+        "type": "station",
+        "name": "역삼",
+        "roman": "Yeoksam",
+        "lines": [
+          {
+            "id": "2",
+            "label": "2"
+          }
+        ],
+        "main_line": "2",
+        "number": "221",
+        "prev": "강남",
+        "next": "선릉"
+      }
+    }
+  ]
+}

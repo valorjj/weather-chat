@@ -67,6 +67,33 @@ canvas { image-rendering: pixelated; display: block; }
 .porch-status[hidden] { display: none; }
 @media (max-width: 480px) { .porch { gap: 10px; padding: 6px 8px; } .porch-logo { width: 48px; height: 48px; } .porch-intro { font-size: 12px; } }
 .modal-ico { display: inline-flex; flex: none; line-height: 0; }
+/* ---- 장소 고르기 (ADR-085) ---- */
+.modal.m-place { --sec: #ffcf5a; --sec-fg: #3a2400; width: min(420px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); box-sizing: border-box; overflow: hidden; }
+.place-x { position: absolute; top: 6px; right: 8px; width: 44px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--fc-muted); font: 16px var(--pixel-font); cursor: pointer; touch-action: manipulation; }
+.place-x:hover { color: var(--fc-text); }
+.place-btn { --pc-bg: #3b4258; --pc-fg: #e8edf7; min-height: 44px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 0; background: var(--pc-bg); color: var(--pc-fg); font-family: var(--pixel-font); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; -webkit-font-smoothing: none; box-shadow: 0 0 0 2px #0a0d13, inset -3px -3px 0 rgba(0, 0, 0, 0.28), inset 3px 3px 0 rgba(255, 255, 255, 0.3); }
+.place-btn:hover { filter: brightness(1.08); }
+.place-btn:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: 3px; }
+.place-resume { width: 100%; }
+.place-sub { margin: 0 0 4px; font-family: var(--pixel-font); font-size: 12px; color: var(--fc-amber); }
+.place-livebox[hidden] { display: none; }
+.place-live { display: flex; flex-wrap: wrap; gap: 8px; }
+.place-chip { flex: 0 1 auto; max-width: 100%; }
+.place-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.place-tabs[hidden] { display: none; }
+.place-tab { min-height: 44px; padding: 4px 2px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-muted); font: 13px var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.place-tab[aria-selected='true'] { color: var(--fc-amber); background: rgba(255, 207, 90, 0.14); box-shadow: 0 0 0 2px var(--fc-edge), inset 0 0 0 2px var(--fc-amber); }
+.place-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: min(300px, 38dvh); overflow-y: auto; overflow-x: hidden; padding: 4px; overscroll-behavior: contain; }
+.place-list.rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.place-empty { grid-column: 1 / -1; margin: 8px 0; text-align: center; color: var(--fc-muted); font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .modal.m-place { padding: 30px 12px 14px; } .place-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.porch-place { display: flex; align-items: center; gap: 8px; }
+.porch-place b { flex: 1; min-width: 0; font-family: var(--pixel-font); font-size: 14px; font-weight: 400; color: var(--fc-amber); overflow-wrap: anywhere; }
+.porch-place .px-btn { flex: none; margin: 0; min-height: 44px; padding: 0 10px; font-size: 12px; }
+.panel-place[hidden] { display: none; }
+.panel-place { flex: none; order: 3; margin: 0; min-height: 32px; padding: 0 8px; font-size: 12px; }
+@media (pointer: coarse) { .panel-place { min-height: 44px; } }
+
 .modal.wide { width: 440px; }
 .char-picker { display: flex; justify-content: center; gap: 16px; }
 /* 캐릭터 선택 칸 = 움푹 들어간 픽셀 슬롯. 고른 칸은 노랑 테두리 */
@@ -144,7 +171,8 @@ canvas { image-rendering: pixelated; display: block; }
 
 /* 현황판 패널 (우) — 폭 320px */
 #panel { width: 320px; height: 640px; margin-left: 0; padding: 14px 16px 16px; overflow-y: auto; background: var(--panel); display: flex; flex-direction: column; gap: 22px; }
-#panel header { display: flex; align-items: baseline; justify-content: space-between; }
+#panel header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; row-gap: 8px; }
+#panel h1 { overflow-wrap: anywhere; }
 #panel .title { display: flex; align-items: center; gap: 8px; }
 #about-link { display: inline-flex; line-height: 0; border-radius: 4px; opacity: 0.85; }
 #about-link:hover { opacity: 1; filter: brightness(1.2); }
@@ -393,3 +421,39 @@ html.chatlog-open, html.chatlog-open body { overflow: hidden; overscroll-behavio
 .report { padding: 6px 8px 6px 12px; background: var(--fc-slot); box-shadow: inset 4px 0 0 #7a4fc4, inset 0 2px 0 var(--fc-edge), inset 0 -2px 0 var(--fc-mid); font-size: 13px; line-height: 1.4; }
 .report-head .time { color: var(--fc-muted); font-family: var(--pixel-font); font-size: 11px; }
 .report-mood { color: #d9c2ff; font-family: var(--pixel-font); font-size: 11px; }
+
+/* ---- 꾸미기 창: 큰 미리보기·성별·머리색·부위별 옷 칸 (ADR-073). 선택 칸 노랑 테두리는 .char-choice와 같다 (ADR-066) ---- */
+.look-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.look-body .char-sprite { background-repeat: no-repeat; }
+.look-label { margin: 4px 0 0; font-family: var(--pixel-font); font-size: 12px; color: var(--fc-amber); -webkit-font-smoothing: none; }
+.look-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.look-preview { flex: none; display: flex; align-items: center; justify-content: center; width: 96px; height: 144px; background: var(--fc-slot); box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.char-sprite.xl { width: 64px; height: 128px; background-size: 448px 512px; }
+.look-head-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.look-kinds { display: flex; flex-wrap: wrap; gap: 10px; }
+.modal .px-btn.wd-seg { margin-top: 0; }
+.px-btn.wd-seg[aria-checked='true'] { --px-bg: #f2b632; --px-hi: #ffe28a; --px-lo: #a8700f; --px-fg: #3a2400; }
+.wd-tabs { display: flex; gap: 4px; }
+.wd-tab { flex: 1; min-width: 0; padding: 6px 4px; border: 0; background: var(--fc-cell); color: var(--fc-muted); font-family: var(--pixel-font); font-size: 13px; cursor: pointer; touch-action: manipulation; box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-mid); }
+.wd-tab[aria-selected='true'] { background: var(--fc-mid); color: var(--fc-amber); box-shadow: inset -2px -2px 0 var(--fc-edge), inset 2px 2px 0 var(--fc-hi); }
+.wd-tab:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: 2px; }
+.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; }
+.wd-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 3px 6px; border: 0; border-radius: 0; background: var(--fc-slot); color: var(--fc-text); font-family: var(--pixel-font); cursor: pointer; touch-action: manipulation; box-shadow: inset 2px 2px 0 var(--fc-edge), inset -2px -2px 0 var(--fc-mid); }
+.wd-item:hover { background: #171d29; }
+.wd-item[aria-checked='true'] { background: rgba(255, 207, 90, 0.14); box-shadow: 0 0 0 2px var(--fc-edge), inset 0 0 0 3px var(--fc-amber); }
+.wd-item:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: 3px; }
+.wd-thumb { display: flex; justify-content: center; width: 100%; height: 64px; }
+.wd-thumb .char-sprite { width: 32px; height: 64px; background-size: 224px 256px; }
+.wd-name { display: block; width: 100%; min-height: 28px; font-size: 11px; line-height: 14px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: none; }
+.wd-rec { position: absolute; top: 3px; left: 3px; padding: 1px 3px; background: var(--fc-amber); color: #3a2400; font-size: 9px; line-height: 11px; white-space: nowrap; box-shadow: 0 0 0 1px var(--fc-edge); }
+.look-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (min-width: 960px) {
+  .modal.m-look { width: 620px; }
+  .look-body { display: grid; grid-template-columns: 196px 1fr; column-gap: 16px; align-items: start; }
+  .look-body .look-grid { grid-template-columns: repeat(4, 44px); justify-content: space-between; }
+  .look-body .char-choice.small { width: 44px; height: 72px; }
+}
+@media (max-width: 959px) {
+  /* 좁은 화면: 창이 화면보다 길면 안에서 스크롤하고, 닫기 버튼은 아래에 붙여 둔다 */
+  .modal.m-look .modal-actions { position: sticky; bottom: -12px; z-index: 1; padding: 6px 0 0; background: var(--fc-bg); }
+}

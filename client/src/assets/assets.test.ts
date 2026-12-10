@@ -67,7 +67,13 @@ describe('placeholder assets', () => {
     expect(objs.filter((o) => o.type === 'prop_stand').map((o) => o.name).sort())
       .toEqual(Object.keys(PROP_FILES).sort());
     const collision: number[] = map.layers[1].data;
-    for (const o of objs) {
+    // 연출 위치 오브젝트(ADR-088)는 픽셀 단위라 16의 배수가 아니어도 된다. 칸 단위 오브젝트만 격자를 검사한다
+    expect(count('billboard')).toBe(1);
+    expect(count('bus_lane')).toBe(2);
+    expect(count('crosswalk')).toBe(1);
+    expect(count('taxi_bay')).toBe(1);
+    const PIXEL_TYPES = ['billboard', 'bus_lane', 'crosswalk', 'taxi_bay', 'place_sign'];
+    for (const o of objs.filter((q) => !PIXEL_TYPES.includes(q.type))) {
       expect(o.x % 16).toBe(0);
       expect(o.y % 16).toBe(0);
       if (o.type === 'spawn') expect(collision[(o.y / 16) * 30 + o.x / 16]).toBe(0);

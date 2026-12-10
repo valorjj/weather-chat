@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from app.config import Settings
 from app.kma.models import KmaSnapshot
-from app.store.realtime import RealtimeStore
+from app.store.realtime import DEFAULT_REGION, RealtimeStore
 from app.store.sqlite_repo import SqliteReportRepo
 
 PROP_ORDER = ("UMBRELLA", "MUFFLER", "GLOVES", "LIGHT_JACKET", "HEAVY_COAT", "MASK_OR_TISSUE")
@@ -42,6 +42,19 @@ class BoardSnapshot(BaseModel):
     kma: KmaSnapshot | None = None  # 기상청 실황 (ADR-050). 비활성·데이터 없음이면 null
 
 
+def dominant_mood_of(events: list[tuple[int, str, int]]) -> tuple[str, dict[str, int]]:
+    """무드 이벤트(report_id, mood, ts) → (가장 많은 무드, 무드별 수). UNCLEAR 제외, 동률은 최근."""
+    freq: dict[str, int] = {}
+    last: dict[str, tuple[int, int]] = {}
+    for rid, mood, ts in events:
+        if mood == "UNCLEAR":
+            continue
+        freq[mood] = freq.get(mood, 0) + 1
+        last[mood] = max(last.get(mood, (0, 0)), (ts, rid))
+    dominant = max(freq, key=lambda m: (freq[m], last[m])) if freq else "UNCLEAR"
+    return dominant, freq
+
+
 def _iso(epoch: int) -> str:
     return datetime.fromtimestamp(epoch, UTC).isoformat().replace("+00:00", "Z")
 
@@ -52,32 +65,25 @@ async def build_board_snapshot(
     settings: Settings,
     now: int,
     kma: KmaSnapshot | None = None,
+    region: str = DEFAULT_REGION,
 ) -> BoardSnapshot:
-    counts = await store.prop_reporter_counts(now)
+    counts = await store.prop_reporter_counts(now, region)
     ordered_counts = {p: counts[p] for p in PROP_ORDER if counts.get(p, 0) >= 1}
     active = [p for p, n in ordered_counts.items() if n >= settings.PROP_MIN_DISTINCT_REPORTERS]
 
     # 키워드: 제보 단위 빈도 내림차순, 동률은 가장 최근 등장(시각, report_id) 우선
     freq: dict[str, int] = {}
     last: dict[str, tuple[int, int]] = {}
-    for rid, kw, ts in await store.keyword_events(now):
+    for rid, kw, ts in await store.keyword_events(now, region):
         freq[kw] = freq.get(kw, 0) + 1
         last[kw] = max(last.get(kw, (0, 0)), (ts, rid))
     top = sorted(freq, key=lambda k: (-freq[k], tuple(-v for v in last[k])))[:TOP_KEYWORDS_LIMIT]
 
-    mood_freq: dict[str, int] = {}
-    mood_last: dict[str, tuple[int, int]] = {}
-    for rid, mood, ts in await store.mood_events(now):
-        if mood == "UNCLEAR":
-            continue
-        mood_freq[mood] = mood_freq.get(mood, 0) + 1
-        mood_last[mood] = max(mood_last.get(mood, (0, 0)), (ts, rid))
-    dominant = (
-        max(mood_freq, key=lambda m: (mood_freq[m], mood_last[m])) if mood_freq else "UNCLEAR"
-    )
+    dominant, mood_freq = dominant_mood_of(await store.mood_events(now, region))
 
-    recent = await repo.recent_reports(RECENT_REPORTS_LIMIT)
+    recent = await repo.recent_reports(RECENT_REPORTS_LIMIT, region)
     return BoardSnapshot(
+        region_code=region,
         window_minutes=settings.PROP_WINDOW_MINUTES,
         top_keywords=[KeywordCount(keyword=k, count=freq[k]) for k in top],
         active_props=active,

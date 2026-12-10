@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, isCharacterKind, isDecorName, type CharacterKind, type Direction,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, isCharacterKind, isDecorName, wardrobeKey, wardrobeSitKey, wardrobeUrl, type CharacterKind, type Direction, type WardrobePart,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
@@ -9,14 +9,25 @@ import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { BillboardLabels } from '../ui/billboardLabels';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
+import { HAT_RISE_PX, NO_OUTFIT, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
 import { WeatherFx } from '../game/weatherFx';
-import { Traffic } from '../game/traffic';
+import { Traffic, crosswalkSpan } from '../game/traffic';
+import { parseMapFeatures, pointInRect, tileInRect, type MapFeatures } from '../game/mapFeatures';
 import { TaxiStand } from '../game/taxi';
-import { getBoard } from '../net/api';
-import { forgetSessionNickname, planStart, rememberNickname } from '../net/nickname';
+import { PlaceSignView } from '../game/placeSignView';
+import { DEFAULT_PLACE_SIGN, placeSignInfoOf, type PlaceSignInfo } from '../game/placeSign';
+import { SIGN_DEMOS, signDemoFromQuery } from '../game/placeSignDemo';
+import { getBoard, getPlaces, getPlacesSummary } from '../net/api';
+import {
+  DEFAULT_PLACE_ID, FALLBACK_TABLE, findPlace, loadLastPlace, loadSessionPlace, loadPlacesTable, placeFromSearch, placeTitle, regionOf, saveLastPlace,
+  setCurrentPlace, type PlaceInfo, type PlacesTable,
+} from '../net/places';
+import { forgetSessionNickname, planStart, rememberNickname, stripTag } from '../net/nickname';
 import { getSessionId } from '../net/session';
+import { AppearanceSender } from '../net/appearanceSender';
+import { loadOutfit, saveOutfit } from '../net/outfit';
 import { RoomSocket } from '../net/ws';
-import type { BoardResponse, BoardSnapshot, Dir, Player, Role, ServerMessageOf } from '../protocol';
+import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { ChatBar } from '../ui/chatBar';
@@ -26,8 +37,9 @@ import { hideBoot, setBootProgress } from '../ui/bootScreen';
 import { focusKind, isModalOpen, isTyping, isTouchPrimary } from '../ui/dom';
 import { EntityLabels } from '../ui/entityLabels';
 import { loadCharacterColor, loadCharacterKind, saveCharacterColor, saveCharacterKind } from '../net/characterKind';
-import { openAppearanceModal } from '../ui/appearanceModal';
+import { openAppearanceModal, type AppearanceState } from '../ui/appearanceModal';
 import { showJoinModal, type JoinModal } from '../ui/joinModal';
+import { showPlacePicker, type PlacePicker } from '../ui/placePicker';
 import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut } from '../ui/shortcuts';
@@ -54,11 +66,14 @@ interface Entity {
   movingUntil: number;
   /** 벤치에 앉은 상태(ADR-048). 논리 칸(tile)은 벤치 바로 아래 그대로이고 그림만 좌석 위치로 올린다 */
   sitting: boolean;
+  /** 꾸미기 옷차림(ADR-073)과 그 레이어 스프라이트(아래 → 위). 텍스처가 아직 없는 옷은 layers에 없다 */
+  outfit: Outfit;
+  layers: { part: WardrobePart; key: string; sprite: Phaser.GameObjects.Sprite }[];
 }
 
 /** 광장 전광판: 오른쪽 약국 빌딩 윗부분(3칸x1칸 그림). 그림은 빌딩(depth 48) 바로 위에 올린다 (ADR-050) */
 // 전광판은 날씨 연출(100_000)보다도 앞에 그린다: 비·눈 톤이 덮지 않게 (2026-12-09 사용자 피드백)
-const BILLBOARD = { x: 362, y: 2, depth: 200_000 }; // 약국 지붕 위 간판 자리 (ADR-054)
+const BILLBOARD_DEPTH = 200_000; // 날씨 연출보다 앞 (ADR-054). 위치·크기는 맵의 billboard 오브젝트 (ADR-088)
 
 const feet = (t: Tile) => ({ x: t.x * TILE_SIZE + TILE_SIZE / 2, y: t.y * TILE_SIZE + TILE_SIZE });
 
@@ -67,8 +82,10 @@ export class PlazaScene extends Phaser.Scene {
   private entities = new Map<string, Entity>();
   private benches: Tile[] = [];
   private fx!: WeatherFx;
+  private features!: MapFeatures;
+  private placeSignView: PlaceSignView | null = null; // 맵에 place_sign 슬롯이 있을 때만 (R7, ADR-086)
   private traffic!: Traffic;
-  private taxiStand!: TaxiStand;
+  private taxiStand: TaxiStand | null = null;
   private weather: WeatherDecision = NO_WEATHER;
   private billboardLabels!: BillboardLabels;
   private billboardTex!: Phaser.Textures.CanvasTexture;
@@ -80,7 +97,19 @@ export class PlazaScene extends Phaser.Scene {
   private chatLog!: ChatLog;
   private banner!: Banner;
   private joinModal: JoinModal | null = null;
+  private picker: PlacePicker | null = null;
+  private table: PlacesTable = FALLBACK_TABLE;
+  /** 지금 들어가 있거나 들어가려는 장소 (ADR-085). 아직 안 골랐으면 null */
+  private place: PlaceInfo | null = null;
   private porchBoard: BoardResponse | null = null;
+  private lastBoard: BoardSnapshot | null = null;
+  /** 내 옷차림(꾸미기 창에서 고르는 즉시 반영, localStorage에 기억). 서버가 outfit을 돌려주면 그 값을 따른다 (ADR-073) */
+  private myOutfit: Outfit = { ...NO_OUTFIT };
+  private appearanceSender = new AppearanceSender<AppearanceState>((s) =>
+    this.socket?.send({ type: 'appearance', kind: s.kind, color: s.color, outfit: s.outfit }));
+  /** 옷 레이어 텍스처 지연 로드: 로드 실패한 키는 다시 시도하지 않고 레이어 없이 그린다 */
+  private failedTex = new Set<string>();
+  private loadingTex = new Set<string>();
 
   private socket: RoomSocket | null = null;
   private nickname = '';
@@ -130,22 +159,34 @@ export class PlazaScene extends Phaser.Scene {
     }
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
-    this.createBillboard();
-    this.traffic = new Traffic(this);
-    this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots);
+    this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedTex.add(f.key); this.loadingTex.delete(f.key); });
+    this.load.on('complete', () => { this.loadingTex.clear(); this.entities.forEach((e) => this.rebuildLayers(e)); });
+    this.features = parseMapFeatures(objs); // 전광판·버스·택시·횡단보도 위치는 맵에서 (ADR-088). 없으면 그 기능은 꺼진다
+    if (this.features.billboard) this.createBillboard(this.features.billboard);
+    if (this.features.placeSign) {
+      this.placeSignView = new PlaceSignView(this, this.features.placeSign);
+      void this.placeSignView.set(signDemoFromQuery(window.location.search) ?? DEFAULT_PLACE_SIGN); // 장소 정보가 오면(place-changed) 그 장소 판으로
+      this.events.on('place-changed', (p: PlaceInfo | null) => this.setPlaceSign(placeSignInfoOf(p, this.table.regions)));
+      if (new URLSearchParams(window.location.search).has('signdemo')) {
+        (window as unknown as Record<string, unknown>).__setSign = (key: string) => this.placeSignView?.set(SIGN_DEMOS[key] ?? null); // 최악 값 화면 확인용
+        const css = document.createElement('style'); // 데모 캡처에서는 입장 창을 숨겨 광장이 보이게 한다(운영 동작 아님)
+        css.textContent = '.backdrop{display:none!important}';
+        document.head.appendChild(css);
+      }
+    }
+    const cw = crosswalkSpan(this.features.crosswalk);
+    this.traffic = new Traffic(this, this.features.lanes, cw);
+    const westLane = this.features.lanes.find((l) => l.dir === -1);
+    if (this.features.taxiBay && westLane) this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots, this.features.taxiBay, westLane, cw);
+    else for (const s of taxiSlots) this.add.image(s.x, s.y, decorKey('taxi')).setOrigin(0, 0).setDepth(s.y + 32); // 베이·차선이 없으면 주차한 택시 그림만
     this.fx = new WeatherFx(this, isTouchPrimary() || window.innerWidth < 960);
 
     this.labels = new EntityLabels();
-    this.panel = new BoardPanel(() => this.openForecast());
+    this.panel = new BoardPanel(() => this.openForecast(), () => this.openPlaceSwitch());
     this.chatLog = new ChatLog((sid) => { this.labels.highlight(sid); });
     this.banner = new Banner();
     this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
     this.panel.setStatus('입장 전');
-    getBoard().then((b) => {
-      this.porchBoard = b;
-      this.joinModal?.setPorch(b); // 현관 현황(ADR-070): 모달이 먼저 떴어도 응답이 오면 채운다
-      if (!this.welcomed) this.applyBoard(b);
-    }).catch(() => undefined);
 
     // 캔버스가 CSS로 줄어들면(ADR-034) 탭 좌표 변환 배율을 다시 계산한다
     const stageObserver = typeof ResizeObserver !== 'undefined'
@@ -162,23 +203,123 @@ export class PlazaScene extends Phaser.Scene {
     window.addEventListener('blur', this.releaseKeys);
     this.events.once('shutdown', () => {
       stageObserver?.disconnect();
+      this.appearanceSender.dispose();
       window.removeEventListener('keydown', this.onKeyDown);
       window.removeEventListener('keyup', this.onKeyUp);
       window.removeEventListener('blur', this.releaseKeys);
     });
 
+    void this.begin();
+  }
+
+  /** 시작: 장소 표를 불러온 뒤 '장소 고르기 → 닉네임' 흐름으로 (ADR-085). 표를 못 받으면 강남 하나 */
+  private async begin(): Promise<void> {
+    this.table = await loadPlacesTable(getPlaces);
     const start = planStart();
-    if (start.autoJoin) { setBootProgress('connect', 0.5); this.join(start.autoJoin, loadCharacterKind()); } // ADR-022: 같은 탭 새로고침은 모달 없이 재입장
-    else this.openJoinModal(start.prefill);
+    const last = findPlace(this.table, loadLastPlace());
+    const linked = findPlace(this.table, placeFromSearch(location.search));
+    const gangnam = findPlace(this.table, DEFAULT_PLACE_ID) ?? this.table.places[0];
+    if (start.autoJoin) { // ADR-022: 같은 탭 새로고침은 모달 없이 마지막 장소로 재입장
+      this.choosePlace(findPlace(this.table, loadSessionPlace()) ?? last ?? linked ?? gangnam);
+      setBootProgress('connect', 0.5);
+      this.join(start.autoJoin, loadCharacterKind());
+    } else if (linked || this.table.places.length <= 1) { // ?p= 링크(알려진 장소)이거나 고를 곳이 하나뿐이면 닉네임 창으로
+      this.choosePlace(linked ?? gangnam);
+      this.openJoinModal(start.prefill);
+    } else {
+      this.openPicker(start.prefill, last?.id ?? null);
+    }
+  }
+
+  /** 장소를 정하고 현황판·예보·현관 현황이 그 지역을 따르게 한다 */
+  private choosePlace(place: PlaceInfo): void {
+    this.place = place;
+    const region = regionOf(this.table, place);
+    setCurrentPlace(place, region?.label ?? place.label);
+    this.panel.setRegion(region?.label ?? place.label);
+    this.porchBoard = null;
+    this.joinModal?.setPorch(null);
+    getBoard().then((b) => {
+      if (this.place?.id !== place.id) return; // 그새 다른 장소를 골랐다면 버린다
+      this.porchBoard = b;
+      this.joinModal?.setPorch(b); // 현관 현황(ADR-070): 모달이 먼저 떴어도 응답이 오면 채운다
+      if (!this.welcomed) this.applyBoard(b);
+    }).catch(() => undefined);
+  }
+
+  /** 1단계 '어디서 만날까요?' (첫 화면). 고르면 닉네임 창으로 */
+  private openPicker(prefill: string, lastId: string | null): void {
+    this.picker?.close();
+    this.picker = showPlacePicker({
+      table: this.table,
+      lastPlaceId: lastId,
+      onPick: (p) => { this.picker?.close(); this.picker = null; this.choosePlace(p); this.openJoinModal(prefill); },
+    });
+    this.loadSummary(this.picker);
+    hideBoot();
+  }
+
+  private loadSummary(picker: PlacePicker): void {
+    getPlacesSummary().then((s) => { if (this.picker === picker) picker.setSummary(s); }).catch(() => undefined);
+  }
+
+  /** 광장 안 '장소 바꾸기': 고르면 연결을 닫고 같은 세션 id 로 새 장소에 다시 join */
+  private openPlaceSwitch(): void {
+    if (!this.welcomed || isModalOpen() || !this.place) return;
+    this.releaseKeys();
+    const picker = showPlacePicker({
+      table: this.table,
+      lastPlaceId: null,
+      currentPlaceId: this.place.id,
+      cancelable: true,
+      onPick: (p) => { picker.close(); this.picker = null; this.switchPlace(p); },
+      onCancel: () => { this.picker = null; },
+    });
+    this.picker = picker;
+    this.loadSummary(picker);
+  }
+
+  private switchPlace(next: PlaceInfo): void {
+    this.socket?.detach();
+    this.socket = null;
+    this.welcomed = false;
+    this.role = null;
+    this.path = [];
+    this.pendingSeat = null;
+    this.chatBar.setMode('disabled');
+    this.banner.hide();
+    this.panel.showPlaceChange(false);
+    this.choosePlace(next);
+    saveLastPlace(next.id);
+    this.panel.setStatus('연결 중…');
+    this.join(stripTag(this.nickname), loadCharacterKind());
+  }
+
+  /** 입장한 장소의 이름판 데이터로 바꾼다(R7). null이면 판을 내린다. 장소 정보가 없는 옛 서버는 호출하지 않아 강남구 판이 그대로 남는다 */
+  setPlaceSign(info: PlaceSignInfo | null): void {
+    void this.placeSignView?.set(info);
   }
 
   private openJoinModal(prefill: string): JoinModal {
     if (!this.joinModal) {
-      this.joinModal = showJoinModal((nick, kind) => this.join(nick, kind), prefill);
+      const place = this.place;
+      const region = place ? regionOf(this.table, place) : null;
+      this.joinModal = showJoinModal((nick, kind) => this.join(nick, kind), prefill, place ? {
+        title: placeTitle(place),
+        regionLabel: region?.label ?? place.label,
+        onChange: this.table.places.length > 1 ? () => this.backToPicker(prefill) : undefined,
+      } : undefined);
       this.joinModal.setPorch(this.porchBoard);
     }
     hideBoot(); // 입장 모달이 떴으니 로딩 화면을 치운다
     return this.joinModal;
+  }
+
+  /** 닉네임 창의 '바꾸기': 닉네임 창을 닫고 장소 고르기로 돌아간다 */
+  private backToPicker(prefill: string): void {
+    this.joinModal?.close();
+    this.joinModal = null;
+    this.openPicker(prefill, this.place?.id ?? null);
   }
 
   // ---------------------------------------------------------------- 접속
@@ -187,7 +328,8 @@ export class PlazaScene extends Phaser.Scene {
     this.nickname = nickname;
     this.joinModal?.setBusy(true, '연결 중…');
     let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
-    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor() });
+    this.myOutfit = loadOutfit(character);
+    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor(), outfit: this.myOutfit, placeId: this.place?.id });
     this.socket = socket;
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
@@ -197,6 +339,13 @@ export class PlazaScene extends Phaser.Scene {
         socket.close();
         const invalid = m.code === 'invalid_nickname';
         if (invalid) forgetSessionNickname();
+        if (m.code === 'invalid_place') { // 모르는 장소(옛 기억·잘못된 링크): 고르기 창으로
+          this.joinModal?.close();
+          this.joinModal = null;
+          this.openPicker(nickname, null);
+          showToast('알 수 없는 장소예요. 다시 골라 주세요.');
+          return;
+        }
         const msg = invalid
           ? '사용할 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.'
           : '입장하지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -264,12 +413,20 @@ export class PlazaScene extends Phaser.Scene {
     // 재접속 시 상태를 서버 기준으로 다시 만든다
     this.welcomed = true;
     hideBoot();
-    this.entities.forEach((e) => e.sprite.destroy());
+    this.entities.forEach((e) => this.destroyEntity(e));
     this.entities.clear();
     this.labels.clear();
     this.path = [];
     this.joinModal?.close();
     this.joinModal = null;
+    // 서버가 알려 준 장소가 기준. 구버전 서버(place 없음)는 강남으로 간주
+    const wp = m.place;
+    const confirmed = findPlace(this.table, wp?.id) ?? (wp ? { id: wp.id, kind: wp.kind, region: wp.region, label: wp.label } : null)
+      ?? findPlace(this.table, DEFAULT_PLACE_ID) ?? this.place;
+    if (confirmed && confirmed.id !== this.place?.id) this.choosePlace(confirmed);
+    if (confirmed) saveLastPlace(confirmed.id);
+    this.events.emit('place-changed', this.place); // 장소 이름판(R7)이 듣는다
+    this.panel.showPlaceChange(true);
     this.nickname = m.you.nickname;
     rememberNickname(m.you.nickname);
     this.myId = m.you.session_id;
@@ -317,6 +474,7 @@ export class PlazaScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 보드·소품
 
   private applyBoard(board: BoardSnapshot): void {
+    this.lastBoard = board;
     const decision = decideWeather({ moodCounts: board.mood_counts, dominantMood: board.dominant_mood, kma: board.kma });
     if (!sameWeather(decision, this.weather)) this.fx.set(decision);
     this.weather = decision;
@@ -327,10 +485,10 @@ export class PlazaScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 전광판 (ADR-050)
 
-  private createBillboard(): void {
+  private createBillboard(spot: { x: number; y: number }): void {
     this.billboardTex = this.textures.createCanvas('billboard', BILLBOARD_W, BILLBOARD_H)!;
-    this.add.image(BILLBOARD.x, BILLBOARD.y, 'billboard').setOrigin(0, 0).setDepth(BILLBOARD.depth);
-    this.billboardLabels = new BillboardLabels(BILLBOARD);
+    this.add.image(spot.x, spot.y, 'billboard').setOrigin(0, 0).setDepth(BILLBOARD_DEPTH);
+    this.billboardLabels = new BillboardLabels(spot);
     this.drawBillboard(this.billboardFrame);
   }
 
@@ -346,8 +504,8 @@ export class PlazaScene extends Phaser.Scene {
 
   /** 전광판 탭 판정은 터치를 위해 사방 4px 넉넉하게 */
   private onBillboard(p: Phaser.Input.Pointer): boolean {
-    return p.worldX >= BILLBOARD.x - 4 && p.worldX < BILLBOARD.x + BILLBOARD_W + 4
-      && p.worldY >= BILLBOARD.y - 4 && p.worldY < BILLBOARD.y + BILLBOARD_H + 4;
+    const b = this.features.billboard;
+    return b !== null && pointInRect(p.worldX, p.worldY, b, 4);
   }
 
   private openForecast(): void {
@@ -384,29 +542,95 @@ export class PlazaScene extends Phaser.Scene {
     const existing = this.entities.get(p.session_id);
     const kind: CharacterKind = isCharacterKind(p.character) ? p.character : DEFAULT_CHARACTER_KIND; // 구버전 서버 응답 대비
     const variant = playerVariant(p);
+    const isMe = p.session_id === this.myId;
+    // 서버가 outfit을 보낼 때만 따른다(구버전·서버 미지원이면 undefined → 가진 값 유지: 내 것은 로컬 선택, 남의 것은 없음)
+    const incoming = p.outfit !== undefined ? sanitizeOutfit(p.outfit, kind) : undefined;
+    if (isMe && incoming) this.myOutfit = incoming;
     if (existing) {
+      // 빠르게 꾸미는 중(보낼 값이 대기 중)에는 늦게 온 서버 응답으로 내 화면을 되돌리지 않는다
+      const locked = isMe && this.appearanceSender.busy;
+      const k = locked ? existing.kind : kind;
+      const v = locked ? existing.variant : variant;
+      const o = locked ? existing.outfit : incoming ?? sanitizeOutfit(existing.outfit, k);
       // 외형만 바뀐 알림(player_updated)은 이동 중인 위치·방향을 건드리지 않는다
-      if (existing.kind !== kind || existing.variant !== variant) this.applyAppearance(existing, kind, variant);
+      if (existing.kind !== k || existing.variant !== v || !sameOutfit(existing.outfit, o)) this.applyAppearance(existing, k, v, o);
       return;
     }
     const pos = feet({ x: p.x, y: p.y });
     const sprite = this.add.sprite(pos.x, pos.y, characterKey(kind, variant), characterFrame(p.dir, CHARACTER.idleColumn)).setOrigin(0.5, 1);
-    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0, sitting: false };
+    const outfit = incoming ?? (isMe ? sanitizeOutfit(this.myOutfit, kind) : { ...NO_OUTFIT });
+    const ent: Entity = { id: p.session_id, sprite, tile: { x: p.x, y: p.y }, dir: p.dir, kind, variant, movingUntil: 0, sitting: false, outfit, layers: [] };
     this.entities.set(p.session_id, ent);
     if (p.sitting) this.sitDown(ent);
-    this.labels.add(p.session_id, p.nickname, p.session_id === this.myId);
+    this.rebuildLayers(ent);
+    this.labels.add(p.session_id, p.nickname, isMe);
   }
 
   /** 위치·이동 상태를 유지한 채 텍스처와 걷기 애니메이션만 바꾼다 (ADR-047) */
-  private applyAppearance(e: Entity, kind: CharacterKind, variant: number): void {
+  private applyAppearance(e: Entity, kind: CharacterKind, variant: number, outfit: Outfit): void {
     e.kind = kind;
     e.variant = variant;
+    e.outfit = outfit;
     if (e.sitting) e.sprite.setTexture(characterSitKey(kind, variant));
     else if (e.movingUntil) e.sprite.anims.play(walkKey(kind, variant, e.dir as Direction), true);
     else {
       e.sprite.anims.stop();
       e.sprite.setTexture(characterKey(kind, variant), characterFrame(e.dir, CHARACTER.idleColumn));
     }
+    this.rebuildLayers(e);
+  }
+
+  // ---------------------------------------------------------------- 옷 레이어 (ADR-073)
+
+  /** 입은 옷마다 몸 위에 겹쳐 그릴 스프라이트를 다시 만든다(하의 → 상의 → 가방 → 모자). 텍스처가 없으면 지연 로드를 요청하고 그 옷은 건너뛴다 */
+  private rebuildLayers(e: Entity): void {
+    e.layers.forEach((l) => l.sprite.destroy());
+    e.layers = [];
+    for (const { part, key } of layerParts(e.outfit)) {
+      const sheet = wardrobeKey(key, e.kind);
+      const sit = wardrobeSitKey(key, e.kind);
+      if (this.failedTex.has(sheet) || this.failedTex.has(sit)) continue; // 로드 실패: 레이어 없이 그린다
+      if (!this.textures.exists(sheet) || !this.textures.exists(sit)) { this.requestLayerTextures(part, key, e.kind); continue; }
+      e.layers.push({ part, key, sprite: this.add.sprite(e.sprite.x, e.sprite.y, sheet, 0).setOrigin(0.5, 1) });
+    }
+    this.syncLayers(e);
+  }
+
+  private requestLayerTextures(part: WardrobePart, key: string, kind: CharacterKind): void {
+    const sheet = wardrobeKey(key, kind);
+    const sit = wardrobeSitKey(key, kind);
+    if (this.loadingTex.has(sheet)) return;
+    this.loadingTex.add(sheet);
+    if (!this.textures.exists(sheet)) {
+      this.load.spritesheet(sheet, wardrobeUrl(part, key, kind), { frameWidth: CHARACTER.frameWidth, frameHeight: CHARACTER.frameHeight });
+    }
+    if (!this.textures.exists(sit)) this.load.image(sit, wardrobeUrl(part, key, kind, true));
+    if (!this.load.isLoading()) this.load.start();
+  }
+
+  /** 레이어를 몸 스프라이트와 같은 위치·프레임·앉기 상태로 맞춘다. 깊이는 몸 바로 위에서 순서대로 쌓는다 */
+  private syncLayers(e: Entity): void {
+    e.layers.forEach((l, i) => {
+      const want = e.sitting ? wardrobeSitKey(l.key, e.kind) : wardrobeKey(l.key, e.kind);
+      if (l.sprite.texture.key !== want) {
+        if (e.sitting) l.sprite.setTexture(want);
+        else l.sprite.setTexture(want, e.sprite.frame.name);
+      } else if (!e.sitting) l.sprite.setFrame(e.sprite.frame.name);
+      l.sprite.setPosition(e.sprite.x, e.sprite.y).setDepth(e.sprite.depth + 0.01 * (i + 1));
+    });
+  }
+
+  private destroyEntity(e: Entity): void {
+    this.tweens.killTweensOf(e.sprite);
+    e.layers.forEach((l) => l.sprite.destroy());
+    e.layers = [];
+    e.sprite.destroy();
+  }
+
+  /** 오늘 추천 옷: 광장 날씨 판단(제보 다수 → 기상청)과 기상청 체감온도로 정한다 (docs/09 5절 ④) */
+  private recommended(): Set<string> {
+    const b = this.lastBoard;
+    return recommendedKeys({ precip: this.weather.precip, kma: b?.kma, moodCounts: b?.mood_counts, dominantMood: b?.dominant_mood });
   }
 
   private openAppearance(): void {
@@ -414,14 +638,26 @@ export class PlazaScene extends Phaser.Scene {
     this.releaseKeys();
     const me = this.entities.get(this.myId);
     openAppearanceModal(
-      { kind: me?.kind ?? loadCharacterKind(), color: me?.variant ?? loadCharacterColor() ?? characterVariant(this.nickname) },
-      (kind, color) => {
-        saveCharacterKind(kind);
-        saveCharacterColor(color);
-        this.socket?.setAppearance(kind, color);
-        this.socket?.send({ type: 'appearance', kind, color });
+      {
+        kind: me?.kind ?? loadCharacterKind(),
+        color: me?.variant ?? loadCharacterColor() ?? characterVariant(this.nickname),
+        outfit: me?.outfit ?? this.myOutfit,
       },
+      this.recommended(),
+      (s) => this.applyMyLook(s),
     );
+  }
+
+  /** 꾸미기 창에서 고른 즉시: 기억하고, 내 화면에 먼저 적용하고, 서버에는 간격을 두어 보낸다(서버 outfit 지원 전에도 내 화면은 바뀐다) */
+  private applyMyLook(s: AppearanceState): void {
+    saveCharacterKind(s.kind);
+    saveCharacterColor(s.color);
+    saveOutfit(s.outfit);
+    this.myOutfit = s.outfit;
+    const me = this.entities.get(this.myId);
+    if (me && (me.kind !== s.kind || me.variant !== s.color || !sameOutfit(me.outfit, s.outfit))) this.applyAppearance(me, s.kind, s.color, s.outfit);
+    this.socket?.setAppearance(s.kind, s.color, s.outfit);
+    this.appearanceSender.push(s);
   }
 
   /** 벤치에 앉은 모습: 같은 칸에서 그림만 좌석 높이로 올리고 앉은 프레임을 보인다 */
@@ -466,8 +702,7 @@ export class PlazaScene extends Phaser.Scene {
   private removeEntity(id: string): void {
     const e = this.entities.get(id);
     if (!e) return;
-    this.tweens.killTweensOf(e.sprite);
-    e.sprite.destroy();
+    this.destroyEntity(e);
     this.entities.delete(id);
     this.labels.remove(id);
   }
@@ -632,10 +867,12 @@ export class PlazaScene extends Phaser.Scene {
     this.moveEntity(me, target, dir);
   }
 
-  /** 횡단보도(13~16열, 차도 12~16행)에 캐릭터가 있으면 버스가 그 앞에서 기다린다 (ADR-058) */
+  /** 맵의 횡단보도 사각형 안에 캐릭터가 있으면 버스가 그 앞에서 기다린다 (ADR-058·088) */
   private crosswalkBusy(): boolean {
+    const r = this.features.crosswalk;
+    if (!r) return false;
     for (const e of this.entities.values()) {
-      if (e.tile.x >= 13 && e.tile.x <= 16 && e.tile.y >= 12 && e.tile.y <= 16) return true;
+      if (tileInRect(e.tile.x, e.tile.y, r, TILE_SIZE)) return true;
     }
     return false;
   }
@@ -645,7 +882,7 @@ export class PlazaScene extends Phaser.Scene {
     this.fx.update(time, delta);
     const busy = this.crosswalkBusy();
     this.traffic.update(delta, busy);
-    this.taxiStand.update(delta, busy);
+    this.taxiStand?.update(delta, busy);
     for (const e of this.entities.values()) {
       // depth = y (발밑 기준 정렬). 앉으면 벤치 그림(아래 가장자리 = 벤치 앞 칸 윗변) 위에 그린다
       e.sprite.setDepth(e.sitting ? e.tile.y * TILE_SIZE + SEAT_DEPTH_OFFSET : e.sprite.y);
@@ -654,7 +891,10 @@ export class PlazaScene extends Phaser.Scene {
         e.sprite.anims.stop();
         e.sprite.setFrame(characterFrame(e.dir, CHARACTER.idleColumn));
       }
-      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - (e.sitting ? CHARACTER.sitHeadTop : CHARACTER.headTop)) - 2);
+      this.syncLayers(e);
+      // 모자는 머리 위로 1px 솟는다: 이름표·말풍선이 모자에 닿지 않게 올린다
+      const hatRise = e.outfit.hat && e.layers.some((l) => l.part === 'hat') ? HAT_RISE_PX : 0;
+      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - (e.sitting ? CHARACTER.sitHeadTop : CHARACTER.headTop)) - 2 - hatRise);
     }
   }
 }

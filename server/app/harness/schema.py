@@ -6,8 +6,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.regions import DEFAULT_REGION_CODE, all_regions, get_region
+
 SCHEMA_PATH = Path(__file__).with_name("weather_report.schema.json")
 
+# 지역 코드 집합 = regions.json 전체(ADR-089). 정본 JSON Schema enum과 같아야 한다(테스트로 고정).
+RegionCode = Literal[tuple(r.code for r in all_regions())]  # type: ignore[valid-type]
 WeatherMood = Literal[
     "BITING_COLD",
     "CHILLY_WIND",
@@ -40,7 +44,7 @@ GearProp = Literal[
 class WeatherReportHarnessOutput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    region_code: Literal["SEOUL_GANGNAM"]
+    region_code: RegionCode
     region_label: Annotated[str, StringConstraints(max_length=20)]
     weather_mood: WeatherMood
     forecast_gap: ForecastGap
@@ -58,11 +62,13 @@ def load_schema() -> dict:
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
-def fallback_output() -> WeatherReportHarnessOutput:
-    """02-architecture.md §3 폴백 카드 고정값."""
+def fallback_output(region_code: str = DEFAULT_REGION_CODE) -> WeatherReportHarnessOutput:
+    """02-architecture.md §3 폴백 카드 고정값. 지역 코드·이름만 지역별."""
+    region = get_region(region_code) or get_region(DEFAULT_REGION_CODE)
+    assert region is not None
     return WeatherReportHarnessOutput(
-        region_code="SEOUL_GANGNAM",
-        region_label="강남구",
+        region_code=region.code,
+        region_label=region.label,
         weather_mood="UNCLEAR",
         forecast_gap="MATCHES_FORECAST",
         summary_line="제보를 정리하지 못했어요",

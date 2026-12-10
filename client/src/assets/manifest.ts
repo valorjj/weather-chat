@@ -9,9 +9,18 @@ export const MAP_ROWS = 20;
 
 const BASE = '/assets';
 
+/** 맵 템플릿(docs/10-regions.md §4.2, ADR-084). 장소마다 쓸 템플릿이 정해지고, 템플릿별 맵 파일이 생기면 여기 한 줄씩 추가한다. */
+export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park';
+export const DEFAULT_MAP_TEMPLATE: MapTemplate = 'station_cross';
+const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangnam_plaza' };
+/** 파일이 아직 없는 템플릿은 강남 맵으로 대신한다 */
+const mapFile = (t: MapTemplate): string => MAP_FILES[t] ?? 'gangnam_plaza';
+export const mapKey = (t: MapTemplate = DEFAULT_MAP_TEMPLATE): string => mapFile(t);
+export const mapUrl = (t: MapTemplate = DEFAULT_MAP_TEMPLATE): string => `${BASE}/maps/${mapFile(t)}.json`;
+
 export const MAP = {
-  key: 'gangnam_plaza',
-  url: `${BASE}/maps/gangnam_plaza.json`,
+  key: mapKey(),
+  url: mapUrl(),
   tilesetName: 'plaza_tiles',
   layers: { ground: 'ground', collision: 'collision', objects: 'objects', decor: 'decor' },
 } as const;
@@ -89,6 +98,22 @@ export type Direction = (typeof CHARACTER.directions)[number];
 /** 방향·열 → 스프라이트시트 프레임 인덱스 */
 export function characterFrame(dir: Direction, column: number): number {
   return CHARACTER.directions.indexOf(dir) * CHARACTER.columns + column;
+}
+
+/** 꾸미기 옷 레이어 에셋(ADR-073, docs/06 wardrobe 키 규칙): `wardrobe/{부위}/{키}_{m|f}.png`(캐릭터 시트와 같은 규격) + `_sit.png`(16x32 1장) */
+export type WardrobePart = 'top' | 'bottom' | 'hat' | 'bag';
+export const WARDROBE_PARTS: readonly WardrobePart[] = ['top', 'bottom', 'hat', 'bag'];
+
+export function wardrobeKey(key: string, kind: CharacterKind): string {
+  return `wardrobe_${key}_${kind}`;
+}
+
+export function wardrobeSitKey(key: string, kind: CharacterKind): string {
+  return `wardrobe_${key}_${kind}_sit`;
+}
+
+export function wardrobeUrl(part: WardrobePart, key: string, kind: CharacterKind, sit = false): string {
+  return `${BASE}/wardrobe/${part}/${key}_${kind}${sit ? '_sit' : ''}.png`;
 }
 
 /** gear_props ↔ props/*.png (docs/06 §2). NONE은 이미지가 없다. */

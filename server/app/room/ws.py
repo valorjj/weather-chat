@@ -9,7 +9,9 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.moderation.filter import is_allowed
 from app.nickname import valid_input_nickname
-from app.room.manager import Member, RoomManager, _error, normalize_character, normalize_color
+from app.regions import DEFAULT_PLACE_ID, get_place
+from app.room.hub import RoomHub
+from app.room.manager import _UNSET, Member, _error, normalize_character, normalize_color
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -21,7 +23,7 @@ def _is_int(v: object) -> bool:
 
 @router.websocket("/ws/room")
 async def room_ws(ws: WebSocket) -> None:
-    room: RoomManager = ws.app.state.room
+    hub: RoomHub = ws.app.state.hub
     await ws.accept()
     member: Member | None = None
     try:
@@ -35,7 +37,7 @@ async def room_ws(ws: WebSocket) -> None:
             except json.JSONDecodeError:
                 msg = None
             if not isinstance(msg, dict) or not isinstance(msg.get("type"), str):
-                await _reply(ws, room, member, _error("invalid_message", "잘못된 메시지입니다"))
+                await _reply(ws, hub, member, _error("invalid_message", "잘못된 메시지입니다"))
                 continue
             kind = msg["type"]
 
@@ -43,17 +45,22 @@ async def room_ws(ws: WebSocket) -> None:
                 if kind != "join":
                     await ws.send_json(_error("join_required", "먼저 join 해야 합니다"))
                     continue
-                member = await _handle_join(ws, room, msg)
+                member = await _handle_join(ws, hub, msg)
                 if member is _REJECTED:
                     break
                 continue
 
+            room = hub.rooms.get(member.place_id)
+            if room is None:  # 방이 정리된 뒤 도착한 메시지
+                continue
             if kind == "move" and _is_int(msg.get("x")) and _is_int(msg.get("y")):
                 await room.move(member, msg["x"], msg["y"])
             elif kind == "chat" and isinstance(msg.get("text"), str):
                 await room.chat(member, msg["text"])
             elif kind == "appearance":
-                await room.appearance(member, msg.get("kind"), msg.get("color"))
+                await room.appearance(
+                    member, msg.get("kind"), msg.get("color"), msg.get("outfit", _UNSET)
+                )
             elif kind == "sit":
                 await room.sit(member, msg.get("sitting", True) is True)
             elif kind == "promote":
@@ -67,20 +74,21 @@ async def room_ws(ws: WebSocket) -> None:
     finally:
         if isinstance(member, Member):
             # 연결 취소(서버 종료 등) 중에도 정리·퇴장 알림이 끝까지 실행되도록 보호
-            await asyncio.shield(room.disconnect(member))
+            await asyncio.shield(hub.disconnect(member))
 
 
 _REJECTED = object()  # room_full 로 종료해야 할 때의 표식
 
 
-async def _reply(ws: WebSocket, room: RoomManager, member: Member | None, message: dict) -> None:
-    if member is None:
+async def _reply(ws: WebSocket, hub: RoomHub, member: Member | None, message: dict) -> None:
+    room = hub.rooms.get(member.place_id) if member is not None else None
+    if room is None:
         await ws.send_json(message)
     else:
         await room.send_error(member, message["code"], message["message"])
 
 
-async def _handle_join(ws: WebSocket, room: RoomManager, msg: dict):
+async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
     """join 처리. 성공하면 Member, 재시도 가능한 오류면 None, 종료해야 하면 _REJECTED."""
     session_id, nickname = msg.get("session_id"), msg.get("nickname")
     try:
@@ -94,12 +102,23 @@ async def _handle_join(ws: WebSocket, room: RoomManager, msg: dict):
     if not valid_input_nickname(nick) or not is_allowed(nick):
         await ws.send_json(_error("invalid_nickname", "닉네임이 올바르지 않습니다"))
         return None
-    member = await room.join(
+    raw = msg.get("place_id")
+    place = (
+        get_place(DEFAULT_PLACE_ID if raw in (None, "") else raw)
+        if (raw in (None, "") or isinstance(raw, str))
+        else None
+    )
+    if place is None:  # 장소 없음은 강남(구버전 호환). 모르는 값은 재시도 가능한 오류
+        await ws.send_json(_error("invalid_place", "알 수 없는 장소입니다"))
+        return None
+    member = await hub.join(
         ws,
+        place,
         sid,
         ws.app.state.tagger.display_name(nick, sid),
         normalize_character(msg.get("character")),
         normalize_color(msg.get("color")),
+        msg.get("outfit"),
     )
     if member is None:
         await ws.close()

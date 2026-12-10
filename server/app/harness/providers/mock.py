@@ -1,5 +1,7 @@
 """결정적 Mock 제공자 (오프라인 개발·테스트용). 같은 입력 → 같은 출력."""
 
+from app.regions import DEFAULT_REGION_CODE, Region, get_region
+
 # (weather_mood, forecast_gap, gear_props, (트리거, 정규 키워드) 쌍, 요약, 칼럼 문구) — 우선순위 순
 # 키워드는 입력 단어(조사 포함)를 그대로 쓰지 않고 규칙별 정규 키워드만 낸다.
 _RULES: list[tuple[str, str, list[str], tuple[tuple[str, str], ...], str, str]] = [
@@ -56,7 +58,9 @@ _DEFAULT = ("MILD_OK", "MATCHES_FORECAST", ["NONE"], "무난한 날씨예요", "
 
 
 class MockLLMProvider:
-    async def generate(self, text: str, location_hint: str) -> dict:
+    async def generate(self, text: str, location_hint: str, region: Region | None = None) -> dict:
+        region = region or get_region(DEFAULT_REGION_CODE)
+        assert region is not None
         mood, gap, gear, summary, callout = _DEFAULT
         keywords: list[str] = []
         for r_mood, r_gap, r_gear, triggers, r_summary, r_callout in _RULES:
@@ -65,8 +69,8 @@ class MockLLMProvider:
                 keywords = _canonical_keywords(text, triggers)
                 break
         return {
-            "region_code": "SEOUL_GANGNAM",
-            "region_label": "강남구",
+            "region_code": region.code,
+            "region_label": region.label,
             "weather_mood": mood,
             "forecast_gap": gap,
             "summary_line": summary,

@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""지역 표(regions.json) 생성 도구 (표준 라이브러리만, 결정적 출력).
+
+입력(아래 REGIONS·PLACES 표, 손으로 적음)을 읽어 기상청 격자(nx, ny)를
+기상청 공개 DFS 변환식(Lambert Conformal Conic)으로 계산하고
+server/app/regions/regions.json 을 쓴다. docs/10-regions.md §1.2, ADR-080~087.
+
+사용: python3 tools/build_regions.py [--check]
+  --check: 파일을 쓰지 않고 현재 파일과 같은지만 확인(다르면 종료코드 1).
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parents[1] / "server" / "app" / "regions" / "regions.json"
+# 기상청 공식 '동네예보지점좌표' 2단계 행 (tools/extract_kma_grid.py가 만든 CSV, ADR-092)
+KMA_CSV = Path(__file__).resolve().parent / "third_party" / "kma_grid" / "grid_seoul_gyeonggi_260930.csv"
+
+# ── 기상청 DFS 격자 변환 (공개 공식) ────────────────────────────────
+_RE = 6371.00877  # 지구 반경(km)
+_GRID = 5.0  # 격자 간격(km)
+_SLAT1, _SLAT2 = 30.0, 60.0  # 표준 위도
+_OLON, _OLAT = 126.0, 38.0  # 기준점 경·위도
+_XO, _YO = 43, 136  # 기준점 격자 좌표
+
+
+def latlon_to_grid(lat: float, lon: float) -> tuple[int, int]:
+    d2r = math.pi / 180.0
+    re = _RE / _GRID
+    slat1, slat2 = _SLAT1 * d2r, _SLAT2 * d2r
+    olon, olat = _OLON * d2r, _OLAT * d2r
+    sn = math.tan(math.pi * 0.25 + slat2 * 0.5) / math.tan(math.pi * 0.25 + slat1 * 0.5)
+    sn = math.log(math.cos(slat1) / math.cos(slat2)) / math.log(sn)
+    sf = math.tan(math.pi * 0.25 + slat1 * 0.5)
+    sf = math.pow(sf, sn) * math.cos(slat1) / sn
+    ro = math.tan(math.pi * 0.25 + olat * 0.5)
+    ro = re * sf / math.pow(ro, sn)
+    ra = math.tan(math.pi * 0.25 + lat * d2r * 0.5)
+    ra = re * sf / math.pow(ra, sn)
+    theta = lon * d2r - olon
+    if theta > math.pi:
+        theta -= 2.0 * math.pi
+    if theta < -math.pi:
+        theta += 2.0 * math.pi
+    theta *= sn
+    nx = math.floor(ra * math.sin(theta) + _XO + 0.5)
+    ny = math.floor(ro - ra * math.cos(theta) + _YO + 0.5)
+    return int(nx), int(ny)
+
+
+# ── 입력 표 ────────────────────────────────────────────────────────
+# 격자(nx, ny)는 공식 CSV 값을 쓴다(ADR-092). 위경도는 참고용 대략 좌표(구청·시청)이며,
+# 계산 격자가 CSV와 다르면 경고로 알린다.
+# (영문 slug, 한글 라벨, 생활권/None, 위도, 경도)
+# 생활권은 ADR-087 배정 그대로: downtown 도심 / ne 동북 / nw 서북 / sw 서남 / se 동남.
+SEOUL = [
+    ("jongno", "종로구", "downtown", 37.5735, 126.9790),
+    ("jung", "중구", "downtown", 37.5641, 126.9979),
+    ("yongsan", "용산구", "downtown", 37.5324, 126.9906),
+    ("seongdong", "성동구", "ne", 37.5634, 127.0369),
+    ("gwangjin", "광진구", "ne", 37.5385, 127.0824),
+    ("dongdaemun", "동대문구", "ne", 37.5744, 127.0396),
+    ("jungnang", "중랑구", "ne", 37.6063, 127.0926),
+    ("seongbuk", "성북구", "ne", 37.5894, 127.0167),
+    ("gangbuk", "강북구", "ne", 37.6396, 127.0257),
+    ("dobong", "도봉구", "ne", 37.6688, 127.0471),
+    ("nowon", "노원구", "ne", 37.6542, 127.0568),
+    ("eunpyeong", "은평구", "nw", 37.6027, 126.9291),
+    ("seodaemun", "서대문구", "nw", 37.5791, 126.9368),
+    ("mapo", "마포구", "nw", 37.5663, 126.9019),
+    ("yangcheon", "양천구", "sw", 37.5170, 126.8665),
+    ("gangseo", "강서구", "sw", 37.5509, 126.8495),
+    ("guro", "구로구", "sw", 37.4954, 126.8874),
+    ("geumcheon", "금천구", "sw", 37.4569, 126.8955),
+    ("yeongdeungpo", "영등포구", "sw", 37.5264, 126.8963),
+    ("dongjak", "동작구", "sw", 37.5124, 126.9393),
+    ("gwanak", "관악구", "sw", 37.4784, 126.9516),
+    ("seocho", "서초구", "se", 37.4837, 127.0324),
+    ("gangnam", "강남구", "se", 37.5172, 127.0473),
+    ("songpa", "송파구", "se", 37.5145, 127.1059),
+    ("gangdong", "강동구", "se", 37.5301, 127.1238),
+]
+# 경기 시: (slug, 라벨, 위도, 경도, 공식 표의 2단계 행 이름). 구가 여럿인 시는 ADR-092가 정한 구(인구 최다).
+GYEONGGI = [
+    ("suwon", "수원시", 37.2636, 127.0286, "수원시영통구"),
+    ("yongin", "용인시", 37.2411, 127.1775, "용인시기흥구"),
+    ("seongnam", "성남시", 37.4200, 127.1267, "성남시분당구"),
+    ("ansan", "안산시", 37.3219, 126.8309, "안산시상록구"),
+    ("anyang", "안양시", 37.3943, 126.9568, "안양시동안구"),
+    ("gwangmyeong", "광명시", 37.4786, 126.8646, "광명시"),
+    ("gwacheon", "과천시", 37.4292, 126.9876, "과천시"),
+    ("gunpo", "군포시", 37.3617, 126.9352, "군포시"),
+    ("uiwang", "의왕시", 37.3449, 126.9683, "의왕시"),
+    ("hanam", "하남시", 37.5393, 127.2148, "하남시"),
+    ("bucheon", "부천시", 37.5034, 126.7660, "부천시원미구"),
+    ("siheung", "시흥시", 37.3800, 126.8029, "시흥시"),
+]
+LIVING_AREAS = {
+    "downtown": "도심권",
+    "ne": "동북권",
+    "nw": "서북권",
+    "sw": "서남권",
+    "se": "동남권",
+}
+
+# 0단계 역 장소(손으로). 노선 색 HEX는 넣지 않는다(구현 때 공식 표기 대조).
+STATIONS = [
+    {
+        "id": "stn-yeoksam",
+        "label": "역삼",
+        "region": "SEOUL_GANGNAM",
+        "sign": {
+            "type": "station",
+            "name": "역삼",
+            "roman": "Yeoksam",
+            "lines": [{"id": "2", "label": "2"}],
+            "main_line": "2",
+            "number": "221",
+            "prev": "강남",
+            "next": "선릉",
+        },
+    },
+]
+
+
+def load_official_grid() -> dict[str, tuple[int, int]]:
+    with KMA_CSV.open(encoding="utf-8", newline="") as f:
+        return {r["level2"]: (int(r["nx"]), int(r["ny"])) for r in csv.DictReader(f)}
+
+
+_WARNINGS: list[str] = []
+
+
+def official(grid: dict, name: str, code: str, lat: float, lon: float) -> tuple[int, int]:
+    if name not in grid:
+        raise SystemExit(f"공식 격자표에 '{name}'({code}) 행이 없습니다: {KMA_CSV}")
+    calc = latlon_to_grid(lat, lon)
+    if calc != grid[name]:
+        _WARNINGS.append(f"{code}: 계산 {calc} != 공식 {grid[name]} (공식 값 사용)")
+    return grid[name]
+
+
+def build() -> dict:
+    grid = load_official_grid()
+    _WARNINGS.clear()
+    regions: list[dict] = []
+    places: list[dict] = []
+    for slug, label, area, lat, lon in SEOUL:
+        code = f"SEOUL_{slug.upper()}"
+        nx, ny = official(grid, label, code, lat, lon)
+        regions.append(
+            {
+                "code": code,
+                "label": label,
+                "group": "seoul",
+                "living_area": area,
+                "kma": {"nx": nx, "ny": ny, "name": label},
+                "center": [lat, lon],
+            }
+        )
+        places.append(
+            {
+                "id": f"gu-{slug}",
+                "kind": "gu",
+                "region": code,
+                "label": label,
+                "template": "station_cross",
+                "variant": 0,
+                "sign": {"type": "gu", "text": label},
+            }
+        )
+    for slug, label, lat, lon, kma_name in GYEONGGI:
+        code = f"GG_{slug.upper()}"
+        nx, ny = official(grid, kma_name, code, lat, lon)
+        regions.append(
+            {
+                "code": code,
+                "label": label,
+                "group": "gyeonggi",
+                "living_area": None,
+                "kma": {"nx": nx, "ny": ny, "name": kma_name},
+                "center": [lat, lon],
+            }
+        )
+        places.append(
+            {
+                "id": f"city-{slug}",
+                "kind": "city",
+                "region": code,
+                "label": label,
+                "template": "station_cross",
+                "variant": 0,
+                "sign": {"type": "city", "text": label},
+            }
+        )
+    for st in STATIONS:
+        places.append(
+            {
+                "id": st["id"],
+                "kind": "station",
+                "region": st["region"],
+                "label": st["label"],
+                "template": "station_cross",
+                "variant": 0,
+                "sign": st["sign"],
+            }
+        )
+    return {"version": 1, "living_areas": LIVING_AREAS, "regions": regions, "places": places}
+
+
+def render() -> str:
+    return json.dumps(build(), ensure_ascii=False, indent=2) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    text = render()
+    for w in _WARNINGS:
+        print("경고:", w, file=sys.stderr)
+    if "--check" in argv:
+        same = OUT.exists() and OUT.read_text(encoding="utf-8") == text
+        print("OK" if same else "DIFFERENT")
+        return 0 if same else 1
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT} ({len(build()['regions'])} regions)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

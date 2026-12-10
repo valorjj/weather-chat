@@ -23,7 +23,8 @@ export class BoardPanel {
   private last: BoardSnapshot | null = null;
   private weatherLine = byId('board-weather');
 
-  constructor(private onOpenForecast: () => void = () => undefined) {
+  constructor(private onOpenForecast: () => void = () => undefined, onChangePlace: () => void = () => undefined) {
+    byId('place-change').addEventListener('click', () => onChangePlace());
     // 상대 시간 표시를 주기적으로 갱신
     window.setInterval(() => { if (this.last) this.renderReports(this.last.recent_reports); }, 30_000);
     this.decorateSections();
@@ -53,6 +54,15 @@ export class BoardPanel {
   }
 
   setStatus(message: string): void { this.status.textContent = message; }
+
+  /** 광장에 들어간 동안만 '장소 바꾸기'를 보인다 */
+  showPlaceChange(visible: boolean): void { byId('place-change').hidden = !visible; }
+
+  /** 지역 이름(강남구·수원시…)으로 패널 제목과 기상청 카드 제목을 바꾼다 */
+  setRegion(label: string): void {
+    byId('panel-title').textContent = `${label} 체감날씨`;
+    byId('kma-title').textContent = `기상청 실황 · ${label}`;
+  }
 
   /** 전광판 클릭: 기상청 카드로 스크롤하고 잠깐 강조 (reduced-motion이면 부드러운 스크롤 없이) */
   focusKma(): void {

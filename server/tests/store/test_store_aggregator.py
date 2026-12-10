@@ -80,7 +80,11 @@ async def test_keys_have_expiry(store):
     await store.record_props("s1", ["UMBRELLA"], T0)
     await store.record_keywords(1, ["a"], T0)
     await store.record_mood(1, "MILD_OK", T0)
-    for key in ("wc:prop:UMBRELLA", "wc:kw:events", "wc:mood:events"):
+    for key in (
+        "wc:r:SEOUL_GANGNAM:prop:UMBRELLA",
+        "wc:r:SEOUL_GANGNAM:kw:events",
+        "wc:r:SEOUL_GANGNAM:mood:events",
+    ):
         assert 0 < await store._r.ttl(key) <= 3600 + 300
 
 
