@@ -169,9 +169,9 @@ export class PlazaScene extends Phaser.Scene {
     if (this.features.billboard) this.createBillboard(this.features.billboard);
     if (this.features.placeSign) {
       this.placeSignView = new PlaceSignView(this, this.features.placeSign);
-      void this.placeSignView.set(signDemoFromQuery(window.location.search) ?? DEFAULT_PLACE_SIGN); // 장소 정보가 오면(place-changed) 그 장소 판으로
+      void this.placeSignView.set((import.meta.env.DEV ? signDemoFromQuery(window.location.search) : null) ?? DEFAULT_PLACE_SIGN); // 장소 정보가 오면(place-changed) 그 장소 판으로
       this.events.on('place-changed', (p: PlaceInfo | null) => this.setPlaceSign(placeSignInfoOf(p, this.table.regions)));
-      if (new URLSearchParams(window.location.search).has('signdemo')) {
+      if ((import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) {
         (window as unknown as Record<string, unknown>).__setSign = (key: string) => this.placeSignView?.set(SIGN_DEMOS[key] ?? null); // 최악 값 화면 확인용
         const css = document.createElement('style'); // 데모 캡처에서는 입장 창을 숨겨 광장이 보이게 한다(운영 동작 아님)
         css.textContent = '.backdrop{display:none!important}';
@@ -180,7 +180,7 @@ export class PlazaScene extends Phaser.Scene {
     }
     const cw = crosswalkSpan(this.features.crosswalk);
     this.traffic = new Traffic(this, this.features.lanes, cw);
-    if (new URLSearchParams(window.location.search).has('signdemo')) (window as unknown as Record<string, unknown>).__traffic = this.traffic; // 신호 최악 값 화면 확인용(시계 바꾸기)
+    if ((import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) (window as unknown as Record<string, unknown>).__traffic = this.traffic; // 신호 최악 값 화면 확인용(시계 바꾸기)
     const westLane = this.features.lanes.find((l) => l.dir === -1);
     if (this.features.taxiBay && westLane) this.taxiStand = new TaxiStand(this, this.traffic, taxiSlots, this.features.taxiBay, westLane, cw);
     else for (const s of taxiSlots) this.add.image(s.x, s.y, decorKey('taxi')).setOrigin(0, 0).setDepth(s.y + 32); // 베이·차선이 없으면 주차한 택시 그림만
@@ -316,7 +316,7 @@ export class PlazaScene extends Phaser.Scene {
   private choosePlace(place: PlaceInfo): void {
     this.place = place;
     void this.showMapFor(place);
-    if (!new URLSearchParams(window.location.search).has('signdemo')) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
+    if (!(import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) this.setPlaceSign(placeSignInfoOf(place, this.table.regions)); // 장소를 바꾸면(고르기·새로고침 재입장) 이름판도 바로 그 장소 것으로. 입장(welcome) 때만 바꾸면 이전 판이 남는다
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
     this.panel.setRegion(region?.label ?? place.label);
