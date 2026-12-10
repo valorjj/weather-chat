@@ -14,6 +14,12 @@ describe('benchBaseTiles', () => {
     expect(canSitAt(tiles, 9, 6)).toBe(true);
     expect(seatTileFor(tiles[3])).toEqual({ x: 11, y: 6 });
   });
+  it('돌 벤치(bench_stone 32x16)는 밑동 2칸, 앉는 칸은 바로 아래 (hanok_old_town, ADR-141)', () => {
+    const tiles = benchBaseTiles([{ type: 'decor_image', name: 'bench_stone', x: 96, y: 208, width: 32, height: 16 }], 16);
+    expect(tiles).toEqual([{ x: 6, y: 13 }, { x: 7, y: 13 }]);
+    expect(canSitAt(tiles, 7, 14)).toBe(true);
+    expect(canSitAt(tiles, 7, 13)).toBe(false);
+  });
   it('벤치가 아닌 오브젝트는 무시', () => {
     expect(benchBaseTiles([{ type: 'decor_image', name: 'trash_bin', x: 0, y: 0, width: 16, height: 16 }], 16)).toEqual([]);
     expect(benchBaseTiles([{ type: 'spawn', name: 'bench', x: 0, y: 0 }], 16)).toEqual([]);

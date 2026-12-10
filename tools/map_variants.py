@@ -47,3 +47,27 @@ RIVERSIDE_PARK_VARIANTS = [
     (2, ("a", "b"), True, 2, "garden"),
 ]
 PARK_VARIANT_COUNT = len(RIVERSIDE_PARK_VARIANTS)
+
+
+# ── hanok_old_town (옛스러운 광화문·종로, T68, ADR-141·142) ─────────────────
+# (변형 번호, 외벽 종류 palace 궁궐 돌담+문 / hanok 한옥 지붕선 / mixed 돌담+한옥, 바닥 모양 A·B·C, 이름판 현판 wood 나무 / ink 먹빛·금, 소품 배치 A·B·C)
+# 바닥·소품 이름은 tools/build_hanok_old_town.py 의 GRIDS·LAYOUTS. 현판 종류는 클라이언트 placeSign.ts(hanokPlaque)가 변형 번호로 정하며 이 표와 같아야 한다.
+# 파일 이름: maps/hanok_old_town_v{n}.json, decor/hanok_{wall,glow,ground}_v{n}.png (변형 0도 _v0 접미사). 장소별 배정은 tools/build_regions.py
+HANOK_OLD_TOWN_VARIANTS = [
+    (0, "palace", "A", "wood", "A"),
+    (1, "hanok", "B", "wood", "B"),
+    (2, "mixed", "C", "ink", "C"),
+]
+HANOK_VARIANT_COUNT = len(HANOK_OLD_TOWN_VARIANTS)
+
+
+# ── modern_cbd (세련된 도심 오피스 지구, T69, ADR-144) ──────────────────────
+# (변형 번호, 안 이름 a 판교형 낮은 유리 사옥+목재 데크 / b 초고층+위쪽 차도+화강석 광장 / c 지식산업센터 박스형+파란 띠+셔틀 정류장)
+# 외벽·바닥 그림·소품 배치는 tools/build_modern_cbd.py 의 LAYOUTS. 파일 이름: maps/modern_cbd_v{n}.json, decor/cbd_{wall,ground}_v{n}.png (변형 0도 _v0 접미사).
+# 장소별 배정은 tools/build_regions.py (OFFICE_NEW_TEMPLATE)
+MODERN_CBD_VARIANTS = [
+    (0, "a"),
+    (1, "b"),
+    (2, "c"),
+]
+MODERN_CBD_VARIANT_COUNT = len(MODERN_CBD_VARIANTS)

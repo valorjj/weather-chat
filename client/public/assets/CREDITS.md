@@ -54,3 +54,12 @@
 
 - 유리 초고층 외벽 1장(240x80)·유리 캠퍼스 건물 1장(240x80)·추상 조형물 1장(48x64): [PixelLab](https://www.pixellab.ai) 2026-12-10 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정) 3장. 원본·요청 파라미터·비용은 `tools/third_party/pixellab_modern_cbd/candidates/`(`params.json`). 실제 작품·회사·로고를 요청하지 않았다. 약관 근거는 위 캐릭터 항목과 같다.
 - 하늘, 유리 커튼월 탑, 박스형 건물, 화강석·데크 바닥, 화단, 공공자전거, 키오스크, 큐브 조형물, 이름판·전광판 자리 표시는 코드로 그림(`tools/build_modern_cbd_candidates.py`, 외부 에셋 없음). 벤치·가로등·거치대·가로수·택시·버스·정류장은 기존 `pixellab_city` 재사용.
+
+## 옛스러운 도심 맵 `hanok_old_town` (T68, 본 제작)
+
+- 문 지붕(96x64)·한옥 지붕선 오른쪽(240x48)·소나무 2장(48x64, 48x48): [PixelLab](https://www.pixellab.ai) 2026-12-11 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정). 원본·파라미터·비용은 `tools/third_party/pixellab_hanok_old_town/candidates/`(`params.json`). 후보 단계 4장(문 지붕·한옥 지붕선·청사초롱·해태)은 위 T67 항목. 실제 작품·상호·경복궁 문 복제를 요청하지 않았다.
+- 나머지(타일·담·바닥·돌 벤치·옹기·화단·불빛)는 코드로 그림(`tools/build_hanok_old_town.py`, 외부 에셋 없음).
+
+## modern_cbd (T69)
+
+- `cbd_*` 타일·외벽·바닥·소품: `tools/build_modern_cbd.py`가 생성. 외벽 A의 캠퍼스 조각과 조각상은 PixelLab(후보 단계 생성물, 추가 호출 없음)을 재사용.

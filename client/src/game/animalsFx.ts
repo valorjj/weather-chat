@@ -79,7 +79,7 @@ export class Animals {
   private walk: Set<number> = new Set();
   private walkList: Tile[] = [];
   private pathGrid: Grid | null = null;
-  private spots: AnimalSpots = { shelter: [], light: [], benches: [] };
+  private spots: AnimalSpots = { shelter: [], light: [], benches: [], beds: [] };
   private cond: Conditions = CALM;
   private basePigeons = 0;
   private nextProx = 0;
@@ -148,6 +148,8 @@ export class Animals {
   private catSpawnTiles(): Tile[] {
     if (this.world && isNightOutside(this.world.family, this.cond) && this.spots.light.length) return this.spots.light;
     if (this.world && isWet(this.world.family, this.cond) && this.spots.shelter.length) return this.spots.shelter;
+    if (this.world?.family === 'hanok' && this.spots.shelter.length) return this.spots.shelter; // 한옥 광장 고양이는 담 밑에서 시작한다
+    if (this.world?.family === 'cbd' && this.spots.beds.length) return this.spots.beds; // 오피스 광장 고양이는 낮에 화단 앞에서 시작한다(밤·비는 위에서 가로등·피신처)
     return this.walkList;
   }
 

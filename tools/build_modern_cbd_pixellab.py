@@ -3,7 +3,7 @@
 API: POST /v2/create-image-pro-flash -> GET /v2/background-jobs/{id} 폴링. 키는 PIXEL_LAB_API_KEY 환경변수 또는 루트 .env(출력 안 함).
 실행:  python3 tools/build_modern_cbd_pixellab.py balance
        python3 tools/build_modern_cbd_pixellab.py gen <이름> [시드]
-호출 상한(누적 가드): params.json의 호출별 추정 cost(외벽 9·소품 5, 실패 포함) 합계가 CAP(25)을 넘게 되면 호출 직전에 중단한다.
+호출 상한(누적 가드): params.json의 호출별 추정 cost(외벽 9·소품 5, 실패 포함) 합계가 CAP(100: 후보 25 + 본 제작 75)을 넘게 되면 호출 직전에 중단한다.
 호출 전후 잔액 차이는 동시에 쓰는 다른 작업(T67 등)이 섞이므로 balance_diff_mixed로만 기록한다.
 실제 회사명·건물명·로고·간판은 넣지 않는다.
 """
@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tools" / "third_party" / "pixellab_modern_cbd" / "candidates"
 CITY = ROOT / "tools" / "third_party" / "pixellab_city"
 API = "https://api.pixellab.ai/v2"
-CAP = 25  # T66 후보 단계 누적 상한: 호출별 추정 cost(= 크레딧 '회', 실패 포함) 합계. 이번 호출로 넘으면 호출 전에 중단한다.
+CAP = 100  # 템플릿 누적 상한(T66 후보 25 + T69 본 제작 75): 호출별 추정 cost(= 크레딧 '회', 실패 포함) 합계. 이번 호출로 넘으면 호출 전에 중단한다.
+# T69 본 제작은 후보 원본(raw_*_try1)을 그대로 재사용해 추가 호출 0회(누적 23회). 건물을 더 뽑을 때만 gen 을 쓴다.
 # 실측: 240x80 외벽 1장 9회(잔액 843 -> 834), 소품은 기존 템플릿 실측대로 5회로 센다.
 EST_COST = {"facade": 9, "prop": 5}
 

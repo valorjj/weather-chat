@@ -10,7 +10,7 @@ export const MAP_ROWS = 20;
 const BASE = '/assets';
 
 /** 맵 템플릿(docs/10-regions.md §4.2, ADR-084). 장소마다 쓸 템플릿이 정해지고, 템플릿별 맵 파일이 생기면 여기 한 줄씩 추가한다. */
-export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park' | 'subway_platform';
+export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park' | 'subway_platform' | 'hanok_old_town' | 'modern_cbd';
 export const DEFAULT_MAP_TEMPLATE: MapTemplate = 'station_cross';
 const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangnam_plaza' };
 /** station_cross 변형 수(tools/map_variants.py, ADR-100). 변형 0 = 강남 맵, 1~ = station_cross_v{n} */
@@ -21,12 +21,18 @@ export const ALLEY_MARKET_VARIANTS = 3;
 export const RIVERSIDE_PARK_VARIANTS = 3;
 /** subway_platform 변형 수(R18, ADR-120). 지하철역 307곳이 변형 0 하나를 쓰고 노선색만 바뀐다. 맵은 subway_platform_v0 */
 export const SUBWAY_PLATFORM_VARIANTS = 1;
+/** hanok_old_town 변형 수(T68, ADR-141·142). 0 돌담길(궁궐 담+문)·1 한옥 골목·2 혼합. 맵은 변형 0도 hanok_old_town_v0 */
+export const HANOK_OLD_TOWN_VARIANTS = 3;
+/** modern_cbd 변형 수(T69, ADR-144). 0 판교형(낮은 유리 사옥+데크)·1 초고층형(위쪽 차도)·2 지식산업센터형. 맵은 변형 0도 modern_cbd_v0 */
+export const MODERN_CBD_VARIANTS = 3;
 const validVariant = (v: number, count: number): number => (Number.isInteger(v) && v > 0 && v < count ? v : 0);
 /** 변형 번호가 없거나 범위 밖이면 변형 0 */
 const mapFile = (t: MapTemplate, v = 0): string => {
   if (t === 'alley_market') return `alley_market_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`;
   if (t === 'riverside_park') return `riverside_park_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`;
   if (t === 'subway_platform') return `subway_platform_v${validVariant(v, SUBWAY_PLATFORM_VARIANTS)}`;
+  if (t === 'hanok_old_town') return `hanok_old_town_v${validVariant(v, HANOK_OLD_TOWN_VARIANTS)}`;
+  if (t === 'modern_cbd') return `modern_cbd_v${validVariant(v, MODERN_CBD_VARIANTS)}`;
   const variant = t === 'station_cross' ? validVariant(v, STATION_CROSS_VARIANTS) : 0;
   return variant === 0 ? (MAP_FILES[t] ?? 'gangnam_plaza') : `${t}_v${variant}`;
 };
@@ -38,10 +44,10 @@ export const mapKeyOfPlace = (p: { template?: string; variant?: number } | null 
 export const mapUrlOfPlace = (p: { template?: string; variant?: number } | null | undefined): string =>
   mapUrl((p?.template as MapTemplate | undefined) ?? DEFAULT_MAP_TEMPLATE, p?.variant ?? 0);
 
-/** 바닥 타일셋을 나누는 '그림 계열': alley_market 은 alley_tiles, riverside_park 는 park_tiles, subway_platform 은 subway_tiles, 나머지는 plaza_tiles. 계열이 바뀌면 바닥 레이어·차도 연출(버스·택시)을 갈아 끼운다 */
-export type TemplateFamily = 'station' | 'alley' | 'park' | 'subway';
+/** 바닥 타일셋을 나누는 '그림 계열': alley_market 은 alley_tiles, riverside_park 는 park_tiles, subway_platform 은 subway_tiles, hanok_old_town 은 hanok_tiles, modern_cbd 는 cbd_tiles, 나머지는 plaza_tiles. 계열이 바뀌면 바닥 레이어·차도 연출(버스·택시)을 갈아 끼운다 */
+export type TemplateFamily = 'station' | 'alley' | 'park' | 'subway' | 'hanok' | 'cbd';
 export const familyOfPlace = (p: { template?: string } | null | undefined): TemplateFamily =>
-  (p?.template === 'alley_market' ? 'alley' : p?.template === 'riverside_park' ? 'park' : p?.template === 'subway_platform' ? 'subway' : 'station');
+  (p?.template === 'alley_market' ? 'alley' : p?.template === 'riverside_park' ? 'park' : p?.template === 'subway_platform' ? 'subway' : p?.template === 'hanok_old_town' ? 'hanok' : p?.template === 'modern_cbd' ? 'cbd' : 'station');
 export const MAP = {
   key: mapKey(),
   url: mapUrl(),
@@ -62,6 +68,8 @@ export const TILESETS: Record<TemplateFamily, { name: string; key: string; url: 
   alley: { name: 'alley_tiles', key: 'tiles_alley', url: `${BASE}/tiles/alley_tiles.png` },
   park: { name: 'park_tiles', key: 'tiles_park', url: `${BASE}/tiles/park_tiles.png` },
   subway: { name: 'subway_tiles', key: 'tiles_subway', url: `${BASE}/tiles/subway_tiles.png` },
+  hanok: { name: 'hanok_tiles', key: 'tiles_hanok', url: `${BASE}/tiles/hanok_tiles.png` },
+  cbd: { name: 'cbd_tiles', key: 'tiles_cbd', url: `${BASE}/tiles/cbd_tiles.png` },
 };
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
@@ -77,17 +85,28 @@ export const PARK_COMMON_DECOR = [...PARK_FLAT_DECOR, 'park_tree_a', 'park_tree_
 export const PARK_FAR_NAMES = Array.from({ length: RIVERSIDE_PARK_VARIANTS }, (_, i) => `park_far_v${i}` as const);
 /** subway_platform 전용 그림(R18): 노선색 키가 든 480x320 껍데기. 장소에 들어갈 때 지연 로드하고 노선색으로 칠한 텍스처를 쓴다(game/subwayTint.ts) */
 export const SUBWAY_COMMON_DECOR = ['subway_shell'] as const;
-export type DecorName = (typeof DECOR_NAMES)[number] | (typeof SUBWAY_COMMON_DECOR)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
+/** hanok_old_town 전용 그림(T68): 공통 소품(청사초롱·해태·소나무 화단 2·옹기·돌 벤치)과 변형별 외벽 띠 hanok_wall_v{n}·밤 불빛 덧그림 hanok_glow_v{n}(더하기 합성, 맵 오브젝트가 아니라 외벽 띠 이름으로 찾는다)·바닥 그림 hanok_ground_v{n}(깔림). 장소에 들어갈 때 지연 로드 */
+export const HANOK_COMMON_DECOR = ['hanok_lantern', 'hanok_haetae', 'hanok_pine_l', 'hanok_pine_s', 'hanok_jars', 'bench_stone'] as const;
+export const HANOK_WALL_NAMES = Array.from({ length: HANOK_OLD_TOWN_VARIANTS }, (_, i) => `hanok_wall_v${i}` as const);
+export const HANOK_GLOW_NAMES = Array.from({ length: HANOK_OLD_TOWN_VARIANTS }, (_, i) => `hanok_glow_v${i}` as const);
+export const HANOK_GROUND_NAMES = Array.from({ length: HANOK_OLD_TOWN_VARIANTS }, (_, i) => `hanok_ground_v${i}` as const);
+/** modern_cbd 전용 그림(T69): 공통 소품(화단 4종·활엽수 2·조형물·큐브 조형물·키오스크·공공자전거)과 변형별 외벽 cbd_wall_v{n}(480x64)·바닥 그림 cbd_ground_v{n}(480x256, 외벽 아랫줄·데크·차도·띠, 깔림). 장소에 들어갈 때 지연 로드 */
+export const CBD_COMMON_DECOR = ['cbd_planter_88', 'cbd_planter_40', 'cbd_planter_80', 'cbd_planter_128', 'cbd_tree_a', 'cbd_tree_b', 'cbd_sculpture', 'cbd_cube', 'cbd_kiosk', 'cbd_bikes'] as const;
+export const CBD_WALL_NAMES = Array.from({ length: MODERN_CBD_VARIANTS }, (_, i) => `cbd_wall_v${i}` as const);
+export const CBD_GROUND_NAMES = Array.from({ length: MODERN_CBD_VARIANTS }, (_, i) => `cbd_ground_v${i}` as const);
+export type DecorName = (typeof DECOR_NAMES)[number] | (typeof SUBWAY_COMMON_DECOR)[number] | (typeof ALLEY_COMMON_DECOR)[number] | (typeof PARK_COMMON_DECOR)[number] | (typeof HANOK_COMMON_DECOR)[number] | (typeof CBD_COMMON_DECOR)[number] | `cbd_wall_v${number}` | `cbd_ground_v${number}` | `hanok_wall_v${number}` | `hanok_glow_v${number}` | `hanok_ground_v${number}` | `street_row_v${number}` | `foot_strip_v${number}` | `alley_row_v${number}` | `park_far_v${number}`;
 
 export function isDecorName(v: unknown): v is DecorName {
   return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v)
     || (ALLEY_COMMON_DECOR as readonly string[]).includes(v) || (ALLEY_ROW_NAMES as readonly string[]).includes(v)
-    || (SUBWAY_COMMON_DECOR as readonly string[]).includes(v) || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v));
+    || (SUBWAY_COMMON_DECOR as readonly string[]).includes(v) || (PARK_COMMON_DECOR as readonly string[]).includes(v) || (PARK_FAR_NAMES as readonly string[]).includes(v)
+    || (HANOK_COMMON_DECOR as readonly string[]).includes(v) || (HANOK_WALL_NAMES as readonly string[]).includes(v) || (HANOK_GLOW_NAMES as readonly string[]).includes(v) || (HANOK_GROUND_NAMES as readonly string[]).includes(v)
+    || (CBD_COMMON_DECOR as readonly string[]).includes(v) || (CBD_WALL_NAMES as readonly string[]).includes(v) || (CBD_GROUND_NAMES as readonly string[]).includes(v));
 }
 
 /** 바닥에 깔리는 그림(캐릭터 아래 depth 2): 발밑 띠·골목 담장·공원 강둑 띠와 바닥 표시 (ADR-054, R12, R14) */
 export function isGroundDecor(name: string): boolean {
-  return name.startsWith('foot_strip') || name === 'alley_foot_strip' || name === 'alley_walls' || (PARK_FLAT_DECOR as readonly string[]).includes(name) || name === 'subway_shell';
+  return name.startsWith('foot_strip') || name === 'alley_foot_strip' || name === 'alley_walls' || (PARK_FLAT_DECOR as readonly string[]).includes(name) || name === 'subway_shell' || name.startsWith('hanok_ground') || name.startsWith('cbd_ground');
 }
 
 /** 장소가 시작 때 불러온 것 말고 새로 필요로 하는 decor 그림 이름(station_cross 변형 0이면 없다: 처음부터 로드돼 있다) */
@@ -95,6 +114,8 @@ export function variantDecorNames(p: { template?: string; variant?: number } | n
   const v = p?.variant ?? 0;
   if (p?.template === 'alley_market') return [...ALLEY_COMMON_DECOR, `alley_row_v${validVariant(v, ALLEY_MARKET_VARIANTS)}`];
   if (p?.template === 'subway_platform') return [...SUBWAY_COMMON_DECOR];
+  if (p?.template === 'hanok_old_town') { const n = validVariant(v, HANOK_OLD_TOWN_VARIANTS); return [...HANOK_COMMON_DECOR, `hanok_wall_v${n}`, `hanok_glow_v${n}`, `hanok_ground_v${n}`]; }
+  if (p?.template === 'modern_cbd') { const n = validVariant(v, MODERN_CBD_VARIANTS); return [...CBD_COMMON_DECOR, `cbd_wall_v${n}`, `cbd_ground_v${n}`]; }
   if (p?.template === 'riverside_park') return [...PARK_COMMON_DECOR, `park_far_v${validVariant(v, RIVERSIDE_PARK_VARIANTS)}`];
   return Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS ? [`street_row_v${v}`, `foot_strip_v${v}`] : [];
 }

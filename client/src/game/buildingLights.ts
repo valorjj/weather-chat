@@ -1,3 +1,4 @@
+import { CBD_WINDOWS } from './cbdWindows';
 import { PARK_FAR_WINDOWS } from './parkFarWindows';
 import { closeGaps } from './vehicleLights';
 
@@ -77,11 +78,14 @@ export function hash32(s: string): number {
 /** 켜질 확률: 큰 유리(가게 진열창)는 거의 항상, 작은 창은 절반쯤 */
 export const LIT_CHANCE = { big: 0.85, small: 0.5 };
 
-/** 장소 id·창 위치로 켜질 창을 결정적으로 고른다(같은 입력 = 같은 결과). 순서는 rects와 같다 */
-export function pickLit(rects: readonly WindowRect[], seed: string): boolean[] {
+/** 오피스 지구(modern_cbd) 외벽은 '야근' 느낌으로 작은 창도 더 많이 켠다(T69) */
+export const CBD_LIT_CHANCE = { big: 0.9, small: 0.68 };
+
+/** 장소 id·창 위치로 켜질 창을 결정적으로 고른다(같은 입력 = 같은 결과). 순서는 rects와 같다. chance 로 켜질 확률을 바꾼다(기본 LIT_CHANCE) */
+export function pickLit(rects: readonly WindowRect[], seed: string, chance: { big: number; small: number } = LIT_CHANCE): boolean[] {
   return rects.map((r) => {
     const u = hash32(`${seed}|${r.x0},${r.y0}`) / 0x100000000;
-    return u < (r.big ? LIT_CHANCE.big : LIT_CHANCE.small);
+    return u < (r.big ? chance.big : chance.small);
   });
 }
 
@@ -112,10 +116,27 @@ function parkFarVariant(texKey: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** 텍스처 키(`decor_street_row`·`decor_street_row_v3`·공원 원경 `decor_park_far_v1`)의 창문 표. 모르는 이름이면 빈 목록(유리 색 판정만 쓴다) */
+/**
+ * 밤 불빛을 그림으로 미리 구워 둔 외벽 띠(hanok_old_town, T68)의 덧그림 텍스처 키. `decor_hanok_wall_v1` → `decor_hanok_glow_v1`, 그 밖은 null.
+ * 담장 조명·문·한옥 창을 창문 표 대신 구운 그림으로 켜서, 이름판 자리(slot)를 도구가 미리 마스크한다(tools/build_hanok_old_town.py).
+ */
+export function bakedGlowKey(texKey: string): string | null {
+  const m = /^decor_hanok_wall_v(\d+)$/.exec(texKey);
+  return m ? `decor_hanok_glow_v${m[1]}` : null;
+}
+
+/** modern_cbd 외벽 텍스처 키(`decor_cbd_wall_v1`)의 변형 번호. 아니면 null */
+export function cbdWallVariant(texKey: string): number | null {
+  const m = /^decor_cbd_wall_v(\d+)$/.exec(texKey);
+  return m ? Number(m[1]) : null;
+}
+
+/** 텍스처 키(`decor_street_row`·`decor_street_row_v3`·공원 원경 `decor_park_far_v1`·오피스 외벽 `decor_cbd_wall_v1`)의 창문 표. 모르는 이름이면 빈 목록(유리 색 판정만 쓴다) */
 export function facadeWindows(texKey: string): readonly (readonly [number, number, number, number])[] {
   const pv = parkFarVariant(texKey);
   if (pv !== null) return PARK_FAR_WINDOWS[pv] ?? [];
+  const cv = cbdWallVariant(texKey);
+  if (cv !== null) return CBD_WINDOWS[cv] ?? [];
   const m = /^decor_street_row(?:_v(\d+))?$/.exec(texKey);
   if (!m) return [];
   const f = FACADE_BY_VARIANT[m[1] ? Number(m[1]) : 0];
@@ -133,6 +154,7 @@ export function mergeWindows(auto: readonly WindowRect[], table: readonly (reado
 /** 그림 한 장의 창문 목록(유리 색 판정 + 외벽 표) */
 export function windowsOf(texKey: string, data: ArrayLike<number>, w: number, h: number): WindowRect[] {
   // 공원 원경은 물·하늘이 유리색으로 잡히니 색 판정을 쓰지 않고 도구가 만든 창문 칸 표만 쓴다(tools/build_riverside_park.py)
-  if (parkFarVariant(texKey) !== null) return mergeWindows([], facadeWindows(texKey));
+  // 오피스 외벽(cbd_wall)도 유리색이 사방에 있어 색 판정을 쓰지 않고 도구가 만든 창문 칸 표만 쓴다(tools/build_modern_cbd.py)
+  if (parkFarVariant(texKey) !== null || cbdWallVariant(texKey) !== null) return mergeWindows([], facadeWindows(texKey));
   return mergeWindows(findWindows(data, w, h), facadeWindows(texKey));
 }

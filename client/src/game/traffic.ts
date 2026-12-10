@@ -38,6 +38,14 @@ export function busTopY(laneY: number, h: number): number {
 }
 const WORLD_W = MAP_COLS * TILE_SIZE;
 
+/** 위쪽 차도(modern_cbd)를 지나가는 택시 옆모습 그림 폭(taxi.ts TAXI_SIDE_W 와 같다) */
+export const TAXI_W = 48;
+
+/** 차선의 n번째 차량이 택시인가: taxiEvery 번째마다(없으면 버스만). 택시는 버스 순서(busKindAt)를 건너뛰지 않는다 */
+export function isTaxiAt(lane: Lane, n: number): boolean {
+  return lane.taxiEvery !== undefined && (n + 1) % lane.taxiEvery === 0;
+}
+
 export const DWELL_MS = 4500;
 const HOLD_MARGIN = 4;
 const FOLLOW_GAP = 10;
@@ -51,13 +59,13 @@ export function crosswalkSpan(r: Rect | null): [number, number] | null {
 }
 
 /** 버스가 화면 밖에서 시작하는 x(왼쪽 윗변 기준) */
-export function startX(dir: 1 | -1): number {
-  return dir === 1 ? -BUS_W : WORLD_W;
+export function startX(dir: 1 | -1, w = BUS_W): number {
+  return dir === 1 ? -w : WORLD_W;
 }
 
 /** 화면을 완전히 벗어났는가 */
-export function isGone(x: number, dir: 1 | -1): boolean {
-  return dir === 1 ? x >= WORLD_W : x <= -BUS_W;
+export function isGone(x: number, dir: 1 | -1, w = BUS_W): boolean {
+  return dir === 1 ? x >= WORLD_W : x <= -w;
 }
 
 /** 다음 버스까지 기다릴 시간(ms): gapMs 구간에서 r(0~1)로 고른다 */
@@ -82,12 +90,13 @@ export function followHold(x: number, dir: 1 | -1, leadX: number | null, w = BUS
 
 export interface Span { x: number; w: number }
 
-interface Running { img: Phaser.GameObjects.Image; lane: Lane; dwelled: boolean; dwell: number }
+interface Running { img: Phaser.GameObjects.Image; lane: Lane; dwelled: boolean; dwell: number; w: number }
 
 export class Traffic {
   private running: Running[] = [];
   private wait: number[];
   private n = 0;
+  private laneCount = 0; // 택시를 섞는 차선(taxiEvery)용: 지금까지 나온 차량 수
   private reduced = prefersReducedMotion();
   /** 위 차선(서쪽 진행)에 서 있는 다른 차(택시 등): 버스는 이를 앞차처럼 피한다 */
   obstacles: Span[] = [];
@@ -112,7 +121,7 @@ export class Traffic {
 
   /** 위 차선(서쪽 진행)을 달리는 버스의 가로 범위 */
   westSpans(): Span[] {
-    return this.running.filter((r) => r.lane.dir === -1).map((r) => ({ x: r.img.x, w: BUS_W }));
+    return this.running.filter((r) => r.lane.dir === -1).map((r) => ({ x: r.img.x, w: r.w }));
   }
 
   constructor(private scene: Phaser.Scene, private lanes: readonly Lane[] = [], private crosswalk: [number, number] | null = null) {
@@ -136,21 +145,21 @@ export class Traffic {
         .filter((q) => q !== r && q.lane === lane && (lane.dir === 1 ? q.img.x > img.x : q.img.x < img.x))
         .sort((a, b) => Math.abs(a.img.x - img.x) - Math.abs(b.img.x - img.x))[0];
       let leadX: number | null = lead ? lead.img.x : null;
-      let leadW = BUS_W;
+      let leadW = lead ? lead.w : BUS_W;
       if (lane.dir === -1) {
         for (const o of this.obstacles) {
           if (o.x < img.x && (leadX === null || o.x + o.w > leadX + BUS_W)) { leadX = o.x; leadW = o.w; }
         }
       }
-      if (!(crosswalkHold(img.x, lane.dir, step, crosswalkBusy, this.crosswalk) || followHold(img.x, lane.dir, leadX, BUS_W, leadW))) {
-        img.x = signalAdvance(img.x, lane.dir, step, BUS_W, this.signal(), this.crosswalk); // 빨강·노랑이면 정지선 앞에서 멈춘다 (ADR-102)
+      if (!(crosswalkHold(img.x, lane.dir, step, crosswalkBusy, this.crosswalk) || followHold(img.x, lane.dir, leadX, r.w, leadW))) {
+        img.x = signalAdvance(img.x, lane.dir, step, r.w, this.signal(), this.crosswalk); // 빨강·노랑이면 정지선 앞에서 멈춘다 (ADR-102)
         if (lane.stopX !== undefined && !r.dwelled && lane.dir === -1 && img.x <= lane.stopX) {
           img.x = lane.stopX;
           r.dwelled = true;
           r.dwell = DWELL_MS;
         }
       }
-      if (isGone(img.x, lane.dir)) {
+      if (isGone(img.x, lane.dir, r.w)) {
         img.destroy();
         this.running = this.running.filter((q) => q !== r);
       }
@@ -158,9 +167,11 @@ export class Traffic {
   }
 
   private spawn(lane: Lane): void {
-    const kind = busKindAt(this.n++);
-    const img = this.scene.add.image(startX(lane.dir), busTopY(lane.y, kind.h), decorKey(kind.name)).setOrigin(0, 0);
+    const taxi = isTaxiAt(lane, this.laneCount++);
+    const kind = taxi ? null : busKindAt(this.n++);
+    const w = taxi ? TAXI_W : BUS_W;
+    const img = this.scene.add.image(startX(lane.dir, w), kind ? busTopY(lane.y, kind.h) : lane.y, decorKey(kind ? kind.name : 'taxi_side')).setOrigin(0, 0);
     img.setFlipX(lane.dir === -1).setDepth(lane.y + BUS_H);
-    this.running.push({ img, lane, dwelled: false, dwell: 0 });
+    this.running.push({ img, lane, dwelled: false, dwell: 0, w });
   }
 }

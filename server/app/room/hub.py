@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 # 맵 템플릿·변형 → 맵 파일 (docs/10-regions.md §4.1, ADR-100). 경로를 정하는 곳은 여기 한 곳뿐이다.
 # station_cross 의 변형 0 은 강남 맵(MAP_PATH), 변형 n>=1 은 같은 폴더의 station_cross_v{n}.json,
-# alley_market(R12)·riverside_park(R14)는 {template}_v{n}.json.
+# alley_market(R12)·riverside_park(R14)·hanok_old_town(T68)·modern_cbd(T69)는 {template}_v{n}.json.
 # MAP_PATH 를 다른 이름의 파일로 바꾸면(테스트·임시 맵) 모든 장소가 그 맵 하나를 쓴다.
 DEFAULT_TEMPLATE = "station_cross"
 DEFAULT_MAP_NAME = "gangnam_plaza.json"
@@ -28,7 +28,8 @@ MapKey = tuple[str, int]  # (template, variant)
 def template_map_path(template: str, variant: int, settings: Settings) -> Path:
     """station_cross 변형 0 = MAP_PATH(강남), 그 밖은 `{template}_v{variant}.json`.
 
-    alley_market·riverside_park 는 변형 0도 `_v0`. 맵 파일이 없는 템플릿은 강남 맵으로 대신한다."""
+    alley_market·riverside_park·hanok_old_town 은 변형 0도 `_v0`.
+    맵 파일이 없는 템플릿은 강남 맵으로 대신한다."""
     base = settings.MAP_PATH
     if base.name != DEFAULT_MAP_NAME:
         return base

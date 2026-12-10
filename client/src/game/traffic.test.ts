@@ -1,12 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import gangnam from '../../public/assets/maps/gangnam_plaza.json';
-import { BUS_H, BUS_ROTATION, BUS_W, busKindAt, busTopY, crosswalkHold, crosswalkSpan, followHold, isGone, nextGap, startX } from './traffic';
+import { BUS_H, BUS_ROTATION, BUS_W, TAXI_W, busKindAt, busTopY, crosswalkHold, crosswalkSpan, followHold, isGone, isTaxiAt, nextGap, startX } from './traffic';
 import { parseMapFeatures, type TiledObj } from './mapFeatures';
 
 const raw = gangnam;
 const { lanes: LANES, crosswalk } = parseMapFeatures(raw.layers.find((l) => l.name === 'objects')!.objects as TiledObj[]);
 const CROSSWALK_X = crosswalkSpan(crosswalk) as [number, number];
 const STOP_X = LANES[0].stopX as number;
+
+describe('위쪽 차도의 택시 (modern_cbd B, T69)', () => {
+  const lane = { y: 80, dir: -1 as const, speed: 34, gapMs: [6000, 12000] as [number, number], taxiEvery: 3 };
+  it('taxiEvery 번째마다 택시, 없으면 버스만', () => {
+    expect(Array.from({ length: 6 }, (_, n) => isTaxiAt(lane, n))).toEqual([false, false, true, false, false, true]);
+    expect(isTaxiAt({ ...lane, taxiEvery: undefined }, 2)).toBe(false);
+  });
+  it('택시(48px)도 화면 밖에서 시작해 완전히 벗어나면 사라진다', () => {
+    expect(startX(-1, TAXI_W)).toBe(480);
+    expect(startX(1, TAXI_W)).toBe(-TAXI_W);
+    expect(isGone(-TAXI_W, -1, TAXI_W)).toBe(true);
+    expect(isGone(-TAXI_W + 1, -1, TAXI_W)).toBe(false);
+    expect(isGone(-TAXI_W, -1)).toBe(false); // 폭을 안 주면 버스 폭(96) 기준이라 아직
+  });
+  it('앞차가 택시여도 폭만큼 간격을 둔다', () => {
+    expect(followHold(170, -1, 100, BUS_W, TAXI_W)).toBe(false); // 앞 택시 오른쪽 끝 148 → 간격 22
+    expect(followHold(155, -1, 100, BUS_W, TAXI_W)).toBe(true); // 간격 7
+    expect(followHold(170, -1, 100, BUS_W, BUS_W)).toBe(true); // 같은 자리를 버스가 차지하면 겹친다
+  });
+});
 
 describe('bus kinds (ADR-098)', () => {
   it('rotates blue, green, red double-decker evenly', () => {

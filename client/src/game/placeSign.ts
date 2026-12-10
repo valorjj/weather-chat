@@ -15,6 +15,8 @@ import type { PlaceInfo, RegionInfo } from '../net/places';
 
 export type Measure = (text: string, px: number) => number;
 
+export type PlaqueStyle = 'wood' | 'ink';
+
 export type LivingArea = 'downtown' | 'ne' | 'nw' | 'sw' | 'se';
 
 /** 장소의 sign 데이터(regions.json `sign` + 지역 정보). 노선은 LINE_STYLES의 키 목록, 대표 노선이 맨 앞 */
@@ -32,6 +34,8 @@ export interface PlaceSignInfo {
   number?: string;
   /** 지하 승강장(subway_platform) 장소: 역명판을 승강장 알약 모양(layoutSubwayPlate)으로 그린다. 사거리 맵 역 판과 구·시 판은 그대로 */
   subway?: boolean;
+  /** 옛스러운 현판 이름판(hanok_old_town, T68): wood 기와 지붕 달린 나무 현판 / ink 먹빛 바탕·금 글씨 현판. 있으면 type 과 상관없이 현판 한 가지로 그린다(로마자·칩 없음) */
+  plaque?: PlaqueStyle;
 }
 
 /** 장소 정보가 없을 때(옛 서버·옛 링크)의 기본 판: 강남구 (ADR-085 호환) */
@@ -89,7 +93,7 @@ export type DrawOp =
   | { op: 'text'; x: number; y: number; w: number; px: number; text: string; color: string };
 
 export interface SignLayout {
-  kind: 'station' | 'area' | 'subway' | 'board';
+  kind: 'station' | 'area' | 'subway' | 'board' | 'plaque';
   w: number;
   h: number;
   ops: DrawOp[];
@@ -324,6 +328,60 @@ export function layoutAreaSign(info: PlaceSignInfo, measure: Measure, lit = fals
   return { kind: 'area', w: SIGN_W, h, ops };
 }
 
+/**
+ * 옛스러운 현판 이름판(hanok_old_town, T68, ADR-141): 기와 한 줄 지붕을 인 현판. 한글 이름만(24px, 갈무리 12px의 2배), 로마자·칩 없음.
+ * 폭은 164(안쪽 글자 폭 140) → 176(152) 순으로 넓히고 그래도 한 줄에 안 들어가면 공백·가운뎃점에서(없으면 균형) 두 줄로 나눈다. 글자는 줄이지 않는다.
+ * 높이는 한 줄 48, 두 줄 65로 슬롯 높이(66) 안이다. 현판은 밤에도 따로 빛나지 않는다(초롱·담장 조명이 비춘다).
+ */
+export const PLAQUE_W = [164, 176] as const;
+const PLAQUE_ROOF_H = 7;
+const PLAQUE_ONE_BASE_H = 33; // 한 줄 현판 판자 면 높이(지붕 포함 48)
+const PLAQUE_TWO_BASE_H = 50; // 두 줄(지붕 포함 65)
+const PLAQUE_OUTLINE = '#281e30';
+const PLAQUE_ROOF = ['#50586c', '#424a5e', '#343a4c', '#282c3c', '#222432'];
+const PLAQUE_COLORS: Record<PlaqueStyle, { base: string; frame: string; ink: string; nail: string; hi: string }> = {
+  wood: { base: '#a87446', frame: '#543422', ink: '#fcf0d0', nail: '#e2be5a', hi: '#ba8452' },
+  ink: { base: '#242022', frame: '#d6aa3c', ink: '#f4cc60', nail: '#f4cc60', hi: '#363032' },
+};
+
+/** 장소 변형 번호 → 현판 종류: 변형 2(혼합형)만 먹빛·금, 나머지는 나무. tools/map_variants.py 의 HANOK_OLD_TOWN_VARIANTS 와 같다 */
+export const hanokPlaque = (variant: number | undefined): PlaqueStyle => (variant === 2 ? 'ink' : 'wood');
+
+export function layoutPlaque(info: PlaceSignInfo, measure: Measure, style: PlaqueStyle): SignLayout {
+  const c = PLAQUE_COLORS[style];
+  const textW = (w: number): number => w - 24; // 판자 면(w-20) 안쪽 좌우 2px 여유
+  let w: number = PLAQUE_W[0];
+  let names = [info.text];
+  if (measure(info.text, NAME_PX) > textW(PLAQUE_W[0])) w = PLAQUE_W[1];
+  if (measure(info.text, NAME_PX) > textW(w)) {
+    names = splitAtBreak(info.text, measure, textW(w)) ?? splitName(info.text, measure) ?? names;
+  }
+  const baseH = names.length > 1 ? PLAQUE_TWO_BASE_H : PLAQUE_ONE_BASE_H;
+  const boardH = baseH + 8;
+  const h = PLAQUE_ROOF_H + boardH;
+  const ops: DrawOp[] = [];
+  // 기와 지붕: 위 다섯 줄은 짙어지는 기와 면, 다섯째 줄 아래 처마 끝 막새(4칸 주기 밝은 2칸), 맨 아래 그림자 줄. 양 끝 윗 모서리는 둥글게 비운다
+  PLAQUE_ROOF.forEach((color, y) => ops.push({ op: 'rect', x: y === 0 ? 1 : 0, y, w: y === 0 ? w - 2 : w, h: 1, color }));
+  ops.push({ op: 'rect', x: 0, y: 5, w, h: 1, color: '#464c5e' });
+  for (let x = 1; x < w; x += 4) ops.push({ op: 'rect', x, y: 5, w: Math.min(2, w - x), h: 1, color: '#96969e' });
+  ops.push({ op: 'rect', x: 0, y: 6, w, h: 1, color: '#242634' });
+  // 현판: 바깥 윤곽 1 → 테두리 3 → 판자 면. 윗줄 하이라이트, 나뭇결(짧은 가로줄), 모서리 못
+  const bx = 6, bw = w - 12, by = PLAQUE_ROOF_H;
+  ops.push({ op: 'rect', x: bx, y: by, w: bw, h: boardH, color: PLAQUE_OUTLINE });
+  ops.push({ op: 'rect', x: bx + 1, y: by + 1, w: bw - 2, h: boardH - 2, color: c.frame });
+  const fx = bx + 4, fy = by + 4, fw = bw - 8;
+  ops.push({ op: 'rect', x: fx, y: fy, w: fw, h: baseH, color: c.base });
+  ops.push({ op: 'rect', x: fx, y: fy, w: fw, h: 1, color: c.hi });
+  for (let k = 0; k < 9; k++) ops.push({ op: 'rect', x: fx + 6 + ((k * 29) % (fw - 40)), y: fy + 3 + ((k * 7) % (baseH - 6)), w: 12 + ((k * 5) % 14), h: 1, color: c.hi });
+  for (const [nx, ny] of [[9, 10], [w - 12, 10], [9, h - 6], [w - 12, h - 6]]) ops.push({ op: 'rect', x: nx, y: ny, w: 2, h: 2, color: c.nail });
+  names.forEach((t, i) => {
+    const tw = measure(t, NAME_PX);
+    const ty = names.length > 1 ? fy + 1 + i * NAME_PX : fy + Math.floor((baseH - NAME_PX) / 2) + 1;
+    ops.push({ op: 'text', x: fx + Math.floor((fw - tw) / 2), y: ty, w: tw, px: NAME_PX, text: t, color: c.ink });
+  });
+  return { kind: 'plaque', w, h, ops };
+}
+
 /** 장소 목록의 한 장소 → 이름판 데이터. 서버가 `sign`(en·노선·이전/다음 역)을 주면 그대로 쓰고, 없으면 이름만으로 만든다 */
 export function placeSignInfoOf(
   place: PlaceInfo | null | undefined,
@@ -354,12 +412,14 @@ export function placeSignInfoOf(
     ...(next ? { next } : {}),
     ...(number ? { number } : {}),
     ...(type === 'station' && place.template === 'subway_platform' ? { subway: true } : {}),
+    ...(place.template === 'hanok_old_town' ? { plaque: hanokPlaque(place.variant) } : {}),
     group: key === 'gyeonggi' ? 'gyeonggi' : 'seoul',
     livingArea: key === 'gyeonggi' ? null : key,
   };
 }
 
 export function layoutPlaceSign(info: PlaceSignInfo, measure: Measure, maxH = Infinity, lit = false): SignLayout {
+  if (info.plaque) return layoutPlaque(info, measure, info.plaque);
   return info.type === 'station' ? layoutStationSign(info, measure, maxH) : layoutAreaSign(info, measure, lit, maxH);
 }
 

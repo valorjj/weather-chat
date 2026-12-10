@@ -123,6 +123,25 @@ describe('걷기 가능 칸·장소', () => {
     const s = animalSpots([{ type: 'decor_image', name: 'bench_metal', x: 64, y: 32, width: 32, height: 16 }], grid, 16);
     expect(s.benches).toEqual([{ x: 4, y: 2 }, { x: 5, y: 2 }]);
   });
+  it('돌 벤치·청사초롱·담 밑을 고양이·비둘기 자리로 센다 (hanok_old_town, ADR-141)', () => {
+    const big = { cols: 30, rows: 20, blocked: (x: number, y: number) => y < 5 || x === 0 || x === 29 || y === 19 };
+    const s = animalSpots([
+      { type: 'decor_image', name: 'bench_stone', x: 96, y: 208, width: 32, height: 16 },
+      { type: 'decor_image', name: 'hanok_lantern', x: 144, y: 144, width: 32, height: 48 },
+      { type: 'decor_image', name: 'hanok_wall_v0', x: 0, y: 0, width: 480, height: 64 },
+    ], big, 16);
+    expect(s.benches).toEqual([{ x: 6, y: 13 }, { x: 7, y: 13 }]);
+    expect(s.light.length).toBeGreaterThan(0);
+    expect(s.shelter.length).toBe(28); // 담 밑 첫 줄(5행) 1~28열
+    expect(s.shelter.every((t) => t.y === 5 && t.x >= 1 && t.x <= 28)).toBe(true);
+  });
+  it('화단 앞 칸을 고양이 자리(beds)로 센다. 막힌 칸은 뺀다 (modern_cbd, T69)', () => {
+    const big = { cols: 30, rows: 20, blocked: (x: number, y: number) => y < 5 || x === 0 || x === 29 || y === 19 || (y === 7 && x >= 6 && x <= 13) };
+    const s = animalSpots([{ type: 'decor_image', name: 'cbd_planter_128', x: 96, y: 96, width: 128, height: 32 }], big, 16);
+    expect(s.beds).toHaveLength(8);
+    expect(s.beds.every((t) => t.y === 8 && t.x >= 6 && t.x <= 13)).toBe(true);
+    expect(animalSpots([], big, 16).beds).toEqual([]);
+  });
   it('벤치 좌석 칸에 누가 서면 자던 고양이가 내려온다', () => {
     expect(benchNeeded({ x: 4, y: 2 }, [{ x: 4, y: 3 }])).toBe(true);
     expect(benchNeeded({ x: 4, y: 2 }, [{ x: 5, y: 3 }, { x: 4, y: 4 }])).toBe(false);

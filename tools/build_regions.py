@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_variants import ALLEY_VARIANT_COUNT, PARK_VARIANT_COUNT, VARIANT_COUNT  # noqa: E402
+from map_variants import ALLEY_VARIANT_COUNT, HANOK_VARIANT_COUNT, MODERN_CBD_VARIANT_COUNT, PARK_VARIANT_COUNT, VARIANT_COUNT  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "server" / "app" / "regions" / "regions.json"
 # 기상청 공식 '동네예보지점좌표' 2단계 행 (tools/extract_kma_grid.py가 만든 CSV, ADR-092)
@@ -134,6 +134,16 @@ OFFICES = [
     ("yeongtong", "수원 영통", "GG_SUWON", "gyeonggi", "Yeongtong", ["영통", "망포", "매탄"], 37.251, 127.071, 3),
     ("giheung", "용인 기흥", "GG_YONGIN", "gyeonggi", "Giheung", ["기흥", "죽전", "보정"], 37.275, 127.116, 4),
 ]
+# 새 템플릿으로 바꾼 오피스 지구: slug → (template, variant). 여기 없는 곳은 위 표의 station_cross 변형을 쓴다.
+# hanok_old_town(T68, ADR-141): 광화문·종로 = 변형 0(돌담길형). 을지로는 아직 결정 전이라 station_cross 그대로, 변형 1(한옥 골목)·2(혼합)는 배정 장소 없이 만들어 둠.
+OFFICE_NEW_TEMPLATE = {"gwanghwamun": ("hanok_old_town", 0)}
+# modern_cbd(T69, ADR-144): 세련된 도심 14곳. 변형 0 판교형(낮은 유리 사옥+목재 데크) / 1 초고층형(위쪽 차도+화강석 광장) / 2 지식산업센터형(셔틀 정류장+파란 띠).
+# 광화문·종로(hanok_old_town)와 을지로(station_cross)는 여기 없다.
+OFFICE_CBD = {
+    "pangyo": 0, "magok": 0, "sangam": 0, "yeongtong": 0, "giheung": 0,
+    "teheran": 1, "yeouido": 1, "samseong": 1, "jamsil": 1, "yongsan": 1, "seocho": 1,
+    "gasan": 2, "guro": 2, "seongsu": 2,
+}
 SIGN_TEXT = {"pangyo": "판교 테크노밸리", "gasan": "가산 디지털단지", "guro": "구로 디지털단지"}
 OFFICE_GROUPS = ("core", "it", "media", "gyeonggi")
 
@@ -149,6 +159,12 @@ def check_offices(region_codes: set[str]) -> None:
             raise SystemExit(f"오피스 지구 {slug}: 모르는 그룹 {group}")
         if not 0 <= variant < VARIANT_COUNT:
             raise SystemExit(f"오피스 지구 {slug}: station_cross 변형 {variant} 범위 밖(0~{VARIANT_COUNT - 1})")
+    for slug, (template, variant) in OFFICE_NEW_TEMPLATE.items():
+        if slug not in ids or template != "hanok_old_town" or not 0 <= variant < HANOK_VARIANT_COUNT:
+            raise SystemExit(f"오피스 지구 새 템플릿 배정이 올바르지 않습니다: {slug} {template} {variant}")
+    for slug, variant in OFFICE_CBD.items():
+        if slug not in ids or slug in OFFICE_NEW_TEMPLATE or not 0 <= variant < MODERN_CBD_VARIANT_COUNT:
+            raise SystemExit(f"오피스 지구 modern_cbd 배정이 올바르지 않습니다: {slug} {variant}")
 
 
 # 역 장소(R18, ADR-114·120): tools/build_stations.py 가 만든 stations.json 307곳을 전부 subway_platform(변형 0 하나)으로 장소 목록에 올린다.
@@ -365,13 +381,14 @@ def build() -> dict:
     for slug, label, region, group, en, aliases, lat, lon, variant in OFFICES:
         # 표지판 글자는 판 폭에 끊길 자리를 공백으로 둔다(클라이언트 splitAtBreak): 판교 테크노밸리, 가산 디지털단지
         sign_text = SIGN_TEXT.get(slug, label)
+        template, variant = OFFICE_NEW_TEMPLATE.get(slug) or (("modern_cbd", OFFICE_CBD[slug]) if slug in OFFICE_CBD else ("station_cross", variant))
         places.append(
             {
                 "id": f"office-{slug}",
                 "kind": "office",
                 "region": region,
                 "label": label,
-                "template": "station_cross",
+                "template": template,
                 "variant": variant,
                 "sign": {"type": "gu", "text": sign_text, "en": en},
                 "aliases": aliases,

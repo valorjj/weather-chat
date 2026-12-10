@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ANIMAL, CAT_ROW, PIGEON_ROW, catSheetUrl, ALLEY_MARKET_VARIANTS, DECOR_NAMES, RIVERSIDE_PARK_VARIANTS, STATION_CROSS_VARIANTS, TILESETS, familyOfPlace, isDecorName, isGroundDecor, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
+import { ANIMAL, CAT_ROW, PIGEON_ROW, catSheetUrl, ALLEY_MARKET_VARIANTS, DECOR_NAMES, HANOK_OLD_TOWN_VARIANTS, RIVERSIDE_PARK_VARIANTS, STATION_CROSS_VARIANTS, TILESETS, familyOfPlace, isDecorName, isGroundDecor, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
+
+import { CBD_COMMON_DECOR, MODERN_CBD_VARIANTS } from './manifest';
+import { gridFromGids } from '../game/grid';
+import { findPath } from '../game/pathfind';
+import { benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -11,6 +16,8 @@ const script = resolve(clientDir, '../tools/gen_placeholder_assets.py');
 const alleyScript = resolve(clientDir, '../tools/build_alley_market.py');
 const parkScript = resolve(clientDir, '../tools/build_riverside_park.py');
 const subwayScript = resolve(clientDir, '../tools/build_subway_platform.py');
+const hanokScript = resolve(clientDir, '../tools/build_hanok_old_town.py');
+const cbdScript = resolve(clientDir, '../tools/build_modern_cbd.py');
 
 function pngSize(path: string): [number, number] {
   const b = readFileSync(path);
@@ -262,6 +269,103 @@ describe('placeholder assets', () => {
   });
 });
 
+describe('hanok_old_town 템플릿 (T68, ADR-141·142)', () => {
+  it('tool output is deterministic', () => {
+    const files = ['tiles/hanok_tiles.png', 'decor/hanok_wall_v1.png', 'decor/hanok_glow_v2.png', 'decor/hanok_ground_v0.png', 'decor/hanok_lantern.png', 'decor/bench_stone.png', 'maps/hanok_old_town_v2.json'].map((f) => join(assetsDir, f));
+    files.push(resolve(clientDir, 'src/game/hanokNight.ts'));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [hanokScript]);
+    const a = sum();
+    execFileSync('python3', [hanokScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('manifest: hanok 계열·변형 3개·변형별 외벽·밤 덧그림·바닥 그림을 불러온다', () => {
+    expect(HANOK_OLD_TOWN_VARIANTS).toBe(3);
+    for (let v = 0; v < 3; v++) {
+      const place = { template: 'hanok_old_town', variant: v };
+      expect(mapKeyOfPlace(place)).toBe(`hanok_old_town_v${v}`);
+      expect(familyOfPlace(place)).toBe('hanok');
+      const names = variantDecorNames(place);
+      expect(names).toEqual(expect.arrayContaining(['hanok_lantern', 'hanok_haetae', 'hanok_pine_l', 'hanok_pine_s', 'hanok_jars', 'bench_stone', `hanok_wall_v${v}`, `hanok_glow_v${v}`, `hanok_ground_v${v}`]));
+      expect(names).toHaveLength(9);
+      for (const n of names) expect(pngSize(rel(decorUrl(n)))[0]).toBeGreaterThan(0);
+      expect(pngSize(rel(decorUrl(`hanok_wall_v${v}` as never)))).toEqual([480, 64]);
+      expect(pngSize(rel(decorUrl(`hanok_glow_v${v}` as never)))).toEqual([480, 80]);
+      expect(pngSize(rel(decorUrl(`hanok_ground_v${v}` as never)))).toEqual([480, 256]);
+    }
+    expect(mapKeyOfPlace({ template: 'hanok_old_town', variant: 99 })).toBe('hanok_old_town_v0');
+    expect(isGroundDecor('hanok_ground_v1')).toBe(true);
+    expect(isGroundDecor('hanok_wall_v1')).toBe(false);
+    expect(isDecorName('bench_stone')).toBe(true);
+    expect(TILESETS.hanok.key).toBe('tiles_hanok');
+    expect(pngSize(rel(TILESETS.hanok.url))).toEqual([48, 16]);
+  });
+
+  it('maps: own tileset, same ground in every variant, no road features, same stage slots as Gangnam, walls blocked, decor files match', () => {
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    const slotOf = (m: { layers: { objects?: { type: string; x: number; y: number; width: number; height: number }[] }[] }, t: string) =>
+      m.layers[2].objects!.filter((o) => o.type === t).map((o) => [o.x, o.y, o.width, o.height]);
+    const ground0 = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'hanok_old_town', variant: 0 })), 'utf8')).layers[0].data;
+    for (let v = 0; v < HANOK_OLD_TOWN_VARIANTS; v++) {
+      const place = { template: 'hanok_old_town', variant: v };
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+      expect(map.tilesets[0].name).toBe(TILESETS.hanok.name);
+      expect(map.tilesets[0].image).toBe('../tiles/hanok_tiles.png');
+      expect(map.layers[0].data).toEqual(ground0); // 같은 계열 안에서 바닥 레이어는 바꾸지 않으니 변형끼리 같다
+      expect(Math.max(...(map.layers[0].data as number[]))).toBeLessThanOrEqual(3);
+      const objs: { type: string; name: string; x: number; y: number; width: number; height: number }[] = map.layers[2].objects;
+      for (const t of ['bus_lane', 'crosswalk', 'taxi_bay']) expect(objs.filter((o) => o.type === t)).toHaveLength(0);
+      for (const n of ['taxi', 'taxi_sign', 'traffic_light', 'bus_stop']) expect(objs.filter((o) => o.name === n)).toHaveLength(0);
+      expect(slotOf(map, 'billboard')).toEqual(slotOf(base, 'billboard'));
+      expect(slotOf(map, 'place_sign')).toEqual(slotOf(base, 'place_sign'));
+      expect(objs.filter((o) => o.type === 'spawn')).toHaveLength(8);
+      expect(objs.filter((o) => o.type === 'prop_stand')).toHaveLength(6);
+      const collision: number[] = map.layers[1].data;
+      for (let x = 0; x < 30; x++) for (let y = 0; y < 5; y++) expect(collision[y * 30 + x]).not.toBe(0); // 외벽 띠(0~3행)·담 밑(4행)
+      for (let y = 0; y < 20; y++) { expect(collision[y * 30]).not.toBe(0); expect(collision[y * 30 + 29]).not.toBe(0); }
+      const decors = objs.filter((o) => o.type === 'decor_image');
+      expect(decors.map((o) => o.name)).toEqual(expect.arrayContaining([`hanok_wall_v${v}`, `hanok_ground_v${v}`, 'bench_stone']));
+      for (const o of decors) {
+        expect(isDecorName(o.name)).toBe(true);
+        expect(pngSize(join(assetsDir, 'decor', `${o.name}.png`))).toEqual([o.width, o.height]);
+        if (isGroundDecor(o.name) || o.name.startsWith('hanok_wall')) continue;
+        const by = (o.y + o.height) / 16 - 1;
+        let blocked = 0;
+        for (let x = o.x / 16; x < (o.x + o.width) / 16; x++) if (collision[by * 30 + x] !== 0) blocked++;
+        expect(blocked).toBeGreaterThan(0); // 밑동 줄에 막는 칸이 있다
+      }
+      // 돌 벤치 앞(앉는) 칸은 비어 있다
+      for (const b of decors.filter((o) => o.name === 'bench_stone')) {
+        const seatY = (b.y + b.height) / 16;
+        for (let x = b.x / 16; x < (b.x + b.width) / 16; x++) expect(collision[seatY * 30 + x]).toBe(0);
+      }
+    }
+  });
+});
+
+describe('hanok_old_town 길찾기·앉기 (T68)', () => {
+  it('스폰에서 모든 돌 벤치의 앉는 칸까지 걸어가고(클라이언트 BFS), 앉는 칸에서 앉을 수 있다. 외벽 띠로는 못 들어간다', () => {
+    for (let v = 0; v < HANOK_OLD_TOWN_VARIANTS; v++) {
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'hanok_old_town', variant: v })), 'utf8'));
+      const gids: number[][] = [];
+      for (let y = 0; y < 20; y++) gids.push((map.layers[1].data as number[]).slice(y * 30, y * 30 + 30));
+      const grid = gridFromGids(gids);
+      const objs = map.layers[2].objects as { type: string; x: number; y: number; width?: number; height?: number; name?: string }[];
+      const spawns = objs.filter((o) => o.type === 'spawn').map((o) => ({ x: o.x / 16, y: o.y / 16 }));
+      const benches = benchBaseTiles(objs, 16);
+      expect(benches.length).toBeGreaterThanOrEqual(4);
+      for (const b of benches) {
+        const seat = seatTileFor(b);
+        expect(grid.blocked(b.x, b.y)).toBe(true);
+        expect(canSitAt(benches, seat.x, seat.y)).toBe(true);
+        for (const sp of spawns) expect(findPath(grid, sp, seat).length > 0 || (sp.x === seat.x && sp.y === seat.y)).toBe(true);
+      }
+      for (const sp of spawns) for (const wall of [{ x: 13, y: 2 }, { x: 13, y: 4 }, { x: 0, y: 10 }, { x: 29, y: 10 }]) expect(findPath(grid, sp, wall)).toEqual([]);
+    }
+  });
+});
+
 describe('subway_platform 템플릿 (R18, ADR-120·122)', () => {
   it('tool output is deterministic', () => {
     const files = ['tiles/subway_tiles.png', 'decor/subway_shell.png', 'maps/subway_platform_v0.json'].map((f) => join(assetsDir, f));
@@ -301,5 +405,113 @@ describe('subway_platform 템플릿 (R18, ADR-120·122)', () => {
     const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
     const bill = (m: { layers: { objects?: { type: string; x: number; y: number; width: number; height: number }[] }[] }) => m.layers[2].objects!.filter((o) => o.type === 'billboard').map((o) => [o.x, o.y, o.width, o.height]);
     expect(bill(map)).toEqual(bill(base));
+  });
+});
+
+describe('modern_cbd 템플릿 (T69, ADR-144)', () => {
+  it('tool output is deterministic', () => {
+    const files = ['tiles/cbd_tiles.png', 'decor/cbd_wall_v0.png', 'decor/cbd_wall_v2.png', 'decor/cbd_ground_v1.png', 'decor/cbd_sculpture.png', 'maps/modern_cbd_v1.json'].map((f) => join(assetsDir, f));
+    files.push(resolve(clientDir, 'src/game/cbdWindows.ts'));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [cbdScript]);
+    const a = sum();
+    execFileSync('python3', [cbdScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('manifest: cbd 계열·변형 3개·변형별 외벽(480x64)·바닥 그림(480x256)을 불러온다', () => {
+    expect(MODERN_CBD_VARIANTS).toBe(3);
+    for (let v = 0; v < 3; v++) {
+      const place = { template: 'modern_cbd', variant: v };
+      expect(mapKeyOfPlace(place)).toBe(`modern_cbd_v${v}`);
+      expect(familyOfPlace(place)).toBe('cbd');
+      const names = variantDecorNames(place);
+      expect(names).toEqual([...CBD_COMMON_DECOR, `cbd_wall_v${v}`, `cbd_ground_v${v}`]);
+      for (const n of names) expect(pngSize(rel(decorUrl(n)))[0]).toBeGreaterThan(0);
+      expect(pngSize(rel(decorUrl(`cbd_wall_v${v}` as never)))).toEqual([480, 64]);
+      expect(pngSize(rel(decorUrl(`cbd_ground_v${v}` as never)))).toEqual([480, 256]);
+    }
+    expect(mapKeyOfPlace({ template: 'modern_cbd', variant: 99 })).toBe('modern_cbd_v0');
+    expect(isGroundDecor('cbd_ground_v1')).toBe(true);
+    expect(isGroundDecor('cbd_wall_v1')).toBe(false);
+    expect(isDecorName('cbd_kiosk') && isDecorName('cbd_wall_v2')).toBe(true);
+    expect(TILESETS.cbd.key).toBe('tiles_cbd');
+    const tiles = pngSize(rel(TILESETS.cbd.url));
+    expect(tiles[1]).toBe(16);
+    expect(tiles[0]).toBeLessThanOrEqual(16 * 24); // 화강석 타일만(너무 넓은 텍스처를 피한다)
+  });
+
+  it('maps: own tileset, same ground in every variant, same stage slots as Gangnam (B stands under the road), walls blocked, decor files match', () => {
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    type Obj = { type: string; name: string; x: number; y: number; width: number; height: number; properties?: { name: string; value: number }[] };
+    const slotOf = (objs: Obj[], t: string) => objs.filter((o) => o.type === t).map((o) => [o.x, o.y, o.width, o.height]);
+    const ground0 = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'modern_cbd', variant: 0 })), 'utf8')).layers[0].data;
+    for (let v = 0; v < MODERN_CBD_VARIANTS; v++) {
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'modern_cbd', variant: v })), 'utf8'));
+      expect(map.tilesets[0].name).toBe(TILESETS.cbd.name);
+      expect(map.tilesets[0].image).toBe('../tiles/cbd_tiles.png');
+      expect(map.layers[0].data).toEqual(ground0); // 같은 계열 안에서 바닥 레이어를 바꾸지 않으니 변형끼리 같다
+      expect(Math.max(...(map.layers[0].data as number[]))).toBeLessThanOrEqual(pngSize(rel(TILESETS.cbd.url))[0] / 16);
+      const objs: Obj[] = map.layers[2].objects;
+      for (const t of ['billboard', 'place_sign', 'spawn']) expect(slotOf(objs, t)).toEqual(slotOf(base.layers[2].objects, t));
+      expect(objs.filter((o) => o.type === 'prop_stand')).toHaveLength(6);
+      expect(objs.filter((o) => ['crosswalk', 'taxi_bay'].includes(o.type) || ['taxi', 'taxi_sign', 'traffic_light'].includes(o.name))).toHaveLength(0);
+      expect(objs.filter((o) => o.type === 'bus_lane')).toHaveLength(v === 1 ? 1 : 0); // 위쪽 차도는 B(변형 1)에만
+      const collision: number[] = map.layers[1].data;
+      for (let x = 0; x < 30; x++) for (let y = 0; y < (v === 1 ? 7 : 5); y++) expect(collision[y * 30 + x]).not.toBe(0); // 외벽(0~4행), B 차도(5~6행)
+      for (let y = 0; y < 20; y++) { expect(collision[y * 30]).not.toBe(0); expect(collision[y * 30 + 29]).not.toBe(0); }
+      const decors = objs.filter((o) => o.type === 'decor_image');
+      expect(decors.map((o) => o.name)).toEqual(expect.arrayContaining([`cbd_wall_v${v}`, `cbd_ground_v${v}`, 'bench_metal']));
+      for (const o of decors) {
+        expect(isDecorName(o.name)).toBe(true);
+        expect(pngSize(join(assetsDir, 'decor', `${o.name}.png`))).toEqual([o.width, o.height]);
+        if (isGroundDecor(o.name) || o.name.startsWith('cbd_wall') || o.name.startsWith('cbd_tree')) continue;
+        const by = Math.floor((o.y + o.height - 1) / 16); // 가로수는 화단 뒤에 서서 밑동 칸을 화단이 막는다
+        let blocked = 0;
+        for (let x = Math.floor(o.x / 16); x < (o.x + o.width) / 16; x++) if (collision[by * 30 + x] !== 0) blocked++;
+        expect(blocked).toBeGreaterThan(0); // 밑동 줄에 막는 칸이 있다
+      }
+      // 벤치 앞(앉는) 칸은 비어 있다
+      for (const b of decors.filter((o) => o.name === 'bench_metal' || o.name === 'bus_stop')) {
+        const seatY = (b.y + b.height) / 16;
+        for (let x = b.x / 16; x < (b.x + b.width) / 16; x++) expect(collision[seatY * 30 + x]).toBe(0);
+      }
+    }
+  });
+
+  it('B 위쪽 차도 차선은 traffic.ts 가 읽는 규칙(서쪽 진행·택시 섞임)이고 A·C 는 차량이 없다', async () => {
+    const { parseMapFeatures } = await import('../game/mapFeatures');
+    for (let v = 0; v < 3; v++) {
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'modern_cbd', variant: v })), 'utf8'));
+      const f = parseMapFeatures(map.layers[2].objects);
+      expect(f.crosswalk).toBeNull();
+      expect(f.taxiBay).toBeNull();
+      expect(f.placeSign).not.toBeNull();
+      if (v === 1) expect(f.lanes).toEqual([{ y: 80, dir: -1, speed: 34, gapMs: [6000, 12000], taxiEvery: 3 }]);
+      else expect(f.lanes).toEqual([]);
+    }
+  });
+});
+
+describe('modern_cbd 길찾기·앉기 (T69)', () => {
+  it('스폰에서 모든 벤치(쇠 벤치·셔틀 정류장 의자)의 앉는 칸까지 걸어가고, 앉는 칸에서 앉을 수 있다. 외벽·B 차도로는 못 들어간다', () => {
+    for (let v = 0; v < MODERN_CBD_VARIANTS; v++) {
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace({ template: 'modern_cbd', variant: v })), 'utf8'));
+      const gids: number[][] = [];
+      for (let y = 0; y < 20; y++) gids.push((map.layers[1].data as number[]).slice(y * 30, y * 30 + 30));
+      const grid = gridFromGids(gids);
+      const objs = map.layers[2].objects as { type: string; x: number; y: number; width?: number; height?: number; name?: string }[];
+      const spawns = objs.filter((o) => o.type === 'spawn').map((o) => ({ x: o.x / 16, y: o.y / 16 }));
+      const benches = benchBaseTiles(objs, 16);
+      expect(benches).toHaveLength(v === 1 ? 8 : 12);
+      for (const b of benches) {
+        const seat = seatTileFor(b);
+        expect(grid.blocked(b.x, b.y)).toBe(true);
+        expect(canSitAt(benches, seat.x, seat.y)).toBe(true);
+        for (const sp of spawns) expect(findPath(grid, sp, seat).length > 0 || (sp.x === seat.x && sp.y === seat.y)).toBe(true);
+      }
+      const walls = [{ x: 13, y: 2 }, { x: 13, y: 4 }, { x: 0, y: 10 }, { x: 29, y: 10 }, ...(v === 1 ? [{ x: 13, y: 5 }, { x: 13, y: 6 }] : [])];
+      for (const sp of spawns) for (const wall of walls) expect(findPath(grid, sp, wall)).toEqual([]);
+    }
   });
 });

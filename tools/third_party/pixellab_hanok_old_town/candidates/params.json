@@ -83,6 +83,94 @@
    "balance_after": 796.0,
    "balance_diff_mixed": 5.0,
    "cost": 5
+  },
+  {
+   "name": "gate_roof_l",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "generic Korean traditional palace gate pavilion seen from the front, large and tall: a two-tier dark gray tiled hip roof with gently upturned eaves filling the top of the image, red-brown wooden pillars and a dark wooden double door under it, on a gray stone base, wide and imposing, not a copy of any real gate, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, transparent background, flat bottom edge, no people, no real landmark replica, no real brand names, no logos, no text, no signs",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 2201,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 796.0,
+   "balance_after": 791.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 7,
+   "phase": "final"
+  },
+  {
+   "name": "hanok_row_r",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "a different row of Korean hanok traditional houses seen from the front in an old Seoul alley: dark gray tiled roofs with curved eaves, white plaster walls with wooden lattice windows and doors, low stone foundations, a large green pine tree on the right side, roofs of different heights, a taller two-story hanok building in the middle, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, transparent background, flat bottom edge, no people, no real landmark replica, no real brand names, no logos, no text, no signs",
+    "image_size": {
+     "width": 240,
+     "height": 48
+    },
+    "seed": 2202,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 791.0,
+   "balance_after": 782.0,
+   "balance_diff_mixed": 9.0,
+   "cost": 10,
+   "phase": "final"
+  },
+  {
+   "name": "pine_l",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "a single Korean pine tree (sonamu) with a thick twisted reddish-brown trunk and a few layered flat dark green needle clouds on curved branches, full and lush, standing straight, no planter, no ground, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, transparent background, flat bottom edge, no people, no real landmark replica, no real brand names, no logos, no text, no signs",
+    "image_size": {
+     "width": 48,
+     "height": 64
+    },
+    "seed": 2203,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 782.0,
+   "balance_after": 777.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5,
+   "phase": "final"
+  },
+  {
+   "name": "pine_s",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "a small Korean pine tree (sonamu) with a thick twisted reddish-brown trunk and two or three layered flat dark green needle clouds, bonsai-like garden pine, no planter, no ground, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front, transparent background, flat bottom edge, no people, no real landmark replica, no real brand names, no logos, no text, no signs",
+    "image_size": {
+     "width": 48,
+     "height": 48
+    },
+    "seed": 2204,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_stop.png (48x32)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 777.0,
+   "balance_after": 772.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5,
+   "phase": "final"
   }
  ]
 }

@@ -422,3 +422,11 @@ weather-chat/
 ## 시간대 연출 (ADR-101, 2026-12-10)
 
 - `GET /api/places`의 `regions[].center = [위도, 경도]`(없으면 클라이언트가 서울 시청). 클라이언트 `game/timeOfDay.ts`가 KST 기준 그날 일출·일몰을 계산하고, `game/todFx.ts`가 화면 색 덧씌우기(depth 99,990)·밤 불빛(99,995)을 그린다. 서버 상태·WS 메시지는 바뀌지 않는다(시각은 각자 클라이언트 시계). 개발용 `?tod=`는 vite dev에서만.
+
+## hanok_old_town 템플릿 (T68, ADR-141~143)
+
+- 계열 `hanok`: 같은 계열 안에서는 바닥 레이어를 안 바꾸므로 변형별 바닥은 장식 `hanok_ground_v{n}`로 덮는다. 외벽 밤 불빛은 `todFx.setBuilding`의 구운 덧그림 경로(`bakedGlowKey`)로 그린다. 서버 `SEAT_DECOR`에 `bench_stone`. 스키마(`WeatherReportHarnessOutput`)·하네스 변경 없음.
+
+### modern_cbd 템플릿 (T69)
+
+- 맵 `modern_cbd_v{0..2}.json`(30x20), 타일 `cbd_tiles`, 외벽 `decor_cbd_wall_v{n}`, 바닥 덮개 `decor_cbd_ground_v{n}`. 클라이언트 계열 `cbd`, 야근 창 표 `cbdWindows.ts`(생성). B는 `bus_lane` + `taxi_every` 속성. 상세는 ADR-144~146.

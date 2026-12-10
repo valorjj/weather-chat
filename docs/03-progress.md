@@ -777,3 +777,24 @@
 - **변경 파일(모두 새 파일):** `tools/build_modern_cbd_pixellab.py`, `tools/build_modern_cbd_candidates.py`, `tools/third_party/pixellab_modern_cbd/candidates/`(원본 raw 3장, 안별 낮·밤 PNG 12장, `compare_day.png`·`compare_night.png`·`mobile_375.png`, `layout_{a,b,c}.json`, `params.json`). 게임 코드·CLAUDE.md 무변경. 문서는 이 항목과 `CREDITS.md`만 추가.
 - **검증:** `python3 tools/build_modern_cbd_candidates.py`가 에러 없이 끝나고(약 3초, 재실행 바이트 동일 목적의 결정적 그리기) 결과 PNG를 눈으로 확인(낮·밤·캐릭터 크기감·375px). 서버·브라우저·테스트 스위트는 쓰지 않음.
 - **남은 이슈:** (1) 이름판·전광판은 자리 표시(영문 3x5 글자)이고 외벽 건물 일부를 가린다(PixelLab 대표 건물이 이름판 뒤로 가리는 안 A·C 포함). (2) 본 제작 때는 탑·건물을 더 PixelLab으로 뽑을지(약 10회/장) 코드 커튼월로 갈지 정해야 한다 — 후보에서는 PixelLab 1장 + 코드가 이어 보였다. (3) 위쪽 차도(B)는 게임에서 `traffic.ts` 연동이 필요하다(본 제작에서 결정). (4) 안 선택은 사용자 몫이다.
+
+## (2026-12-11) T68 `hanok_old_town` 본 제작 + 광화문·종로 교체 (ADR-141~143, 미배포·커밋 안 함)
+
+- **완료:** 옛스러운 템플릿 `hanok_old_town` 3변형(0 돌담길·나무 현판 / 1 한옥 골목·나무 현판 / 2 혼합·먹빛 금 현판)을 본 제작하고 게임에 연결했다. `office-gwanghwamun`은 변형0으로 교체, 을지로는 `station_cross` 유지(미정). 변형1·2는 장소 배정 없이 DEV `?p=`+데모(`DEMO_PLACE_MAP`)로 확인.
+  - T67 남은 이슈 해결: 문 지붕 64px 띠에 맞게 크게 재생성, B/C 오른쪽 한옥 지붕선 별도 생성(좌우 반전 재사용 제거), 밤 담장 불빛이 이름판에 번지는 것을 구운 불빛에서 슬롯을 마스크해 차단, 소나무를 PixelLab으로 교체, 이름판은 실제 갈무리11 + `placeSign` 현판 2종.
+  - 서버: `SEAT_DECOR`에 `bench_stone`, 맵 3개 로드, 장소 표 갱신(`build_regions.py --check` OK). 클라이언트: 계열 `hanok`, 변형별 외벽·불빛·바닥 그림, 청사초롱 밤 불빛, 돌 벤치 앉기, 비둘기(바닥)·고양이(벤치·담 밑), 날씨 연출 켬(실외, ADR-120).
+- **PixelLab:** 본 제작 4회(문 지붕 96x64, 한옥 지붕선 240x48, 소나무 48x64·48x48), 추정 27 크레딧(본 제작 상한 70회, 누적 상한 100회 가드 `FINAL_CAP/TOTAL_CAP`). 잔액 796 → 772(계정을 T69와 공유해 차이에 T69 사용분이 섞일 수 있음). 키는 출력하지 않음.
+- **변경 파일:** 새로 `tools/build_hanok_old_town.py`(결정적, 표준 라이브러리만), `client/src/game/hanokNight.ts`(생성), `server/tests/room/test_hanok_old_town.py`, `client/public/assets/{tiles,decor,maps}/hanok_*`·`bench_stone.png`. 수정 `tools/{build_hanok_old_town_pixellab,map_variants,build_regions,demo_server}.py`, `server/app/{regions/regions.json,room/tilemap.py,room/hub.py}`, `server/tests/regions/test_regions.py`, `client/src/assets/{manifest,assets.test}.ts`, `client/src/game/{sit,animals,animalsFx,buildingLights,todFx,placeSign,placeSignDemo}.ts`(+테스트), `client/src/scenes/PlazaScene.ts`, 문서·CREDITS.
+- **검증:** `uv run pytest -q` 734 passed, `ruff check` 통과. 클라이언트 `tsc --noEmit` 깨끗, `vitest` 709 passed(결정적 출력·맵 규칙·스폰→벤치 BFS·벽 통과 불가·현판 최악 값). `build_regions.py --check` OK. 빌더 2회 실행 해시 동일(테스트). 화면(데모 8107·Vite 5200): 광화문·종로 낮·밤·비, 변형1(낮)·변형2(밤, 먹빛 현판+고양이), 돌 벤치 앉기 확인. 현판 글자가 판 안에 들고 밤 불빛이 판을 덮지 않음.
+- **남은 이슈:** (1) 375px 폭 화면 확인은 이 환경에서 모바일 에뮬레이션 탭이 로딩에서 멈춰 못 봄(현판 폭 164~176은 테스트로 슬롯 안임을 확인) — 실기기·다른 탭에서 한 번 더 볼 것. (2) 눈 연출 화면은 눈 제보가 시드되지 않아(mock이 NONE) 별도로 못 봄, 비는 확인. (3) 오른쪽 문(cx 404)이 전광판에 일부 가려짐(후보와 같게 둠). (4) 변형1·2는 배정 장소 없음.
+
+## (2026-12-11) T69 `modern_cbd` 본 제작 + 오피스 14곳 교체 (ADR-144~146, 미배포·커밋 안 함)
+
+- **완료:** 세련된 도심 템플릿 `modern_cbd` 3변형(0 A 판교형=판교·마곡·상암·영통·기흥 / 1 B 초고층형=강남·여의도·삼성·잠실·용산·서초 / 2 C 지식산업센터형=가산·구로·성수). 광화문·종로(T68)와 을지로(station_cross)는 건드리지 않음. 과제서는 13곳이라 했으나 실제 14곳.
+  - 빌더 `tools/build_modern_cbd.py`(결정적): 화강암 타일 18종, 외벽 480x64, 바닥 덮개 480x256, 소품 10종, 맵 3개, `cbdWindows.ts`(야근 창 표).
+  - T66 남은 이슈: 임시 영문 간판 -> 실제 이름판(한글+로마자, 긴 이름은 두 줄·로마자 생략), A·C에서 간판이 건물을 가리던 배치 조정(A는 가운데 낮은 유리건물), B 위쪽 도로를 실제 차량 흐름에 연결(버스+택시 `taxi_every`, 걷기 불가).
+  - 클라이언트: 계열 `cbd`, 같은 계열 변형 전환 시 도로·차량 재구성, 밤 창 불빛(야근, 확률 높음), 가로등, 비둘기·고양이(화단 아래).
+- **PixelLab:** 추가 호출 0회(후보 원본 재사용, 누적 약 23회). 누적 가드 CAP=100으로 상향. 잔액 작업 중 읽은 값 772(시작값은 세션 중 못 읽음).
+- **변경 파일:** tools/build_modern_cbd.py, map_variants.py, build_regions.py(OFFICE_CBD), build_modern_cbd_pixellab.py(CAP), regions.json, manifest.ts, mapFeatures.ts, traffic.ts, buildingLights.ts, todFx.ts, PlazaScene.ts, animals.ts, animalsFx.ts, hub.py(주석), 테스트(test_modern_cbd.py 등), 생성 에셋.
+- **검증:** 서버 pytest 750 passed, ruff 통과. 클라이언트 tsc 깨끗, vitest 전부 통과. `build_regions.py --check` OK. 빌더 두 번 실행 동일. 화면: A 낮·밤, B 낮·밤·버스 흐름·비, C 낮·비, 375px 확인.
+- **남은 이슈:** (1) 밤 야근 창 불빛이 A는 작아 눈에 잘 안 띔, B가 가장 뚜렷. (2) B 도로는 신호·횡단보도·택시 승강장 없이 흐르기만 함. (3) 벤치 앉기는 서버/클라 테스트(BFS)로만 확인, 화면 직접 앉기는 못 함. (4) 성수·광화문 등 T68 변경과 regions.json diff가 섞여 있음.

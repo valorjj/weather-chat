@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facadeWindows, findWindows, windowsOf, hash32, isGlass, litPixels, mergeWindows, pickLit, type WindowRect } from './buildingLights';
+import { CBD_LIT_CHANCE, LIT_CHANCE, bakedGlowKey, cbdWallVariant, facadeWindows, findWindows, windowsOf, hash32, isGlass, litPixels, mergeWindows, pickLit, type WindowRect } from './buildingLights';
 
 /** w×h 투명 그림에 사각형 칸을 칠한다 */
 function img(w: number, h: number, rects: [number, number, number, number, number[]][]): Uint8ClampedArray {
@@ -109,5 +109,43 @@ describe('외벽 표 합치기', () => {
     expect(m).toHaveLength(2);
     expect(m.find((r) => r.x0 === 8)?.big).toBe(false); // 13x18=234 < 330
     expect(m.find((r) => r.x0 === 100)).toBeDefined();
+  });
+});
+
+describe('구운 밤 불빛 외벽 (hanok_old_town, T68)', () => {
+  it('hanok_wall_v{n} 텍스처는 hanok_glow_v{n} 덧그림을 쓰고, 다른 그림은 창문 계산을 쓴다', () => {
+    expect(bakedGlowKey('decor_hanok_wall_v0')).toBe('decor_hanok_glow_v0');
+    expect(bakedGlowKey('decor_hanok_wall_v2')).toBe('decor_hanok_glow_v2');
+    expect(bakedGlowKey('decor_street_row_v1')).toBeNull();
+    expect(bakedGlowKey('decor_park_far_v0')).toBeNull();
+    expect(bakedGlowKey('decor_hanok_wall')).toBeNull();
+  });
+});
+
+describe('modern_cbd 외벽 창문 (T69)', () => {
+  it('변형별 도구가 만든 창문 칸 표를 쓰고(480x64 안, 색 판정 없음), 모르는 변형은 빈 목록', () => {
+    expect(cbdWallVariant('decor_cbd_wall_v2')).toBe(2);
+    expect(cbdWallVariant('decor_cbd_ground_v2')).toBeNull();
+    for (let v = 0; v < 3; v++) {
+      const t = facadeWindows(`decor_cbd_wall_v${v}`);
+      expect(t.length).toBeGreaterThan(50);
+      for (const [x0, y0, x1, y1] of t) { expect(x0).toBeGreaterThanOrEqual(0); expect(y0).toBeGreaterThanOrEqual(0); expect(x1).toBeLessThan(480); expect(y1).toBeLessThan(64); expect(x1).toBeGreaterThanOrEqual(x0); }
+      // 색 판정은 건너뛰고 표만(창이 아닌 푸른 칸을 켜지 않는다)
+      const w = 480, h = 64;
+      const data = img(w, h, [[0, 30, 479, 60, GLASS]]);
+      expect(windowsOf(`decor_cbd_wall_v${v}`, data, w, h)).toHaveLength(t.length);
+    }
+    expect(facadeWindows('decor_cbd_wall_v9')).toEqual([]);
+  });
+  it('오피스 외벽은 작은 창을 더 많이 켠다(야근), 켜질 확률은 장소마다 결정적', () => {
+    const rects: WindowRect[] = Array.from({ length: 400 }, (_, i) => ({ x0: i * 3, y0: 10, x1: i * 3 + 5, y1: 15, area: 36, big: false }));
+    const base = pickLit(rects, 'office-pangyo').filter(Boolean).length;
+    const cbd = pickLit(rects, 'office-pangyo', CBD_LIT_CHANCE).filter(Boolean).length;
+    expect(cbd).toBeGreaterThan(base);
+    expect(cbd / 400).toBeGreaterThan(CBD_LIT_CHANCE.small - 0.08);
+    expect(cbd / 400).toBeLessThan(CBD_LIT_CHANCE.small + 0.08);
+    expect(base / 400).toBeLessThan(LIT_CHANCE.small + 0.08);
+    expect(pickLit(rects, 'office-pangyo', CBD_LIT_CHANCE)).toEqual(pickLit(rects, 'office-pangyo', CBD_LIT_CHANCE));
+    expect(pickLit(rects, 'office-gasan', CBD_LIT_CHANCE)).not.toEqual(pickLit(rects, 'office-pangyo', CBD_LIT_CHANCE));
   });
 });

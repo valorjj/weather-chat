@@ -7,7 +7,7 @@ import type { PrecipFx } from './weather';
 import type { Grid, Tile } from './pathfind';
 import type { Rect, TiledObj } from './mapFeatures';
 
-export type AnimalFamily = 'station' | 'alley' | 'park' | 'subway';
+export type AnimalFamily = 'station' | 'alley' | 'park' | 'subway' | 'hanok' | 'cbd';
 
 /** 도망 판정 거리(칸). 캐릭터가 이 안으로 오면 비둘기가 난다 */
 export const FLEE_TILES = 2.2;
@@ -106,12 +106,14 @@ export function walkableTiles(grid: Grid, exclude: readonly Rect[], tileSize: nu
 }
 
 export interface AnimalSpots {
-  /** 처마·정류장·정자·좌판 밑 걷기 가능 칸(비·눈 피신처) */
+  /** 처마·정류장·정자·좌판·담 밑 걷기 가능 칸(비·눈 피신처) */
   shelter: Tile[];
   /** 가로등 둘레 2칸 이내 걷기 가능 칸(밤 고양이 활동지) */
   light: Tile[];
   /** 고양이가 올라가 잘 수 있는 벤치 밑동 칸(정류장 의자 제외) */
   benches: Tile[];
+  /** 화단 앞(밑동 바로 아래) 걷기 가능 칸: 오피스 지구(modern_cbd) 고양이가 낮에 먼저 가 있는 곳 (T69, ADR-144) */
+  beds: Tile[];
 }
 
 const SHELTER_NAMES = new Set(['bus_stop', 'alley_stall_red', 'alley_stall_green', 'alley_stall_blue', 'alley_cart', 'park_pavilion']);
@@ -121,6 +123,7 @@ export function animalSpots(objs: readonly TiledObj[], grid: Grid, tileSize: num
   const shelter = new Map<number, Tile>();
   const light = new Map<number, Tile>();
   const benches: Tile[] = [];
+  const beds = new Map<number, Tile>();
   const ok = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < grid.cols && y < grid.rows && !grid.blocked(x, y);
   for (const o of objs) {
     if (o.type !== 'decor_image' || !o.name) continue;
@@ -132,14 +135,19 @@ export function animalSpots(objs: readonly TiledObj[], grid: Grid, tileSize: num
     if (SHELTER_NAMES.has(o.name)) {
       // 지붕 그림 위쪽 칸에 올라서 보이지 않게 앞줄(밑동 바로 아래)만. 정자는 지붕 아래가 걸을 수 있는 공간이라 전체
       for (let y = o.name === 'park_pavilion' ? top : base + 1; y <= base + 1; y++) for (let x = x0; x < x0 + w; x++) if (ok(x, y)) shelter.set(y * grid.cols + x, { x, y });
-    } else if (o.name === 'streetlight') {
+    } else if (o.name.startsWith('hanok_wall')) {
+      // 담 밑(외벽 띠 바로 아래 걷는 첫 줄, 5행): 처마 아래라 비·눈을 피하는 자리이자 고양이가 먼저 가 있는 곳 (hanok_old_town, ADR-141)
+      for (let x = x0; x < x0 + w; x++) if (ok(x, base + 2)) shelter.set((base + 2) * grid.cols + x, { x, y: base + 2 });
+    } else if (o.name === 'streetlight' || o.name === 'hanok_lantern') {
       const cx = x0 + Math.floor(w / 2);
       for (let y = base - 2; y <= base + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (ok(x, y)) light.set(y * grid.cols + x, { x, y });
-    } else if (o.name === 'bench' || o.name === 'bench_metal') {
+    } else if (o.name.startsWith('cbd_planter')) {
+      for (let x = x0; x < x0 + w; x++) if (ok(x, base + 1)) beds.set((base + 1) * grid.cols + x, { x, y: base + 1 });
+    } else if (o.name === 'bench' || o.name === 'bench_metal' || o.name === 'bench_stone') {
       for (let i = 0; i < w; i++) benches.push({ x: x0 + i, y: base });
     }
   }
-  return { shelter: [...shelter.values()], light: [...light.values()], benches };
+  return { shelter: [...shelter.values()], light: [...light.values()], benches, beds: [...beds.values()] };
 }
 
 /** 벤치 밑동 칸 위에서 자는 고양이를 내려오게 할 상황인가: 그 벤치 앞(좌석) 칸에 누가 서 있다 */

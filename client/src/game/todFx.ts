@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MAP_COLS, MAP_ROWS, TILE_SIZE } from '../assets/manifest';
 import type { SignalState } from './signal';
 import { TONES, toneAt, type Coord, type TimeOfDay, type Tone } from './timeOfDay';
-import { litPixels, pickLit, windowsOf, type WindowRect } from './buildingLights';
+import { CBD_LIT_CHANCE, bakedGlowKey, cbdWallVariant, litPixels, pickLit, windowsOf, type WindowRect } from './buildingLights';
 import { VEHICLE_LIGHTS, closeGaps, facing, lampX, paneIndexes } from './vehicleLights';
 
 /**
@@ -118,12 +118,12 @@ export class TodFx {
   }
 
   /** 가로등·신호등 그림 목록(맵을 바꾸면 다시 부른다). 신호등은 name이 traffic_light* 인 것 */
-  setStatics(items: { img: Phaser.GameObjects.Image; kind: 'streetlight' | 'signal' }[]): void {
+  setStatics(items: { img: Phaser.GameObjects.Image; kind: 'streetlight' | 'signal'; /** 등 머리 위치(그림 안 px). 없으면 가로등 그림 기준 */ head?: { x: number; y: number } }[]): void {
     for (const s of this.statics) s.head.destroy();
     this.statics = items.map((it) => {
       const sig = it.kind === 'signal';
       const head = this.glow(sig ? SIGNAL_GLOW.red : 0xffc766, sig ? 0.5 : 1.0);
-      const p = sig ? SIGNAL_LAMP.red : STREETLIGHT_HEAD;
+      const p = sig ? SIGNAL_LAMP.red : it.head ?? STREETLIGHT_HEAD;
       head.setData('img', it.img);
       return { head, sig, px: p.x, py: p.y };
     });
@@ -165,10 +165,16 @@ export class TodFx {
     const maskKey = mask ? `${mask.x},${mask.y},${mask.w},${mask.h}` : '';
     if (b && b.src === img && b.texKey === texKey && b.seed === seed && b.mask === maskKey) return b.litCount;
     this.dropBuilding();
+    const baked = bakedGlowKey(texKey); // 구운 덧그림이 있는 외벽(hanok_old_town): 이름판 자리는 도구가 마스크했으니 창 계산·mask 가 필요 없다
+    if (baked && this.scene.textures.exists(baked)) {
+      const overlay = this.scene.add.image(img.x, img.y, baked).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(LIGHT_DEPTH).setVisible(false);
+      this.building = { src: img, texKey, seed, mask: maskKey, overlay, litCount: 1 };
+      return 1;
+    }
     const rects = this.windowsFor(texKey);
     if (!rects || rects.length === 0) return 0;
     // 이름판(ADR-119)이 가리는 창은 켜지 않는다: 판 위로 창 불빛이 번지지 않게. 그림 좌표로 바꿔 겹치는 창을 끈다
-    const lit = pickLit(rects, seed).map((on, i) => {
+    const lit = pickLit(rects, seed, cbdWallVariant(texKey) !== null ? CBD_LIT_CHANCE : undefined).map((on, i) => {
       if (!on || !mask) return on;
       const r = rects[i];
       const mx0 = mask.x - img.x, my0 = mask.y - img.y;

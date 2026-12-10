@@ -660,3 +660,13 @@ id는 client `LINE_STYLES` 키와 같다. 매핑 없는 서울 행이 생기면 
 - 장소는 **477곳 = 구 25 + 시 12 + 오피스 지구 16 + 역 424**. 분류(`kind`)는 `gu`·`city`·`station`·`office`. 오피스 지구는 지상 광장(`station_cross` 변형 0~5 고정)이고, 날씨·현황판은 소속 구·시 `region`을 쓴다(지역 37개 그대로, 기상청 호출 증가 없음). 데이터 원본은 `tools/build_regions.py`의 `OFFICES`.
 - 그룹: 3대 핵심(강남·테헤란로·여의도·광화문·종로·을지로) / IT·테크(판교테크노밸리·가산디지털단지·구로디지털단지·성수·마곡) / 미디어·특화(상암DMC·용산·삼성동·잠실·서초·교대) / 경기(수원 영통·용인 기흥). 표시명·별칭에 상호는 쓰지 않는다.
 - 장소 고르기 탭: 오피스 지구 / 지하철역 / 서울 구 / 경기 시(기본으로 열리는 탭은 '서울 구' 그대로). '내 위치로'는 오피스 지구(자기 좌표)와 구·시(region center)만 후보다.
+
+## 20. T68 — `hanok_old_town` 본 제작·광화문·종로 교체 (2026-12-11, ADR-141~143)
+
+- 템플릿 `hanok_old_town` 변형 3개(`tools/map_variants.py`의 `HANOK_OLD_TOWN_VARIANTS`): 0 돌담길(나무 현판) · 1 한옥 골목(나무 현판) · 2 혼합(먹빛·금 현판). `build_regions.py`의 `OFFICE_NEW_TEMPLATE`로 `office-gwanghwamun`만 `("hanok_old_town", 0)`. 을지로 등 나머지 오피스 지구는 `station_cross`.
+- 맵 규칙은 강남과 같은 슬롯(스폰 8·판매대 6·현황판 (14,5)·전광판·이름판 슬롯 (152,0,176,66)). 외벽 띠 0~3행과 4행은 통과 불가. 돌 벤치(`bench_stone`)는 앉는 칸이 밑동 바로 아래이며 스폰에서 BFS로 모두 닿는다(서버·클라이언트 테스트).
+- 데모에서 배정 없는 변형 보기: `DEMO_PLACE_MAP=office-euljiro=hanok_old_town:1,office-yeouido=hanok_old_town:2` (`tools/demo_server.py`, 운영 코드 무관).
+
+## T69 오피스 14곳 템플릿 교체
+
+- `modern_cbd` 변형0: 판교테크노밸리·마곡·상암DMC·수원 영통·용인 기흥 / 변형1: 강남·테헤란로·여의도·삼성동·잠실·용산·서초·교대 / 변형2: 가산디지털단지·구로디지털단지·성수. 정의는 `tools/build_regions.py`의 `OFFICE_CBD`.

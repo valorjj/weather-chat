@@ -148,6 +148,8 @@ def test_template_assignment_is_the_confirmed_twelve_and_sixteen():
     assert got == ALLEY_PLACES
     assert {p.id for p in all_places() if p.template == "riverside_park"} == PARK_PLACES
     others = ALLEY_PLACES | PARK_PLACES
+    others |= {"office-gwanghwamun"}  # T68: 광화문·종로는 hanok_old_town
+    others |= {f"office-{s}" for s in CBD_SLUGS}  # T69: 오피스 지구 14곳은 modern_cbd
     rest = {p.template for p in all_places() if p.kind != "station" and p.id not in others}
     assert rest == {"station_cross"}
     # R18(ADR-120)·R19: 서울 307곳 + 경기 12시 117곳, 역 424곳은 모두 지하 승강장(변형 0 하나)
@@ -170,7 +172,9 @@ def test_variants_in_range_and_neighbors_differ_within_template():
         if p.kind == "station":
             assert p.variant == 0  # 지하 승강장은 변형 하나
             continue
-        assert 0 <= p.variant < (3 if p.template in ("alley_market", "riverside_park") else 6), p.id
+        three = ("alley_market", "riverside_park", "hanok_old_town", "modern_cbd")
+        limit = 3 if p.template in three else 6
+        assert 0 <= p.variant < limit, p.id
     for a, b in tool.adjacent_pairs():
         pa, pb = pid(a), pid(b)
         if pa.template == pb.template:
@@ -178,6 +182,14 @@ def test_variants_in_range_and_neighbors_differ_within_template():
 
 
 # 오피스 지구(T65, ADR-138)
+# modern_cbd(T69, ADR-144): 변형 0 판교형 / 1 초고층형 / 2 지식산업센터형.
+# 광화문·종로(hanok_old_town)·을지로(station_cross)는 빠진다
+CBD_VARIANT_OF = {
+    "pangyo": 0, "magok": 0, "sangam": 0, "yeongtong": 0, "giheung": 0,
+    "teheran": 1, "yeouido": 1, "samseong": 1, "jamsil": 1, "yongsan": 1, "seocho": 1,
+    "gasan": 2, "guro": 2, "seongsu": 2,
+}
+CBD_SLUGS = list(CBD_VARIANT_OF)
 OFFICE_IDS = [
     "teheran", "yeouido", "gwanghwamun", "euljiro", "pangyo", "gasan", "guro", "seongsu",
     "magok", "sangam", "yongsan", "samseong", "jamsil", "seocho", "yeongtong", "giheung",
@@ -197,7 +209,18 @@ def test_sixteen_office_places_exist_and_use_valid_regions():
     assert len(all_regions()) == 37  # 새 기상청 지역은 만들지 않는다
     assert len(all_places()) == 461 + 16
     for p in offices:
-        assert p.region in codes and p.template == "station_cross" and 0 <= p.variant < 6
+        assert p.region in codes and 0 <= p.variant < 6
+        # T68(ADR-141): 광화문·종로 hanok_old_town 변형 0, T69(ADR-144): 14곳 modern_cbd,
+        # 나머지(을지로)는 아직 station_cross
+        hanok = p.id == "office-gwanghwamun"
+        slug = p.id.removeprefix("office-")
+        if hanok:
+            expect = ("hanok_old_town", 0)
+        elif slug in CBD_VARIANT_OF:
+            expect = ("modern_cbd", CBD_VARIANT_OF[slug])
+        else:
+            expect = ("station_cross", p.variant)
+        assert (p.template, p.variant) == expect, p.id
         assert p.office_group in {"core", "it", "media", "gyeonggi"}
         assert 37.0 < p.lat < 37.7 and 126.7 < p.lon < 127.3
         # 표지판 글자는 줄바꿈용 공백만 표시명과 다를 수 있다

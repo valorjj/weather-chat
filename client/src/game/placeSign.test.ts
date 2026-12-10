@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LINE_STYLES, placeSignInfoOf, layoutPlaceSign, ellipsize, layoutAreaSign, layoutStationSign, roundedRuns, splitName, wrapWords, SIGN_W, NAME_PX, SMALL_PX,
+  LINE_STYLES, hanokPlaque, layoutPlaque, placeSignInfoOf, layoutPlaceSign, ellipsize, layoutAreaSign, layoutStationSign, roundedRuns, splitName, wrapWords, SIGN_W, NAME_PX, SMALL_PX,
   type DrawOp, type Measure, type PlaceSignInfo,
 } from './placeSign';
 
@@ -145,6 +145,71 @@ describe('오피스 지구 이름판 (T65)', () => {
   it('한 줄 이름은 슬롯 안에서 로마자를 그대로 둔다', () => {
     const l = layoutPlaceSign({ type: 'gu', text: '여의도', en: 'Yeouido', group: 'seoul', livingArea: 'sw' }, measure, 66);
     expect(texts(l).map((t) => t.text)).toEqual(['여의도', 'Yeouido']);
+  });
+});
+
+describe('옛스러운 현판 이름판 (T68, hanok_old_town)', () => {
+  const info = (text: string, plaque: 'wood' | 'ink' = 'wood'): PlaceSignInfo => ({ type: 'gu', text, en: 'X', group: 'seoul', livingArea: 'downtown', plaque });
+  const rects = (l: { ops: DrawOp[] }) => l.ops.filter((o): o is Extract<DrawOp, { op: 'rect' }> => o.op === 'rect');
+  it('짧은 이름은 한 줄·폭 164(안쪽 글자 폭 140) 높이 48, 글자는 24px 판자 면 안, 로마자·칩 없음', () => {
+    const l = layoutPlaque(info('종로구'), measure, 'wood');
+    expect(l.kind).toBe('plaque');
+    expect(l.w).toBe(164);
+    expect(l.h).toBe(48);
+    const t = texts(l);
+    expect(t.map((x) => [x.text, x.px])).toEqual([['종로구', NAME_PX]]);
+    expect(t[0].x).toBeGreaterThanOrEqual(10);
+    expect(t[0].x + t[0].w).toBeLessThanOrEqual(l.w - 10);
+    expect(t[0].y + NAME_PX).toBeLessThanOrEqual(l.h - 4);
+  });
+  it('실제 장소 sign 은 현판 종류를 variant 로 정한다: 변형 2만 먹빛·금, 나머지 나무', () => {
+    expect([0, 1, 2, undefined].map(hanokPlaque)).toEqual(['wood', 'wood', 'ink', 'wood']);
+    const regions = [{ code: 'SEOUL_JONGNO', label: '종로구', group: 'seoul', living_area: 'downtown' }];
+    const place = (variant: number, template = 'hanok_old_town') => ({ id: 'office-gwanghwamun', kind: 'office', region: 'SEOUL_JONGNO', label: '광화문·종로', template, variant, sign: { type: 'gu', text: '광화문·종로', en: 'Gwanghwamun' } });
+    expect(placeSignInfoOf(place(0), regions).plaque).toBe('wood');
+    expect(placeSignInfoOf(place(2), regions).plaque).toBe('ink');
+    expect(placeSignInfoOf(place(0, 'station_cross'), regions).plaque).toBeUndefined(); // 다른 템플릿은 파란 표지판 그대로
+    expect(layoutPlaceSign(placeSignInfoOf(place(0), regions), measure, 66).kind).toBe('plaque');
+    expect(layoutPlaceSign(placeSignInfoOf(place(0, 'station_cross'), regions), measure, 66).kind).toBe('area');
+  });
+  it('현판 2종은 색만 다르다: 나무(갈색 판·크림 글씨) / 먹빛·금', () => {
+    const wood = layoutPlaque(info('종로'), measure, 'wood'), ink = layoutPlaque(info('종로', 'ink'), measure, 'ink');
+    expect(wood.ops.length).toBe(ink.ops.length);
+    expect(texts(wood)[0].color).toBe('#fcf0d0');
+    expect(texts(ink)[0].color).toBe('#f4cc60');
+    expect(rects(wood).some((r) => r.color === '#a87446')).toBe(true);
+    expect(rects(ink).some((r) => r.color === '#242022')).toBe(true);
+  });
+  it('최악 값: 오피스 지구 이름 전부(7글자 두 줄 포함)가 슬롯(176x66) 안에 들고 글자는 줄이지 않는다', () => {
+    const names = ['강남·테헤란로', '여의도', '광화문·종로', '을지로', '판교 테크노밸리', '가산 디지털단지', '구로 디지털단지', '성수', '마곡', '상암DMC', '용산', '삼성동', '잠실', '서초·교대', '수원 영통', '용인 기흥'];
+    for (const style of ['wood', 'ink'] as const) {
+      for (const n of names) {
+        const l = layoutPlaque(info(n, style), measure, style);
+        expect(l.w, n).toBeLessThanOrEqual(176);
+        expect(l.h, n).toBeLessThanOrEqual(66);
+        for (const t of texts(l)) {
+          expect(t.px, n).toBe(NAME_PX);
+          expect(t.x, n).toBeGreaterThanOrEqual(10);
+          expect(t.x + t.w, n).toBeLessThanOrEqual(l.w - 10);
+          expect(t.y + NAME_PX, n).toBeLessThanOrEqual(l.h - 4);
+        }
+        for (const o of l.ops) {
+          expect(o.x, n).toBeGreaterThanOrEqual(0);
+          expect(o.y, n).toBeGreaterThanOrEqual(0);
+          expect(o.x + o.w, n).toBeLessThanOrEqual(l.w);
+          if (o.op !== 'text') expect(o.y + o.h, n).toBeLessThanOrEqual(l.h);
+        }
+        expect(texts(l).map((t) => t.text).join('').replace(/[ ·]/g, ''), n).toBe(n.replace(/[ ·]/g, ''));
+      }
+    }
+    // 두 줄 이름은 공백·가운뎃점에서 끊는다
+    expect(texts(layoutPlaque(info('판교 테크노밸리'), measure, 'wood')).map((t) => t.text)).toEqual(['판교', '테크노밸리']);
+    expect(texts(layoutPlaque(info('강남·테헤란로'), measure, 'ink')).map((t) => t.text)).toEqual(['강남·', '테헤란로']);
+    expect(layoutPlaque(info('판교 테크노밸리'), measure, 'wood').h).toBe(65);
+    // 광화문·종로(5글자+가운뎃점)는 가운뎃점을 12px 로 재는 실제 폰트에서 한 줄이다(여기 measure 는 24px 로 재 176 폭 한 줄)
+    const gwang = layoutPlaque(info('광화문·종로'), measure, 'wood');
+    expect(texts(gwang)).toHaveLength(1);
+    expect(gwang.h).toBe(48);
   });
 });
 

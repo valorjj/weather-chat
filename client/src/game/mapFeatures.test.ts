@@ -65,6 +65,12 @@ describe('parseMapFeatures: 없거나 잘못된 오브젝트', () => {
     expect(f.lanes[0].stopX).toBe(99);
     expect(f.lanes[1].stopX).toBeUndefined();
   });
+  it('taxi_every(2 이상)는 택시 섞는 차선, 1 이하·없음은 버스만 (modern_cbd, T69)', () => {
+    const lane = (extra: Record<string, unknown>) => parseMapFeatures([{ type: 'bus_lane', y: 80, properties: { dir: -1, speed: 34, gap_min: 1, gap_max: 2, ...extra } }]).lanes[0];
+    expect(lane({ taxi_every: 3 }).taxiEvery).toBe(3);
+    expect(lane({ taxi_every: 1 }).taxiEvery).toBeUndefined();
+    expect(lane({}).taxiEvery).toBeUndefined();
+  });
 });
 
 describe('rect helpers', () => {

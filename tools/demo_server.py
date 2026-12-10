@@ -9,6 +9,7 @@
   DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10 uv run ...              # 기상청 mock 값 고정(모든 격자, 체감 -31°)
   DEMO_DIARY=full|flow|one uv run ...                        # 오늘의 체감 기록(ADR-131): 지난 시간대 제보를 DB에 넣고 서버 시계를 그 시각(KST)으로 옮긴다. full=5칸 최악 값(밤 22시), flow=아침→낮→저녁, one=1건(흐림)
   DEMO_LAG_MS=200 DEMO_JITTER_MS=100 uv run ...              # 지연 재현(T64, ADR-135): WebSocket 양방향에 한쪽 지연+지터를 준다(왕복 ≈ 2배). 순서는 보존(TCP처럼 뒤처진 메시지가 앞선 것과 뭉쳐 도착)
+  DEMO_PLACE_MAP=office-euljiro=hanok_old_town:1,office-yeouido=hanok_old_town:2 uv run ...   # 장소별 템플릿:변형을 데모에서만 바꿔 본다(T68: 배정 없는 변형 확인용, 서버·클라이언트가 같은 맵을 쓴다)
   DEMO_KMA_REAL=1 uv run ...                                 # 실제 기상청 API 사용(기본은 mock — 호출 안 함)
 클라이언트: WC_DEV_BACKEND=127.0.0.1:8081 npm --prefix client run dev -- --port 5174
 mock 제공자에 없는 규칙(얇은 겉옷·마스크)은 이 스크립트 안에서만 덧붙이며 server/ 코드는 바꾸지 않는다.
@@ -180,6 +181,18 @@ def serve() -> None:
     import uvicorn
 
     from app.main import create_app
+
+    place_map = os.environ.get("DEMO_PLACE_MAP")
+    if place_map:  # 데모 전용: 장소 표의 template·variant 를 바꿔 끼운다(regions.json·운영 코드는 그대로)
+        import dataclasses
+
+        from app import regions
+
+        table = regions.load_table()
+        want = {k: v.split(":") for k, v in (x.split("=") for x in place_map.split(","))}
+        patched = dataclasses.replace(table, places=tuple(
+            dataclasses.replace(p, template=want[p.id][0], variant=int(want[p.id][1])) if p.id in want else p for p in table.places))
+        regions.load_table = lambda: patched
 
     diary = os.environ.get("DEMO_DIARY")
     shift = seed_diary(f"{tmp}/demo.db", diary) if diary else 0

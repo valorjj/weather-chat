@@ -17,6 +17,7 @@ import { NO_GAP_FX, gapDemoFromQuery, gapFxPlan, gapView, type GapFxPlan } from 
 import { Animals } from '../game/animalsFx';
 import { NIGHT_LIGHT } from '../game/animals';
 import { TodFx } from '../game/todFx';
+import { HANOK_LANTERN_HEAD } from '../game/hanokNight';
 import { coordOf, parseTod } from '../game/timeOfDay';
 import { Traffic, crosswalkSpan } from '../game/traffic';
 import type { SignalState } from '../game/signal';
@@ -352,19 +353,20 @@ export class PlazaScene extends Phaser.Scene {
   /** 가로등·신호등 그림에 밤 빛 번짐을 붙인다 (ADR-101). 맵·decor가 바뀔 때마다 다시 */
   private refreshNightStatics(): void {
     if (!this.tod) return;
-    const items: { img: Phaser.GameObjects.Image; kind: 'streetlight' | 'signal' }[] = [];
+    const items: { img: Phaser.GameObjects.Image; kind: 'streetlight' | 'signal'; head?: { x: number; y: number } }[] = [];
     for (const i of this.decorImgs) {
       const n = i.getData('decor');
       if (n === 'streetlight') items.push({ img: i, kind: 'streetlight' });
+      else if (n === 'hanok_lantern') items.push({ img: i, kind: 'streetlight', head: HANOK_LANTERN_HEAD }); // 청사초롱(hanok_old_town)
       else if (i.getData('signal')) items.push({ img: i, kind: 'signal' });
     }
     this.tod.setStatics(items);
   }
 
-  /** 빌딩 줄 그림(street_row*·alley_row_v*·park_far_v*)에 밤 창문 불빛을 붙인다 (ADR-101 ④). 장소(seed)·변형이 바뀔 때마다 다시 */
+  /** 빌딩 줄 그림(street_row*·alley_row_v*·park_far_v*·hanok_wall_v*)에 밤 창문 불빛을 붙인다 (ADR-101 ④). 장소(seed)·변형이 바뀔 때마다 다시 */
   private refreshNightBuilding(): void {
     if (!this.tod) return;
-    const row = this.decorImgs.find((i) => /^(street_row|alley_row|park_far)/.test(String(i.getData('decor'))));
+    const row = this.decorImgs.find((i) => /^(street_row|alley_row|park_far|hanok_wall|cbd_wall)/.test(String(i.getData('decor'))));
     this.tod.setBuilding(row ?? null, this.place?.id ?? '', this.placeSignView?.rect ?? null);
   }
 
@@ -425,6 +427,7 @@ export class PlazaScene extends Phaser.Scene {
       this.tod.setIndoor(indoor);
       if (this.features.placeSign) void this.placeSignView?.setSlots(this.features.placeSign, this.features.entranceSign).then(() => this.refreshNightBuilding()); // 이름판 슬롯·안내판 자리가 맵마다 다르다
     } else {
+      if (family === 'cbd') { this.features = parseMapFeatures(objs); this.buildTraffic(objs); } // modern_cbd 는 변형마다 차도가 다르다(B 위쪽 차도만 있음): 같은 계열 안에서도 버스·택시를 새 맵 것으로 다시 만든다
       map.destroy();
     }
     this.curMapKey = key;

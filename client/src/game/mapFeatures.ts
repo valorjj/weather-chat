@@ -23,6 +23,7 @@ export interface LaneSpec {
   speed: number; // px/s
   gapMs: [number, number];
   stopX?: number; // 정차 위치(버스 왼쪽 x). 서쪽 진행 차선에서만 쓴다
+  taxiEvery?: number; // N번째 차량마다 버스 대신 택시(옆모습)가 지나간다(modern_cbd 위쪽 차도, T69). 없으면 버스만
 }
 
 export interface TaxiBaySpec extends Rect { laneFrontY: number }
@@ -58,8 +59,8 @@ function laneOf(o: TiledObj): LaneSpec | null {
   const y = num(o.y), speed = num(p.speed), dir = num(p.dir);
   const gmin = num(p.gap_min), gmax = num(p.gap_max);
   if (y === null || speed === null || speed <= 0 || (dir !== 1 && dir !== -1) || gmin === null || gmax === null || gmax < gmin) return null;
-  const stop = num(p.stop_x);
-  return { y, dir, speed, gapMs: [gmin, gmax], ...(stop !== null && dir === -1 ? { stopX: stop } : {}) };
+  const stop = num(p.stop_x), taxi = num(p.taxi_every);
+  return { y, dir, speed, gapMs: [gmin, gmax], ...(stop !== null && dir === -1 ? { stopX: stop } : {}), ...(taxi !== null && taxi >= 2 ? { taxiEvery: Math.floor(taxi) } : {}) };
 }
 
 /** 첫 오브젝트만 쓰는 단일 항목(전광판·횡단보도·택시 베이), 차선은 모두 모아 y 오름차순 */

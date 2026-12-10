@@ -81,3 +81,13 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
 - **애니메이션 키:** `pg_walk_{dir}`·`pg_peck`·`pg_fly`, `ct_{coat}_{walk_{dir}|sit|sleep|groom}` (`animalsFx.ts`가 장면에 한 번 정의).
 - **털색:** cheese(원본 주황) · mackerel(회색 고등어) · tuxedo(검정+흰색): 주황 몸 픽셀의 색상·채도·밝기만 바꾸는 팔레트 교체.
 - 깊이는 캐릭터와 같은 발밑 y. 날고 있는 비둘기는 95000(날씨 연출 아래), 하트 150000, 벤치 위 고양이는 `(벤치 밑동 행+1)*16+1`(앉은 캐릭터와 같음).
+
+## hanok_old_town 에셋 (T68, ADR-141~143)
+
+- 타일셋 `hanok_tiles`(`tiles/hanok_tiles.png`, 48x16, 판석 3종, 키 `tiles_hanok`). 장식 키: `hanok_wall_v{0,1,2}`(480x64), `hanok_glow_v{n}`(480x80, 밤 불빛 구운 덧그림), `hanok_ground_v{n}`(480x256, 변형별 바닥 그림, 깊이 2), `hanok_lantern`(32x48), `hanok_haetae`(32x48), `hanok_pine_l`(64x80), `hanok_pine_s`(48x64), `hanok_jars`(32x32), `bench_stone`(32x16, 앉기 대상).
+- 청사초롱 불빛 머리 위치는 빌더가 `client/src/game/hanokNight.ts`(`HANOK_LANTERN_HEAD`)로 생성. PixelLab 원본은 `tools/third_party/pixellab_hanok_old_town/candidates/`.
+- 이름판 `placeSign`에 현판 2종(나무·먹빛 금) 추가: 한 줄 폭 164·높이 48, 두 줄 높이 65, 글자 24px 갈무리11, 줄이지 않음.
+
+## modern_cbd 에셋 (T69)
+
+- `tiles/cbd_tiles.png`, `decor/cbd_wall_v{0..2}.png`(480x64), `decor/cbd_ground_v{0..2}.png`(480x256), 소품 `cbd_planter_{40,80,88,128}`, `cbd_tree_a/b`, `cbd_sculpture`, `cbd_cube`, `cbd_kiosk`, `cbd_bikes`, 맵 `maps/modern_cbd_v{0..2}.json`. 모두 `tools/build_modern_cbd.py`가 결정적으로 생성.
