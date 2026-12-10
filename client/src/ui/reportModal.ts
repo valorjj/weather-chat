@@ -29,7 +29,7 @@ export function openReportModal(nickname: string, post: typeof postReport = post
 
   const hint = el('input', {
     class: 'field',
-    attrs: { type: 'text', maxlength: String(HINT_MAX), placeholder: '예: 강남역 11번 출구 (선택)', autocomplete: 'off', 'aria-label': '위치 힌트' },
+    attrs: { type: 'text', maxlength: String(HINT_MAX), placeholder: '예: 11번 출구 앞 (선택)', autocomplete: 'off', 'aria-label': '위치 힌트' },
   });
   const hintCount = el('span', { class: 'counter', text: `0/${HINT_MAX}` });
   const text = el('textarea', {

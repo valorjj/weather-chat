@@ -577,3 +577,9 @@
 - **변경 파일:** `client/src/game/placeSign.ts`·`placeSign.test.ts`(역 sign 변환·구↔역 전환 2건 추가)·`placeSignView.ts`, `client/src/scenes/PlazaScene.ts`, `client/src/net/places.ts`.
 - **검증:** `vitest` 374 통과, `tsc` 통과, 서버 `pytest` 506·`ruff` 통과, `build_regions --check` OK. 화면(5174→8081): `?p=stn-yeoksam` 직접 진입 시 역삼 역명판(노선 2 칩·← 강남 / 선릉 →), 역→시(광명)→구(서대문)→역(역삼) 전환 모두 이전 판 없이 맞게 바뀜. 캡처 `.../adr103-captures/fix-*.jpg`.
 - **남은 이슈:** 입장 모달 뒤에서는 판이 가려져 확인 때 모달 배경을 CSS로 숨겼다(코드 변경 아님). 데모 서버가 느려 변형 맵 로딩에 20~30초 걸렸다.
+
+### R8 남은 이슈 정리 (2026-12-10)
+- **이미 해소(R7·R9):** 구·시 색은 `ui/regionPalette.ts` 한 곳, 이름판은 `place-changed`와 `choosePlace`에서 장소 판으로 바뀜, 장소별 맵 교체(`showMapFor`).
+- **이번 수정:** 입장 전·장소 옮기는 중 `room_full`을 받으면 막다른 배너 대신 장소 고르기 창+안내 토스트로 돌려보낸다(`PlazaScene.join`). 제보 모달 위치 힌트 예시에서 '강남역'을 뺐다('예: 11번 출구 앞').
+- **검증:** tsc·vitest 385 통과. 메인 세션이 데모에서 입장 응답을 `room_full`로 바꿔 끼워 확인 — 배너 없이 장소 고르기 창이 다시 열리고, 다른 장소(강북구)를 고르면 정상 입장·맵 위 장소 버튼 갱신.
+- **그대로 둠:** '장소 바꾸기' 버튼(현황판·맵 위)은 입장 후에만 보임(의도). `index.html` 메타의 강남 문구는 T43에서 이미 바꿈.

@@ -421,6 +421,15 @@ export class PlazaScene extends Phaser.Scene {
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
     socket.on('error', (m) => {
+      if (!this.welcomed && m.code === 'room_full') { // 입장 전·장소 옮기는 중에 가득 찬 곳: 막다른 배너 대신 다른 장소를 고르게 한다
+        settled = true;
+        socket.close();
+        this.joinModal?.close();
+        this.joinModal = null;
+        this.openPicker(nickname, null);
+        showToast('이곳이 가득 차서 입장할 수 없어요. 다른 장소를 골라 주세요.');
+        return;
+      }
       if (!this.welcomed && m.code !== 'room_full') {
         settled = true;
         socket.close();
