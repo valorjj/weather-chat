@@ -2,6 +2,8 @@
 import { placeTitle, regionOf, type PlaceInfo, type PlacesSummary, type PlacesTable } from '../net/places';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import { modalIcon } from './modalIcons';
+import { createPlaceHelp } from './placeHelp';
+import { helpIconCanvas } from './placeHelpIcons';
 import { formatKm, nearestPlace } from './nearestPlace';
 import { LIVE_MAX, TABS, TAB_LABEL, livePlaces, officeGroups, placeBadge, placesForTab, searchPlaces, type PlaceTab } from './placeSearch';
 import { AREA_PALETTE, areaKeyOf } from './regionPalette';
@@ -69,9 +71,12 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   const list = el('div', { class: 'place-list', attrs: { 'aria-live': 'polite' } });
   const cancelBtn = el('button', { class: 'place-x', text: '✕', attrs: { type: 'button', 'aria-label': '닫기', title: '닫기 (Esc)' } });
 
+  const helpBtn = el('button', { class: `place-help${opts.cancelable ? ' with-x' : ''}`, attrs: { type: 'button', 'aria-label': '장소 안내', title: '장소 안내', 'aria-haspopup': 'dialog' } }, [helpIconCanvas('help', 2)]);
+
   const form = el('div', { class: 'modal m-place', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': '어디서 만날까요?' } }, [
     el('h2', {}, [modalIcon('join'), '어디서 만날까요?']),
     ...(opts.cancelable ? [cancelBtn] : []),
+    helpBtn,
     togetherBtn,
     ...(resumeBtn ? [resumeBtn] : []),
     liveBox,
@@ -81,6 +86,8 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
     list,
   ]);
   const backdrop = el('div', { class: 'backdrop' }, [form]);
+  const help = createPlaceHelp(helpBtn, form); // ADR-150: 날씨는 구·시 공유, 사람·채팅은 장소별
+  helpBtn.addEventListener('click', () => help.open());
 
   function renderLive(): void {
     // 1위는 '같이 가기' 큰 버튼에, 나머지만 작은 줄에 둔다(ADR-131). 지금 있는 곳은 둘 다에서 뺀다
@@ -159,8 +166,11 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   locateBtn.addEventListener('click', locate);
 
   function cancel(): void { if (opts.cancelable) { close(); opts.onCancel?.(); } }
-  function close(): void { closed = true; document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
-  function onKey(ev: KeyboardEvent): void { if (ev.key === 'Escape' && opts.cancelable) { ev.preventDefault(); ev.stopPropagation(); cancel(); } }
+  function close(): void { help.dispose(); closed = true; document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
+  function onKey(ev: KeyboardEvent): void {
+    if (help.isOpen()) { if (help.handleKey(ev.key)) { ev.preventDefault(); ev.stopPropagation(); } return; } // Esc는 안내 창만 닫는다
+    if (ev.key === 'Escape' && opts.cancelable) { ev.preventDefault(); ev.stopPropagation(); cancel(); }
+  }
 
   search.addEventListener('input', () => { query = search.value; renderTabs(); renderList(); });
   search.addEventListener('keydown', (ev) => {

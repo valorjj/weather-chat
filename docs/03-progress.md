@@ -806,3 +806,10 @@
 - **변경 파일:** 새로 `tools/build_euljiro.py`, `tools/build_euljiro_pixellab.py`, `tools/third_party/pixellab_euljiro/`, `client/src/game/eulNight.ts`(생성), `client/public/assets/{decor/alley_row_v3,alley_glow_v3,eul_table,eul_crates}.png`, `maps/alley_market_v3.json`. 수정 `tools/{map_variants,build_alley_market,build_regions}.py`, `server/app/{regions/regions.json,room/tilemap.py}`, `server/tests/{regions/test_regions,room/test_alley_market,room/test_hanok_old_town}.py`, `client/src/{assets/manifest.ts,assets/assets.test.ts,game/sit.ts,game/sit.test.ts,game/buildingLights.ts,game/buildingLights.test.ts,scenes/PlazaScene.ts}`, 문서(02·04·06·10·12, CREDITS).
 - **검증:** `uv run pytest -q` 756 passed, `ruff check` 통과. 클라이언트 `tsc --noEmit` 깨끗, `vitest` 724 passed(을지로 결정적 출력·맵 연결·앉기 칸·구운 불빛 키·BFS). `build_regions.py --check` OK. 화면(데모 8109·Vite 5202): 을지로 낮·밤(`?tod=night`)·비·앉기(포장마차 의자 착석 확인)·375px, 기존 골목(마포구) 그대로.
 - **남은 이슈:** (1) 브라우저 패널이 1fps라 걷기·앉는 모션은 정지 화면으로만 확인. (2) 밤 네온은 전광판이 가린 영역에는 번짐이 없다. (3) 고양이 벤치 자리 규칙에 `eul_table`은 넣지 않음. (4) 이름판 뒤 가운데 상가 두 채는 거의 가려져 간판만 읽힌다.
+
+## (2026-12-11) T71 장소 고르기 창 (?) 안내 (ADR-150, 미배포·커밋 안 함)
+
+- **완료:** 장소 고르기 창 제목 줄에 도트 (?) 버튼(32x32, `aria-label="장소 안내"`, ✕ 왼쪽)을 두고, 누르면 도트 안내 창 '장소 안내'가 장소 고르기 창 위에 뜬다. 여섯 줄(오피스 지구·지하철역·서울 구 · 경기 시·날씨는 구·시 공유·채팅은 장소별·내 위치로)에 8x8 도트 아이콘(빌딩·지하철·집·구름·말풍선·위치 핀)을 코드로 그렸다(이모지·PixelLab 없음). 닫기 = ✕·Esc·바깥 클릭, 열면 안으로 포커스, 닫으면 (?) 버튼으로 복귀. Esc는 안내 창만 닫는다. 안내 창이 열린 동안 뒤 창은 `inert`.
+- **변경 파일:** 새로 `client/src/ui/placeHelpModel.ts`(문구·열기/닫기 규칙, DOM 없음)·`placeHelpModel.test.ts`·`placeHelpIcons.ts`·`placeHelp.ts`. 수정 `placePicker.ts`(버튼·Esc 순서), `pixelDraw.ts`(`bitmapCanvas` 내보내기), `style.css`(`.place-help`·`.m-help`·`.help-*`). /about·서버 무변경.
+- **검증:** `tsc --noEmit` 깨끗, `vitest` 731 passed(새 9개: 열기/닫기·Esc·Tab 가둠·포커스 복귀·문구가 실제 탭/버튼 이름과 같은지). 화면: 데스크톱·375px, 입장 전(✕ 없음)·입장 후('장소 바꾸기', ✕ 있음) 모두 확인, 안내 창 높이 488px로 667px 화면 안에 들어가 안쪽 스크롤 불필요(넘치면 `overflow-y:auto`). 브라우저에서 Esc→안내 창만 닫힘, 다시 Esc→장소 고르기 창 닫힘, 포커스는 (?)로 복귀, ✕·바깥 클릭도 확인.
+- **남은 이슈:** (1) 클라이언트 테스트가 node 환경(jsdom 없음)이라 DOM 동작은 모델(주입형 `HelpIO`)로만 고정했고 실제 포커스·inert는 브라우저로 눈 확인. (2) 예시 '강남'은 고정 문구.

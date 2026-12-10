@@ -260,6 +260,16 @@ const SECTION_ICONS: Record<SectionIconKey, string[]> = {
 
 export function sectionIconRows(key: SectionIconKey): string[] { return SECTION_ICONS[key]; }
 
+/** 임의의 도트 행렬을 scale 배로 그린다(PALETTE 글자 + extra로 덮어쓰기) */
+export function bitmapCanvas(rows: string[], scale: number, extra: Record<string, string> = {}): HTMLCanvasElement {
+  const { c, g } = blank(rows[0].length, rows.length, scale);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const col = extra[ch] ?? PALETTE[ch];
+    if (col) { g.fillStyle = col; g.fillRect(x * scale, y * scale, scale, scale); }
+  }));
+  return c;
+}
+
 export function sectionIconCanvas(key: SectionIconKey, scale: number): HTMLCanvasElement {
   const { c, g } = blank(8, 8, scale);
   SECTION_ICONS[key].forEach((row, y) => [...row].forEach((ch, x) => {
