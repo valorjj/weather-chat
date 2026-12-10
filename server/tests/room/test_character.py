@@ -1,4 +1,5 @@
 """캐릭터 종류(남 m · 여 f) 입장 필드 (ADR-041)."""
+
 import pytest
 
 from tests.room.conftest import join

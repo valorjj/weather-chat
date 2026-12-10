@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import pytest
@@ -122,7 +123,7 @@ def test_fallback_not_aggregated_nor_broadcast(settings, bc):
     app.state.clock = lambda: T0
     with TestClient(app) as c:
         app.state.provider = BrokenProvider()
-        r = c.post("/api/reports", json=body(), headers=sid())
+        r = c.post("/api/reports", json=body(text="점심 뭐 먹지"), headers=sid())
         assert r.status_code == 201
         assert r.json()["is_fallback"] is True
         assert r.json()["result"] == fallback_output().model_dump()
@@ -133,6 +134,28 @@ def test_fallback_not_aggregated_nor_broadcast(settings, bc):
         h = sid()
         c.post("/api/reports", json=body(), headers=h)
         assert c.post("/api/reports", json=body(), headers=h).status_code == 429
+
+
+def test_vllm_down_rules_backup_is_aggregated(settings, bc):
+    """ADR-096: 제공자 실패 + 규칙이 잡으면 정상 집계, 경로는 result_json 메타에."""
+    app = create_app(settings)
+    app.state.broadcaster = bc
+    app.state.clock = lambda: T0
+    with TestClient(app) as c:
+        app.state.provider = BrokenProvider()
+        r = c.post(
+            "/api/reports",
+            json=body(text="지금 비오거든? 비와서 우산 챙겨야함"),
+            headers=sid(),
+        )
+        assert r.status_code == 201 and r.json()["is_fallback"] is False
+        assert r.json()["result"]["weather_mood"] == "SUDDEN_RAIN"
+        assert "_meta" not in r.json()["result"]
+        b = c.get("/api/board").json()
+        assert b["dominant_mood"] == "SUDDEN_RAIN" and b["recent_reports"]
+        assert any(m.get("type") == "report_added" for m in bc.messages)
+        row = app.state.repo._conn.execute("SELECT result_json FROM reports").fetchone()
+        assert json.loads(row["result_json"])["_meta"]["source"] == "rules"
 
 
 def test_board_empty(client):

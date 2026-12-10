@@ -25,7 +25,14 @@ _RULES: list[tuple[str, str, list[str], tuple[tuple[str, str], ...], str, str]] 
         "BITING_COLD",
         "COLDER_THAN_FORECAST",
         ["GLOVES", "HEAVY_COAT"],
-        (("춥", "추위"), ("얼어", "추위")),
+        (
+            ("춥", "추위"),
+            ("추워", "추위"),
+            ("추운", "추위"),
+            ("얼어", "추위"),
+            ("시려", "추위"),
+            ("장갑", "추위"),
+        ),
         "손이 시릴 만큼 추워요",
         "단단히 입으세요",
     ),
@@ -57,24 +64,41 @@ _RULES: list[tuple[str, str, list[str], tuple[tuple[str, str], ...], str, str]] 
 _DEFAULT = ("MILD_OK", "MATCHES_FORECAST", ["NONE"], "무난한 날씨예요", "지내기 괜찮아요")
 
 
+def rule_clean(text: str, region: Region | None = None) -> dict | None:
+    """규칙으로 정리한다. 어떤 규칙도 못 잡으면 None (ADR-096 예비 경로는 이때 폴백 카드)."""
+    region = region or get_region(DEFAULT_REGION_CODE)
+    assert region is not None
+    for r_mood, r_gap, r_gear, triggers, r_summary, r_callout in _RULES:
+        if any(t in text for t, _ in triggers):
+            return {
+                "region_code": region.code,
+                "region_label": region.label,
+                "weather_mood": r_mood,
+                "forecast_gap": r_gap,
+                "summary_line": r_summary,
+                "keywords": _canonical_keywords(text, triggers) or ["무난"],
+                "gear_props": list(r_gear),
+                "board_callout": r_callout,
+                "safety_flag": False,
+            }
+    return None
+
+
 class MockLLMProvider:
     async def generate(self, text: str, location_hint: str, region: Region | None = None) -> dict:
         region = region or get_region(DEFAULT_REGION_CODE)
         assert region is not None
+        found = rule_clean(text, region)
+        if found is not None:
+            return found
         mood, gap, gear, summary, callout = _DEFAULT
-        keywords: list[str] = []
-        for r_mood, r_gap, r_gear, triggers, r_summary, r_callout in _RULES:
-            if any(t in text for t, _ in triggers):
-                mood, gap, gear, summary, callout = r_mood, r_gap, r_gear, r_summary, r_callout
-                keywords = _canonical_keywords(text, triggers)
-                break
         return {
             "region_code": region.code,
             "region_label": region.label,
             "weather_mood": mood,
             "forecast_gap": gap,
             "summary_line": summary,
-            "keywords": keywords or ["무난"],
+            "keywords": ["무난"],
             "gear_props": list(gear),
             "board_callout": callout,
             "safety_flag": False,

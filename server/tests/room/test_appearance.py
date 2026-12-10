@@ -16,9 +16,9 @@ def test_join_color_optional(client):
     _close(cm)
 
 
-@pytest.mark.parametrize("sent,expected", [
-        (3, 3),
-        (0, 0), (7, 7), (8, None), (-1, None), ("2", None), (True, None)])
+@pytest.mark.parametrize(
+    "sent,expected", [(3, 3), (0, 0), (7, 7), (8, None), (-1, None), ("2", None), (True, None)]
+)
 def test_join_color_validation(client, sent, expected):
     sid_cm = client.websocket_connect("/ws/room")
     ws = sid_cm.__enter__()

@@ -35,7 +35,9 @@ def pct(xs: list[float], p: float) -> float:
 
 async def one(provider, sample: dict) -> tuple[float, bool]:
     t0 = time.perf_counter()
-    hr = await run_harness(sample["text"], sample.get("location", "강남역"), provider)
+    hr = await run_harness(
+        sample["text"], sample.get("location", "강남역"), provider, rules_backup_enabled=False
+    )
     return (time.perf_counter() - t0) * 1000, hr.is_fallback
 
 

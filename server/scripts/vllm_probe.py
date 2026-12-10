@@ -218,6 +218,7 @@ async def run_samples(
             rec,
             parse_kma(s.get("kma_now")),
             region=region,
+            rules_backup_enabled=False,
         )
         latency = (time.perf_counter() - start) * 1000
         out = hr.output

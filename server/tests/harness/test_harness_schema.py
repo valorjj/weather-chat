@@ -68,9 +68,7 @@ def test_required_matches_model_fields():
     assert WeatherReportHarnessOutput.model_config["extra"] == "forbid"
 
 
-@pytest.mark.parametrize(
-    "name", ["region_code", "weather_mood", "forecast_gap"]
-)
+@pytest.mark.parametrize("name", ["region_code", "weather_mood", "forecast_gap"])
 def test_enum_fields_match(name):
     assert _literal_values(_field_info()[name].annotation) == SCHEMA["properties"][name]["enum"]
 

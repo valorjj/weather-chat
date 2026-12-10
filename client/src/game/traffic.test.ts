@@ -1,12 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import gangnam from '../../public/assets/maps/gangnam_plaza.json';
-import { BUS_W, crosswalkHold, crosswalkSpan, followHold, isGone, nextGap, startX } from './traffic';
+import { BUS_H, BUS_ROTATION, BUS_W, busKindAt, busTopY, crosswalkHold, crosswalkSpan, followHold, isGone, nextGap, startX } from './traffic';
 import { parseMapFeatures, type TiledObj } from './mapFeatures';
 
 const raw = gangnam;
 const { lanes: LANES, crosswalk } = parseMapFeatures(raw.layers.find((l) => l.name === 'objects')!.objects as TiledObj[]);
 const CROSSWALK_X = crosswalkSpan(crosswalk) as [number, number];
 const STOP_X = LANES[0].stopX as number;
+
+describe('bus kinds (ADR-098)', () => {
+  it('rotates blue, green, red double-decker evenly', () => {
+    const names = Array.from({ length: 9 }, (_, i) => busKindAt(i).name);
+    for (const n of ['bus_blue', 'bus_green', 'bus_red2']) expect(names.filter((x) => x === n)).toHaveLength(3);
+    expect(busKindAt(-1).name).toBe(BUS_ROTATION[BUS_ROTATION.length - 1].name);
+  });
+  it('tall bus keeps the same bottom line and stays on the road + sidewalk edge', () => {
+    for (const l of LANES) {
+      const tall = BUS_ROTATION.find((b) => b.h === 48)!;
+      expect(busTopY(l.y, tall.h) + tall.h).toBe(l.y + BUS_H);
+      expect(busTopY(l.y, 32)).toBe(l.y);
+      expect(busTopY(l.y, tall.h)).toBeGreaterThanOrEqual(11 * 16); // 위 보도 한 줄까지만 겹침
+    }
+  });
+});
 
 describe('traffic', () => {
   it('buses start off-screen and are gone once past the other edge', () => {

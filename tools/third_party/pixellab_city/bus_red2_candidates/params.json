@@ -1,0 +1,40 @@
+{
+ "calls": [
+  {
+   "candidate": 1,
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "pixel art side view of a red double-decker intercity commuter bus driving to the right, two full passenger decks with rows of windows on both decks, glossy red body, light gray roof, dark tires, front headlights, empty blank destination display with no text, no logo, no letters, no numbers, black outline, flat colors, transparent background, classic bright red with a thin white stripe under the upper windows, tall boxy body",
+    "image_size": {
+     "width": 96,
+     "height": 48
+    },
+    "no_background": true,
+    "seed": 11,
+    "style_image": "tools/third_party/pixellab_city/bus_blue.png (96x32)"
+   },
+   "balance_before": 1423.0,
+   "balance_after": 1418.0,
+   "cost": 5.0
+  },
+  {
+   "candidate": 1,
+   "try": 2,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "pixel art side view of a red double-decker intercity commuter bus driving to the right, two full passenger decks with rows of windows on both decks, the entire body painted solid vivid red (#d62828) from roof to skirt, not white, light gray roof, dark tires, front headlights, empty blank destination display with no text, no logo, no letters, no numbers, black outline, flat colors, transparent background, vivid red all over, tall boxy body, dark window glass",
+    "image_size": {
+     "width": 96,
+     "height": 48
+    },
+    "no_background": true,
+    "seed": 11,
+    "style_image": "tools/third_party/pixellab_city/bus_blue.png (96x32)"
+   },
+   "balance_before": 1418.0,
+   "balance_after": 1413.0,
+   "cost": 5.0
+  }
+ ]
+}

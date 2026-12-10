@@ -15,12 +15,12 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
 #app { display: flex; align-items: flex-start; width: max-content; }
-#main { width: 960px; }
+#main { width: calc(480px * var(--zoom, 2)); }
 canvas { image-rendering: pixelated; display: block; }
 
 /* 캔버스 영역 (좌) — 960x640 */
-#stage { position: relative; width: 960px; height: 640px; overflow: hidden; }
-#game { width: 960px; height: 640px; }
+#stage { position: relative; width: calc(480px * var(--zoom, 2)); height: calc(320px * var(--zoom, 2)); overflow: hidden; }
+#game { width: calc(480px * var(--zoom, 2)); height: calc(320px * var(--zoom, 2)); }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 0; will-change: transform; }
 .label > * { white-space: nowrap; }
@@ -133,7 +133,7 @@ canvas { image-rendering: pixelated; display: block; }
 /* 채팅 입력줄 (ADR-061·069): 현황판·모달과 같은 픽셀 RPG 창 — 각진 계단 테두리(안쪽 box-shadow라 화면 밖으로 안 나감),
    말풍선 아이콘 + 움푹 들어간 입력칸 + 말하기 버튼 */
 #chat-bar {
-  display: flex; align-items: center; gap: 10px; width: 960px; padding: 12px 12px; background: var(--fc-bg);
+  display: flex; align-items: center; gap: 10px; width: calc(480px * var(--zoom, 2)); padding: 12px 12px; background: var(--fc-bg);
   box-shadow: inset 0 0 0 2px var(--fc-edge), inset 0 0 0 4px var(--fc-mid), inset 0 4px 0 4px var(--fc-hi);
 }
 .chat-ico { flex: none; }
@@ -166,11 +166,16 @@ canvas { image-rendering: pixelated; display: block; }
 /* 광장 위에 겹친 버튼: 채팅 기록(왼쪽 아래)·전광판(오른쪽 위)·안내 띠(가운데 위)·모달(z 10)과 겹치지 않게 z-index 4 */
 .px-look { position: absolute; z-index: 4; left: 10px; top: 10px; min-height: 32px; padding: 4px 10px; font-size: 12px; --px-bg: #4a3a52; --px-hi: #7d6488; --px-lo: #2a2030; }
 .px-report { position: absolute; z-index: 4; right: 12px; bottom: 12px; min-height: 52px; padding: 8px 16px; font-size: 18px; --px-bg: #f2b632; --px-hi: #ffe28a; --px-lo: #a8700f; --px-fg: #3a2400; }
+/* 채팅 → 제보 버튼 (ADR-097): 채팅줄 바로 위, 광장 아래 가운데. 약 8초 뒤 사라진다 */
+.px-hint { position: absolute; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%); min-height: 32px; max-width: calc(100% - 16px); padding: 4px 12px; font-size: 13px; --px-bg: #f2b632; --px-hi: #ffe28a; --px-lo: #a8700f; --px-fg: #3a2400; }
+.px-hint[hidden] { display: none; }
+.px-hint:active:not(:disabled) { transform: translateX(-50%) translateY(1px); }
+.px-hint[aria-disabled='true'] { --px-bg: #3b4258; --px-hi: #5a6382; --px-lo: #1d2230; --px-fg: #d3d9e6; cursor: default; opacity: 0.92; }
 .px-key { padding: 2px 5px; background: rgba(58, 36, 0, 0.2); font: inherit; font-size: 11px; box-shadow: inset 0 0 0 1px rgba(58, 36, 0, 0.45); }
 .px-key:empty { display: none; }
 
 /* 현황판 패널 (우) — 폭 320px */
-#panel { width: 320px; height: 640px; margin-left: 0; padding: 14px 16px 16px; overflow-y: auto; background: var(--panel); display: flex; flex-direction: column; gap: 22px; }
+#panel { width: 320px; height: calc(320px * var(--zoom, 2)); margin-left: 0; padding: 14px 16px 16px; overflow-y: auto; background: var(--panel); display: flex; flex-direction: column; gap: 22px; }
 #panel header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; row-gap: 8px; }
 #panel h1 { overflow-wrap: anywhere; }
 #panel .title { display: flex; align-items: center; gap: 8px; }
@@ -197,7 +202,7 @@ canvas { image-rendering: pixelated; display: block; }
 /* 좁은 화면 (ADR-021): 뷰포트 1280px 미만이면 현황판을 캔버스 아래로. 캔버스는 정수 2배(960x640) 유지 */
 @media (max-width: 1279px) {
   #app { flex-direction: column; align-items: flex-start; }
-  #panel { width: 960px; height: auto; overflow-y: visible; }
+  #panel { width: calc(480px * var(--zoom, 2)); height: auto; overflow-y: visible; }
   #panel section.grow { flex: none; }
 }
 

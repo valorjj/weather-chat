@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, isCharacterKind, isDecorName, wardrobeKey, wardrobeSitKey, wardrobeUrl, type CharacterKind, type Direction, type WardrobePart,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, decorKey, decorUrl, isCharacterKind, isDecorName, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, wardrobeKey, wardrobeSitKey, wardrobeUrl, type CharacterKind, type Direction, type WardrobePart,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
@@ -42,14 +42,11 @@ import { showJoinModal, type JoinModal } from '../ui/joinModal';
 import { showPlacePicker, type PlacePicker } from '../ui/placePicker';
 import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
-import { decideShortcut } from '../ui/shortcuts';
+import { decideShortcut, moveKeyDir } from '../ui/shortcuts';
 import { openForecastWindow } from '../ui/forecastWindow';
 import { showToast } from '../ui/toast';
 
 const STEP_MS = 120;
-const KEY_DIRS: Record<string, Dir> = {
-  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-};
 
 /** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다 */
 const walkKey = (kind: CharacterKind, variant: number, dir: Direction): string => `walk_${kind}_${variant}_${dir}`;
@@ -81,6 +78,10 @@ export class PlazaScene extends Phaser.Scene {
   private grid!: Grid;
   private entities = new Map<string, Entity>();
   private benches: Tile[] = [];
+  /** 광장에 그린 decor 그림들과 지금 쓰는 맵 키: 장소의 맵 변형이 바뀌면 그림·충돌·벤치만 갈아 끼운다 (ADR-100) */
+  private decorImgs: Phaser.GameObjects.Image[] = [];
+  private curMapKey: string = MAP.key;
+  private mapSeq = 0;
   private fx!: WeatherFx;
   private features!: MapFeatures;
   private placeSignView: PlaceSignView | null = null; // 맵에 place_sign 슬롯이 있을 때만 (R7, ADR-086)
@@ -132,8 +133,13 @@ export class PlazaScene extends Phaser.Scene {
 
   create(): void {
     // 내부 해상도가 원본(480x320)의 정수 배이므로 카메라를 그만큼 확대해 지도 전체를 채운다(ADR-034)
-    const zoom = this.scale.width / (MAP_COLS * TILE_SIZE);
-    this.cameras.main.setZoom(zoom).centerOn((MAP_COLS * TILE_SIZE) / 2, (MAP_ROWS * TILE_SIZE) / 2);
+    const fitCamera = (): void => {
+      const zoom = this.scale.width / (MAP_COLS * TILE_SIZE);
+      this.cameras.main.setSize(this.scale.width, this.scale.height).setZoom(zoom).centerOn((MAP_COLS * TILE_SIZE) / 2, (MAP_ROWS * TILE_SIZE) / 2);
+    };
+    fitCamera();
+    this.scale.on('resize', fitCamera); // 창 크기에 따른 정수 배율 변경(ADR-099)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', fitCamera));
     const map = this.make.tilemap({ key: MAP.key });
     const tileset = map.addTilesetImage(MAP.tilesetName, 'tiles');
     if (!tileset) throw new Error('tileset not found in map');
@@ -148,15 +154,9 @@ export class PlazaScene extends Phaser.Scene {
     const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
     const taxiSlots: { x: number; y: number }[] = [];
     for (const o of objs) {
-      if (o.type === 'decor_image' && o.name === 'taxi') { taxiSlots.push({ x: o.x ?? 0, y: o.y ?? 0 }); continue; } // 택시는 TaxiStand가 그린다 (ADR-059)
-      if (o.type === 'decor_image' && isDecorName(o.name)) {
-        // 여러 칸 장식(빌딩·출구·가로등 등): 왼쪽 위 기준으로 놓고 그림 아래 가장자리 y로 depth 정렬한다.
-        // 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046)
-        const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
-        img.setDepth(o.name === 'foot_strip' ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
-      }
-      // prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '챙기면 좋은 것'에만 보인다 (ADR-048)
+      if (o.type === 'decor_image' && o.name === 'taxi') taxiSlots.push({ x: o.x ?? 0, y: o.y ?? 0 }); // 택시는 TaxiStand가 그린다 (ADR-059)
     }
+    this.addDecorImages(objs);
     this.benches = benchBaseTiles(objs, TILE_SIZE);
     this.createAnimations();
     this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedTex.add(f.key); this.loadingTex.delete(f.key); });
@@ -185,7 +185,7 @@ export class PlazaScene extends Phaser.Scene {
     this.panel = new BoardPanel(() => this.openForecast(), () => this.openPlaceSwitch());
     this.chatLog = new ChatLog((sid) => { this.labels.highlight(sid); });
     this.banner = new Banner();
-    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance());
+    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance(), (t) => this.openReport(t));
     this.panel.setStatus('입장 전');
 
     // 캔버스가 CSS로 줄어들면(ADR-034) 탭 좌표 변환 배율을 다시 계산한다
@@ -231,9 +231,53 @@ export class PlazaScene extends Phaser.Scene {
     }
   }
 
+  /** 맵의 decor_image 오브젝트를 그린다(택시는 TaxiStand가 그리므로 제외). 여러 칸 장식(빌딩·출구·가로등 등)은 왼쪽 위 기준으로 놓고
+   * 그림 아래 가장자리 y로 depth 정렬한다: 캐릭터 depth(=발밑 y)가 더 작으면(그림 뒤쪽 칸) 그림에 가려진다 (ADR-046).
+   * prop_stand 오브젝트는 광장에 그리지 않는다: 소품은 현황판 '챙기면 좋은 것'에만 보인다 (ADR-048) */
+  private addDecorImages(objs: Phaser.Types.Tilemaps.TiledObject[]): void {
+    for (const o of objs) {
+      if (o.type !== 'decor_image' || o.name === 'taxi' || !isDecorName(o.name)) continue;
+      const img = this.add.image(o.x ?? 0, o.y ?? 0, decorKey(o.name)).setOrigin(0, 0);
+      img.setDepth(o.name.startsWith('foot_strip') ? 2 : img.y + img.height); // 발밑 띠는 캐릭터 아래 바닥에 깔린다 (ADR-054)
+      this.decorImgs.push(img);
+    }
+  }
+
+  /** 장소의 맵 변형(ADR-100)이 지금과 다르면 그 맵·decor 그림을 (없으면) 불러와 그림·충돌·벤치만 바꾼다.
+   * 바닥·전광판·버스 차선·택시 베이·횡단보도·이름판 슬롯은 같은 템플릿 변형끼리 같다(서버 테스트가 고정). 실패하면 지금 맵을 그대로 둔다 */
+  private async showMapFor(place: PlaceInfo): Promise<void> {
+    const key = mapKeyOfPlace(place);
+    const seq = ++this.mapSeq;
+    if (key === this.curMapKey) return;
+    const lacks = [...(this.cache.tilemap.exists(key) ? [] : [key]), ...variantDecorNames(place).filter((n) => !this.textures.exists(decorKey(n)))];
+    if (lacks.length > 0) {
+      if (!this.cache.tilemap.exists(key)) this.load.tilemapTiledJSON(key, mapUrlOfPlace(place));
+      for (const n of variantDecorNames(place)) if (!this.textures.exists(decorKey(n))) this.load.image(decorKey(n), decorUrl(n));
+      await new Promise<void>((resolve) => {
+        const done = (): void => { this.load.off('complete', done); resolve(); };
+        this.load.on('complete', done);
+        if (!this.load.isLoading()) this.load.start();
+      });
+    }
+    if (seq !== this.mapSeq || !this.sys?.isActive()) return; // 그새 다른 장소를 골랐거나 장면이 끝남
+    if (!this.cache.tilemap.exists(key) || !variantDecorNames(place).every((n) => this.textures.exists(decorKey(n)))) return;
+    const map = this.make.tilemap({ key });
+    const collision = map.getLayer(MAP.layers.collision);
+    if (!collision) { map.destroy(); return; }
+    this.grid = gridFromGids(collision.data.map((row) => row.map((t) => Math.max(0, t.index))));
+    const objs = map.getObjectLayer(MAP.layers.objects)?.objects ?? [];
+    this.decorImgs.forEach((i) => i.destroy());
+    this.decorImgs = [];
+    this.addDecorImages(objs);
+    this.benches = benchBaseTiles(objs, TILE_SIZE);
+    map.destroy();
+    this.curMapKey = key;
+  }
+
   /** 장소를 정하고 현황판·예보·현관 현황이 그 지역을 따르게 한다 */
   private choosePlace(place: PlaceInfo): void {
     this.place = place;
+    void this.showMapFor(place);
     const region = regionOf(this.table, place);
     setCurrentPlace(place, region?.label ?? place.label);
     this.panel.setRegion(region?.label ?? place.label);
@@ -513,10 +557,10 @@ export class PlazaScene extends Phaser.Scene {
     openForecastWindow({ onOpen: () => this.releaseKeys(), onGoBoard: () => this.panel.focusKma() });
   }
 
-  private openReport(): void {
+  private openReport(prefill = ''): void {
     if (!this.welcomed || isModalOpen()) return;
     this.releaseKeys();
-    openReportModal(this.nickname);
+    openReportModal(this.nickname, undefined, prefill);
   }
 
   // ---------------------------------------------------------------- 캐릭터
@@ -766,7 +810,7 @@ export class PlazaScene extends Phaser.Scene {
     if (act === 'open-forecast') { ev.preventDefault(); this.openForecast(); return; }
     if (act === 'blur-input') { ev.preventDefault(); (document.activeElement as HTMLElement).blur(); return; }
     if (this.inputBlocked() || !this.welcomed) return;
-    const dir = KEY_DIRS[ev.key];
+    const dir = this.moveDirOf(ev);
     if (dir) {
       ev.preventDefault();
       if (!ev.repeat) {
@@ -785,8 +829,16 @@ export class PlazaScene extends Phaser.Scene {
     }
   };
 
+  /** 방향키 + WASD(ADR-099). keyup은 입력창 포커스가 바뀐 뒤에도 눌림을 풀어야 하므로 문맥을 보지 않는다 */
+  private moveDirOf(ev: KeyboardEvent, release = false): Dir | null {
+    return moveKeyDir(ev, {
+      focus: release ? 'none' : focusKind(),
+      modal: release ? 'none' : isModalOpen() ? 'other' : 'none',
+    });
+  }
+
   private onKeyUp = (ev: KeyboardEvent): void => {
-    const dir = KEY_DIRS[ev.key];
+    const dir = this.moveDirOf(ev, true);
     if (dir) this.held = this.held.filter((d) => d !== dir);
   };
 

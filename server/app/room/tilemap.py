@@ -137,3 +137,33 @@ def parse_tilemap(raw: dict) -> Tilemap:
     if len(boards) != 1:
         raise TilemapError(f"board 오브젝트는 정확히 1개여야 합니다 (현재 {len(boards)}개)")
     return Tilemap(width, height, blocked, tuple(spawns), boards[0], stands, frozenset(benches))
+
+
+def check_common_rules(tm: Tilemap) -> None:
+    """공통 규칙 중 서버가 시작 때 확인하는 것(ADR-100).
+
+    모든 스폰이 서로, 그리고 게시판·거치대 옆 칸까지 걸어서 닿고, 벤치 앞 칸에 걸어 닿는다.
+    스폰 8곳·이름판 자리 같은 맵 모양 규칙은 테스트가 고정한다.
+    """
+    from collections import deque
+
+    start = tm.spawns[0]
+    seen = {start}
+    q = deque([start])
+    while q:
+        x, y = q.popleft()
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if n not in seen and tm.is_walkable(*n):
+                seen.add(n)
+                q.append(n)
+    for s in tm.spawns:
+        if s not in seen:
+            raise TilemapError(f"스폰 {s} 이 다른 스폰에서 걸어 도달할 수 없습니다")
+    for label, (tx, ty) in [("board", tm.board), *tm.stands.items()]:
+        if (tx, ty) not in seen and not any(
+            (tx + dx, ty + dy) in seen for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+        ):
+            raise TilemapError(f"{label}({tx},{ty}) 옆 칸에 걸어 도달할 수 없습니다")
+    for bx, by in tm.benches:
+        if not tm.is_walkable(bx, by + 1) or (bx, by + 1) not in seen:
+            raise TilemapError(f"벤치 ({bx},{by}) 앞 칸에 걸어 도달할 수 없습니다")

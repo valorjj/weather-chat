@@ -6,6 +6,7 @@ import pytest
 from app.config import Settings
 from app.harness.pipeline import postprocess, run_harness
 from app.harness.providers import build_provider
+from app.harness.providers.limited import ProviderBusy
 from app.harness.providers.mock import MockLLMProvider
 from app.harness.providers.vllm import VllmProvider
 from app.harness.schema import fallback_output, load_schema
@@ -80,8 +81,6 @@ async def test_empty_text_is_fallback_without_calling_provider():
 @pytest.mark.parametrize(
     "stub",
     [
-        StubProvider(exc=TimeoutError()),
-        StubProvider(exc=RuntimeError("boom")),
         StubProvider(result="not a dict"),
         StubProvider(result=good(weather_mood="SUNNY")),
         StubProvider(result=good(extra_field=1)),
@@ -90,7 +89,7 @@ async def test_empty_text_is_fallback_without_calling_provider():
     ],
 )
 async def test_failures_fall_back(stub):
-    r = await run_harness("비와요", "", stub)
+    r = await run_harness("점심 뭐 먹지", "", stub)
     assert r.is_fallback and r.output == fallback_output()
 
 
@@ -187,7 +186,7 @@ def test_few_shot_examples_match_schema():
     ids=["not-json", "schema-violation", "not-object", "5xx", "bad-shape"],
 )
 async def test_vllm_errors_fall_back(handler):
-    r = await run_harness("비와요", "", vllm_provider(handler))
+    r = await run_harness("점심 뭐 먹지", "", vllm_provider(handler))
     assert r.is_fallback and r.output == fallback_output()
 
 
@@ -195,7 +194,7 @@ async def test_vllm_timeout_falls_back():
     def handler(request):
         raise httpx.ReadTimeout("timeout", request=request)
 
-    r = await run_harness("비와요", "", vllm_provider(handler))
+    r = await run_harness("점심 뭐 먹지", "", vllm_provider(handler))
     assert r.is_fallback
 
 
@@ -217,3 +216,37 @@ async def test_real_vllm_smoke():
         pytest.skip("WC_LLM_PROVIDER=vllm 필요")
     r = await run_harness("강남역에 갑자기 비와요", "", build_provider(settings))
     assert not r.is_fallback
+
+
+# ---- ADR-096: vLLM 불통 → 규칙 정리기 예비 ----
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [TimeoutError(), RuntimeError("boom"), httpx.ConnectTimeout("x"), ProviderBusy()],
+)
+@pytest.mark.parametrize(
+    "text,mood",
+    [
+        ("지금 비오거든? 비와서 우산 챙겨야함", "SUDDEN_RAIN"),
+        ("추워요 장갑 필요", "BITING_COLD"),
+        ("눈 와요 미끄러워", "SNOW_SLIPPERY"),
+        ("바람 너무 세요", "CHILLY_WIND"),
+        ("오늘 너무 더워요", "HOT"),
+    ],
+)
+async def test_vllm_down_rules_backup(exc, text, mood):
+    r = await run_harness(text, "", StubProvider(exc=exc))
+    assert not r.is_fallback and r.source == "rules"
+    assert r.output.weather_mood == mood
+
+
+@pytest.mark.parametrize("exc", [TimeoutError(), ProviderBusy()])
+async def test_vllm_down_unmatched_is_fallback(exc):
+    r = await run_harness("점심 뭐 먹지", "", StubProvider(exc=exc))
+    assert r.is_fallback and r.source == "fallback" and r.output == fallback_output()
+
+
+async def test_llm_success_source_is_llm():
+    r = await run_harness("비와요", "", StubProvider(result=good()))
+    assert r.source == "llm"

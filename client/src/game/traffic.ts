@@ -12,7 +12,28 @@ import { prefersReducedMotion } from './weatherFx';
  */
 
 export const BUS_W = 96;
+/** 기준 높이(차선 y는 높이 32 버스의 윗변). 2층 버스는 더 크지만 아래 가장자리(바퀴 닿는 선)를 같은 선에 둔다 */
 export const BUS_H = 32;
+
+/**
+ * 달리는 버스 종류(ADR-057·098). 차례대로 번갈아 나오므로 목록에 넣은 횟수가 곧 빈도다
+ * (파랑·초록·빨간 2층이 한 번씩 = 비슷한 빈도. 더 자주 보이게 하려면 그 이름을 한 번 더 넣는다).
+ */
+export const BUS_ROTATION: readonly { name: 'bus_blue' | 'bus_green' | 'bus_red2'; h: number }[] = [
+  { name: 'bus_blue', h: 32 },
+  { name: 'bus_green', h: 32 },
+  { name: 'bus_red2', h: 48 },
+];
+
+/** n번째로 나올 버스 */
+export function busKindAt(n: number): (typeof BUS_ROTATION)[number] {
+  return BUS_ROTATION[((n % BUS_ROTATION.length) + BUS_ROTATION.length) % BUS_ROTATION.length];
+}
+
+/** 그림 윗변 y: 키가 큰 버스는 위로 자라고 아래 가장자리는 laneY + BUS_H 로 같다 */
+export function busTopY(laneY: number, h: number): number {
+  return laneY + BUS_H - h;
+}
 const WORLD_W = MAP_COLS * TILE_SIZE;
 
 export const DWELL_MS = 4500;
@@ -117,8 +138,8 @@ export class Traffic {
   }
 
   private spawn(lane: Lane): void {
-    const key = decorKey(this.n++ % 2 === 0 ? 'bus_blue' : 'bus_green');
-    const img = this.scene.add.image(startX(lane.dir), lane.y, key).setOrigin(0, 0);
+    const kind = busKindAt(this.n++);
+    const img = this.scene.add.image(startX(lane.dir), busTopY(lane.y, kind.h), decorKey(kind.name)).setOrigin(0, 0);
     img.setFlipX(lane.dir === -1).setDepth(lane.y + BUS_H);
     this.running.push({ img, lane, dwelled: false, dwell: 0 });
   }

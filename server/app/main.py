@@ -74,7 +74,7 @@ def create_app(
             load_or_create_secret(settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH)
         )
         # 규칙 위반 맵은 여기서 시작 실패
-        tilemaps = load_template_maps({p.template for p in all_places()}, settings)
+        tilemaps = load_template_maps({(p.template, p.variant) for p in all_places()}, settings)
         try:  # 지역화 이전 Redis 키를 강남 키로 1회 이전(새 키가 있으면 건너뜀)
             moved = await app.state.store.migrate_legacy_keys()
             if moved:

@@ -22,13 +22,15 @@ import struct
 import zlib
 from pathlib import Path
 
+from map_variants import STATION_CROSS_VARIANTS, suffix
+
 ROOT = Path(__file__).resolve().parent.parent
 CITY = ROOT / "tools" / "third_party" / "pixellab_city"
 PLAZA = ROOT / "tools" / "third_party" / "pixellab_plaza"
 # 같은 이름의 decor를 다른 원본 파일로 만든다(ADR-055: 긴 벤치·넓은 버스 정류장, 옛 원본은 보관)
 DECOR_SOURCE = {"bench": "bench_long", "bus_stop": "bus_stop_wide"}
 DECOR_OUT = ROOT / "client" / "public" / "assets" / "decor"
-DECOR_NAMES = ["street_row", "foot_strip", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin", "traffic_light", "street_tree", "bike_rack", "vending", "postbox", "bus_blue", "bus_green", "taxi", "taxi_sign", "taxi_side"]
+DECOR_NAMES = ["street_row", "foot_strip", "streetlight", "bench", "bus_stop", "planter_tree", "trash_bin", "traffic_light", "street_tree", "bike_rack", "vending", "postbox", "bus_blue", "bus_green", "bus_red2", "taxi", "taxi_sign", "taxi_side"]
 OUT = ROOT / "client" / "public" / "assets" / "tiles" / "plaza_tiles.png"
 CORNER_BIT = {"NW": 8, "NE": 4, "SW": 2, "SE": 1}
 PAVING_NAME = "lower"
@@ -112,18 +114,19 @@ def write_png(path, width, height, pixels):
                      + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
-def make_street(name):
-    """ADR-054: 이어진 거리 그림. street_row(480x64) = 스카이라인 2(y0~32, 뒤) + 외벽 F3(y16~64, 앞).
-    foot_strip(480x16) = 발밑 띠 A(480x8)를 윗줄에 두고 아래 8px은 투명(보도 타일이 그대로 보임)."""
+def make_street(name, facade="F3_wide2", sky=2, strip="A"):
+    """ADR-054: 이어진 거리 그림. street_row(480x64) = 스카이라인(y0~32, 뒤) + 외벽(y16~64, 앞).
+    foot_strip(480x16) = 발밑 띠(480x8)를 윗줄에 두고 아래 8px은 투명(보도 타일이 그대로 보임).
+    기본값(F3·하늘2·띠A)이 변형 0 = 지금 강남 그림이다(ADR-100)."""
     if name == "street_row":
-        sky = read_png((STREET / "skyline_2_480x32.png").read_bytes(), size=(480, 32))
-        fac = read_png((STREET / "facade_F3_wide2.png").read_bytes(), size=(480, 48))
+        sky_px = read_png((STREET / f"skyline_{sky}_480x32.png").read_bytes(), size=(480, 32))
+        fac = read_png((STREET / f"facade_{facade}.png").read_bytes(), size=(480, 48))
         out = [[(0, 0, 0, 0)] * 480 for _ in range(64)]
-        out[0:32] = [row[:] for row in sky]
+        out[0:32] = [row[:] for row in sky_px]
         out[16:64] = [row[:] for row in fac]  # 외벽은 완전 불투명이라 그대로 덮는다
         return out
-    strip = read_png((STREET / "footstrip_A_480x8.png").read_bytes(), size=(480, 8))
-    return [row[:] for row in strip] + [[(0, 0, 0, 0)] * 480 for _ in range(8)]
+    strip_px = read_png((STREET / f"footstrip_{strip}_480x8.png").read_bytes(), size=(480, 8))
+    return [row[:] for row in strip_px] + [[(0, 0, 0, 0)] * 480 for _ in range(8)]
 
 
 CW_ROWS = range(12, 17)  # 횡단보도가 깔리는 맵 행(12·16은 절반이 보도블록인 경계 칸)
@@ -190,6 +193,14 @@ def main():
         else:
             (DECOR_OUT / f"{n}.png").write_bytes(src)
     print(f"copied {len(DECOR_NAMES)} decor images to {DECOR_OUT.relative_to(ROOT)}")
+    # station_cross 변형별 거리 그림 (ADR-100): 변형 0은 위 street_row·foot_strip 그대로, 1~ 은 _v{n} 접미사
+    for v, facade, sky, strip, _layout in STATION_CROSS_VARIANTS:
+        if v == 0:
+            continue
+        for n, kw in (("street_row", {"facade": facade, "sky": sky}), ("foot_strip", {"strip": strip})):
+            px = make_street(n, **kw)
+            write_png(DECOR_OUT / f"{n}{suffix(v)}.png", len(px[0]), len(px), px)
+    print(f"wrote {2 * (len(STATION_CROSS_VARIANTS) - 1)} variant street images")
 
 
 if __name__ == "__main__":

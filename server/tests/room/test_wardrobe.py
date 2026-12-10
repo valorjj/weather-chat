@@ -93,8 +93,14 @@ def test_appearance_outfit_broadcast_and_snapshot(client, clock):
 
 def test_appearance_unknown_key_normalized_not_rejected(client, clock):
     cm, a, _, _ = _join(client, "a")
-    a.send_json({"type": "appearance", "kind": "m", "color": 1,
-                 "outfit": {"top": "top_padding", "hat": "hat_bogus", "bag": "top_padding"}})
+    a.send_json(
+        {
+            "type": "appearance",
+            "kind": "m",
+            "color": 1,
+            "outfit": {"top": "top_padding", "hat": "hat_bogus", "bag": "top_padding"},
+        }
+    )
     m = a.receive_json()
     assert m["player"]["outfit"] == {"top": "top_padding", "bottom": None, "hat": None, "bag": None}
     _close(cm)

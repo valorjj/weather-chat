@@ -571,7 +571,7 @@
       "region": "SEOUL_JONGNO",
       "label": "종로구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "gu",
         "text": "종로구"
@@ -583,7 +583,7 @@
       "region": "SEOUL_JUNG",
       "label": "중구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "gu",
         "text": "중구"
@@ -595,7 +595,7 @@
       "region": "SEOUL_YONGSAN",
       "label": "용산구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "용산구"
@@ -607,7 +607,7 @@
       "region": "SEOUL_SEONGDONG",
       "label": "성동구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "gu",
         "text": "성동구"
@@ -619,7 +619,7 @@
       "region": "SEOUL_GWANGJIN",
       "label": "광진구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "gu",
         "text": "광진구"
@@ -631,7 +631,7 @@
       "region": "SEOUL_DONGDAEMUN",
       "label": "동대문구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "동대문구"
@@ -643,7 +643,7 @@
       "region": "SEOUL_JUNGNANG",
       "label": "중랑구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "gu",
         "text": "중랑구"
@@ -655,7 +655,7 @@
       "region": "SEOUL_SEONGBUK",
       "label": "성북구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "gu",
         "text": "성북구"
@@ -667,7 +667,7 @@
       "region": "SEOUL_GANGBUK",
       "label": "강북구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "gu",
         "text": "강북구"
@@ -679,7 +679,7 @@
       "region": "SEOUL_DOBONG",
       "label": "도봉구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "gu",
         "text": "도봉구"
@@ -691,7 +691,7 @@
       "region": "SEOUL_NOWON",
       "label": "노원구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "노원구"
@@ -703,7 +703,7 @@
       "region": "SEOUL_EUNPYEONG",
       "label": "은평구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "gu",
         "text": "은평구"
@@ -715,7 +715,7 @@
       "region": "SEOUL_SEODAEMUN",
       "label": "서대문구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "gu",
         "text": "서대문구"
@@ -727,7 +727,7 @@
       "region": "SEOUL_MAPO",
       "label": "마포구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "gu",
         "text": "마포구"
@@ -739,7 +739,7 @@
       "region": "SEOUL_YANGCHEON",
       "label": "양천구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "gu",
         "text": "양천구"
@@ -751,7 +751,7 @@
       "region": "SEOUL_GANGSEO",
       "label": "강서구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "gu",
         "text": "강서구"
@@ -763,7 +763,7 @@
       "region": "SEOUL_GURO",
       "label": "구로구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "gu",
         "text": "구로구"
@@ -775,7 +775,7 @@
       "region": "SEOUL_GEUMCHEON",
       "label": "금천구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "금천구"
@@ -787,7 +787,7 @@
       "region": "SEOUL_YEONGDEUNGPO",
       "label": "영등포구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "gu",
         "text": "영등포구"
@@ -799,7 +799,7 @@
       "region": "SEOUL_DONGJAK",
       "label": "동작구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "gu",
         "text": "동작구"
@@ -811,7 +811,7 @@
       "region": "SEOUL_GWANAK",
       "label": "관악구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "gu",
         "text": "관악구"
@@ -823,7 +823,7 @@
       "region": "SEOUL_SEOCHO",
       "label": "서초구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "gu",
         "text": "서초구"
@@ -847,7 +847,7 @@
       "region": "SEOUL_SONGPA",
       "label": "송파구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "gu",
         "text": "송파구"
@@ -859,7 +859,7 @@
       "region": "SEOUL_GANGDONG",
       "label": "강동구",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "gu",
         "text": "강동구"
@@ -871,7 +871,7 @@
       "region": "GG_SUWON",
       "label": "수원시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "city",
         "text": "수원시"
@@ -883,7 +883,7 @@
       "region": "GG_YONGIN",
       "label": "용인시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "city",
         "text": "용인시"
@@ -895,7 +895,7 @@
       "region": "GG_SEONGNAM",
       "label": "성남시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "city",
         "text": "성남시"
@@ -907,7 +907,7 @@
       "region": "GG_ANSAN",
       "label": "안산시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "city",
         "text": "안산시"
@@ -919,7 +919,7 @@
       "region": "GG_ANYANG",
       "label": "안양시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "city",
         "text": "안양시"
@@ -931,7 +931,7 @@
       "region": "GG_GWANGMYEONG",
       "label": "광명시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "city",
         "text": "광명시"
@@ -943,7 +943,7 @@
       "region": "GG_GWACHEON",
       "label": "과천시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 3,
       "sign": {
         "type": "city",
         "text": "과천시"
@@ -955,7 +955,7 @@
       "region": "GG_GUNPO",
       "label": "군포시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 2,
       "sign": {
         "type": "city",
         "text": "군포시"
@@ -967,7 +967,7 @@
       "region": "GG_UIWANG",
       "label": "의왕시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "city",
         "text": "의왕시"
@@ -979,7 +979,7 @@
       "region": "GG_HANAM",
       "label": "하남시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 5,
       "sign": {
         "type": "city",
         "text": "하남시"
@@ -991,7 +991,7 @@
       "region": "GG_BUCHEON",
       "label": "부천시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 4,
       "sign": {
         "type": "city",
         "text": "부천시"
@@ -1003,7 +1003,7 @@
       "region": "GG_SIHEUNG",
       "label": "시흥시",
       "template": "station_cross",
-      "variant": 0,
+      "variant": 1,
       "sign": {
         "type": "city",
         "text": "시흥시"

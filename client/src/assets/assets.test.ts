@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DECOR_NAMES, decorUrl, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
+import { DECOR_NAMES, STATION_CROSS_VARIANTS, decorUrl, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, CHARACTER, CHARACTER_KINDS, MAP, characterUrl, PROP_FILES, PROP_ORDER, TILESET } from './manifest';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -100,5 +100,29 @@ describe('placeholder assets', () => {
     for (let x = 0; x < 30; x++) for (let y = 0; y < 4; y++) expect(collision[y * 30 + x]).not.toBe(0);
     expect(collision[14 * 30 + 5]).not.toBe(0);
     for (let y = 12; y <= 16; y++) expect(collision[y * 30 + 14]).toBe(0);
+  });
+
+  it('station_cross variant maps share the stage and use their own street images (ADR-100)', () => {
+    const base = JSON.parse(readFileSync(rel(MAP.url), 'utf8'));
+    for (let v = 0; v < STATION_CROSS_VARIANTS; v++) {
+      const place = { template: 'station_cross', variant: v };
+      const map = JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+      expect(map.layers[0].data).toEqual(base.layers[0].data); // 바닥은 모든 변형이 같다
+      const suffix = v === 0 ? '' : `_v${v}`;
+      const names: string[] = map.layers[2].objects.filter((o: { type: string }) => o.type === 'decor_image').map((o: { name: string }) => o.name);
+      expect(names).toContain(`street_row${suffix}`);
+      expect(names).toContain(`foot_strip${suffix}`);
+      for (const n of variantDecorNames(place)) expect(pngSize(rel(decorUrl(n)))).toEqual(n.startsWith('street_row') ? [480, 64] : [480, 16]);
+    }
+  });
+
+  it('map keys fall back to the Gangnam map for missing or unknown variants', () => {
+    expect(mapKeyOfPlace(undefined)).toBe('gangnam_plaza');
+    expect(mapKeyOfPlace({ variant: 0 })).toBe('gangnam_plaza');
+    expect(mapKeyOfPlace({ template: 'station_cross', variant: 3 })).toBe('station_cross_v3');
+    expect(mapKeyOfPlace({ template: 'station_cross', variant: 99 })).toBe('gangnam_plaza');
+    expect(mapKeyOfPlace({ template: 'riverside_park', variant: 2 })).toBe('gangnam_plaza');
+    expect(variantDecorNames({ variant: 0 })).toEqual([]);
+    expect(variantDecorNames({ variant: 2 })).toEqual(['street_row_v2', 'foot_strip_v2']);
   });
 });

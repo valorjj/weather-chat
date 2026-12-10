@@ -12,33 +12,51 @@ from pathlib import Path
 from app.config import Settings
 from app.regions import DEFAULT_PLACE_ID, Place
 from app.room.manager import ChatFilter, Connection, Member, RoomManager, _error
-from app.room.tilemap import Tilemap, load_tilemap
+from app.room.tilemap import Tilemap, TilemapError, check_common_rules, load_tilemap
 
 logger = logging.getLogger(__name__)
 
-# 맵 템플릿 → 맵 파일. 지금은 모든 템플릿이 강남 사거리 맵 하나(R6/2단계에서 템플릿별로 늘어난다).
-# 템플릿 경로를 정하는 곳은 여기 한 곳뿐이다.
+# 맵 템플릿·변형 → 맵 파일 (docs/10-regions.md §4.1, ADR-100). 경로를 정하는 곳은 여기 한 곳뿐이다.
+# station_cross 의 변형 0 은 강남 맵(MAP_PATH), 변형 n>=1 은 같은 폴더의 station_cross_v{n}.json.
+# MAP_PATH 를 다른 이름의 파일로 바꾸면(테스트·임시 맵) 모든 장소가 그 맵 하나를 쓴다.
 DEFAULT_TEMPLATE = "station_cross"
+DEFAULT_MAP_NAME = "gangnam_plaza.json"
+MapKey = tuple[str, int]  # (template, variant)
 
 
-def template_map_path(template: str, settings: Settings) -> Path:
-    return settings.MAP_PATH
+def template_map_path(template: str, variant: int, settings: Settings) -> Path:
+    base = settings.MAP_PATH
+    if base.name != DEFAULT_MAP_NAME or variant == 0:
+        return base
+    return base.parent / f"{template}_v{variant}.json"
 
 
-def load_template_maps(templates: set[str], settings: Settings) -> dict[str, Tilemap]:
-    """템플릿별 맵을 한 번씩 읽는다(같은 파일은 공유). 규칙 위반 맵은 여기서 시작 실패."""
+def load_template_maps(keys: set[MapKey], settings: Settings) -> dict[MapKey, Tilemap]:
+    """(템플릿, 변형)별 맵을 한 번씩 읽는다(같은 파일은 공유). 규칙 위반 맵은 시작 실패."""
     by_path: dict[Path, Tilemap] = {}
-    out: dict[str, Tilemap] = {}
-    for t in sorted(templates | {DEFAULT_TEMPLATE}):
-        path = template_map_path(t, settings)
+    out: dict[MapKey, Tilemap] = {}
+    for key in sorted(keys | {(DEFAULT_TEMPLATE, 0)}):
+        path = template_map_path(*key, settings)
         if path not in by_path:
-            by_path[path] = load_tilemap(path)
-        out[t] = by_path[path]
+            tm = load_tilemap(path)
+            try:
+                check_common_rules(tm)
+            except TilemapError as e:
+                raise TilemapError(f"{path}: {e}") from None
+            by_path[path] = tm
+        out[key] = by_path[path]
     return out
 
 
 def place_info(place: Place) -> dict:
-    return {"id": place.id, "label": place.label, "kind": place.kind, "region": place.region}
+    return {
+        "id": place.id,
+        "label": place.label,
+        "kind": place.kind,
+        "region": place.region,
+        "template": place.template,
+        "variant": place.variant,
+    }
 
 
 BoardFor = Callable[[str], Awaitable[dict]]
@@ -48,7 +66,7 @@ class RoomHub:
     def __init__(
         self,
         *,
-        tilemaps: dict[str, Tilemap],
+        tilemaps: dict[MapKey, Tilemap],
         settings: Settings,
         board_for: BoardFor,
         chat_filter: ChatFilter,
@@ -79,7 +97,11 @@ class RoomHub:
     def room_for(self, place: Place) -> RoomManager:
         room = self.rooms.get(place.id)
         if room is None:
-            tilemap = self._tilemaps.get(place.template) or self._tilemaps[DEFAULT_TEMPLATE]
+            tilemap = (
+                self._tilemaps.get((place.template, place.variant))
+                or self._tilemaps.get((place.template, 0))
+                or self._tilemaps[(DEFAULT_TEMPLATE, 0)]
+            )
             region = place.region
 
             async def provider(region: str = region) -> dict:

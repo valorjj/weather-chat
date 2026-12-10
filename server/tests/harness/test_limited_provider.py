@@ -58,7 +58,11 @@ async def test_busy_becomes_fallback_in_pipeline():
     first = asyncio.create_task(run_harness("춥네요", "", p))
     await asyncio.sleep(0.01)
     second = await run_harness("춥네요", "", p)
-    assert second.is_fallback is True  # 대기열 0 → 즉시 폴백
+    assert (
+        second.is_fallback is False and second.source == "rules"
+    )  # 대기열 0 → 규칙 정리기(ADR-096)
+    third = await run_harness("점심 뭐 먹지", "", p)
+    assert third.is_fallback is True  # 규칙도 못 잡으면 폴백
     await first
 
 

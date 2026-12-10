@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideShortcut, reportShortcutLabel, type ShortcutContext, type ShortcutKey } from './shortcuts';
+import { decideShortcut, moveKeyDir, reportShortcutLabel, type ShortcutContext, type ShortcutKey } from './shortcuts';
 
 const key = (k: string, mods: Partial<ShortcutKey> = {}): ShortcutKey => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods });
 const ctx = (c: Partial<ShortcutContext> = {}): ShortcutContext =>
@@ -83,5 +83,37 @@ describe('F → 시간대별 예보 창', () => {
     expect(decideShortcut(key('f', { metaKey: true }), ctx())).toBe('none');
     expect(decideShortcut(key('f'), ctx({ touch: true }))).toBe('none');
     expect(decideShortcut(key('f', { isComposing: true }), ctx())).toBe('none');
+  });
+});
+
+describe('WASD 이동 (ADR-099)', () => {
+  const free = { focus: 'none', modal: 'none' } as const;
+  it('방향키와 WASD(code 기준)', () => {
+    expect(moveKeyDir(key('ArrowUp'), free)).toBe('up');
+    expect(moveKeyDir(key('w', { code: 'KeyW' }), free)).toBe('up');
+    expect(moveKeyDir(key('a', { code: 'KeyA' }), free)).toBe('left');
+    expect(moveKeyDir(key('s', { code: 'KeyS' }), free)).toBe('down');
+    expect(moveKeyDir(key('d', { code: 'KeyD' }), free)).toBe('right');
+  });
+  it('한글 자판(ㅈㅁㄴㅇ)은 code·글자 둘 다 인식', () => {
+    expect(moveKeyDir(key('ㅈ', { code: 'KeyW' }), free)).toBe('up');
+    expect(moveKeyDir(key('ㅁ'), free)).toBe('left');
+    expect(moveKeyDir(key('ㄴ'), free)).toBe('down');
+    expect(moveKeyDir(key('ㅇ'), free)).toBe('right');
+  });
+  it('입력창 포커스·모달·IME 조합·수식키면 WASD 무시', () => {
+    expect(moveKeyDir(key('w', { code: 'KeyW' }), { focus: 'chat', modal: 'none' })).toBeNull();
+    expect(moveKeyDir(key('w', { code: 'KeyW' }), { focus: 'field', modal: 'none' })).toBeNull();
+    expect(moveKeyDir(key('w', { code: 'KeyW' }), { focus: 'none', modal: 'report' })).toBeNull();
+    expect(moveKeyDir(key('ㅈ', { code: 'KeyW', isComposing: true }), free)).toBeNull();
+    expect(moveKeyDir(key('a', { code: 'KeyA', metaKey: true }), free)).toBeNull();
+    expect(moveKeyDir(key('s', { code: 'KeyS', ctrlKey: true }), free)).toBeNull();
+  });
+  it('F 예보·/ 채팅·Enter 제보와 겹치지 않는다', () => {
+    for (const k of [key('f', { code: 'KeyF' }), key('ㄹ', { code: 'KeyF' }), key('/'), key('Enter', { metaKey: true }), key(' ')]) {
+      expect(moveKeyDir(k, free)).toBeNull();
+    }
+    expect(decideShortcut(key('w', { code: 'KeyW' }), ctx())).toBe('none');
+    expect(decideShortcut(key('d', { code: 'KeyD' }), ctx())).toBe('none');
   });
 });

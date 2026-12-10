@@ -13,10 +13,20 @@ const BASE = '/assets';
 export type MapTemplate = 'station_cross' | 'alley_market' | 'riverside_park';
 export const DEFAULT_MAP_TEMPLATE: MapTemplate = 'station_cross';
 const MAP_FILES: Partial<Record<MapTemplate, string>> = { station_cross: 'gangnam_plaza' };
-/** 파일이 아직 없는 템플릿은 강남 맵으로 대신한다 */
-const mapFile = (t: MapTemplate): string => MAP_FILES[t] ?? 'gangnam_plaza';
-export const mapKey = (t: MapTemplate = DEFAULT_MAP_TEMPLATE): string => mapFile(t);
-export const mapUrl = (t: MapTemplate = DEFAULT_MAP_TEMPLATE): string => `${BASE}/maps/${mapFile(t)}.json`;
+/** station_cross 변형 수(tools/map_variants.py, ADR-100). 변형 0 = 강남 맵, 1~ = station_cross_v{n} */
+export const STATION_CROSS_VARIANTS = 6;
+/** 파일이 아직 없는 템플릿은 강남 맵으로 대신한다. 변형 번호가 없거나 범위 밖이면 변형 0 */
+const mapFile = (t: MapTemplate, v = 0): string => {
+  const variant = Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS && t === 'station_cross' ? v : 0;
+  return variant === 0 ? (MAP_FILES[t] ?? 'gangnam_plaza') : `${t}_v${variant}`;
+};
+export const mapKey = (t: MapTemplate = DEFAULT_MAP_TEMPLATE, v = 0): string => mapFile(t, v);
+export const mapUrl = (t: MapTemplate = DEFAULT_MAP_TEMPLATE, v = 0): string => `${BASE}/maps/${mapFile(t, v)}.json`;
+/** 장소(template·variant 는 선택)가 쓸 맵 키. 이 키가 같으면 같은 맵·같은 decor 그림이다 */
+export const mapKeyOfPlace = (p: { template?: string; variant?: number } | null | undefined): string =>
+  mapKey((p?.template as MapTemplate | undefined) ?? DEFAULT_MAP_TEMPLATE, p?.variant ?? 0);
+export const mapUrlOfPlace = (p: { template?: string; variant?: number } | null | undefined): string =>
+  mapUrl((p?.template as MapTemplate | undefined) ?? DEFAULT_MAP_TEMPLATE, p?.variant ?? 0);
 
 export const MAP = {
   key: mapKey(),
@@ -33,11 +43,19 @@ export const TILESET = {
 } as const;
 
 /** 여러 칸 크기 장식 그림 (맵 objects의 type "decor_image", name = 이름, 02-architecture §4.1·ADR-046). 이미지는 `decor/{이름}.png`. */
-export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'taxi', 'taxi_sign', 'taxi_side'] as const;
-export type DecorName = (typeof DECOR_NAMES)[number];
+export const DECOR_NAMES = ['street_row', 'foot_strip', 'streetlight', 'bench', 'bus_stop', 'planter_tree', 'trash_bin', 'traffic_light', 'street_tree', 'bike_rack', 'vending', 'postbox', 'bus_blue', 'bus_green', 'bus_red2', 'taxi', 'taxi_sign', 'taxi_side'] as const;
+/** 변형 거리 그림(ADR-100): street_row_v1.. / foot_strip_v1.. . 변형 0은 위 street_row·foot_strip 그대로 */
+export const VARIANT_DECOR_NAMES = Array.from({ length: STATION_CROSS_VARIANTS - 1 }, (_, i) => [`street_row_v${i + 1}`, `foot_strip_v${i + 1}`] as const).flat();
+export type DecorName = (typeof DECOR_NAMES)[number] | `street_row_v${number}` | `foot_strip_v${number}`;
 
 export function isDecorName(v: unknown): v is DecorName {
-  return typeof v === 'string' && (DECOR_NAMES as readonly string[]).includes(v);
+  return typeof v === 'string' && ((DECOR_NAMES as readonly string[]).includes(v) || (VARIANT_DECOR_NAMES as readonly string[]).includes(v));
+}
+
+/** 장소의 변형이 새로 필요로 하는 decor 그림 이름(변형 0이면 없다: 처음부터 로드돼 있다) */
+export function variantDecorNames(p: { variant?: number } | null | undefined): DecorName[] {
+  const v = p?.variant ?? 0;
+  return Number.isInteger(v) && v > 0 && v < STATION_CROSS_VARIANTS ? [`street_row_v${v}`, `foot_strip_v${v}`] : [];
 }
 
 export function decorKey(name: DecorName): string {

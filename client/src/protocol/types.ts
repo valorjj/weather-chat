@@ -3,7 +3,7 @@
 export type RegionCode = string;
 
 /** welcome.place (ADR-080). 구버전 서버에는 없다 → 강남으로 간주 */
-export interface WelcomePlace { id: string; label: string; kind: string; region: string }
+export interface WelcomePlace { id: string; label: string; kind: string; region: string; template?: string; variant?: number }
 
 export type WeatherMood =
   | 'BITING_COLD' | 'CHILLY_WIND' | 'MILD_OK' | 'HOT' | 'HUMID_STUFFY'

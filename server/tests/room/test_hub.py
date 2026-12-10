@@ -44,6 +44,7 @@ def test_join_without_place_is_gangnam_and_welcome_has_place(client):
     assert w["type"] == "welcome"
     assert w["place"] == {
         "id": DEFAULT_PLACE_ID, "label": "강남구", "kind": "gu", "region": "SEOUL_GANGNAM",
+        "template": "station_cross", "variant": 0,
     }  # fmt: skip
     cm.__exit__(None, None, None)
 

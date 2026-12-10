@@ -127,6 +127,99 @@ STATIONS = [
 ]
 
 
+# ── station_cross 변형 배정 (R9, ADR-100) ─────────────────────────
+# 변형 0~5는 tools/map_variants.py. 강남구는 0 고정, 나머지는 이웃(아래 ADJACENT)끼리 같은 변형이 되지 않게 1~5를 고르게 나눴다.
+# 키는 구·시 slug(places id 의 'gu-'·'city-' 뒤). 역 장소는 소속 구·시가 아니라 0 이다(역 꾸밈은 3단계).
+VARIANT_BY_SLUG = {
+    "jongno": 1,
+    "jung": 2,
+    "yongsan": 3,
+    "seongdong": 4,
+    "gwangjin": 5,
+    "dongdaemun": 3,
+    "jungnang": 1,
+    "seongbuk": 2,
+    "gangbuk": 4,
+    "dobong": 5,
+    "nowon": 3,
+    "eunpyeong": 2,
+    "seodaemun": 4,
+    "mapo": 1,
+    "yangcheon": 5,
+    "gangseo": 2,
+    "guro": 1,
+    "geumcheon": 3,
+    "yeongdeungpo": 4,
+    "dongjak": 5,
+    "gwanak": 2,
+    "seocho": 1,
+    "gangnam": 0,
+    "songpa": 3,
+    "gangdong": 4,
+    "suwon": 5,
+    "yongin": 1,
+    "seongnam": 2,
+    "ansan": 3,
+    "anyang": 4,
+    "gwangmyeong": 5,
+    "gwacheon": 3,
+    "gunpo": 2,
+    "uiwang": 1,
+    "hanam": 5,
+    "bucheon": 4,
+    "siheung": 1,
+}
+# 이웃한 구·시(한 줄: 첫 이름 다음은 그 이름과 맞닿은 곳). 서울 25구 + 경기 12시 + 서울-경기 경계. 완벽한 지리표가 아니라 배정 검증용.
+ADJACENT = """jongno jung seongbuk dongdaemun eunpyeong seodaemun
+jung dongdaemun seongdong yongsan
+yongsan seongdong dongjak seocho mapo
+seongdong dongdaemun gwangjin gangnam
+gwangjin dongdaemun jungnang gangdong songpa gangnam
+dongdaemun jungnang seongbuk
+jungnang seongbuk nowon
+seongbuk gangbuk nowon
+gangbuk dobong nowon
+dobong nowon
+eunpyeong seodaemun mapo
+seodaemun mapo
+mapo yeongdeungpo gangseo
+yangcheon gangseo guro yeongdeungpo
+gangseo guro
+guro geumcheon yeongdeungpo
+geumcheon gwanak
+yeongdeungpo dongjak
+dongjak gwanak seocho
+gwanak seocho guro
+seocho gangnam
+gangnam songpa
+songpa gangdong
+suwon yongin seongnam uiwang gunpo ansan
+yongin seongnam
+seongnam hanam uiwang gwacheon gangnam seocho songpa
+ansan siheung gunpo anyang
+anyang gwacheon gunpo uiwang gwangmyeong siheung gwanak
+gwangmyeong siheung bucheon guro geumcheon
+gwacheon uiwang seocho gwanak
+gunpo uiwang siheung
+hanam gangdong songpa
+bucheon siheung guro gangseo
+"""
+
+
+def adjacent_pairs() -> list[tuple[str, str]]:
+    return [(a, b) for line in ADJACENT.strip().splitlines() for a, *bs in [line.split()] for b in bs]
+
+
+def check_variants(slugs: list[str]) -> None:
+    if set(VARIANT_BY_SLUG) != set(slugs):
+        raise SystemExit(f"변형 배정표 구·시가 목록과 다릅니다: {sorted(set(VARIANT_BY_SLUG) ^ set(slugs))}")
+    if VARIANT_BY_SLUG["gangnam"] != 0:
+        raise SystemExit("강남구 광장은 변형 0 이어야 합니다")
+    for a, b in adjacent_pairs():
+        if VARIANT_BY_SLUG[a] == VARIANT_BY_SLUG[b]:
+            raise SystemExit(f"이웃한 {a}·{b} 가 같은 변형({VARIANT_BY_SLUG[a]})입니다")
+
+
 def load_official_grid() -> dict[str, tuple[int, int]]:
     with KMA_CSV.open(encoding="utf-8", newline="") as f:
         return {r["level2"]: (int(r["nx"]), int(r["ny"])) for r in csv.DictReader(f)}
@@ -146,6 +239,7 @@ def official(grid: dict, name: str, code: str, lat: float, lon: float) -> tuple[
 
 def build() -> dict:
     grid = load_official_grid()
+    check_variants([x[0] for x in SEOUL] + [x[0] for x in GYEONGGI])
     _WARNINGS.clear()
     regions: list[dict] = []
     places: list[dict] = []
@@ -169,7 +263,7 @@ def build() -> dict:
                 "region": code,
                 "label": label,
                 "template": "station_cross",
-                "variant": 0,
+                "variant": VARIANT_BY_SLUG[slug],
                 "sign": {"type": "gu", "text": label},
             }
         )
@@ -193,7 +287,7 @@ def build() -> dict:
                 "region": code,
                 "label": label,
                 "template": "station_cross",
-                "variant": 0,
+                "variant": VARIANT_BY_SLUG[slug],
                 "sign": {"type": "city", "text": label},
             }
         )

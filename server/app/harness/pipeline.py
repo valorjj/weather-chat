@@ -10,6 +10,7 @@ from app.harness.gap import apply_gap
 from app.harness.preprocess import mask_pii, normalize
 from app.harness.providers.base import LLMHarnessProvider
 from app.harness.providers.limited import ProviderBusy
+from app.harness.providers.mock import rule_clean
 from app.harness.schema import WeatherReportHarnessOutput, fallback_output
 from app.kma.models import KmaSnapshot
 from app.regions import DEFAULT_REGION_CODE, Region, get_region
@@ -28,6 +29,7 @@ class HarnessResult:
     is_fallback: bool
     masked_text: str
     masked_location: str
+    source: str = "llm"  # "llm" | "rules"(vLLM 불통 → 규칙 정리기 예비, ADR-096) | "fallback"
 
 
 def _clean(text: str, max_len: int) -> str:
@@ -85,6 +87,7 @@ async def run_harness(
     kma: KmaSnapshot | None = None,
     region: Region | None = None,
     place_label: str = "",
+    rules_backup_enabled: bool = True,
 ) -> HarnessResult:
     """kma: 최신 기상청 실황(없거나 stale이면 None). 제공자에는 넘기지 않고, 후처리에서
     forecast_gap 계산에만 쓴다(ADR-067).
@@ -97,7 +100,38 @@ async def run_harness(
     region_ = region or _default_region()
 
     def fallback() -> HarnessResult:
-        return HarnessResult(fallback_output(region_.code), True, masked_text, masked_location)
+        return HarnessResult(
+            fallback_output(region_.code), True, masked_text, masked_location, "fallback"
+        )
+
+    def finish(raw: dict, source: str) -> HarnessResult | None:
+        """후처리 → 일관성 보정 → gap → 검증. 보정 불가면 None."""
+        data = postprocess(raw, region_)
+        if data is None:
+            return None
+        data, changes = reconcile(data, masked_text)
+        data, gap_note = apply_gap(data, kma, masked_text)
+        if gap_note:
+            changes.append(gap_note)
+        if changes:
+            logger.info("하네스 제보 일관성 보정: %s", ", ".join(changes))
+        output = WeatherReportHarnessOutput.model_validate(data)
+        return HarnessResult(output, False, masked_text, masked_location, source)
+
+    def rules_backup(reason: str) -> HarnessResult:
+        """vLLM 연결 실패·타임아웃·대기열 초과 시 규칙 정리기로 다시 정리(ADR-096)."""
+        if not rules_backup_enabled:  # 실제 모델 점검(probe)은 예비 경로로 가리지 않는다
+            return fallback()
+        try:
+            raw = rule_clean(masked_text, region_)
+            result = finish(raw, "rules") if raw is not None else None
+        except ValidationError:
+            result = None
+        if result is None or result.output.weather_mood == "UNCLEAR":
+            logger.warning("하네스 %s → 규칙 정리기도 못 잡음 → 폴백", reason)
+            return fallback()
+        logger.info("하네스 %s → 규칙 정리기로 정리함(%s)", reason, result.output.weather_mood)
+        return result
 
     if not masked_text:
         return fallback()
@@ -109,24 +143,16 @@ async def run_harness(
             raw = await provider.generate(masked_text, provider_hint, region=region)
         if not isinstance(raw, dict):
             raise TypeError("제공자 응답이 dict가 아닙니다")
-        data = postprocess(raw, region_)
-        if data is None:
+        result = finish(raw, "llm")
+        if result is None:
             logger.warning("하네스 후처리: 유효한 keywords 없음 → 폴백")
             return fallback()
-        data, changes = reconcile(data, masked_text)
-        data, gap_note = apply_gap(data, kma, masked_text)
-        if gap_note:
-            changes.append(gap_note)
-        if changes:
-            logger.info("하네스 제보 일관성 보정: %s", ", ".join(changes))
-        output = WeatherReportHarnessOutput.model_validate(data)
+        return result
     except ValidationError as exc:
         logger.warning("하네스 스키마 검증 실패 → 폴백: %s", exc)
         return fallback()
     except ProviderBusy:
-        logger.warning("하네스 대기열 가득 → 폴백")
-        return fallback()
-    except Exception:
-        logger.exception("하네스 제공자 오류 → 폴백")
-        return fallback()
-    return HarnessResult(output, False, masked_text, masked_location)
+        return rules_backup("대기열 가득")
+    except Exception as exc:
+        logger.warning("하네스 제공자 오류(%s)", type(exc).__name__, exc_info=True)
+        return rules_backup("제공자 오류")

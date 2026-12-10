@@ -105,13 +105,16 @@ async def post_report(body: ReportRequest, request: Request):
 
     harness = await _call_harness(s, body, place)
     out = harness.output
+    if harness.source != "llm":
+        logger.info("제보 정리 경로: %s (mood=%s)", harness.source, out.weather_mood)
     now = s.clock()
     report_id = await s.repo.insert_report(
         session_id=session_id,
         nickname=display_nick,
         location_hint_masked=harness.masked_location,
         text_masked=harness.masked_text,
-        result=out.model_dump(),
+        # 정리 경로(llm|rules|fallback)는 result_json 안 _meta 에만 남긴다(응답·집계에는 안 나감)
+        result={**out.model_dump(), "_meta": {"source": harness.source}},
         weather_mood=out.weather_mood,
         is_fallback=harness.is_fallback,
         safety_flag=out.safety_flag,

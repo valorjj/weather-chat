@@ -63,3 +63,23 @@ export function decideShortcut(k: ShortcutKey, c: ShortcutContext): ShortcutActi
 export function reportShortcutLabel(platform: string): string {
   return /mac|iphone|ipad/i.test(platform) ? '⌘+Enter' : 'Ctrl+Enter';
 }
+
+export type MoveDir = 'up' | 'down' | 'left' | 'right';
+
+const ARROW_DIRS: Record<string, MoveDir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+/** WASD: 물리 키 위치(영문·한글 자판 공통) 우선, code가 없으면 글자(w/a/s/d, 한글 ㅈ/ㅁ/ㄴ/ㅇ)로 본다 (ADR-099) */
+const WASD_CODES: Record<string, MoveDir> = { KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right' };
+const WASD_CHARS: Record<string, MoveDir> = {
+  w: 'up', W: 'up', ㅈ: 'up', a: 'left', A: 'left', ㅁ: 'left', s: 'down', S: 'down', ㄴ: 'down', d: 'right', D: 'right', ㅇ: 'right',
+};
+
+/**
+ * 이동 키 판정(순수 함수). 방향키는 기존대로 항상, WASD는 입력창·모달·IME 조합 중·수식키(Cmd+A 등)가 있으면 무시한다.
+ * 방향키도 입력창 안에서는 커서 이동이므로 호출부가 inputBlocked로 먼저 거른다.
+ */
+export function moveKeyDir(k: ShortcutKey, c: { focus: FocusKind; modal: ModalKind }): MoveDir | null {
+  const arrow = ARROW_DIRS[k.key];
+  if (arrow) return arrow;
+  if (k.isComposing || hasSubmitModifier(k) || c.focus !== 'none' || c.modal !== 'none') return null;
+  return (k.code ? WASD_CODES[k.code] : undefined) ?? WASD_CHARS[k.key] ?? null;
+}

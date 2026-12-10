@@ -1,8 +1,12 @@
 import { byId, isTouchPrimary } from './dom';
 import { showToast } from './toast';
 import { reportShortcutLabel } from './shortcuts';
+import { hasWeatherWord } from '../game/chatWeather';
+import { reportCooldownLeft } from './reportModal';
+import { formatCountdown } from '../game/time';
 
 export const CHAT_MAX = 40;
+export const HINT_SHOW_MS = 8000;
 
 /** 캔버스 아래 채팅 입력줄(채팅 전용) + 광장 위에 겹친 날씨 제보·꾸미기 픽셀 버튼 (ADR-061) */
 export class ChatBar {
@@ -12,7 +16,14 @@ export class ChatBar {
 
   private lookBtn = byId<HTMLButtonElement>('look-btn');
 
-  constructor(onSend: (text: string) => void, onReport: () => void, onLook: () => void = () => undefined) {
+  private hintBtn = byId<HTMLButtonElement>('chat-report-hint');
+  private hintTimer: number | undefined;
+  private hintTick: number | undefined;
+
+  constructor(
+    onSend: (text: string) => void, onReport: () => void, onLook: () => void = () => undefined,
+    onReportText: (text: string) => void = () => undefined,
+  ) {
     this.input.maxLength = CHAT_MAX;
     this.setMode('disabled');
     this.form.addEventListener('submit', (ev) => {
@@ -20,6 +31,7 @@ export class ChatBar {
       const t = this.input.value.trim();
       if (!t) return;
       onSend(t);
+      this.offerReport(t, onReportText);
       this.input.value = '';
     });
     this.input.addEventListener('keydown', (ev) => {
@@ -38,6 +50,34 @@ export class ChatBar {
       if (this.lookBtn.getAttribute('aria-disabled') === 'true') { showToast('입장하면 꾸미기를 쓸 수 있어요'); return; }
       onLook();
     });
+  }
+
+  /** 날씨 말이 든 채팅을 보낸 본인에게만 '제보로 올릴까요?'를 잠깐 띄운다 (ADR-097). 쿨다운 중이면 남은 시간 */
+  private offerReport(text: string, onReportText: (text: string) => void): void {
+    this.hideHint();
+    if (!hasWeatherWord(text)) return;
+    const btn = this.hintBtn;
+    const render = (): void => {
+      const left = reportCooldownLeft();
+      btn.textContent = left > 0 ? `제보는 ${formatCountdown(left)} 뒤에 가능해요` : '제보로 올릴까요?';
+      btn.setAttribute('aria-disabled', String(left > 0));
+    };
+    render();
+    btn.hidden = false;
+    btn.onclick = () => {
+      btn.blur();
+      if (reportCooldownLeft() > 0) return; // 쿨다운 중에는 누를 수 없다
+      this.hideHint();
+      onReportText(text);
+    };
+    this.hintTick = window.setInterval(render, 500);
+    this.hintTimer = window.setTimeout(() => this.hideHint(), HINT_SHOW_MS);
+  }
+
+  private hideHint(): void {
+    window.clearTimeout(this.hintTimer);
+    window.clearInterval(this.hintTick);
+    this.hintBtn.hidden = true;
   }
 
   setMode(mode: 'player' | 'spectator' | 'disabled'): void {

@@ -74,7 +74,7 @@ async def test_region_not_passed_to_provider_when_absent():
 
 
 async def test_fallback_label_is_region():
-    r = await run_harness("비 와요", "", BrokenProvider(), region=SUWON)
+    r = await run_harness("점심 뭐 먹지", "", BrokenProvider(), region=SUWON)
     assert r.is_fallback
     assert (r.output.region_code, r.output.region_label) == ("GG_SUWON", "수원시")
     empty = await run_harness("   ", "", MockLLMProvider(), region=MAPO)

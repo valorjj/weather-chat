@@ -6,13 +6,16 @@
   (캐릭터 시트는 ADR-035로 tools/build_character_tinytown.py가 만든다. 여기서는 만들지 않는다)
   props/(--props 옵션일 때만; 기본은 build_props_tinytown.py 결과 유지) {umbrella,muffler,gloves,light_jacket,heavy_coat,mask_tissue}.png   16x16 투명
   props/stand.png                        16x16 투명, 소품 거치대 받침 (맵 prop_stand 위치에 항상 표시)
-  maps/gangnam_plaza.json                30x20 Tiled JSON (docs/02-architecture.md §4.1)
+  maps/gangnam_plaza.json                30x20 Tiled JSON (docs/02-architecture.md §4.1) = station_cross 변형 0
+  maps/station_cross_v{1..5}.json        station_cross 변형 맵 (tools/map_variants.py, ADR-100)
 """
 import json
 import struct
 import sys
 import zlib
 from pathlib import Path
+
+from map_variants import STATION_CROSS_VARIANTS, suffix
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "client" / "public" / "assets"
@@ -236,7 +239,32 @@ DECOR_IMAGES = [
 ]
 
 
-def write_map():
+# 소품 배치 변형(ADR-100). 변형 0('base')은 위 DECOR_IMAGES 그대로. 연출 오브젝트(전광판·버스 차선·횡단보도·택시 베이·이름판 슬롯)와
+# 택시 승강장·벤치 2개·정류장·신호등은 모든 배치가 같다(클라이언트가 장소를 바꿀 때 decor·충돌만 갈아 끼운다). 이름판 슬롯(7~17열·4~8행)에는 새 장식을 두지 않는다.
+LAYOUTS = {
+    "base": ([], []),
+    # (뺄 것, 더할 것): 가로수·화분 많은 쪽
+    "grove": ([], [("street_tree", 26, 6, 2, 2, 1), ("planter_tree", 9, 17, 1, 2, 1), ("planter_tree", 18, 17, 1, 2, 1)]),
+    # 벤치·자판기 많은 쪽: 윗줄 가로수 2그루와 21열 자전거 거치대를 빼고 아래 보도에 벤치(앞 칸 18행에 앉는다)·자판기를 더한다.
+    # 아래 보도 두 줄 중 한 줄은 늘 열려 있어야 하므로(신호등 12·17열 밑동이 18행을 막는다) 벤치는 신호등 사이(13~16열)가 아니라 19~22열에 둔다.
+    "bench": ([("street_tree", 18, 4), ("street_tree", 23, 4), ("bike_rack", 21, 17)],
+              [("bench", 19, 17, 4, 1, 1), ("vending", 28, 6, 1, 2, 1)]),
+}
+
+
+def decor_images_for(variant):
+    """변형의 decor_image 목록: street_row·foot_strip 은 변형 그림 이름으로, 소품은 배치 규칙대로."""
+    layout = next(v[4] for v in STATION_CROSS_VARIANTS if v[0] == variant)
+    drop, add = LAYOUTS[layout]
+    out = []
+    for name, tx, ty, tw, th, base in DECOR_IMAGES:
+        if (name, tx, ty) in drop:
+            continue
+        out.append((name + suffix(variant) if name in ("street_row", "foot_strip") else name, tx, ty, tw, th, base))
+    return out + list(add)
+
+
+def write_map(variant=0):
     def gid(idx):
         return idx + 1
 
@@ -269,7 +297,8 @@ def write_map():
             decor.append(d)
             ground.append(gid(g))
             collision.append(COLLISION_GID if c else 0)
-    for _name, tx, ty, tw, th, base in DECOR_IMAGES:  # 장식 그림 밑동은 통과 불가
+    decor_images = decor_images_for(variant)
+    for _name, tx, ty, tw, th, base in decor_images:  # 장식 그림 밑동은 통과 불가
         for yy in range(ty + th - base, ty + th):
             for xx in range(tx, tx + tw):
                 collision[yy * W + xx] = COLLISION_GID
@@ -292,7 +321,7 @@ def write_map():
     objects.append(obj("board", "board", *BOARD_TILE))
     for name, (tx, ty) in zip(PROP_STANDS, STAND_TILES):
         objects.append(obj(name, "prop_stand", tx, ty))
-    for name, tx, ty, tw, th, _base in DECOR_IMAGES:
+    for name, tx, ty, tw, th, _base in decor_images:
         o = obj(name, "decor_image", tx, ty)
         o["width"], o["height"] = tw * 16, th * 16
         objects.append(o)
@@ -349,7 +378,7 @@ def write_map():
         "version": "1.10",
         "width": W,
     }
-    p = OUT / "maps" / "gangnam_plaza.json"
+    p = OUT / "maps" / ("gangnam_plaza.json" if variant == 0 else f"station_cross_v{variant}.json")
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -359,7 +388,8 @@ def main():
     # 소품·받침은 Tiny Town 화풍 자체 제작 도트(tools/build_props_tinytown.py)로 대체했다. 옛 플레이스홀더가 필요할 때만 --props.
     if "--props" in sys.argv:
         write_props()
-    write_map()
+    for v, *_ in STATION_CROSS_VARIANTS:
+        write_map(v)
     (OUT / "ui").mkdir(parents=True, exist_ok=True)
     print(f"placeholder assets written to {OUT}")
 

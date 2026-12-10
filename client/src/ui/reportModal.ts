@@ -10,6 +10,7 @@ import { decideShortcut } from './shortcuts';
 export const HINT_MAX = 30;
 export const TEXT_MAX = 120;
 const RESULT_AUTO_CLOSE_MS = 8000;
+const REPORT_COOLDOWN_MS = 5 * 60 * 1000;
 
 /** 429로 받은 쿨다운 종료 시각(ms). 모달을 다시 열어도 유지 */
 let cooldownUntil = 0;
@@ -17,8 +18,11 @@ let isOpen = false;
 
 export function isReportModalOpen(): boolean { return isOpen; }
 
+/** 쿨다운이 남은 초(없으면 0). 채팅 → 제보 버튼이 남은 시간을 보여 주는 데 쓴다 (ADR-097) */
+export function reportCooldownLeft(): number { return Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000)); }
+
 /** 제보 모달 (관람자도 사용 가능). 이미 열려 있으면 무시 */
-export function openReportModal(nickname: string, post: typeof postReport = postReport): void {
+export function openReportModal(nickname: string, post: typeof postReport = postReport, prefill = ''): void {
   if (isOpen) return;
   isOpen = true;
   modalOpened();
@@ -71,6 +75,11 @@ export function openReportModal(nickname: string, post: typeof postReport = post
   hint.addEventListener('input', () => { hintCount.textContent = `${Array.from(hint.value).length}/${HINT_MAX}`; });
   text.addEventListener('input', () => { textCount.textContent = `${Array.from(text.value).length}/${TEXT_MAX}`; });
 
+  if (prefill) {
+    text.value = Array.from(prefill).slice(0, TEXT_MAX).join('');
+    textCount.textContent = `${Array.from(text.value).length}/${TEXT_MAX}`;
+  }
+
   const startCooldownUi = (): void => {
     window.clearInterval(tick);
     const update = (): void => {
@@ -100,6 +109,7 @@ export function openReportModal(nickname: string, post: typeof postReport = post
     submit.textContent = '정리 중…';
     try {
       const res = await post({ nickname: stripTag(nickname), location_hint: hint.value.trim(), text: body });
+      cooldownUntil = Date.now() + REPORT_COOLDOWN_MS; // 접수되면 서버도 5분 쿨다운을 건다. 채팅 → 제보 버튼이 남은 시간을 알 수 있게 미리 기억
       showResult(res);
     } catch (e) {
       submit.disabled = false;
@@ -122,9 +132,9 @@ export function openReportModal(nickname: string, post: typeof postReport = post
     const done = el('button', { class: 'px-btn px-yellow', text: '확인', attrs: { type: 'button' } });
     done.addEventListener('click', close);
     const card = el('div', { class: 'modal wide m-report result' }, [
-      el('h2', {}, [modalIcon('report'), res.is_fallback ? '정리하지 못했어요' : '제보가 접수됐어요']),
+      el('h2', {}, [modalIcon('report'), res.is_fallback ? '정리 도우미가 쉬는 중이에요' : '제보가 접수됐어요']),
       ...(res.is_fallback
-        ? [el('p', { class: 'muted', text: '날씨 내용을 정리하지 못해서 현황판에는 반영되지 않았어요. 다음에 조금 더 구체적으로 적어 보세요.' })]
+        ? [el('p', { class: 'muted', text: '지금은 정리 도우미가 쉬고 있어서 현황판에는 반영되지 않았어요. 잠시 뒤 다시 제보해 주세요.' })]
         : [
           el('p', { class: 'mood-chip', text: MOOD_LABEL[r.weather_mood] }),
           el('p', { class: 'summary', text: r.summary_line }),

@@ -68,6 +68,8 @@ class PlaceInfo(BaseModel):
     kind: str  # "gu" | "city" | "station"
     region: str
     label: str
+    template: str = "station_cross"
+    variant: int = 0
 
 
 class PlacesList(BaseModel):
@@ -85,7 +87,14 @@ async def get_places(response: Response) -> PlacesList:
             for r in all_regions()
         ],
         places=[
-            PlaceInfo(id=p.id, kind=p.kind, region=p.region, label=p.label)
+            PlaceInfo(
+                id=p.id,
+                kind=p.kind,
+                region=p.region,
+                label=p.label,
+                template=p.template,
+                variant=p.variant,
+            )
             for p in all_places()
         ],
     )
