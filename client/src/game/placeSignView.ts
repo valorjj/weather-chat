@@ -5,8 +5,8 @@ import { canvasMeasure, paintPlaceSign, waitForSignFont } from './placeSignDraw'
 
 /**
  * 맵의 place_sign 슬롯(ADR-086·087 / R7)에 장소 이름판을 거는 Phaser 쪽 얇은 껍데기.
- * 판은 슬롯의 아래 가운데에 붙고(구·시는 기둥 2개에 매단 파란 도로 표지판, ADR-103)(내용이 크면 위로 자란다), 깊이는 슬롯 아래 가장자리 y라서
- * 장식 그림처럼 판 뒤쪽 칸을 걷는 캐릭터는 가려진다(ADR-046). 장소 정보가 없으면 아무것도 그리지 않는다.
+ * 판은 슬롯(위쪽 외벽 앞, ADR-119)의 아래 가운데에 걸리고(내용이 크면 위로 자란다) 충돌이 없다. 깊이는 슬롯 아래 가장자리 y + 0.5:
+ * 같은 y에 놓이는 외벽 그림(depth 64)보다 앞, 그 아래 보도를 걷는 캐릭터·말풍선(발밑 y > 64)보다 뒤다(ADR-046). 장소 정보가 없으면 아무것도 그리지 않는다.
  */
 export class PlaceSignView {
   private img: Phaser.GameObjects.Image | null = null;
@@ -41,7 +41,7 @@ export class PlaceSignView {
     this.lastSize = { w: layout.w, h: layout.h };
     const x = this.slot.x + Math.floor((this.slot.w - layout.w) / 2);
     const y = this.slot.y + this.slot.h - layout.h;
-    this.img = this.scene.add.image(x, y, key).setOrigin(0, 0).setDepth(this.slot.y + this.slot.h);
+    this.img = this.scene.add.image(x, y, key).setOrigin(0, 0).setDepth(this.slot.y + this.slot.h + 0.5);
     if (layout.kind === 'area') {
       const lkey = `place_sign_lit_${mine}`;
       const lit = layoutPlaceSign(info, canvasMeasure, this.slot.h, true);
@@ -67,6 +67,11 @@ export class PlaceSignView {
   }
 
   get info(): PlaceSignInfo | null { return this.current; }
+
+  /** 지금 걸린 판이 덮는 사각형(월드 좌표). 판이 없으면 null — 밤 창문 불빛이 판 위로 번지지 않게 하는 데 쓴다 */
+  get rect(): Rect | null {
+    return this.img && this.lastSize ? { x: this.img.x, y: this.img.y, w: this.lastSize.w, h: this.lastSize.h } : null;
+  }
 
   private clear(): void {
     this.img?.destroy();

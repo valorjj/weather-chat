@@ -259,9 +259,8 @@ BOARD_TILE = (14, 5)
 STAND_TILES = [(4, 5), (7, 5), (10, 5), (18, 5), (21, 5), (24, 5)]
 PROP_STANDS = ["UMBRELLA", "MUFFLER", "GLOVES", "LIGHT_JACKET", "HEAVY_COAT", "MASK_OR_TISSUE"]
 BILLBOARD_RECT = (362, 2, 116, 36)
-PLACE_SIGN_RECT = (7 * 16, 64, 11 * 16, 80)
-PLACE_SIGN_BASE_TILES = [(9, 8), (15, 8)]
-SIGN_SLOT_TILES = (7, 4, 18, 9)  # 이름판 슬롯 칸 범위 [x0, y0, x1, y1)
+PLACE_SIGN_RECT = (152, 0, 176, 66)  # 위쪽 외벽 앞 가운데(ADR-119). station_cross(tools/gen_placeholder_assets.py)와 같아야 한다
+SIGN_SLOT_TILES = (9, 0, 21, 5)  # 이름판 슬롯 칸 범위 [x0, y0, x1, y1) (x 9.5~20.5열 → 바깥 칸으로 올림)
 
 
 def decor_images_for(variant):
@@ -296,8 +295,6 @@ def build_map(variant):
         for yy in range(ty + th - base, ty + th):
             for xx in range(tx, tx + tw):
                 collision[yy * W + xx] = COLLISION_GID
-    for tx, ty in PLACE_SIGN_BASE_TILES:
-        collision[ty * W + tx] = COLLISION_GID
 
     objects, nid = [], 1
 

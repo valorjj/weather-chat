@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LINE_STYLES, placeSignInfoOf, layoutPlaceSign, ellipsize, layoutAreaSign, layoutStationSign, roundedRuns, splitName, wrapWords, SIGN_W, POST_X, POST_W, NAME_PX, SMALL_PX,
+  LINE_STYLES, placeSignInfoOf, layoutPlaceSign, ellipsize, layoutAreaSign, layoutStationSign, roundedRuns, splitName, wrapWords, SIGN_W, NAME_PX, SMALL_PX,
   type DrawOp, type Measure, type PlaceSignInfo,
 } from './placeSign';
 
@@ -102,18 +102,18 @@ describe('역 이름판 레이아웃: 폭 단계와 줄바꿈 (ADR-086)', () => 
     expect(layoutStationSign(GANGNAM, measure).h).toBeLessThan(layoutStationSign(DDP, measure).h);
     expect(layoutStationSign(DDP, measure).h).toBeLessThanOrEqual(110);
   });
-  it('슬롯 높이(80)를 넘으면 띠 → 영문 순으로 뺀다. 최악(동대문역사문화공원)은 띠·영문 2줄을 모두 빼야 들어간다(글자가 12px 격자로 커져 T50 이후)', () => {
-    for (const info of [DDP, ISU, DMC, GANGNAM]) expect(layoutStationSign(info, measure, 80).h).toBeLessThanOrEqual(80);
-    const worst = layoutStationSign(DDP, measure, 80);
+  it('슬롯 높이(66) 넘으면 띠 → 영문 순으로 뺀다. 최악(동대문역사문화공원)은 띠·영문 2줄을 모두 빼야 들어간다(글자가 12px 격자로 커져 T50 이후)', () => {
+    for (const info of [DDP, ISU, DMC, GANGNAM]) expect(layoutStationSign(info, measure, 66).h).toBeLessThanOrEqual(66);
+    const worst = layoutStationSign(DDP, measure, 66);
     expect(texts(worst).filter((t) => t.px === NAME_PX).map((t) => t.text)).toEqual(['동대문역사', '문화공원']);
-    expect(texts(worst).some((t) => /Culture/.test(t.text))).toBe(false); // 12px 격자: 한글 2줄(48)+영문 2줄이 슬롯 80을 넘어 영문도 뺌
+    expect(texts(worst).some((t) => /Culture/.test(t.text))).toBe(false); // 12px 격자: 한글 2줄(48)+영문 2줄이 슬롯 66을 넘어 영문도 뺌
     expect(texts(worst).some((t) => t.text.includes('←'))).toBe(false); // 띠는 뺌
     const tall = layoutStationSign(DDP, measure, 60); // 더 좁으면 영문도 뺀다
     expect(texts(tall).some((t) => /Culture/.test(t.text))).toBe(false);
     expect(texts(tall).filter((t) => t.px === NAME_PX)).toHaveLength(2);
   });
   it('슬롯이 넉넉하면 띠까지 모두 보인다', () => {
-    expect(texts(layoutStationSign(GANGNAM, measure, 80)).some((t) => t.text.includes('→'))).toBe(true);
+    expect(texts(layoutStationSign(GANGNAM, measure, 66)).some((t) => t.text.includes('→'))).toBe(true);
   });
 });
 
@@ -167,23 +167,18 @@ describe('구·시 파란 도로 표지판 레이아웃 (ADR-103)', () => {
     expect(plates[1].fill).toBe('#1559b5');
     expect(texts(l).every((x) => ['#ffffff', '#d6e6ff'].includes(x.color))).toBe(true);
   });
-  it('기둥 2개가 판 아래로 나오고 맵 기둥 칸(9열·15열) 안에 있다', () => {
+  it('외벽에 걸린 판: 기둥 없이 판 면만 슬롯 높이(66) 안에 들어간다', () => {
     const l = layoutAreaSign(REGIONS[0][0], measure);
-    const slotX = 112 + Math.floor((176 - SIGN_W) / 2);
-    for (const px of POST_X) {
-      const wx = slotX + px;
-      expect(Math.floor(wx / 16)).toBe(Math.floor((wx + POST_W - 1) / 16)); // 한 칸 안
-      expect([9, 15]).toContain(Math.floor(wx / 16));
-    }
+    expect(SIGN_W).toBeLessThanOrEqual(176); // 슬롯 폭
     const bottom = Math.max(...l.ops.map((o) => (o.op === 'text' ? o.y + o.px : o.y + o.h)));
     expect(bottom).toBe(l.h);
-    expect(l.h).toBeLessThanOrEqual(80); // 슬롯 높이
+    expect(l.h).toBeLessThanOrEqual(66); // 슬롯 높이
   });
-  it('밤 반사(lit)는 기둥 없이 더 밝은 면만', () => {
+  it('밤 반사(lit)는 더 밝은 면만', () => {
     const day = layoutAreaSign(REGIONS[0][0], measure);
     const lit = layoutAreaSign(REGIONS[0][0], measure, true);
     expect(lit.h).toBe(day.h);
-    expect(lit.ops.length).toBeLessThan(day.ops.length);
+    expect(lit.ops.length).toBeLessThanOrEqual(day.ops.length);
     const f = (l: typeof day) => parseInt((l.ops.filter((o) => o.op === 'plate')[1] as Extract<DrawOp, { op: 'plate' }>).fill.slice(1), 16);
     expect(f(lit)).toBeGreaterThan(f(day));
   });
@@ -214,14 +209,14 @@ describe('placeSignInfoOf: 장소 목록 → 이름판 데이터', () => {
       sign: { type: 'station', name: '역삼', roman: 'Yeoksam', lines: [{ id: '3', label: '3' }, { id: '2', label: '2' }], main_line: '2', number: '221', prev: '강남', next: '선릉' },
     }, regions);
     expect(info).toMatchObject({ type: 'station', text: '역삼', en: 'Yeoksam', lines: ['2', '3'], prev: '강남', next: '선릉' });
-    const l = layoutPlaceSign(info, measure, 80); // 예전엔 노선 객체 때문에 여기서 던져 이전 판이 남았다
+    const l = layoutPlaceSign(info, measure, 66); // 예전엔 노선 객체 때문에 여기서 던져 이전 판이 남았다
     expect(l.kind).toBe('station');
     expect(texts(l).some((x) => x.text === '역삼')).toBe(true);
   });
   it('구·시 sign(text·en)은 파란 표지판 데이터, 구↔역 어느 쪽 순서로 바꿔도 장소 값만 따른다', () => {
     const gu = { id: 'gu-seodaemun', kind: 'gu', region: 'SEOUL_SEODAEMUN', label: '서대문구', sign: { type: 'gu', text: '서대문구', en: 'Seodaemun-gu' } };
     const stn = { id: 'stn-x', kind: 'station', region: 'SEOUL_SEODAEMUN', label: '신촌', sign: { type: 'station', name: '신촌', roman: 'Sinchon', lines: [{ id: '2', label: '2' }], main_line: '2' } };
-    const seq = [gu, stn, gu].map((p) => layoutPlaceSign(placeSignInfoOf(p, regions), measure, 80).kind);
+    const seq = [gu, stn, gu].map((p) => layoutPlaceSign(placeSignInfoOf(p, regions), measure, 66).kind);
     expect(seq).toEqual(['area', 'station', 'area']);
   });
   it('장소 정보가 없으면 강남구 기본', () => expect(placeSignInfoOf(null, regions)).toMatchObject({ type: 'gu', text: '강남구', livingArea: 'se' }));

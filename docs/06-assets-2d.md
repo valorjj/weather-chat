@@ -61,3 +61,8 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
    - 픽셀 외곽선이 뭉개지지 않도록 캔버스 렌더링 시 `imageSmoothingEnabled = false` 적용
 
 - **밤 불빛 (ADR-101, 코드, 에셋 없음):** 새 이미지 파일 없이 `todFx.ts`가 런타임에 만든다 — 버스·택시 창문 불빛은 기존 그림의 유리색(회청색)을 찾아 따뜻한 색으로 칠한 오버레이, 전조등·미등·가로등·신호등 번짐은 4단 동심원 빛 텍스처(`tod_glow`, ADD 블렌드). 차량별 전조등·미등 좌표는 `game/vehicleLights.ts`의 `VEHICLE_LIGHTS`(원본 오른쪽 보기 기준). 새 차량 그림을 `decor/`에 추가하면 이 표에도 넣는다.
+
+## (2026-12-10) T52 현대형 가로등·맵 비우기 (ADR-119)
+- **가로등 `streetlight.png`(16x32, 코드 생성):** `tools/build_streetlight.py`(Pillow, 결정적)가 `tools/third_party/pixellab_city/streetlight.png`를 만들고 `build_pixellab_tiles.py`가 decor로 복사한다. 가는 회색·남색 2px 기둥, 오른쪽으로 꺾인 팔, 납작한 LED 헤드(흰빛 바 `(10..13, 5)`). 크기·밑동(맨 아래 줄 쪽 충돌 1칸)은 옛 그림과 같고 밤 번짐 위치만 `todFx.ts STREETLIGHT_HEAD`를 (11,6)으로 옮김. 에셋 키는 `streetlight` 하나라 station_cross·alley_market·riverside_park가 모두 같은 그림을 쓴다.
+- **station_cross 비우기:** 위쪽 가로수 4·아래 보도 화분·거치대·자판기 제거, 아래 보도는 신호등만.
+- **이름판 슬롯:** 세 템플릿 `place_sign` = 152,0,176,66(외벽에 걸림, 충돌 없음).

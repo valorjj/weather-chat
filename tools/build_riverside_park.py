@@ -305,7 +305,7 @@ LAYOUTS = {
     "base": TOP_LAMPS + MID + [
         ("park_tree_a", 0, 7, TREE), ("park_pine", 2, 8, TREE), ("park_flowerbed_pink", 5, 8, None),
         ("park_flowerbed_violet", 18, 8, None), ("trash_bin", 21, 8, None), ("park_pine", 23, 8, TREE), ("park_tree_b", 27, 7, TREE),
-        ("park_pampas", 19, 5, (0,)), ("park_pampas", 22, 5, (0,)),
+        ("park_pampas", 22, 5, (0,)), ("park_pampas", 26, 5, (0,)),
         ("park_tree_a", 0, 16, TREE), ("park_gym_walker", 3, 16, None), ("park_gym_bars", 7, 16, None),
         ("park_flowerbed_red", 3, 13, None), ("park_pampas", 9, 13, (0,)), ("park_hedge", 1, 17, None), ("bench", 12, 15, None),
         ("park_pine", 18, 16, TREE), ("park_pavilion", 21, 16, None), ("park_flowerbed_pink", 23, 17, None),
@@ -315,7 +315,7 @@ LAYOUTS = {
     "swap": TOP_LAMPS + MID + [
         ("park_tree_b", 0, 7, TREE), ("park_pine", 2, 8, TREE), ("park_flowerbed_violet", 5, 8, None),
         ("park_flowerbed_red", 18, 8, None), ("trash_bin", 21, 8, None), ("park_pine", 23, 8, TREE), ("park_tree_a", 27, 7, TREE),
-        ("park_pampas", 19, 5, (0,)), ("park_pampas", 22, 5, (0,)),
+        ("park_pampas", 22, 5, (0,)), ("park_pampas", 26, 5, (0,)),
         ("park_tree_b", 0, 16, TREE), ("park_pavilion", 3, 16, None), ("park_pine", 8, 16, TREE),
         ("park_flowerbed_pink", 3, 13, None), ("park_hedge", 1, 17, None), ("bench", 12, 15, None),
         ("park_gym_walker", 21, 16, None), ("park_gym_bars", 25, 16, None), ("park_pine", 18, 16, TREE),
@@ -325,7 +325,7 @@ LAYOUTS = {
     "garden": TOP_LAMPS + MID + [
         ("park_tree_a", 0, 7, TREE), ("park_hedge", 3, 8, None), ("park_flowerbed_red", 5, 8, None),
         ("park_flowerbed_pink", 18, 8, None), ("park_flowerbed_violet", 20, 8, None), ("park_pine", 23, 8, TREE), ("park_tree_b", 27, 7, TREE),
-        ("park_pampas", 19, 5, (0,)), ("park_pampas", 22, 5, (0,)), ("park_pampas", 5, 5, (0,)),
+        ("park_pampas", 22, 5, (0,)), ("park_pampas", 26, 5, (0,)), ("park_pampas", 5, 5, (0,)),
         ("park_tree_b", 0, 16, TREE), ("park_gym_bars", 4, 16, None), ("park_flowerbed_pink", 4, 13, None), ("park_flowerbed_violet", 7, 13, None),
         ("park_hedge", 1, 17, None), ("bench", 12, 15, None),
         ("park_pavilion", 22, 16, None), ("park_pine", 19, 16, TREE), ("park_tree_a", 27, 16, TREE),
@@ -344,9 +344,8 @@ BOARD_TILE = (14, 5)
 STAND_TILES = [(4, 5), (7, 5), (10, 5), (18, 5), (21, 5), (24, 5)]
 PROP_STANDS = ["UMBRELLA", "MUFFLER", "GLOVES", "LIGHT_JACKET", "HEAVY_COAT", "MASK_OR_TISSUE"]
 BILLBOARD_RECT = (362, 2, 116, 36)
-PLACE_SIGN_RECT = (7 * 16, 64, 11 * 16, 80)
-PLACE_SIGN_BASE_TILES = [(9, 8), (15, 8)]
-SIGN_SLOT_TILES = (7, 4, 18, 9)  # 이름판 슬롯 칸 범위 [x0, y0, x1, y1)
+PLACE_SIGN_RECT = (152, 0, 176, 66)  # 위쪽 외벽 앞 가운데(ADR-119). station_cross(tools/gen_placeholder_assets.py)와 같아야 한다
+SIGN_SLOT_TILES = (9, 0, 21, 5)  # 이름판 슬롯 칸 범위 [x0, y0, x1, y1) (x 9.5~20.5열 → 바깥 칸으로 올림)
 
 
 def placed(layout):
@@ -455,8 +454,6 @@ def build_map(variant, used, cells):
     for _n, _tx, _ty, _w, _h, blocked in items:
         for bx, by in blocked:
             collision[by * W + bx] = COLLISION_GID
-    for tx, ty in PLACE_SIGN_BASE_TILES:
-        collision[ty * W + tx] = COLLISION_GID
 
     objects, nid = [], 1
 

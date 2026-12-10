@@ -171,10 +171,10 @@ export class PlazaScene extends Phaser.Scene {
     if (this.features.billboard) this.createBillboard(this.features.billboard);
     if (this.features.placeSign) {
       this.placeSignView = new PlaceSignView(this, this.features.placeSign);
-      void this.placeSignView.set((import.meta.env.DEV ? signDemoFromQuery(window.location.search) : null) ?? DEFAULT_PLACE_SIGN); // 장소 정보가 오면(place-changed) 그 장소 판으로
+      void this.placeSignView.set((import.meta.env.DEV ? signDemoFromQuery(window.location.search) : null) ?? DEFAULT_PLACE_SIGN).then(() => this.refreshNightBuilding()); // 장소 정보가 오면(place-changed) 그 장소 판으로
       this.events.on('place-changed', (p: PlaceInfo | null) => this.setPlaceSign(placeSignInfoOf(p, this.table.regions)));
       if ((import.meta.env.DEV && new URLSearchParams(window.location.search).has('signdemo'))) {
-        (window as unknown as Record<string, unknown>).__setSign = (key: string) => this.placeSignView?.set(SIGN_DEMOS[key] ?? null); // 최악 값 화면 확인용
+        (window as unknown as Record<string, unknown>).__setSign = (key: string) => this.placeSignView?.set(SIGN_DEMOS[key] ?? null).then(() => this.refreshNightBuilding()); // 최악 값 화면 확인용
         const css = document.createElement('style'); // 데모 캡처에서는 입장 창을 숨겨 광장이 보이게 한다(운영 동작 아님)
         css.textContent = '.backdrop{display:none!important}';
         document.head.appendChild(css);
@@ -293,7 +293,7 @@ export class PlazaScene extends Phaser.Scene {
   private refreshNightBuilding(): void {
     if (!this.tod) return;
     const row = this.decorImgs.find((i) => /^(street_row|alley_row|park_far)/.test(String(i.getData('decor'))));
-    this.tod.setBuilding(row ?? null, this.place?.id ?? '');
+    this.tod.setBuilding(row ?? null, this.place?.id ?? '', this.placeSignView?.rect ?? null);
   }
 
   private lightShown: SignalState | null = null;
@@ -423,7 +423,7 @@ export class PlazaScene extends Phaser.Scene {
 
   /** 입장한 장소의 이름판 데이터로 바꾼다(R7). null이면 판을 내린다. 장소 정보가 없는 옛 서버는 호출하지 않아 강남구 판이 그대로 남는다 */
   setPlaceSign(info: PlaceSignInfo | null): void {
-    void this.placeSignView?.set(info);
+    void this.placeSignView?.set(info).then(() => this.refreshNightBuilding()); // 판이 바뀌면 가려지는 창도 달라진다
   }
 
   private openJoinModal(prefill: string): JoinModal {

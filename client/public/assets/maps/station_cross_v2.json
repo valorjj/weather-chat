@@ -781,8 +781,6 @@
     0,
     3,
     0,
-    3,
-    3,
     0,
     0,
     0,
@@ -797,13 +795,15 @@
     0,
     0,
     0,
-    3,
-    3,
+    0,
+    0,
+    0,
     0,
     0,
     0,
     0,
     0,
+    0,
     3,
     0,
     3,
@@ -876,13 +876,12 @@
     0,
     0,
     0,
-    3,
     0,
     0,
     0,
     0,
     0,
-    3,
+    0,
     0,
     0,
     0,
@@ -896,6 +895,7 @@
     0,
     0,
     0,
+    0,
     3,
     3,
     0,
@@ -1143,8 +1143,6 @@
     0,
     0,
     0,
-    3,
-    3,
     0,
     0,
     0,
@@ -1156,20 +1154,22 @@
     0,
     0,
     0,
-    3,
-    3,
-    3,
-    3,
+    0,
+    0,
+    0,
+    0,
     0,
     0,
     0,
     0,
     0,
     0,
+    0,
+    0,
     3,
     3,
     0,
-    3,
+    0,
     0,
     0,
     0,
@@ -1191,10 +1191,10 @@
     0,
     0,
     0,
-    3,
     0,
     0,
-    3,
+    0,
+    0,
     0,
     3,
     3,
@@ -1472,28 +1472,6 @@
     },
     {
      "id": 22,
-     "name": "planter_tree",
-     "type": "decor_image",
-     "x": 32,
-     "y": 272,
-     "width": 16,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 23,
-     "name": "planter_tree",
-     "type": "decor_image",
-     "x": 432,
-     "y": 272,
-     "width": 16,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 24,
      "name": "bench",
      "type": "decor_image",
      "x": 128,
@@ -1504,7 +1482,7 @@
      "visible": true
     },
     {
-     "id": 25,
+     "id": 23,
      "name": "bench",
      "type": "decor_image",
      "x": 224,
@@ -1515,7 +1493,7 @@
      "visible": true
     },
     {
-     "id": 26,
+     "id": 24,
      "name": "bus_stop",
      "type": "decor_image",
      "x": 320,
@@ -1526,7 +1504,7 @@
      "visible": true
     },
     {
-     "id": 27,
+     "id": 25,
      "name": "trash_bin",
      "type": "decor_image",
      "x": 416,
@@ -1537,11 +1515,33 @@
      "visible": true
     },
     {
-     "id": 28,
+     "id": 26,
      "name": "traffic_light",
      "type": "decor_image",
      "x": 192,
      "y": 160,
+     "width": 16,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 27,
+     "name": "traffic_light",
+     "type": "decor_image",
+     "x": 272,
+     "y": 160,
+     "width": 16,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 28,
+     "name": "traffic_light",
+     "type": "decor_image",
+     "x": 192,
+     "y": 272,
      "width": 16,
      "height": 32,
      "rotation": 0,
@@ -1552,7 +1552,7 @@
      "name": "traffic_light",
      "type": "decor_image",
      "x": 272,
-     "y": 160,
+     "y": 272,
      "width": 16,
      "height": 32,
      "rotation": 0,
@@ -1560,61 +1560,6 @@
     },
     {
      "id": 30,
-     "name": "traffic_light",
-     "type": "decor_image",
-     "x": 192,
-     "y": 272,
-     "width": 16,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 31,
-     "name": "traffic_light",
-     "type": "decor_image",
-     "x": 272,
-     "y": 272,
-     "width": 16,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 32,
-     "name": "street_tree",
-     "type": "decor_image",
-     "x": 64,
-     "y": 64,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 33,
-     "name": "street_tree",
-     "type": "decor_image",
-     "x": 320,
-     "y": 64,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 34,
-     "name": "bike_rack",
-     "type": "decor_image",
-     "x": 96,
-     "y": 272,
-     "width": 32,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 35,
      "name": "vending",
      "type": "decor_image",
      "x": 448,
@@ -1625,18 +1570,7 @@
      "visible": true
     },
     {
-     "id": 36,
-     "name": "vending",
-     "type": "decor_image",
-     "x": 384,
-     "y": 272,
-     "width": 16,
-     "height": 32,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 37,
+     "id": 31,
      "name": "postbox",
      "type": "decor_image",
      "x": 448,
@@ -1647,7 +1581,7 @@
      "visible": true
     },
     {
-     "id": 38,
+     "id": 32,
      "name": "taxi_sign",
      "type": "decor_image",
      "x": 16,
@@ -1658,7 +1592,7 @@
      "visible": true
     },
     {
-     "id": 39,
+     "id": 33,
      "name": "taxi",
      "type": "decor_image",
      "x": 32,
@@ -1669,7 +1603,7 @@
      "visible": true
     },
     {
-     "id": 40,
+     "id": 34,
      "name": "taxi",
      "type": "decor_image",
      "x": 64,
@@ -1680,18 +1614,7 @@
      "visible": true
     },
     {
-     "id": 41,
-     "name": "bench",
-     "type": "decor_image",
-     "x": 304,
-     "y": 272,
-     "width": 64,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 42,
+     "id": 35,
      "name": "vending",
      "type": "decor_image",
      "x": 448,
@@ -1702,7 +1625,7 @@
      "visible": true
     },
     {
-     "id": 43,
+     "id": 36,
      "name": "billboard",
      "type": "billboard",
      "x": 362,
@@ -1713,7 +1636,7 @@
      "visible": true
     },
     {
-     "id": 44,
+     "id": 37,
      "name": "bus_lane_1",
      "type": "bus_lane",
      "x": 0,
@@ -1751,7 +1674,7 @@
      ]
     },
     {
-     "id": 45,
+     "id": 38,
      "name": "bus_lane_2",
      "type": "bus_lane",
      "x": 0,
@@ -1784,7 +1707,7 @@
      ]
     },
     {
-     "id": 46,
+     "id": 39,
      "name": "crosswalk",
      "type": "crosswalk",
      "x": 208,
@@ -1795,7 +1718,7 @@
      "visible": true
     },
     {
-     "id": 47,
+     "id": 40,
      "name": "taxi_bay",
      "type": "taxi_bay",
      "x": 32,
@@ -1813,13 +1736,13 @@
      ]
     },
     {
-     "id": 48,
+     "id": 41,
      "name": "place_sign",
      "type": "place_sign",
-     "x": 112,
-     "y": 64,
+     "x": 152,
+     "y": 0,
      "width": 176,
-     "height": 80,
+     "height": 66,
      "rotation": 0,
      "visible": true
     }
@@ -2440,7 +2363,7 @@
   }
  ],
  "nextlayerid": 5,
- "nextobjectid": 49,
+ "nextobjectid": 42,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

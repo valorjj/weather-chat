@@ -14,7 +14,10 @@ describe('parseMapFeatures: 강남 맵은 코드에 박혀 있던 옛 값과 같
       { y: 15 * 16 - 12, dir: 1, speed: 30, gapMs: [12000, 20000] },
     ]);
   });
-  it('place_sign 슬롯: 가로 11칸(176) 세로 80, 외벽 아래(y64)~벤치 위(y144)', () => expect(f.placeSign).toEqual({ x: 112, y: 64, w: 176, h: 80 }));
+  it('place_sign 슬롯: 위쪽 외벽 앞 가운데 (152,0) 176x66 (ADR-119), 전광판(362,2)과 겹치지 않는다', () => {
+    expect(f.placeSign).toEqual({ x: 152, y: 0, w: 176, h: 66 });
+    expect(f.placeSign!.x + f.placeSign!.w).toBeLessThanOrEqual(f.billboard!.x);
+  });
   it('crosswalk 13~16열·12~16행', () => expect(f.crosswalk).toEqual({ x: 13 * 16, y: 12 * 16, w: 4 * 16, h: 5 * 16 }));
   it('taxi bay 2~5열·9~11행, 정면 택시는 12행 윗변에서 차선에 든다', () => {
     expect(f.taxiBay).toEqual({ x: 2 * 16, y: 9 * 16, w: 4 * 16, h: 3 * 16, laneFrontY: 12 * 16 });
@@ -27,16 +30,16 @@ describe('parseMapFeatures: 강남 맵은 코드에 박혀 있던 옛 값과 같
 
 describe('place_sign 슬롯은 기존 장식(decor_image)을 가리지 않는다 (R7)', () => {
   const slot = parseMapFeatures(objs).placeSign!;
-  it('발밑 띠(바닥, depth 2)를 뺀 모든 decor_image와 겹치지 않는다', () => {
-    const hit = objs.filter((o) => o.type === 'decor_image' && o.name !== 'foot_strip').filter((o) => {
+  it('외벽 줄·발밑 띠(바닥)를 뺀 모든 decor_image와 겹치지 않는다', () => {
+    const hit = objs.filter((o) => o.type === 'decor_image' && o.name !== 'foot_strip' && o.name !== 'street_row').filter((o) => {
       const x = o.x ?? 0, y = o.y ?? 0, w = o.width ?? 0, h = o.height ?? 0;
       return x < slot.x + slot.w && x + w > slot.x && y < slot.y + slot.h && y + h > slot.y;
     });
     expect(hit.map((o) => `${o.name}@${o.x},${o.y}`)).toEqual([]);
   });
-  it('슬롯 아래 가장자리 y는 벤치 윗변(144), 윗변은 외벽 아래(64)', () => {
-    expect(slot.y).toBe(64);
-    expect(slot.y + slot.h).toBe(144);
+  it('슬롯은 외벽(0~64) 앞 맨 위~발밑 띠 2px(y66): 걷는 보도 칸(8행 이하)을 덮지 않는다', () => {
+    expect(slot.y).toBe(0);
+    expect(slot.y + slot.h).toBe(66);
   });
 });
 

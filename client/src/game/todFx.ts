@@ -27,7 +27,7 @@ const SIGNAL_GLOW: Record<SignalState, number> = { green: 0x4dff8a, yellow: 0xff
 /** 신호등 그림(16x32) 안 램프 중심: 빨강·노랑·초록 */
 const SIGNAL_LAMP: Record<SignalState, { x: number; y: number }> = { red: { x: 3, y: 6 }, yellow: { x: 8, y: 6 }, green: { x: 12, y: 6 } };
 /** 가로등 그림(16x32) 안 등 머리 중심 */
-const STREETLIGHT_HEAD = { x: 8, y: 8 };
+const STREETLIGHT_HEAD = { x: 11, y: 6 };
 
 interface VehicleEntry {
   overlay: Phaser.GameObjects.Image;
@@ -47,7 +47,7 @@ export class TodFx {
   private paneTex = new Map<string, string | null>();
   /** 빌딩 줄 창문 불빛(ADR-101 ④): 그림별 창 목록 캐시(텍스처 로드 뒤 한 번), 현재 오버레이 */
   private windowCache = new Map<string, WindowRect[] | null>();
-  private building: { src: Phaser.GameObjects.Image; texKey: string; seed: string; overlay: Phaser.GameObjects.Image; litCount: number } | null = null;
+  private building: { src: Phaser.GameObjects.Image; texKey: string; seed: string; mask: string; overlay: Phaser.GameObjects.Image; litCount: number } | null = null;
   private buildingSeq = 0;
 
   constructor(private scene: Phaser.Scene, private coord: () => Coord) {
@@ -151,15 +151,22 @@ export class TodFx {
 
   /** 빌딩 줄 그림(street_row*)에 밤 창문 불빛을 붙인다. 같은 그림·같은 장소면 그대로 두고, 바뀌면 새로 만든다. null이면 뗀다.
    * 어떤 창이 켜질지는 장소 id(seed)와 창 위치로 정해진다(같은 방 = 같은 모습). 켜진 창 수를 돌려준다(확인용) */
-  setBuilding(img: Phaser.GameObjects.Image | null, seed: string): number {
+  setBuilding(img: Phaser.GameObjects.Image | null, seed: string, mask: { x: number; y: number; w: number; h: number } | null = null): number {
     if (!img || !img.active) { this.dropBuilding(); return 0; }
     const texKey = img.texture.key;
     const b = this.building;
-    if (b && b.src === img && b.texKey === texKey && b.seed === seed) return b.litCount;
+    const maskKey = mask ? `${mask.x},${mask.y},${mask.w},${mask.h}` : '';
+    if (b && b.src === img && b.texKey === texKey && b.seed === seed && b.mask === maskKey) return b.litCount;
     this.dropBuilding();
     const rects = this.windowsFor(texKey);
     if (!rects || rects.length === 0) return 0;
-    const lit = pickLit(rects, seed);
+    // 이름판(ADR-119)이 가리는 창은 켜지 않는다: 판 위로 창 불빛이 번지지 않게. 그림 좌표로 바꿔 겹치는 창을 끈다
+    const lit = pickLit(rects, seed).map((on, i) => {
+      if (!on || !mask) return on;
+      const r = rects[i];
+      const mx0 = mask.x - img.x, my0 = mask.y - img.y;
+      return !(r.x0 < mx0 + mask.w && r.x1 + 1 > mx0 && r.y0 < my0 + mask.h && r.y1 + 1 > my0);
+    });
     const w = img.width, h = img.height;
     const out = new Uint8ClampedArray(w * h * 4);
     for (const p of litPixels(rects, lit, w)) {
@@ -174,7 +181,7 @@ export class TodFx {
     tex.refresh();
     const overlay = this.scene.add.image(img.x, img.y, name).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(LIGHT_DEPTH).setVisible(false);
     const litCount = lit.filter(Boolean).length;
-    this.building = { src: img, texKey, seed, overlay, litCount };
+    this.building = { src: img, texKey, seed, mask: maskKey, overlay, litCount };
     return litCount;
   }
 

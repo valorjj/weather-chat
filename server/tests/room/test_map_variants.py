@@ -119,3 +119,25 @@ def test_custom_map_path_is_used_for_every_variant(tmp_path):
     p.write_text(SETTINGS.MAP_PATH.read_text(encoding="utf-8"), encoding="utf-8")
     s = Settings(_env_file=None, MAP_PATH=p)
     assert template_map_path(DEFAULT_TEMPLATE, 3, s) == p
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_lower_sidewalk_only_traffic_lights_and_no_street_trees_on_top(variant):
+    """ADR-119: 횡단보도 아래 보도(17행~)는 신호등만, 가로수는 grove 변형 오른쪽 끝 1그루뿐."""
+    decor = [o for o in _objects(_raw(variant)) if o["type"] == "decor_image"]
+    lower = {o["name"] for o in decor if o["y"] >= 17 * 16}
+    assert lower == {"traffic_light"}
+    trees = [(o["x"], o["y"]) for o in decor if o["name"] == "street_tree"]
+    assert trees in ([], [(26 * 16, 6 * 16)])
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_place_sign_on_top_wall_and_old_spot_walkable(variant):
+    """ADR-119: 이름판 슬롯은 위쪽 외벽 앞 가운데(전광판과 안 겹침), 옛 기둥 칸은 걸을 수 있다."""
+    m = load_tilemap(template_map_path(DEFAULT_TEMPLATE, variant, SETTINGS))
+    slot = next(o for o in _objects(_raw(variant)) if o["type"] == SLOT_NAME)
+    assert (slot["x"], slot["y"], slot["width"], slot["height"]) == (152, 0, 176, 66)
+    bb = next(o for o in _objects(_raw(variant)) if o["type"] == "billboard")
+    assert slot["x"] + slot["width"] <= bb["x"]
+    assert m.is_walkable(9, 8) and m.is_walkable(15, 8)
+    assert all(m.is_walkable(x, 4) for x in range(9, 21))
