@@ -1,0 +1,46 @@
+{
+ "calls": [
+  {
+   "name": "train_side",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "side view of a modern subway train car stopped at a platform seen straight from the side: light grey white body, a thick bright magenta horizontal stripe along the lower body, two closed sliding doors with small windows, a row of dark blue passenger windows between the doors, dark roof edge and dark undercarriage, cropped at both ends, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view seen straight on, no background, no people, no text, no letters, no real brand names or logos",
+    "image_size": {
+     "width": 96,
+     "height": 48
+    },
+    "seed": 1701,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_red2.png (96x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 907.0,
+   "balance_after": 902.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  },
+  {
+   "name": "train_side",
+   "try": 2,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "side view of a modern subway train car stopped at a platform seen straight from the side: light grey white body, a thick bright magenta horizontal stripe along the lower body, two closed sliding doors with small windows, a row of dark blue passenger windows between the doors, dark roof edge and dark undercarriage, cropped at both ends, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, front view seen straight on, no background, no people, no text, no letters, no real brand names or logos",
+    "image_size": {
+     "width": 96,
+     "height": 48
+    },
+    "seed": 1702,
+    "no_background": true,
+    "style_image": "tools/third_party/pixellab_city/bus_red2.png (96x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 902.0,
+   "balance_after": 897.0,
+   "balance_diff_mixed": 5.0,
+   "cost": 5
+  }
+ ]
+}

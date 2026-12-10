@@ -1,0 +1,215 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>R17 승강장 역명판 후보 렌더러</title>
+<style>@font-face{font-family:Galmuri11;src:url('/fonts/Galmuri11.woff2')}body{background:#222;color:#ddd;font:12px monospace}</style>
+<body><pre id="log">렌더링 중…</pre>
+<script src="_stations_data.js"></script>
+<script>
+/* R17 후보: 승강장 역명판(ADR-120, ADR-119 ⑤). client/src/game/placeSignDraw.ts 의 갈무리 12px 규칙(알파 이진화·정수 기준선)을 그대로 흉내 낸다.
+   클라이언트 코드는 건드리지 않는 후보 실험이다. tools/build_subway_platform_signs.py 가 이 페이지를 서빙하고 PNG를 받아 저장한다. */
+const FAMILY = 'Galmuri11';
+const fontOf = (px) => `${px}px ${FAMILY}, 'Apple SD Gothic Neo', sans-serif`;
+const LINE_STYLES = {
+  '1': ['1', '#0052A4'], '2': ['2', '#00A84D'], '3': ['3', '#EF7C1C'], '4': ['4', '#00A5DE'], '5': ['5', '#996CAC'], '6': ['6', '#CD7C2F'],
+  '7': ['7', '#747F00'], '8': ['8', '#E6186C'], '9': ['9', '#BDB092'], '신분당': ['신', '#D4003B'], '수인분당': ['수', '#F5A200'],
+  '경의중앙': ['경', '#77C4A3'], '공항철도': ['공', '#0090D2'], '경춘': ['춘', '#0C8E72'], '경강': ['강', '#003DA5'], '서해': ['서', '#81A914'],
+  '신림': ['림', '#6789CA'], '우이신설': ['우', '#B0CE18'], '의정부': ['의', '#FDA600'], '용인에버라인': ['용', '#509F22'], '김포골드': ['김', '#A17800'],
+  '인천1': ['인', '#7CA8D5'], 'GTX-A': ['A', '#9A6292'],
+};
+const INK = '#2a2f3a', SUB = '#5a6272', FILL = '#fbfbf8';
+const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const luma = (h) => { const [r, g, b] = hexRgb(h); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+const shadeHex = (h, k) => '#' + hexRgb(h).map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+const style = (id) => LINE_STYLES[id] ?? [(id || '?').slice(0, 1), '#7a8190'];
+
+const mctx = document.createElement('canvas').getContext('2d');
+const measure = (t, px) => { mctx.font = fontOf(px); return Math.ceil(mctx.measureText(t).width); };
+
+/* ---- 그리기 프리미티브 (placeSignDraw.ts와 같은 방식) ---- */
+function drawText(ctx, x, y, w, px, text, color) {
+  const asc = Math.round((px * 11) / 12);
+  const cw = Math.max(1, w + 2), ch = asc + 4;
+  const s = document.createElement('canvas'); s.width = cw; s.height = ch;
+  const c = s.getContext('2d', { willReadFrequently: true });
+  c.font = fontOf(px); c.textBaseline = 'alphabetic'; c.fillStyle = color; c.fillText(text, 0, asc);
+  const img = c.getImageData(0, 0, cw, ch), d = img.data, n = parseInt(color.slice(1), 16);
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] >= 128) { d[i] = (n >> 16) & 255; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255; d[i + 3] = 255; } else d[i + 3] = 0;
+  }
+  c.putImageData(img, 0, 0);
+  ctx.drawImage(s, x, y);
+}
+/* 모서리를 계단식으로 둥글게(반지름 r) 한 줄씩 칠하는 구간 목록 */
+function roundedRuns(w, h, r) {
+  const runs = [];
+  for (let y = 0; y < h; y++) {
+    const dy = y < r ? r - y - 0.5 : y >= h - r ? y - (h - r) + 0.5 : 0;
+    const inset = dy > 0 ? r - Math.round(Math.sqrt(Math.max(0, r * r - dy * dy))) : 0;
+    runs.push({ x: inset, y, w: w - 2 * inset, h: 1 });
+  }
+  return runs;
+}
+function rrect(ctx, x, y, w, h, r, color) {
+  ctx.fillStyle = color;
+  for (const t of roundedRuns(w, h, Math.min(r, Math.floor(Math.min(w, h) / 2)))) ctx.fillRect(x + t.x, y + t.y, t.w, t.h);
+}
+
+/* ---- 이름판 레이아웃 ---- */
+const PILL_W = 164, PILL_H = 50, BORDER = 3, PAD = 3, CIRCLE = 26, NAME_PX = 24, SM = 12, CHIP = 14;
+const STUB_W = 40, STUB_H = 42, STUB_UNDER = 8;
+function splitBalanced(text, mw, px) {
+  const ch = [...text]; let best = null, bw = 1e9;
+  for (let i = 1; i < ch.length; i++) { const a = ch.slice(0, i).join(''), b = ch.slice(i).join(''); const w = Math.max(mw(a, px), mw(b, px)); if (w <= bw) { bw = w; best = [a, b]; } }
+  return best;
+}
+function ellipsize(text, maxW, px) {
+  if (measure(text, px) <= maxW) return text;
+  if (px === SM && /\s/.test(text)) { // 영문: 단어 단위로 자르고 …(첫 단어가 안 들어가면 글자 단위)
+    const ws = text.split(/\s+/);
+    while (ws.length > 1 && measure(ws.join(' ') + '…', px) > maxW) ws.pop();
+    if (measure(ws.join(' ') + '…', px) <= maxW) return ws.join(' ') + '…';
+  }
+  const ch = [...text]; while (ch.length > 1 && measure(ch.join('') + '…', px) > maxW) ch.pop();
+  return ch.join('') + '…';
+}
+function stubText(name, side) {
+  // 3자 이하 한 줄, 4~6자 두 줄(균형), 그 이상은 5자 + … 로 줄인다. 한 줄 폭 한도 STUB_W-4
+  const lim = STUB_W - 4;
+  const ch = [...name];
+  if (measure(name, SM) <= lim) return { lines: [name], cut: false };
+  let t = name, cut = false;
+  if (ch.length > 6) { t = ch.slice(0, 5).join('') + '…'; cut = true; }
+  const two = splitBalanced(t, measure, SM);
+  return { lines: two && Math.max(measure(two[0], SM), measure(two[1], SM)) <= lim ? two : [ellipsize(t, lim, SM)], cut };
+}
+function layoutPlate(info, opt = {}) {
+  const compact = !!opt.compact;
+  const main = info.main_line, [mlabel, mcol] = style(main);
+  const others = info.lines.filter((l) => l !== main);
+  const numText = info.number || mlabel;
+  const tw = measure(numText, SM);
+  const cw = Math.max(CIRCLE, tw + 8);
+  const cols = others.length === 0 ? 0 : others.length <= 2 ? 1 : 2;
+  const chipsW = cols ? cols * CHIP + (cols - 1) * 2 + 4 : 0;
+  const innerL = BORDER + PAD + cw + 4;           // 알약 안쪽 왼쪽 기준
+  const innerR = PILL_W - BORDER - 4 - chipsW;   // 이름 영역 오른쪽 끝
+  const area = innerR - innerL;
+  let tier, lines, px;
+  if (measure(info.name, NAME_PX) <= area) { tier = 'T1'; lines = [info.name]; px = NAME_PX; }
+  else {
+    px = SM;
+    if (measure(info.name, SM) <= area) { tier = 'T2a'; lines = [info.name]; }
+    else { tier = 'T2b'; lines = splitBalanced(info.name, measure, SM); }
+  }
+  const lh = px === NAME_PX ? NAME_PX : 13;
+  let en = info.roman || '', enCut = false;
+  if (en && measure(en, SM) > area) { const e2 = ellipsize(en, area, SM); enCut = true; en = e2; }
+  const blockH = lines.length * lh + (en ? 2 + SM : 0);
+  const inner = PILL_H - 2 * BORDER;
+  const top = BORDER + Math.floor((inner - blockH) / 2) + 1; // 24px 글자 잉크가 줄 위로 1px 올라오므로 1px 내림
+  return { info, main, mcol, mlabel, numText, tw, cw, others, cols, chipsW, innerL, innerR, area, tier, lines, px, lh, en, enCut, top, blockH, compact };
+}
+function paintPlate(L) {
+  const x0 = L.compact ? 14 : STUB_W;
+  const W = PILL_W + 2 * x0;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = PILL_H;
+  const ctx = cv.getContext('2d');
+  const light = luma(L.mcol) > 0.62;
+  const onLine = light ? INK : '#ffffff';
+  const sy = Math.floor((PILL_H - STUB_H) / 2);
+  const stubs = [['prev', L.info.prev, 0], ['next', L.info.next, W - (x0 + STUB_UNDER)]];
+  for (const [side, nm, sx] of stubs) {
+    if (!nm) continue;
+    const w = x0 + STUB_UNDER;
+    rrect(ctx, sx, sy, w, STUB_H, 4, shadeHex(L.mcol, 0.62));
+    rrect(ctx, sx + (side === 'prev' ? 1 : 0), sy + 1, w - 1, STUB_H - 2, 3, L.mcol);
+    const arrow = side === 'prev' ? '←' : '→';
+    const aw = measure(arrow, SM);
+    const lim = STUB_W - 4;
+    if (L.compact) { drawText(ctx, sx + (side === 'prev' ? 1 : w - 1 - aw), sy + Math.floor((STUB_H - SM) / 2), aw, SM, arrow, onLine); continue; }
+    const st = stubText(nm, side);
+    drawText(ctx, side === 'prev' ? sx + 3 : sx + w - 3 - aw, sy + 2, aw, SM, arrow, onLine);
+    st.lines.forEach((t, i) => { const w2 = measure(t, SM); drawText(ctx, side === 'prev' ? sx + 3 : sx + w - 3 - w2, sy + 2 + SM + i * SM, w2, SM, t, onLine); });
+    L.stubCut = (L.stubCut || 0) + (st.cut ? 1 : 0);
+  }
+  // 알약: 바깥 1px 어두운 테두리 + 노선색 2px + 안쪽 흰 면
+  rrect(ctx, x0, 0, PILL_W, PILL_H, 14, shadeHex(L.mcol, 0.62));
+  rrect(ctx, x0 + 1, 1, PILL_W - 2, PILL_H - 2, 13, L.mcol);
+  rrect(ctx, x0 + BORDER, BORDER, PILL_W - 2 * BORDER, PILL_H - 2 * BORDER, 11, FILL);
+  // 번호 원(또는 긴 번호는 양끝이 둥근 알약)
+  const cx = x0 + BORDER + PAD, cy = Math.floor((PILL_H - CIRCLE) / 2);
+  rrect(ctx, cx, cy, L.cw, CIRCLE, 13, L.mcol);
+  drawText(ctx, cx + Math.floor((L.cw - L.tw) / 2), cy + Math.floor((CIRCLE - SM) / 2) + 1, L.tw, SM, L.numText, onLine);
+  // 이름·영문
+  const aL = x0 + L.innerL;
+  let y = L.top;
+  for (const t of L.lines) {
+    const w = measure(t, L.px);
+    drawText(ctx, aL + Math.floor((L.area - w) / 2), y, w, L.px, t, INK);
+    y += L.lh;
+  }
+  if (L.en) { y += 2; const w = measure(L.en, SM); drawText(ctx, aL + Math.floor((L.area - w) / 2), y, w, SM, L.en, SUB); }
+  // 환승 노선 칩
+  if (L.cols) {
+    const chipX = x0 + PILL_W - BORDER - 4 - (L.cols * CHIP + (L.cols - 1) * 2);
+    const rows = Math.ceil(L.others.length / L.cols);
+    const totalH = rows * CHIP + (rows - 1) * 2;
+    L.others.forEach((id, i) => {
+      const [lab, col] = style(id), lt = luma(col) > 0.62;
+      const px0 = chipX + (i % L.cols) * (CHIP + 2), py0 = Math.floor((PILL_H - totalH) / 2) + Math.floor(i / L.cols) * (CHIP + 2);
+      if (lt) { ctx.fillStyle = INK; ctx.fillRect(px0, py0, CHIP, CHIP); ctx.fillStyle = col; ctx.fillRect(px0 + 1, py0 + 1, CHIP - 2, CHIP - 2); }
+      else { ctx.fillStyle = col; ctx.fillRect(px0 + 1, py0, CHIP - 2, CHIP); ctx.fillRect(px0, py0 + 1, CHIP, CHIP - 2); }
+      drawText(ctx, px0 + 1, py0 + 1, SM, SM, lab, lt ? INK : '#ffffff');
+    });
+  }
+  return cv;
+}
+function pillarName(name) {
+  const ch = [...name].slice(0, 3);
+  const cv = document.createElement('canvas'); cv.width = 12; cv.height = 12 * ch.length;
+  const ctx = cv.getContext('2d');
+  ch.forEach((c, i) => drawText(ctx, 0, i * 12, 12, 12, c, '#ffffff'));
+  return cv;
+}
+
+const byName = (n) => STATIONS.find((s) => s.name === n);
+async function save(name, cv) {
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+  await fetch('/save?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+}
+async function saveText(name, text) { await fetch('/save?name=' + encodeURIComponent(name), { method: 'POST', body: text }); }
+
+(async () => {
+  try {
+    await Promise.all([document.fonts.load(`12px ${FAMILY}`, '가'), document.fonts.load(`24px ${FAMILY}`, '가')]);
+    const log = [];
+    const mk = async (fname, nm, opt) => { const L = layoutPlate(byName(nm), opt); const cv = paintPlate(L); await save(fname, cv); log.push(`${fname} ${cv.width}x${cv.height} ${L.tier} area=${L.area}`); return L; };
+    // 목업용 3노선 + 비교용 최악 값 시트
+    await mk('_ref_plate_역삼_2.png', '역삼');
+    await mk('_ref_plate_동작_4.png', '동작');
+    await mk('_ref_plate_신논현_9.png', '신논현');
+    const sheet = ['동대문역사문화공원', '서울지방병무청', '고속터미널', '4.19민주묘지', '디지털미디어시티', '가산디지털단지', '서울대벤처타운', '김포공항', '서울역'];
+    for (const nm of sheet) await mk('plates/' + nm + '.png', nm);
+    for (const nm of ['역삼', '동작']) await mk('plates/compact_' + nm + '.png', nm, { compact: true });
+    for (const nm of ['역삼', '동작', '신논현']) await save('_ref_pillar_name_' + nm + '.png', pillarName(nm));
+    // 307곳 통계
+    const st = { n: 0, T1: 0, T2a: 0, T2b: 0, enCut: 0, enMissing: 0, stubCut: 0, wideCircle: 0, minArea: 999, T2names: [], enCutNames: [], stubCutNames: [], areaNoChips: null, areaChips1: null, areaChips2: null };
+    for (const s of STATIONS) {
+      const L = layoutPlate(s); paintPlate(L);
+      st.n++; st[L.tier]++;
+      if (L.enCut) { st.enCut++; st.enCutNames.push(s.name + ':' + s.roman); }
+      if (!s.roman) st.enMissing++;
+      if (L.stubCut) { st.stubCut++; st.stubCutNames.push(s.name + '(' + s.prev + '/' + s.next + ')'); }
+      if (L.cw > CIRCLE) st.wideCircle++;
+      if (L.area < st.minArea) st.minArea = L.area;
+      if (L.tier !== 'T1') st.T2names.push(s.name + '[' + [...s.name].length + ',' + L.tier + ',chips' + L.others.length + ']');
+      if (L.cols === 0 && L.cw === CIRCLE) st.areaNoChips = L.area;
+      if (L.cols === 1 && L.cw === CIRCLE) st.areaChips1 = L.area;
+      if (L.cols === 2 && L.cw === CIRCLE) st.areaChips2 = L.area;
+    }
+    await saveText('_sign_stats.json', JSON.stringify(st, null, 1));
+    document.getElementById('log').textContent = log.join('\n') + '\n완료';
+    await fetch('/done', { method: 'POST', body: 'x' });
+  } catch (e) { document.getElementById('log').textContent = 'ERR ' + e + '\n' + (e.stack || ''); await fetch('/done', { method: 'POST', body: 'err' }); }
+})();
+</script>
