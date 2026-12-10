@@ -2,7 +2,10 @@
 
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
-| `tiles/plaza_tiles.png`, `decor/*.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09 생성한 도시 에셋: 보도블록↔차도 타일셋(Wang 16장), 빌딩 외벽 3동, 강남역 출구·가로등·벤치·버스 정류장·가로수 화분·쓰레기통(원본 `tools/third_party/pixellab_city/`)과 표지판(`tools/third_party/pixellab_plaza/`). 횡단보도·중앙선은 차도 타일 위에 코드로 그렸다(`tools/build_pixellab_tiles.py`, 이전 잔디 타일셋은 더 이상 쓰지 않음) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |
+| `tiles/plaza_tiles.png`, `decor/*.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09~10 생성한 도시 에셋: 보도블록↔차도 타일셋(Wang 16장), 거리 외벽·스카이라인(이어 붙인 `street_row`·`foot_strip`과 맵 변형 `street_row_v1~5`·`foot_strip_v1~5`는 같은 생성물을 `tools/map_variants.py` 조합표로 결정적으로 합성), 가로등·벤치·버스 정류장·가로수 화분·쓰레기통·자판기·우체통·자전거 거치대·택시·시내버스(파랑·초록)·2층 빨간 광역버스 `bus_red2`(원본 `tools/third_party/pixellab_city/`)와 표지판(`tools/third_party/pixellab_plaza/`). 횡단보도·중앙선은 차도 타일 위에 코드로 그렸다(`tools/build_pixellab_tiles.py`, 이전 잔디 타일셋은 더 이상 쓰지 않음) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |
+| `decor/traffic_light{,_y,_r}.png` | 외부 에셋 없음 — 도심형 가로 신호등 초록·노랑·빨강 3상태를 코드로 그림(`tools/build_traffic_light.py`, ADR-102) | 프로젝트 자체 제작 |
+| `wardrobe/**/*.png` | [PixelLab](https://www.pixellab.ai) `edit-animation-v2`로 2026-12-10 기존 PixelLab 캐릭터 프레임의 옷만 바꾼 결과에서 달라진 픽셀만 떼어 만든 꾸미기 옷 레이어(롱패딩·트레이닝 바지·비니·서류가방; 원본 응답·요청 파라미터 `tools/third_party/pixellab_wardrobe/`, 변환 `tools/build_wardrobe_pixellab.py`). 같은 PixelLab 계정(Tier 1 구독 = 프로젝트 소유자 계정) | 약관 근거는 아래 캐릭터 항목과 같음 |
+| `maps/*.json` | 프로젝트 자체 제작 — `tools/gen_placeholder_assets.py`가 만든 Tiled 맵(`gangnam_plaza.json`, `station_cross_v1~5.json`) | 프로젝트 자체 제작 |
 | `fonts/Galmuri11.woff2` | [갈무리 Galmuri v2.40.4](https://github.com/quiple/galmuri) (Lee Minseo) | SIL OFL 1.1 — 전문 `fonts/OFL.txt` |
 
 광장 타일은 ADR-042부터 Kenney Tiny Town을 쓰지 않는다(원본 폴더 `tools/third_party/kenney_tiny_town/`와 CC0 전문은 보관).
@@ -15,3 +18,8 @@
 - **앉은 자세 `characters/{m,f}_{0..7}_sit.png` (ADR-048):** 같은 PixelLab 계정에서 2026-12-09에 `animate-character`로 만든 남·여 앉는 동작의 마지막 프레임 1장씩(원본 `tools/third_party/pixellab_sit/`, Tier 1 구독 계정 = 프로젝트 소유자 계정)을 `build_character_pixellab.py`가 잘라 8색으로 재채색한 것이다. 약관 근거는 아래와 같다.
 - **근거(PixelLab 이용약관, https://www.pixellab.ai/termsofservice, 최종 수정 2026-10-30 판):** 사용자가 생성물의 소유권을 가지며(§1.3, §3.3), 상업·비상업 용도로 제한 없이 사용·수정·배포할 수 있다(§1.3, §3.3). 출처 표기 의무는 없다. 약관은 무료 체험/유료 구독자를 구분하지 않는다. 제한: 생성물로 다른 AI 모델을 학습시키는 것 금지(§1.2, §3.3), 프로그램 호출은 공식 API로만(§2.2).
 - **확인하지 못한 점:** §4.1이 Open RAIL-M 라이선스를 인용한다(전문 미확인). 요금제 페이지에 무료 체험 생성물의 별도 조건이 있는지는 확인하지 않았다. 약관 본문상 무료 체험이라고 공개 이용이 막히지는 않는다.
+
+## 코드로 만드는 시각 요소 (에셋 파일 없음)
+
+- 밤 표현(ADR-101): 화면 색 덧씌우기, 버스·택시 창문·전조등·미등·가로등·신호등 불빛 번짐은 런타임에 코드로 그린다(`client/src/game/todFx.ts`). 이미지 파일·외부 출처 없음.
+- 장소 이름판(역·구·시 표지, ADR-094)은 갈무리 폰트로 캔버스에 그린다. 노선 칩은 중립 판 위의 자체 색이며 실제 로고·서체를 쓰지 않는다.
