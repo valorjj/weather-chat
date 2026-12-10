@@ -1,0 +1,183 @@
+{
+ "map": [
+  30,
+  20
+ ],
+ "tile": 16,
+ "facade_band": [
+  0,
+  0,
+  480,
+  80
+ ],
+ "ground_y": 80,
+ "night_windows": 386,
+ "objects": [
+  {
+   "name": "planter",
+   "x": 96,
+   "y": 92,
+   "w": 128,
+   "h": 24,
+   "depth_y": 116,
+   "blocks": true,
+   "note": "긴 잔디 화단"
+  },
+  {
+   "name": "planter",
+   "x": 256,
+   "y": 92,
+   "w": 128,
+   "h": 24,
+   "depth_y": 116,
+   "blocks": true,
+   "note": "긴 잔디 화단"
+  },
+  {
+   "name": "shuttle_stop",
+   "x": 20,
+   "y": 100,
+   "w": 64,
+   "h": 32,
+   "depth_y": 132,
+   "blocks": true,
+   "note": "셔틀 정류장(기존 버스 정류장 재사용)"
+  },
+  {
+   "name": "cube_art",
+   "x": 216,
+   "y": 150,
+   "w": 32,
+   "h": 40,
+   "depth_y": 190,
+   "blocks": true,
+   "note": "추상 조형물(코드, 큐브)"
+  },
+  {
+   "name": "tree",
+   "x": 420,
+   "y": 96,
+   "w": 32,
+   "h": 32,
+   "depth_y": 128,
+   "blocks": true,
+   "note": "가로수"
+  },
+  {
+   "name": "tree",
+   "x": 16,
+   "y": 168,
+   "w": 32,
+   "h": 32,
+   "depth_y": 200,
+   "blocks": true,
+   "note": "가로수"
+  },
+  {
+   "name": "bench_metal",
+   "x": 104,
+   "y": 228,
+   "w": 64,
+   "h": 16,
+   "depth_y": 244,
+   "blocks": true,
+   "note": "금속 벤치(T63 재사용)"
+  },
+  {
+   "name": "bench_metal",
+   "x": 300,
+   "y": 228,
+   "w": 64,
+   "h": 16,
+   "depth_y": 244,
+   "blocks": true,
+   "note": "금속 벤치(T63 재사용)"
+  },
+  {
+   "name": "bikes",
+   "x": 392,
+   "y": 160,
+   "w": 48,
+   "h": 20,
+   "depth_y": 180,
+   "blocks": true,
+   "note": "공공자전거 거치대(로고 없음)"
+  },
+  {
+   "name": "kiosk",
+   "x": 440,
+   "y": 232,
+   "w": 20,
+   "h": 34,
+   "depth_y": 266,
+   "blocks": true,
+   "note": "안내 키오스크"
+  },
+  {
+   "name": "trash",
+   "x": 200,
+   "y": 268,
+   "w": 16,
+   "h": 16,
+   "depth_y": 284,
+   "blocks": true,
+   "note": "쓰레기통"
+  },
+  {
+   "name": "streetlight",
+   "x": 160,
+   "y": 140,
+   "w": 16,
+   "h": 32,
+   "depth_y": 172,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 330,
+   "y": 140,
+   "w": 16,
+   "h": 32,
+   "depth_y": 172,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 24,
+   "y": 284,
+   "w": 16,
+   "h": 32,
+   "depth_y": 316,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 440,
+   "y": 284,
+   "w": 16,
+   "h": 32,
+   "depth_y": 316,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "place_sign",
+   "x": 152,
+   "y": 0,
+   "w": 176,
+   "h": 66,
+   "note": "이름판 슬롯(ADR-119, 판은 슬롯 안쪽 가운데)"
+  },
+  {
+   "name": "billboard",
+   "x": 362,
+   "y": 2,
+   "w": 116,
+   "h": 36,
+   "note": "전광판 슬롯(ADR-130)"
+  }
+ ]
+}

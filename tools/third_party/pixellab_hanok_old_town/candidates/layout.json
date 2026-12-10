@@ -1,0 +1,489 @@
+{
+ "map": [
+  30,
+  20
+ ],
+ "tile": 16,
+ "variants": {
+  "A": {
+   "title": "A 돌담길형",
+   "wall": "palace",
+   "plaque": "wood",
+   "ground_rows": [
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "GGGGGGGGSSSPPPPPPPPSSSGGGGGGGG",
+    "GGGGGGGGSSSPPPPPPPPSSSGGGGGGGG",
+    "GGGGGGGGSSSPPPPPPPPSSSGGGGGGGG",
+    "GGGGGGGGSSSPPPPPPPPSSSGGGGGGGG",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS",
+    "SSSSSSSSSSSPPPPPPPPSSSSSSSSSSS"
+   ],
+   "ground_legend": {
+    "S": "박석(판석 줄눈)",
+    "P": "가운데 판석 길",
+    "G": "자갈 마당"
+   },
+   "objects": [
+    {
+     "name": "haetae_statue",
+     "x": 185,
+     "y": 99,
+     "w": 23,
+     "h": 35,
+     "depth_y": 134
+    },
+    {
+     "name": "haetae_statue",
+     "x": 273,
+     "y": 99,
+     "w": 23,
+     "h": 35,
+     "depth_y": 134
+    },
+    {
+     "name": "lantern_post",
+     "x": 153,
+     "y": 134,
+     "w": 22,
+     "h": 44,
+     "depth_y": 178
+    },
+    {
+     "name": "lantern_post",
+     "x": 305,
+     "y": 134,
+     "w": 22,
+     "h": 44,
+     "depth_y": 178
+    },
+    {
+     "name": "lantern_post",
+     "x": 73,
+     "y": 226,
+     "w": 22,
+     "h": 44,
+     "depth_y": 270
+    },
+    {
+     "name": "lantern_post",
+     "x": 417,
+     "y": 226,
+     "w": 22,
+     "h": 44,
+     "depth_y": 270
+    },
+    {
+     "name": "bed",
+     "x": 14,
+     "y": 112,
+     "w": 52,
+     "h": 14,
+     "depth_y": 126
+    },
+    {
+     "name": "pine",
+     "x": 18,
+     "y": 62,
+     "w": 44,
+     "h": 60,
+     "depth_y": 122
+    },
+    {
+     "name": "bed",
+     "x": 414,
+     "y": 112,
+     "w": 52,
+     "h": 14,
+     "depth_y": 126
+    },
+    {
+     "name": "pine",
+     "x": 418,
+     "y": 62,
+     "w": 44,
+     "h": 60,
+     "depth_y": 122
+    },
+    {
+     "name": "bed",
+     "x": 14,
+     "y": 292,
+     "w": 52,
+     "h": 14,
+     "depth_y": 306
+    },
+    {
+     "name": "pine_s",
+     "x": 22,
+     "y": 254,
+     "w": 36,
+     "h": 48,
+     "depth_y": 302
+    },
+    {
+     "name": "bench",
+     "x": 92,
+     "y": 196,
+     "w": 32,
+     "h": 18,
+     "depth_y": 214
+    },
+    {
+     "name": "bench",
+     "x": 356,
+     "y": 196,
+     "w": 32,
+     "h": 18,
+     "depth_y": 214
+    },
+    {
+     "name": "bench",
+     "x": 134,
+     "y": 278,
+     "w": 32,
+     "h": 18,
+     "depth_y": 296
+    }
+   ],
+   "slots": {
+    "place_sign": [
+     152,
+     0,
+     176,
+     66
+    ],
+    "billboard": [
+     362,
+     2,
+     116,
+     36
+    ]
+   }
+  },
+  "B": {
+   "title": "B 한옥 골목형",
+   "wall": "hanok",
+   "plaque": "blue",
+   "ground_rows": [
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "GGGGGGGGGSSSPPPPPPSSSGGGGGGGGG",
+    "GGGGGGGGGSSSPPPPPPSSSGGGGGGGGG",
+    "GGGGGGGGGSSSPPPPPPSSSGGGGGGGGG",
+    "GGGGGGGGGSSSPPPPPPSSSGGGGGGGGG",
+    "GGGGGGGGGSSSPPPPPPSSSGGGGGGGGG",
+    "SSSSSSSSSSSSPPPPPPSSSSSSSSSSSS",
+    "SSSSSSSSSSSSPPPPPPSSSSSSSSSSSS",
+    "SSSSSSSSSSSSPPPPPPSSSSSSSSSSSS",
+    "SSSSSSSSSSSSPPPPPPSSSSSSSSSSSS",
+    "SSSSSSSSSSSSPPPPPPSSSSSSSSSSSS",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG",
+    "GGGGGSSSSSSSPPPPPPSSSSSSSGGGGG"
+   ],
+   "ground_legend": {
+    "S": "박석(판석 줄눈)",
+    "P": "가운데 판석 길",
+    "G": "자갈 마당"
+   },
+   "objects": [
+    {
+     "name": "lantern_post",
+     "x": 9,
+     "y": 96,
+     "w": 22,
+     "h": 44,
+     "depth_y": 140
+    },
+    {
+     "name": "lantern_post",
+     "x": 449,
+     "y": 96,
+     "w": 22,
+     "h": 44,
+     "depth_y": 140
+    },
+    {
+     "name": "lantern_post",
+     "x": 165,
+     "y": 152,
+     "w": 22,
+     "h": 44,
+     "depth_y": 196
+    },
+    {
+     "name": "lantern_post",
+     "x": 293,
+     "y": 152,
+     "w": 22,
+     "h": 44,
+     "depth_y": 196
+    },
+    {
+     "name": "lantern_post",
+     "x": 165,
+     "y": 246,
+     "w": 22,
+     "h": 44,
+     "depth_y": 290
+    },
+    {
+     "name": "lantern_post",
+     "x": 293,
+     "y": 246,
+     "w": 22,
+     "h": 44,
+     "depth_y": 290
+    },
+    {
+     "name": "jars",
+     "x": 50,
+     "y": 88,
+     "w": 24,
+     "h": 20,
+     "depth_y": 108
+    },
+    {
+     "name": "jars",
+     "x": 408,
+     "y": 88,
+     "w": 24,
+     "h": 20,
+     "depth_y": 108
+    },
+    {
+     "name": "jars",
+     "x": 42,
+     "y": 242,
+     "w": 24,
+     "h": 20,
+     "depth_y": 262
+    },
+    {
+     "name": "jars",
+     "x": 416,
+     "y": 238,
+     "w": 24,
+     "h": 20,
+     "depth_y": 258
+    },
+    {
+     "name": "pine_s",
+     "x": 76,
+     "y": 78,
+     "w": 36,
+     "h": 48,
+     "depth_y": 126
+    },
+    {
+     "name": "pine_s",
+     "x": 370,
+     "y": 78,
+     "w": 36,
+     "h": 48,
+     "depth_y": 126
+    },
+    {
+     "name": "bench",
+     "x": 108,
+     "y": 202,
+     "w": 32,
+     "h": 18,
+     "depth_y": 220
+    },
+    {
+     "name": "bench",
+     "x": 334,
+     "y": 202,
+     "w": 32,
+     "h": 18,
+     "depth_y": 220
+    }
+   ],
+   "slots": {
+    "place_sign": [
+     152,
+     0,
+     176,
+     66
+    ],
+    "billboard": [
+     362,
+     2,
+     116,
+     36
+    ]
+   }
+  },
+  "C": {
+   "title": "C 혼합형(담+한옥)",
+   "wall": "mixed",
+   "plaque": "black",
+   "ground_rows": [
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSPPPPPPPPPPPPPPPPSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG",
+    "GGGGSSSSSSSPPPPPPPPSSSSSSSGGGG"
+   ],
+   "ground_legend": {
+    "S": "박석(판석 줄눈)",
+    "P": "가운데 판석 길",
+    "G": "자갈 마당"
+   },
+   "objects": [
+    {
+     "name": "haetae_statue",
+     "x": 139,
+     "y": 131,
+     "w": 23,
+     "h": 35,
+     "depth_y": 166
+    },
+    {
+     "name": "lantern_post",
+     "x": 103,
+     "y": 56,
+     "w": 22,
+     "h": 44,
+     "depth_y": 100
+    },
+    {
+     "name": "lantern_post",
+     "x": 355,
+     "y": 56,
+     "w": 22,
+     "h": 44,
+     "depth_y": 100
+    },
+    {
+     "name": "lantern_post",
+     "x": 165,
+     "y": 188,
+     "w": 22,
+     "h": 44,
+     "depth_y": 232
+    },
+    {
+     "name": "lantern_post",
+     "x": 293,
+     "y": 188,
+     "w": 22,
+     "h": 44,
+     "depth_y": 232
+    },
+    {
+     "name": "bed",
+     "x": 10,
+     "y": 146,
+     "w": 52,
+     "h": 14,
+     "depth_y": 160
+    },
+    {
+     "name": "pine",
+     "x": 14,
+     "y": 96,
+     "w": 44,
+     "h": 60,
+     "depth_y": 156
+    },
+    {
+     "name": "bed",
+     "x": 422,
+     "y": 146,
+     "w": 52,
+     "h": 14,
+     "depth_y": 160
+    },
+    {
+     "name": "pine",
+     "x": 426,
+     "y": 96,
+     "w": 44,
+     "h": 60,
+     "depth_y": 156
+    },
+    {
+     "name": "pine_s",
+     "x": 58,
+     "y": 240,
+     "w": 36,
+     "h": 48,
+     "depth_y": 288
+    },
+    {
+     "name": "bed",
+     "x": 58,
+     "y": 292,
+     "w": 52,
+     "h": 14,
+     "depth_y": 306
+    },
+    {
+     "name": "bench",
+     "x": 84,
+     "y": 198,
+     "w": 32,
+     "h": 18,
+     "depth_y": 216
+    },
+    {
+     "name": "bench",
+     "x": 340,
+     "y": 198,
+     "w": 32,
+     "h": 18,
+     "depth_y": 216
+    }
+   ],
+   "slots": {
+    "place_sign": [
+     152,
+     0,
+     176,
+     66
+    ],
+    "billboard": [
+     362,
+     2,
+     116,
+     36
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,203 @@
+{
+ "map": [
+  30,
+  20
+ ],
+ "tile": 16,
+ "facade_band": [
+  0,
+  0,
+  480,
+  80
+ ],
+ "ground_y": 80,
+ "night_windows": 109,
+ "objects": [
+  {
+   "name": "planter",
+   "x": 8,
+   "y": 96,
+   "w": 88,
+   "h": 30,
+   "depth_y": 126,
+   "blocks": true,
+   "note": "잔디 화단(화강석 테두리)"
+  },
+  {
+   "name": "planter",
+   "x": 384,
+   "y": 96,
+   "w": 88,
+   "h": 30,
+   "depth_y": 126,
+   "blocks": true,
+   "note": "잔디 화단(화강석 테두리)"
+  },
+  {
+   "name": "planter",
+   "x": 8,
+   "y": 188,
+   "w": 40,
+   "h": 70,
+   "depth_y": 258,
+   "blocks": true,
+   "note": "잔디 화단(화강석 테두리)"
+  },
+  {
+   "name": "planter",
+   "x": 432,
+   "y": 188,
+   "w": 40,
+   "h": 70,
+   "depth_y": 258,
+   "blocks": true,
+   "note": "잔디 화단(화강석 테두리)"
+  },
+  {
+   "name": "tree",
+   "x": 16,
+   "y": 62,
+   "w": 48,
+   "h": 56,
+   "depth_y": 118,
+   "blocks": true,
+   "note": "활엽수(화단 위, 위쪽 틀)"
+  },
+  {
+   "name": "tree",
+   "x": 416,
+   "y": 62,
+   "w": 48,
+   "h": 56,
+   "depth_y": 118,
+   "blocks": true,
+   "note": "활엽수(화단 위, 위쪽 틀)"
+  },
+  {
+   "name": "sculpture",
+   "x": 96,
+   "y": 140,
+   "w": 48,
+   "h": 64,
+   "depth_y": 204,
+   "blocks": true,
+   "note": "추상 조형물(PixelLab, 스테인리스 고리)"
+  },
+  {
+   "name": "kiosk",
+   "x": 356,
+   "y": 136,
+   "w": 20,
+   "h": 34,
+   "depth_y": 170,
+   "blocks": true,
+   "note": "안내 키오스크"
+  },
+  {
+   "name": "bench_metal",
+   "x": 132,
+   "y": 232,
+   "w": 64,
+   "h": 16,
+   "depth_y": 248,
+   "blocks": true,
+   "note": "금속 벤치(T63 재사용)"
+  },
+  {
+   "name": "bench_metal",
+   "x": 260,
+   "y": 232,
+   "w": 64,
+   "h": 16,
+   "depth_y": 248,
+   "blocks": true,
+   "note": "금속 벤치(T63 재사용)"
+  },
+  {
+   "name": "bench_metal",
+   "x": 356,
+   "y": 212,
+   "w": 64,
+   "h": 16,
+   "depth_y": 228,
+   "blocks": true,
+   "note": "금속 벤치(T63 재사용)"
+  },
+  {
+   "name": "bikes",
+   "x": 392,
+   "y": 150,
+   "w": 48,
+   "h": 20,
+   "depth_y": 170,
+   "blocks": true,
+   "note": "공공자전거 거치대(로고 없음)"
+  },
+  {
+   "name": "trash",
+   "x": 340,
+   "y": 250,
+   "w": 16,
+   "h": 16,
+   "depth_y": 266,
+   "blocks": true,
+   "note": "쓰레기통"
+  },
+  {
+   "name": "streetlight",
+   "x": 140,
+   "y": 100,
+   "w": 16,
+   "h": 32,
+   "depth_y": 132,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 340,
+   "y": 100,
+   "w": 16,
+   "h": 32,
+   "depth_y": 132,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 28,
+   "y": 280,
+   "w": 16,
+   "h": 32,
+   "depth_y": 312,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "streetlight",
+   "x": 440,
+   "y": 280,
+   "w": 16,
+   "h": 32,
+   "depth_y": 312,
+   "blocks": true,
+   "note": "가로등"
+  },
+  {
+   "name": "place_sign",
+   "x": 152,
+   "y": 0,
+   "w": 176,
+   "h": 66,
+   "note": "이름판 슬롯(ADR-119, 판은 슬롯 안쪽 가운데)"
+  },
+  {
+   "name": "billboard",
+   "x": 362,
+   "y": 2,
+   "w": 116,
+   "h": 36,
+   "note": "전광판 슬롯(ADR-130)"
+  }
+ ]
+}

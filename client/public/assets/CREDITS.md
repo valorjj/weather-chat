@@ -44,3 +44,13 @@
 - 털색 mackerel·tuxedo는 외부 호출 없이 cheese 시트의 주황 몸 픽셀 색만 바꾼 팔레트 교체(자체 제작).
 - 코드로 직접 그린 옆모습 후보(`tools/build_animals_code.py`)는 비교용으로만 남기고 게임에는 쓰지 않는다(비교 시트 `tools/third_party/pixellab_animals/compare_code_vs_pixellab.png`).
 - 약관 근거는 위 캐릭터 항목과 같다(생성물 소유·상업/공개 이용 가능).
+
+## 옛스러운 맵 `hanok_old_town` 후보 시안 (T67, 후보 단계 — 게임에는 아직 쓰지 않음)
+
+- 문 지붕·한옥 지붕선·청사초롱 가로등·해태풍 석상: [PixelLab](https://www.pixellab.ai) 2026-12-10 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정) 4장. 원본·요청 파라미터·호출 기록 `tools/third_party/pixellab_hanok_old_town/candidates/`(`raw_*`, `params.json`). 실제 문·석상·건물 복제, 상호·로고·글자 없음.
+- 박석·판석·자갈 바닥, 궁궐 담, 산 능선, 소나무, 돌 벤치, 화단, 옹기, 이름판·전광판은 코드로 그림(`tools/build_hanok_old_town_candidates.py`, 외부 에셋 없음). 약관 근거는 위 PixelLab 항목과 같다.
+
+## 세련된 도심 맵 `modern_cbd` 후보 시안 (T66, 후보 단계 — 게임에는 아직 쓰지 않음)
+
+- 유리 초고층 외벽 1장(240x80)·유리 캠퍼스 건물 1장(240x80)·추상 조형물 1장(48x64): [PixelLab](https://www.pixellab.ai) 2026-12-10 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정) 3장. 원본·요청 파라미터·비용은 `tools/third_party/pixellab_modern_cbd/candidates/`(`params.json`). 실제 작품·회사·로고를 요청하지 않았다. 약관 근거는 위 캐릭터 항목과 같다.
+- 하늘, 유리 커튼월 탑, 박스형 건물, 화강석·데크 바닥, 화단, 공공자전거, 키오스크, 큐브 조형물, 이름판·전광판 자리 표시는 코드로 그림(`tools/build_modern_cbd_candidates.py`, 외부 에셋 없음). 벤치·가로등·거치대·가로수·택시·버스·정류장은 기존 `pixellab_city` 재사용.
