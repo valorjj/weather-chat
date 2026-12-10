@@ -1,4 +1,5 @@
 import './about.css';
+import '../ui/cursor.css';
 import { DECISIONS, SCENARIOS, TECH } from './data';
 import { Diagram } from './diagram';
 

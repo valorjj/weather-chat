@@ -6,6 +6,7 @@ import {
   parseAdminKey, errorMessage,
 } from './model';
 import './board.css';
+import '../ui/cursor.css';
 
 // 관리자 키: 주소의 #key=<값> 을 이 브라우저에 저장하고 곧바로 주소창에서 지운다 (방문 기록·공유 링크에 남지 않게)
 function takeAdminKey(): boolean {
