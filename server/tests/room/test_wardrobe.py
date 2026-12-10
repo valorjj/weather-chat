@@ -1,6 +1,7 @@
 """꾸미기 옷차림 outfit 서버 지원 (ADR-073 서버 단계)."""
 
 import re
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from app.room.wardrobe import PARTS, WARDROBE_ASSETS, normalize_outfit
@@ -211,3 +212,62 @@ def test_reconnect_keeps_outfit(client, clock):
         cm1.__exit__(None, None, None)
     except Exception:
         pass
+
+
+# ---------------------------------------------------------------- 겨울 한정(T62): KST 12/1 ~ 1/15
+def _kst(*args):
+    return datetime(*args, tzinfo=timezone(timedelta(hours=9)))
+
+
+def test_winter_only_keys_are_in_allowlist():
+    from app.room.wardrobe import WINTER_ONLY
+
+    assert WINTER_ONLY == {"top_knit", "hat_santa", "hat_reindeer"}
+    assert WINTER_ONLY <= set(WARDROBE_ASSETS)
+
+
+def test_seasonal_boundaries_kst():
+    from datetime import datetime
+
+    from app.room.wardrobe import WINTER_ONLY, is_seasonal_available
+
+    cases = [
+        (_kst(2026, 11, 30, 23, 59), False),
+        (_kst(2026, 12, 1, 0, 0), True),
+        (_kst(2026, 12, 31, 23, 59, 59), True),
+        (_kst(2027, 1, 1, 0, 0), True),  # 연도 넘김
+        (_kst(2027, 1, 15, 23, 59, 59), True),
+        (_kst(2027, 1, 16, 0, 0), False),
+        (_kst(2027, 7, 1, 12, 0), False),
+        (datetime(2026, 11, 30, 14, 59, tzinfo=UTC), False),  # = KST 11/30 23:59
+        (datetime(2026, 11, 30, 15, 0, tzinfo=UTC), True),  # = KST 12/1 00:00
+        (datetime(2027, 1, 15, 14, 59, tzinfo=UTC), True),  # = KST 1/15 23:59
+        (datetime(2027, 1, 15, 15, 0, tzinfo=UTC), False),  # = KST 1/16 00:00
+    ]
+    for now, want in cases:
+        for key in WINTER_ONLY:
+            assert is_seasonal_available(key, now) is want, (key, now)
+    assert is_seasonal_available("top_padding", _kst(2027, 7, 1)) is True  # 한정이 아닌 옷은 언제나
+    assert is_seasonal_available("hat_santa") in (True, False)  # now 생략 = 현재 시각
+
+
+def test_normalize_outfit_drops_winter_items_out_of_season_only():
+    winter = {"top": "top_knit", "bottom": "bottom_slacks", "hat": "hat_santa", "bag": "bag_tote"}
+    assert normalize_outfit(winter, "m", _kst(2026, 12, 15)) == winter
+    assert normalize_outfit(winter, "f", _kst(2027, 1, 15, 23, 59)) == winter
+    out = normalize_outfit(winter, "m", _kst(2027, 1, 16))
+    # 그 칸만 기본으로
+    assert out == {"top": None, "bottom": "bottom_slacks", "hat": None, "bag": "bag_tote"}
+    assert normalize_outfit({"hat": "hat_reindeer"}, "f", _kst(2026, 11, 30, 23, 59))["hat"] is None
+
+
+def test_join_out_of_season_winter_outfit_becomes_default(client, monkeypatch):
+    import app.room.wardrobe as wm
+
+    real = wm.is_seasonal_available
+    summer = _kst(2027, 7, 1)
+    monkeypatch.setattr(wm, "is_seasonal_available", lambda key, now=None: real(key, summer))
+    worn = {"top": "top_knit", "hat": "hat_santa", "bag": "bag_tote"}
+    cm, _, w, sid = _join(client, "a", character="m", outfit=worn)
+    assert _mine(w, sid)["outfit"] == {**NONE, "bag": "bag_tote"}
+    _close(cm)

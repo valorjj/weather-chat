@@ -33,7 +33,7 @@ function sprite(kind: CharacterKind, color: number, outfit: Outfit, extra = ''):
 /**
  * 꾸미기 창(ADR-047·073): 성별·머리색(8종)과 부위별 옷(상의·하의·모자·가방)을 고른다. 칸을 누르면 바로
  * onChange(새 상태)를 부르고 창은 열어 둔다(닫기·Esc·바깥 클릭으로 닫는다). 칸 그림은 실제 시트의 정면 대기 프레임에
- * 그 옷을 얹은 모습, 위쪽 큰 미리보기는 지금 고른 조합 전체다. `recommended`에 든 옷 키에는 '오늘 추천' 배지가 붙는다.
+ * 그 옷을 얹은 모습, 위쪽 큰 미리보기는 지금 고른 조합 전체다. `recommended`에 든 옷 키에는 '오늘 추천' 배지가 붙고, 겨울 한정 옷에는 '겨울 한정' 배지가 붙는다(기간 밖에는 목록에서 빠진다, T62).
  */
 export function openAppearanceModal(
   initial: AppearanceState,
@@ -108,18 +108,21 @@ export function openAppearanceModal(
       const it = key ? itemsFor(part, state.kind).find((i) => i.key === key)! : null;
       const name = it ? it.name : DEFAULT_NAME[part];
       const rec = key !== null && recommended.has(key);
+      const season = it?.season === 'winter';
       const on = state.outfit[part] === key;
       const thumb = sprite(state.kind, state.color, { ...NO_OUTFIT, [part]: key });
       const b = el('button', {
         class: 'wd-item',
         attrs: {
           type: 'button', role: 'radio', 'aria-checked': String(on),
-          'aria-label': `${PART_NAME[part]} ${name}${rec ? ', 오늘 추천' : ''}`, 'data-focus': `item:${part}:${key ?? ''}`,
+          'aria-label': `${PART_NAME[part]} ${name}${rec ? ', 오늘 추천' : ''}${season ? ', 겨울 한정' : ''}`, 'data-focus': `item:${part}:${key ?? ''}`,
         },
       }, [
         el('span', { class: 'wd-thumb' }, [thumb]),
         el('span', { class: 'wd-name', text: name }),
         ...(rec ? [el('span', { class: 'wd-rec', text: '오늘 추천', attrs: { 'aria-hidden': 'true' } })] : []),
+        // 겨울 한정 배지(눈송이는 CSS 도트). 한정 옷은 '오늘 추천'에 넣지 않으므로 왼쪽 위 배지와 겹치지 않는다
+        ...(season ? [el('span', { class: 'wd-season', attrs: { 'aria-hidden': 'true' } }, [el('i', { class: 'wd-flake' }), '겨울 한정'])] : []),
       ]);
       b.addEventListener('click', () => { state.outfit = { ...state.outfit, [part]: key }; commit(`item:${part}:${key ?? ''}`); });
       return b;

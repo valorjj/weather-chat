@@ -1,0 +1,33 @@
+{
+ "key": "hat_santa",
+ "calls": [
+  {
+   "group": "m_h",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 873.0,
+   "balance_after": 863.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a classic red Santa Claus hat with a thick bright white fluffy fur band along the bottom edge above the forehead and a small white pompom ball at the tip of the short cone, no text, no logo, add only the Santa hat, keep the same pose, face, hair below the hat, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/south/0",
+     "m/west/0",
+     "m/east/0",
+     "m/north/0",
+     "m/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  }
+ ]
+}

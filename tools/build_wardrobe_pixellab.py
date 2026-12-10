@@ -32,7 +32,7 @@ WARD = ROOT / "tools" / "third_party" / "pixellab_wardrobe"
 PREVIEW = WARD / "preview"
 OUT_ROOT = ROOT / "client" / "public" / "assets" / "wardrobe"
 API = "https://api.pixellab.ai/v2"
-BUDGET_MAX = 620  # 누적 상한(실측 차감 합). 첫 묶음 90 + T47 상한 480 + T48 마무리 4종 상한 90. 초과 예정이면 호출하지 않는다
+BUDGET_MAX = 630  # 누적 상한(실측 차감 합). 첫 묶음 90 + T47 상한 480 + T48 마무리 4종 상한 90 + T62 겨울 한정 모자 2종 상한 40(니트는 코드 재채색, 호출 0). 초과 예정이면 호출하지 않는다
 PAD = 4  # 36x36 프레임을 44x44 캔버스 가운데에 얹어 앉기(44x44)와 한 호출에 보낸다
 DIRS = B.DIRS
 W, H = B.FRAME_W, B.FRAME_H
@@ -124,6 +124,18 @@ CLOTHES.update({
         desc=("a plain pink paper shopping bag with rope handles carried in one hand at the side, no text and no logo, add only the bag, " + SAME_BAG)),
 })
 del CLOTHES["bottom_jogger_f"]
+# T62 겨울 니트 스웨터: PixelLab 호출 없이 운동복 집업(top_track) 레이어의 윤곽을 쓰고 색만 초록으로 바꿔 흰 줄무늬 띠를 칠한다(method="recolor", 호출 0)
+CLOTHES["top_knit"] = dict(part="top", kinds=("m", "f"), method="recolor", sit=True, base="top_track", hue=138, stripes=(3, 5))
+CLOTHES.update({
+    # ---- T62 겨울 한정 모자(하이브리드, 10회씩). 니트 스웨터는 PixelLab 없이 top_track 레이어를 코드로 재채색(아래 build_knit) ----
+    "hat_santa": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=1, sit=True, clip_ok=40, shift_ok=16,
+        key_hue=((340, 15, 0.45, 0.2), (0, 360, 0.0, 0.8, 1.0, 0.2)),
+        desc=("a classic red Santa Claus hat with a thick bright white fluffy fur band along the bottom edge above the forehead "
+              "and a small white pompom ball at the tip of the short cone, no text, no logo, add only the Santa hat, " + SAME_HAT)),
+    "hat_reindeer": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(20, 50, 0.3, 0.45), clip_ok=40, shift_ok=8, tint=(26, 0.6, 0.62),
+        desc=("a thin light tan headband over the top of the head with two small short light tan brown reindeer antlers sticking up from it, "
+              "each antler with one small branch, the antlers are short, no red nose, the face is not covered at all, add only the headband and antlers, " + SAME_HAT)),
+})
 
 
 def call_groups(key):
@@ -521,7 +533,11 @@ def extract(c, orig, edit, kind):
         if part == "bottom" and kind == "f":  # T51: 여자 원본 얼굴의 남색·진한 점이 '바지색'으로 잡혀 하의 레이어가 얼굴에 새어 든다 → 허리(16행) 위를 자른다(상의 레이어는 원래 16행부터)
             lay = [[px if y >= 16 else blank()[0][0] for px in row] for y, row in enumerate(lay)]
         return lay
-    return clean_layer(layer_key(orig, edit, pick(c["key_hue"], kind), c["part"] == "bag"), c.get("min_frac", 0.2))
+    lay = clean_layer(layer_key(orig, edit, pick(c["key_hue"], kind), c["part"] == "bag"), c.get("min_frac", 0.2))
+    if c.get("tint"):  # T62: 색 키로 고른 픽셀의 색상·채도를 지정값으로, 밝기는 배율로 바꾼다(뿔이 살색처럼 연하게 나와 갈색으로)
+        th, ts, tv = c["tint"]
+        lay = [[px if not px[3] or B.hsv(px)[2] < 0.3 else tuple(round(u * 255) for u in colorsys.hsv_to_rgb(th / 360, ts, min(1.0, B.hsv(px)[2] * tv))) + (px[3],) for px in row] for row in lay]
+    return lay
 
 
 def fill_sparse_frames(cells, kind, min_px=8, frac=0.5):
@@ -548,8 +564,10 @@ def fill_sparse_frames(cells, kind, min_px=8, frac=0.5):
 def layers_for(key, kind):
     """{(방향, 열): 16x32 레이어 셀}, 열 0~6 + 'sit'. 반환: (셀 모음, 통계)."""
     c = CLOTHES[key]
+    if c["method"] == "recolor":
+        return knit_layers(c, kind)
     cells, stats = {}, {"edit_px_outside_window": 0, "shift_clipped_px": 0}
-    cols = list(range(COLS)) + (["sit"] if c["sit"] else [])
+    cols =list(range(COLS)) + (["sit"] if c["sit"] else [])
     if c["method"] == "hybrid":
         for d in DIRS:
             om = cell_orig("m", d, 0)
@@ -592,6 +610,41 @@ def layers_for(key, kind):
     return cells, stats
 
 
+def knit_cell(cell, hue, stripes):
+    """집업 레이어 한 칸 → 니트: 흰색(지퍼·소매 줄)은 바탕 초록, 붉은 계열은 초록 계열로(밝기 유지), 어두운 외곽선은 그대로.
+    그 칸 레이어 맨 윗줄에서 stripes 행 아래의 가로 한 줄씩을 흰색으로 칠한다(외곽선은 건드리지 않음)."""
+    ys = [y for y in range(H) for x in range(W) if cell[y][x][3]]
+    if not ys:
+        return cell
+    top = min(ys)
+    out = blank()
+    for y in range(H):
+        for x in range(W):
+            px = cell[y][x]
+            if not px[3]:
+                continue
+            h, sat, v = B.hsv(px)
+            if v < 0.3:
+                out[y][x] = px
+                continue
+            if sat < 0.25 and v > 0.6:  # 흰 지퍼·소매 줄 → 바탕색
+                sat, v = 0.78, 0.66
+            r, g, b = colorsys.hsv_to_rgb(hue / 360, min(1.0, sat * 0.9), v * 0.82)
+            out[y][x] = (round(r * 255), round(g * 255), round(b * 255), px[3])
+    for off in stripes:
+        y = top + off
+        if y < H:
+            for x in range(W):
+                if out[y][x][3] and B.hsv(out[y][x])[2] >= 0.3:
+                    out[y][x] = (250, 248, 244, out[y][x][3])
+    return out
+
+
+def knit_layers(c, kind):
+    src = read_layers(c["base"], kind)
+    return {k: knit_cell(v, c["hue"], c["stripes"]) for k, v in src.items()}, {"edit_px_outside_window": 0, "shift_clipped_px": 0}
+
+
 def sheet_of(cells):
     rows = [[] for _ in range(H * len(DIRS))]
     for r, d in enumerate(DIRS):
@@ -619,7 +672,7 @@ def build(keys=None, root=OUT_ROOT):
                 print(f"{key}_{kind}: 원본 없음({Path(e.filename).name}) — 건너뜀")
                 continue
             # 챙이 16칸 창보다 1px 넓은 모자(중절모·야구모자)는 창 밖 가장자리 몇 픽셀이 잘린다(허용, 방향별 ≤ 8px 합 ≤ 16). 그 밖은 오류
-            hat_clip_ok = c["part"] == "hat" and stats["edit_px_outside_window"] <= 16 and not stats["shift_clipped_px"]
+            hat_clip_ok = c["part"] == "hat" and stats["edit_px_outside_window"] <= c.get("clip_ok", 16) and stats["shift_clipped_px"] <= c.get("shift_ok", 0)
             if (stats["edit_px_outside_window"] or stats["shift_clipped_px"]) and not hat_clip_ok:
                 raise SystemExit(f"{key}_{kind}: 창 밖/칸 밖으로 나간 픽셀 {stats}")
             if stats["edit_px_outside_window"]:
@@ -762,7 +815,11 @@ def preview():
               ("f_padding_trapper_backpack", "f", ["top_padding", "hat_trapper", "bag_backpack"]),
               ("m_suit_fedora_shopping", "m", ["top_suit", "bottom_slacks", "hat_fedora", "bag_shopping"]),
               ("f_coat_earmuff_tote", "f", ["top_coat", "bottom_slacks", "hat_earmuff", "bag_tote"]),
-              ("m_tshirt_shorts_cap_cross", "m", ["top_tshirt", "bottom_shorts", "hat_cap", "bag_cross"])]
+              ("m_tshirt_shorts_cap_cross", "m", ["top_tshirt", "bottom_shorts", "hat_cap", "bag_cross"]),
+              ("m_knit_santa", "m", ["top_knit", "hat_santa", "bottom_slacks"]),  # T62 겨울 한정
+              ("f_knit_santa", "f", ["top_knit", "hat_santa", "bottom_slacks"]),
+              ("m_knit_reindeer", "m", ["top_knit", "hat_reindeer", "bottom_jogger"]),
+              ("f_knit_reindeer", "f", ["top_knit", "hat_reindeer", "bottom_skirt"])]
     for name, kind, keys in combos:
         layers = [L(k, kind) for k in keys if L(k, kind)]
         if layers:

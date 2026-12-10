@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WARDROBE_PARTS } from '../assets/manifest';
 import type { KmaSnapshot } from '../protocol';
 import {
-  HAT_RISE_BY_KEY, HAT_RISE_PX, LAYER_ASSETS, LAYER_ORDER, NO_OUTFIT, WARDROBE_ITEMS, hatRisePx, itemsFor, layerParts, recommendedKeys, reportsSayHot, sameOutfit, sanitizeOutfit,
+  HAT_RISE_BY_KEY, HAT_RISE_PX, LAYER_ASSETS, LAYER_ORDER, NO_OUTFIT, WARDROBE_ITEMS, hatRisePx, isSeasonalAvailable, itemsFor, layerParts, recommendedKeys, reportsSayHot, sameOutfit, sanitizeOutfit,
 } from './wardrobe';
 
 const kma = (feels: number | null, over: Partial<KmaSnapshot> = {}): KmaSnapshot => ({
@@ -12,6 +12,12 @@ const kma = (feels: number | null, over: Partial<KmaSnapshot> = {}): KmaSnapshot
   fetched_at: '2026-12-10T14:05:00+09:00', stale: false, ...over,
 });
 
+// 기본값 `now`를 쓰는 기존 테스트가 실행 날짜(겨울 한정 기간 여부)에 흔들리지 않게 시계를 여름으로 고정한다(Date만)
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-07-01T12:00:00+09:00')); });
+afterAll(() => { vi.useRealTimers(); });
+
+const WINTER = new Date('2026-12-15T12:00:00+09:00');
+
 describe('옷 목록', () => {
   it('키가 유일하고 부위는 키 접두사와 맞다', () => {
     const keys = WARDROBE_ITEMS.map((i) => i.key);
@@ -20,9 +26,9 @@ describe('옷 목록', () => {
     expect(WARDROBE_ITEMS.map((i) => i.part).every((p) => WARDROBE_PARTS.includes(p))).toBe(true);
   });
 
-  it('09-wardrobe 목록 전체 개수: 상의 7·하의 4·모자 6·가방 5 (기본·없음 제외)', () => {
+  it('09-wardrobe 목록 전체 개수: 상의 8·하의 4·모자 8·가방 5 (기본·없음 제외, 겨울 한정 3종 포함)', () => {
     const n = (p: string) => WARDROBE_ITEMS.filter((i) => i.part === p).length;
-    expect([n('top'), n('bottom'), n('hat'), n('bag')]).toEqual([7, 4, 6, 5]);
+    expect([n('top'), n('bottom'), n('hat'), n('bag')]).toEqual([8, 4, 8, 5]);
   });
 
   it('에셋 있는 옷만 거른다 — T48 후 목록의 옷이 모두 있음', () => {
@@ -42,7 +48,8 @@ describe('옷 목록', () => {
     expect(itemsFor('bottom', 'm', all).map((i) => i.key)).not.toContain('bottom_skirt');
     expect(itemsFor('bottom', 'f', all).map((i) => i.key)).not.toContain('bottom_shorts');
     expect(itemsFor('bottom', 'f').map((i) => i.key)).toContain('bottom_jogger'); // T48: 트레이닝 바지 여 에셋 있음
-    expect(itemsFor('hat', 'f', all)).toHaveLength(6); // 공용
+    expect(itemsFor('hat', 'f', all, WINTER)).toHaveLength(8); // 공용(겨울 한정 2종은 기간 안일 때)
+    expect(itemsFor('hat', 'f', all)).toHaveLength(6); // 기간 밖(고정 시계 7월)이면 한정 제외
   });
 });
 
@@ -133,7 +140,53 @@ describe('모자 솟는 높이 (HAT_RISE_BY_KEY)', () => {
     for (const key of Object.keys(LAYER_ASSETS).filter((k) => k.startsWith('hat_'))) expect(HAT_RISE_BY_KEY[key], key).toBeDefined();
     expect(hatRisePx(null)).toBe(0);
     expect(hatRisePx('hat_beanie')).toBe(1);
-    expect(hatRisePx('hat_fedora')).toBe(HAT_RISE_PX); // 가장 높은 모자
+    expect(hatRisePx('hat_fedora')).toBe(3);
+    expect(hatRisePx('hat_reindeer')).toBe(HAT_RISE_PX); // 가장 높은 모자(뿔 4px)
     expect(hatRisePx('hat_unknown')).toBe(HAT_RISE_PX);
+  });
+});
+
+describe('겨울 한정 옷 기간 판정 (T62, KST 12/1~1/15)', () => {
+  const at = (iso: string) => new Date(iso);
+  const SEASONAL = ['top_knit', 'hat_santa', 'hat_reindeer'];
+  it('한정 옷 3종이 목록에 있고 season이 winter, 나머지는 한정이 아님', () => {
+    expect(WARDROBE_ITEMS.filter((i) => i.season === 'winter').map((i) => i.key)).toEqual(SEASONAL);
+  });
+  it('한정이 아닌 옷은 언제나 true', () => {
+    expect(isSeasonalAvailable('top_padding', at('2026-07-01T12:00:00+09:00'))).toBe(true);
+    expect(isSeasonalAvailable('모르는_키', at('2026-07-01T12:00:00+09:00'))).toBe(true);
+  });
+  it.each([
+    ['11/30 23:59 KST — 아직 아님', '2026-11-30T23:59:00+09:00', false],
+    ['12/1 00:00 KST — 시작', '2026-12-01T00:00:00+09:00', true],
+    ['12/31 — 연말', '2026-12-31T23:59:59+09:00', true],
+    ['1/1 00:00 KST — 연도 넘김', '2027-01-01T00:00:00+09:00', true],
+    ['1/15 23:59 KST — 마지막 순간', '2027-01-15T23:59:59+09:00', true],
+    ['1/16 00:00 KST — 끝', '2027-01-16T00:00:00+09:00', false],
+    ['한여름', '2027-07-01T12:00:00+09:00', false],
+    // 같은 순간을 UTC로 쓴 경계: 11/30 15:00 UTC = 12/1 00:00 KST, 1/15 15:00 UTC = 1/16 00:00 KST
+    ['UTC 11/30 14:59 = KST 11/30 23:59', '2026-11-30T14:59:00Z', false],
+    ['UTC 11/30 15:00 = KST 12/1 00:00', '2026-11-30T15:00:00Z', true],
+    ['UTC 1/15 14:59 = KST 1/15 23:59', '2027-01-15T14:59:00Z', true],
+    ['UTC 1/15 15:00 = KST 1/16 00:00', '2027-01-15T15:00:00Z', false],
+  ])('%s', (_label, iso, want) => {
+    for (const key of SEASONAL) expect(isSeasonalAvailable(key, at(iso)), key).toBe(want);
+  });
+  it('기간 밖에서는 꾸미기 목록·거르기·그리기 모두 기본으로 돌아간다', () => {
+    const worn = { ...NO_OUTFIT, top: 'top_knit', hat: 'hat_santa' };
+    const summer = at('2026-07-01T12:00:00+09:00');
+    expect(itemsFor('top', 'm', LAYER_ASSETS, summer).map((i) => i.key)).not.toContain('top_knit');
+    expect(itemsFor('hat', 'f', LAYER_ASSETS, summer).map((i) => i.key)).not.toContain('hat_reindeer');
+    expect(sanitizeOutfit(worn, 'm', LAYER_ASSETS, summer)).toEqual(NO_OUTFIT);
+    expect(layerParts(worn, summer)).toEqual([]);
+    // 기간 안: 그대로
+    expect(itemsFor('top', 'm', LAYER_ASSETS, WINTER).map((i) => i.key)).toContain('top_knit');
+    expect(sanitizeOutfit(worn, 'f', LAYER_ASSETS, WINTER)).toEqual(worn);
+    expect(layerParts(worn, WINTER).map((l) => l.key)).toEqual(['top_knit', 'hat_santa']);
+  });
+  it('한정 옷은 오늘 추천에 들어가지 않는다', () => {
+    const all = new Set<string>();
+    for (const feels of [-20, 0, 30]) recommendedKeys({ kma: kma(feels), precip: 'rain' }).forEach((k) => all.add(k));
+    for (const key of SEASONAL) expect(all.has(key)).toBe(false);
   });
 });

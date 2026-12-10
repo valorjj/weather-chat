@@ -20,9 +20,12 @@ export interface WardrobeItem {
   /** 대상 성별. 모자·가방은 'both'(그림은 공용이지만 에셋 파일은 몸마다 `_m`·`_f`) */
   sex: ItemSex;
   weather: readonly WeatherTag[];
+  /** 계절 한정 옷이면 그 계절(기간 밖에서는 못 고르고 입고 있어도 기본으로 돌아간다, isSeasonalAvailable) */
+  season?: 'winter';
 }
 
-const item = (part: WardrobePart, key: string, name: string, sex: ItemSex, weather: WeatherTag[]): WardrobeItem => ({ part, key, name, sex, weather });
+const item = (part: WardrobePart, key: string, name: string, sex: ItemSex, weather: WeatherTag[], season?: 'winter'): WardrobeItem =>
+  season ? { part, key, name, sex, weather, season } : { part, key, name, sex, weather };
 
 /** 09-wardrobe 2절 목록 전체(기본·없음 제외: 기본 옷·없음은 key=null로 표현한다) */
 export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
@@ -48,6 +51,10 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
   item('bag', 'bag_tote', '에코백', 'both', []),
   item('bag', 'bag_briefcase', '서류가방', 'both', []),
   item('bag', 'bag_shopping', '쇼핑백', 'both', []),
+  // 겨울 한정(ADR-131 4단계, T62): 한국 시각 12/1~1/15. 날씨 연결(오늘 추천)에는 넣지 않는다
+  item('top', 'top_knit', '겨울 니트 스웨터', 'both', [], 'winter'),
+  item('hat', 'hat_santa', '산타 모자', 'both', [], 'winter'),
+  item('hat', 'hat_reindeer', '루돌프 머리띠', 'both', [], 'winter'),
 ];
 
 /** 에셋 파일이 실제로 있는 옷 → 있는 성별. 파일을 추가하면 여기에 한 줄 더한다(폴더와 같은지 wardrobe.test.ts가 검사). */
@@ -59,6 +66,7 @@ export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = 
   top_padding: ['m', 'f'],
   top_coat: ['m', 'f'],
   top_tshirt: ['m', 'f'],
+  top_knit: ['m', 'f'],
   bottom_slacks: ['m', 'f'],
   bottom_jogger: ['m', 'f'],
   bottom_skirt: ['f'],
@@ -69,6 +77,8 @@ export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = 
   hat_earmuff: ['m', 'f'],
   hat_fedora: ['m', 'f'],
   hat_trapper: ['m', 'f'],
+  hat_santa: ['m', 'f'],
+  hat_reindeer: ['m', 'f'],
   bag_backpack: ['m', 'f'],
   bag_cross: ['m', 'f'],
   bag_tote: ['m', 'f'],
@@ -94,11 +104,40 @@ export const HAT_RISE_BY_KEY: Readonly<Record<string, number>> = {
   hat_earmuff: 0,
   hat_fedora: 3,
   hat_trapper: 1,
+  hat_santa: 3,
+  hat_reindeer: 4,
 };
-/** 가장 높이 솟는 모자(중절모)의 높이 — 모르는 모자는 이 값으로 안전하게 올린다 */
+/** 가장 높이 솟는 모자(루돌프 머리띠)의 높이 — 모르는 모자는 이 값으로 안전하게 올린다 */
 export const HAT_RISE_PX = Math.max(...Object.values(HAT_RISE_BY_KEY));
 /** 이 모자가 머리 위로 솟는 높이(px) */
 export const hatRisePx = (key: string | null | undefined): number => (key ? (HAT_RISE_BY_KEY[key] ?? HAT_RISE_PX) : 0);
+
+// ---------------------------------------------------------------- 계절 한정 (ADR-131 4단계, docs/09-wardrobe.md)
+
+const KST_OFFSET_MS = 9 * 3600 * 1000;
+
+/**
+ * 계절 한정 옷을 지금 고르고 입을 수 있는가. 한정 옷이 아니면 항상 true.
+ * 겨울: 한국 시각(KST) 12월 1일 00:00 ~ 1월 15일 23:59:59 (연도를 넘는 기간). 서버 `room/wardrobe.py`의 is_seasonal_available과 같은 판정.
+ */
+export function isSeasonalAvailable(key: string, now: Date = seasonNow()): boolean {
+  const season = BY_KEY.get(key)?.season;
+  if (!season) return true;
+  const kst = new Date(now.getTime() + KST_OFFSET_MS); // UTC getter로 읽으면 KST 날짜
+  const month = kst.getUTCMonth() + 1;
+  const day = kst.getUTCDate();
+  return month === 12 || (month === 1 && day <= 15);
+}
+
+/** 판정에 쓰는 지금 시각. 개발 서버에서만 ?season=on|off 로 기간 안(12/15)·밖(7/1)을 강제한다 — 운영 빌드에서는 이 블록이 통째로 빠진다 */
+export function seasonNow(): Date {
+  if (import.meta.env.DEV && typeof window !== 'undefined' && window.location) {
+    const v = new URLSearchParams(window.location.search).get('season');
+    if (v === 'on') return new Date('2026-12-15T12:00:00+09:00');
+    if (v === 'off') return new Date('2026-07-01T12:00:00+09:00');
+  }
+  return new Date();
+}
 
 export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, bag: null };
 
@@ -106,25 +145,25 @@ const BY_KEY = new Map(WARDROBE_ITEMS.map((i) => [i.key, i]));
 
 export const itemByKey = (key: string): WardrobeItem | undefined => BY_KEY.get(key);
 
-/** 그 성별로 입을 수 있고(성별 대상) 에셋도 있는 옷 */
-export function isWearable(it: WardrobeItem, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): boolean {
-  return (it.sex === 'both' || it.sex === kind) && (assets[it.key]?.includes(kind) ?? false);
+/** 그 성별로 입을 수 있고(성별 대상) 에셋도 있고 계절 한정이면 기간 안인 옷 */
+export function isWearable(it: WardrobeItem, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS, now: Date = seasonNow()): boolean {
+  return (it.sex === 'both' || it.sex === kind) && (assets[it.key]?.includes(kind) ?? false) && isSeasonalAvailable(it.key, now);
 }
 
-/** 꾸미기 창에 보일 옷(기본·없음 제외). 에셋 없는 옷과 다른 성별 옷은 거른다 */
-export function itemsFor(part: WardrobePart, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): WardrobeItem[] {
-  return WARDROBE_ITEMS.filter((i) => i.part === part && isWearable(i, kind, assets));
+/** 꾸미기 창에 보일 옷(기본·없음 제외). 에셋 없는 옷·다른 성별 옷·기간 밖 한정 옷은 거른다 */
+export function itemsFor(part: WardrobePart, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS, now: Date = seasonNow()): WardrobeItem[] {
+  return WARDROBE_ITEMS.filter((i) => i.part === part && isWearable(i, kind, assets, now));
 }
 
-/** 알 수 없는 값·다른 성별 옷·에셋 없는 옷은 기본/없음(null)으로 되돌린다. 서버·localStorage 값은 믿지 않는다 */
-export function sanitizeOutfit(raw: unknown, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS): Outfit {
+/** 알 수 없는 값·다른 성별 옷·에셋 없는 옷·기간 밖 한정 옷은 기본/없음(null)으로 되돌린다. 서버·localStorage 값은 믿지 않는다 */
+export function sanitizeOutfit(raw: unknown, kind: CharacterKind, assets: Readonly<Record<string, readonly CharacterKind[]>> = LAYER_ASSETS, now: Date = seasonNow()): Outfit {
   const out: Outfit = { ...NO_OUTFIT };
   if (typeof raw !== 'object' || raw === null) return out;
   const r = raw as Record<string, unknown>;
   for (const part of WARDROBE_PARTS) {
     const key = r[part];
     const it = typeof key === 'string' ? BY_KEY.get(key) : undefined;
-    if (it && it.part === part && isWearable(it, kind, assets)) out[part] = it.key;
+    if (it && it.part === part && isWearable(it, kind, assets, now)) out[part] = it.key;
   }
   return out;
 }
@@ -133,9 +172,9 @@ export function sameOutfit(a: Outfit, b: Outfit): boolean {
   return WARDROBE_PARTS.every((p) => a[p] === b[p]);
 }
 
-/** 몸 위에 그릴 레이어(아래 → 위). 입고 있는 것만 */
-export function layerParts(outfit: Outfit): { part: WardrobePart; key: string }[] {
-  return LAYER_ORDER.flatMap((part) => (outfit[part] ? [{ part, key: outfit[part]! }] : []));
+/** 몸 위에 그릴 레이어(아래 → 위). 입고 있는 것만(기간이 지난 한정 옷은 그리지 않는다 — 자정을 넘겨 계속 접속한 사람도 기본 옷으로 보인다) */
+export function layerParts(outfit: Outfit, now: Date = seasonNow()): { part: WardrobePart; key: string }[] {
+  return LAYER_ORDER.flatMap((part) => (outfit[part] && isSeasonalAvailable(outfit[part]!, now) ? [{ part, key: outfit[part]! }] : []));
 }
 
 // ---------------------------------------------------------------- 오늘 추천 (docs/09 5절 ④)

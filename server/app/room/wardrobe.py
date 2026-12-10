@@ -5,6 +5,8 @@
 새 옷 추가: 에셋 파일을 폴더에 넣고 → 여기 한 줄 + 클라이언트 `game/wardrobe.ts` LAYER_ASSETS 한 줄.
 """
 
+from datetime import datetime, timedelta, timezone
+
 PARTS: tuple[str, ...] = ("top", "bottom", "hat", "bag")
 
 # 옷 키 → (부위, 입을 수 있는 성별). 에셋 파일이 실제로 있는 옷만 둔다.
@@ -16,6 +18,7 @@ WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
     "top_padding": ("top", frozenset({"m", "f"})),
     "top_coat": ("top", frozenset({"m", "f"})),
     "top_tshirt": ("top", frozenset({"m", "f"})),
+    "top_knit": ("top", frozenset({"m", "f"})),
     "bottom_slacks": ("bottom", frozenset({"m", "f"})),
     "bottom_jogger": ("bottom", frozenset({"m", "f"})),
     "bottom_skirt": ("bottom", frozenset({"f"})),
@@ -26,6 +29,8 @@ WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
     "hat_earmuff": ("hat", frozenset({"m", "f"})),
     "hat_fedora": ("hat", frozenset({"m", "f"})),
     "hat_trapper": ("hat", frozenset({"m", "f"})),
+    "hat_santa": ("hat", frozenset({"m", "f"})),
+    "hat_reindeer": ("hat", frozenset({"m", "f"})),
     "bag_backpack": ("bag", frozenset({"m", "f"})),
     "bag_cross": ("bag", frozenset({"m", "f"})),
     "bag_tote": ("bag", frozenset({"m", "f"})),
@@ -33,21 +38,41 @@ WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
     "bag_shopping": ("bag", frozenset({"m", "f"})),
 }
 
+# 겨울 한정 옷(ADR-131 4단계, T62): 한국 시각 12/1 00:00 ~ 1/15 23:59:59.
+# 클라이언트 game/wardrobe.ts isSeasonalAvailable과 같은 판정.
+WINTER_ONLY: frozenset[str] = frozenset({"top_knit", "hat_santa", "hat_reindeer"})
+KST = timezone(timedelta(hours=9))
+
 Outfit = dict[str, str | None]
+
+
+def is_seasonal_available(key: str, now: datetime | None = None) -> bool:
+    """한정 옷이 아니면 항상 True. 겨울 한정은 KST 12월 전체 + 1월 1~15일(연도를 넘는 기간).
+    naive 시각은 KST로 본다."""
+    if key not in WINTER_ONLY:
+        return True
+    if now is None:
+        t = datetime.now(KST)
+    else:
+        t = now.astimezone(KST) if now.tzinfo else now.replace(tzinfo=KST)
+    return t.month == 12 or (t.month == 1 and t.day <= 15)
 
 
 def empty_outfit() -> Outfit:
     return {p: None for p in PARTS}
 
 
-def normalize_outfit(value: object, character: str) -> Outfit:
-    """모르는 키·부위 불일치·다른 성별 옷·잘못된 형식은 그 칸만 None. 전체를 거부하지 않는다."""
+def normalize_outfit(value: object, character: str, now: datetime | None = None) -> Outfit:
+    """모르는 키·부위 불일치·다른 성별 옷·잘못된 형식·기간 밖 한정 옷은 그 칸만 None.
+    전체를 거부하지 않는다."""
     out = empty_outfit()
     if not isinstance(value, dict):
         return out
     for part in PARTS:
         key = value.get(part)
         entry = WARDROBE_ASSETS.get(key) if isinstance(key, str) else None
-        if entry is not None and entry[0] == part and character in entry[1]:
+        if entry is None or entry[0] != part or character not in entry[1]:
+            continue
+        if is_seasonal_available(key, now):
             out[part] = key
     return out
