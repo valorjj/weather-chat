@@ -18,7 +18,7 @@ from app.kma.models import KmaForecast, KmaSnapshot
 from app.kma.provider import KmaProvider, build_kma_provider
 from app.kma.service import CACHE_TTL, KmaService
 from app.kma.times import KST
-from app.regions import DEFAULT_REGION_CODE, get_region
+from app.regions import DEFAULT_REGION_CODE, all_regions, get_region
 
 logger = logging.getLogger(__name__)
 TICK_SECONDS = 30.0
@@ -42,6 +42,7 @@ class _GridState:
     next_due: int | None = None  # None = 바로 수집
     loaded: bool = False
     load_task: asyncio.Task | None = field(default=None, repr=False)
+    sig: tuple | None = None  # 마지막으로 알린 실황 서명(on_update 중복 방지)
 
 
 class KmaHub:
@@ -58,7 +59,10 @@ class KmaHub:
         active_window: int = 1800,
         concurrency: int = 2,
         clock: Callable[[], int] = lambda: int(time.time()),
+        on_update: Callable[[Grid], object] | None = None,
     ) -> None:
+        self._on_update = on_update  # 격자 실황이 처음 생기거나 바뀌면 부른다(ADR-104)
+        self._notify_tasks: set[asyncio.Task] = set()
         self._factory = provider_factory
         self._store = store
         self._home = home_grid
@@ -82,6 +86,10 @@ class KmaHub:
             return self._home
         r = get_region(region_code)
         return (r.nx, r.ny) if r is not None else None
+
+    def regions_of(self, grid: Grid) -> list[str]:
+        """그 격자를 쓰는 지역 코드들(강남은 home 격자 규칙을 따른다)."""
+        return [r.code for r in all_regions() if self._grid_of(r.code) == grid]
 
     def _state(self, grid: Grid) -> _GridState | None:
         st = self._grids.get(grid)
@@ -117,6 +125,7 @@ class KmaHub:
         if not st.loaded:
             st.loaded = True
             await st.service.load_cache()
+            self._check_update(st)
 
     # ---- 읽기 ----------------------------------------------------------
     def current(self, region_code: str) -> KmaSnapshot | None:
@@ -156,6 +165,33 @@ class KmaHub:
         if not st.loaded:
             st.loaded = True
             await st.service.load_cache()
+            self._check_update(st)
+
+    def _check_update(self, st: _GridState) -> None:
+        """실황 서명(관측시각·기온·하늘·강수·stale)이 바뀌어 값이 생겼으면 on_update 를 부른다."""
+        cur = st.service.current()
+        sig = (cur.observed_at, cur.temp_c, cur.sky, cur.precip, cur.stale) if cur else None
+        if sig == st.sig:
+            return
+        st.sig = sig
+        if sig is None or self._on_update is None:
+            return
+        try:
+            result = self._on_update(st.grid)
+        except Exception as exc:  # 콜백 오류는 수집을 깨지 않는다(본문·키 로그 금지)
+            logger.warning("기상청 on_update 예외: %s", type(exc).__name__)
+            return
+        if asyncio.iscoroutine(result):
+            task = asyncio.ensure_future(self._run_notify(result))
+            self._notify_tasks.add(task)
+            task.add_done_callback(self._notify_tasks.discard)
+
+    @staticmethod
+    async def _run_notify(coro) -> None:
+        try:
+            await coro
+        except Exception as exc:
+            logger.warning("기상청 on_update 예외: %s", type(exc).__name__)
 
     # ---- 호출량 --------------------------------------------------------
     def _today(self) -> str:
@@ -231,6 +267,7 @@ class KmaHub:
         async with self._sem:
             await self._ensure_loaded(st)
             await st.service.refresh_once()
+        self._check_update(st)
         st.next_due = self._clock() + int(self._delay(st))
 
     async def tick(self) -> int:
@@ -270,6 +307,8 @@ class KmaHub:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
+        for t in list(self._notify_tasks):
+            t.cancel()
         for st in self._grids.values():
             if st.load_task is not None and not st.load_task.done():
                 st.load_task.cancel()
@@ -277,7 +316,10 @@ class KmaHub:
 
 
 def build_kma_hub(
-    settings: Settings, store, clock: Callable[[], int] | None = None
+    settings: Settings,
+    store,
+    clock: Callable[[], int] | None = None,
+    on_update: Callable[[Grid], object] | None = None,
 ) -> KmaHub | None:
     """KMA_PROVIDER 가 꺼져 있거나 키가 없으면 None (기존 build_kma_provider 규칙 그대로)."""
     mode = settings.KMA_PROVIDER
@@ -290,7 +332,9 @@ def build_kma_hub(
     def factory(nx: int, ny: int) -> KmaProvider | None:
         return build_kma_provider(settings, nx, ny)
 
-    kwargs = {"clock": clock} if clock is not None else {}
+    kwargs: dict = {"clock": clock} if clock is not None else {}
+    if on_update is not None:
+        kwargs["on_update"] = on_update
     return KmaHub(
         factory,
         store,

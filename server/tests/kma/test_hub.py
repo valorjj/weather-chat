@@ -256,3 +256,75 @@ def test_demo_settings_never_build_real_provider(monkeypatch):
     assert not isinstance(build_kma_provider(s, 62, 126), KmaApiProvider)
     monkeypatch.setenv("DEMO_KMA_REAL", "1")  # 명시했을 때만 실제 사용
     assert demo["kma_env"]() == {}
+
+
+# ---- on_update (ADR-104) ----
+async def test_on_update_called_once_per_change_per_grid():
+    calls = []
+    hub, clock, _ = make(on_update=calls.append)
+    hub.touch(SONGPA)
+    await hub.tick()  # 강남·송파 첫 수집
+    assert sorted(calls) == [HOME, (62, 126)]
+    calls.clear()
+    for st in list(hub._grids.values()):  # 시각이 그대로인 재수집: 값이 같으면 호출하지 않는다
+        await hub._refresh(st)
+    assert calls == []
+    clock.t += 3 * 3600  # 관측 시각이 바뀌면 다시 부른다
+    await hub.tick()
+    assert HOME in calls
+
+
+async def test_on_update_exception_does_not_break_tick():
+    def boom(grid):
+        raise RuntimeError("secret-body")
+
+    hub, _, _ = make(on_update=boom)
+    assert await hub.tick() == 1
+    assert hub.current(GANGNAM) is not None
+
+
+async def test_on_update_async_callback_and_its_exception_are_contained():
+    seen = []
+
+    async def cb(grid):
+        seen.append(grid)
+        raise RuntimeError("x")
+
+    hub, _, _ = make(on_update=cb)
+    await hub.tick()
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    assert seen == [HOME]
+    assert hub.current(GANGNAM) is not None
+
+
+async def test_on_update_on_cache_load():
+    store = Store()
+    h1, clock, _ = make(store=store)
+    await h1.tick()  # 캐시에 값이 쌓인다
+    calls = []
+    h2, _, _ = make(store=store, clock=clock, on_update=calls.append)
+    await h2.load_cache()
+    assert calls == [HOME]
+
+
+def test_regions_of_grid():
+    hub, _, _ = make()
+    assert {GANGDONG, SONGPA} <= set(hub.regions_of((62, 126)))
+    assert GANGNAM in hub.regions_of(HOME)
+
+
+def test_forecast_cache_header_pending_vs_ok():
+    s = Settings(_env_file=None, USE_FAKE_REDIS=True, KMA_PROVIDER="mock")
+    hub, _, _ = make()
+    with TestClient(create_app(s)) as c:
+        c.app.state.kma = hub
+        r = c.get("/api/kma/forecast?region=SEOUL_SONGPA")
+        assert r.json()["reason"] == "pending" and r.headers["cache-control"] == "no-store"
+        hub.touch("SEOUL_SONGPA")
+        asyncio.run(hub.tick())
+        r = c.get("/api/kma/forecast?region=SEOUL_SONGPA")
+        assert r.json()["available"] and r.headers["cache-control"] == "public, max-age=60"
+        c.app.state.kma = None
+        r = c.get("/api/kma/forecast")
+        assert r.json()["reason"] == "disabled" and r.headers["cache-control"] == "no-store"

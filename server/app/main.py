@@ -82,7 +82,18 @@ def create_app(
         except Exception:  # Redis 가 아직 없어도 서버는 뜬다
             logger.exception("옛 Redis 키 이전 실패")
 
-        kma = build_kma_hub(settings, app.state.store, clock=lambda: app.state.clock())
+        async def on_kma_update(grid) -> None:
+            """기상청 실황이 처음 생기거나 바뀌면 그 격자를 쓰는 지역의 현황판을 바로 갱신한다."""
+            hub_ = getattr(app.state, "hub", None)  # RoomHub 는 KmaHub 보다 늦게 만들어진다
+            kma_ = app.state.kma
+            if hub_ is None or kma_ is None:
+                return
+            for region in kma_.regions_of(grid):
+                await hub_.refresh_region(region)
+
+        kma = build_kma_hub(
+            settings, app.state.store, clock=lambda: app.state.clock(), on_update=on_kma_update
+        )
         if kma is not None:
             await kma.load_cache()
             if settings.KMA_REFRESH_SECONDS > 0:

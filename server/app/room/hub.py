@@ -92,6 +92,7 @@ class RoomHub:
         self.rooms: dict[str, RoomManager] = {}
         self._empty_since: dict[str, float] = {}
         self._session_place: dict[str, str] = {}
+        self._region_gen: dict[str, int] = {}  # 지역 보드 갱신 요청 횟수(입장 중 놓친 갱신 확인용)
 
     # ---- 방 ----
     def room_for(self, place: Place) -> RoomManager:
@@ -163,12 +164,15 @@ class RoomHub:
                 self._mark_if_empty(prev_id)
         room = self.room_for(place)
         self._touch(place.region)
+        gen = self._region_gen.get(place.region, 0)
         member = await room.join(ws, session_id, nickname, character, color, outfit)
         if member is None:
             self._mark_if_empty(place.id)
             return None
         member.place_id = place.id
         self._session_place[session_id] = place.id
+        if self._region_gen.get(place.region, 0) != gen:  # 입장 중 수집이 끝났다면 한 번 더 맞춘다
+            await self.refresh_region(place.region)
         return member
 
     async def disconnect(self, member: Member) -> None:
@@ -236,3 +240,17 @@ class RoomHub:
                 if room.region == region and room.member_count > 0:
                     await room.apply_board(board)
         return len(regions)
+
+    async def refresh_region(self, region: str) -> bool:
+        """한 지역의 보드를 한 번 계산해 사람이 있는 그 지역 방들에 반영한다(기상청 수집 직후).
+
+        사람이 없으면 계산하지 않는다. 계산했으면 True.
+        """
+        self._region_gen[region] = self._region_gen.get(region, 0) + 1
+        if region not in self._active_regions():
+            return False
+        board = await self._board_for(region)
+        for room in list(self.rooms.values()):
+            if room.region == region and room.member_count > 0:
+                await room.apply_board(board)
+        return True

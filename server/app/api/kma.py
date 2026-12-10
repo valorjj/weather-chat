@@ -15,9 +15,12 @@ async def get_kma_forecast(
     if get_region(region) is None:
         raise HTTPException(status_code=422, detail="unknown region")
     kma = request.app.state.kma
-    response.headers["Cache-Control"] = "public, max-age=60"
     if kma is None:
-        return KmaForecast(reason="disabled")
-    if isinstance(kma, KmaHub):
-        return kma.forecast_current(region)
-    return kma.forecast_current()  # 단일 격자 KmaService(허브 연결 전)
+        result = KmaForecast(reason="disabled")
+    elif isinstance(kma, KmaHub):
+        result = kma.forecast_current(region)
+    else:
+        result = kma.forecast_current()  # 단일 격자 KmaService(허브 연결 전)
+    # 데이터가 없는 응답(pending·disabled 등)은 브라우저가 붙들지 않게 한다(ADR-104)
+    response.headers["Cache-Control"] = "public, max-age=60" if result.available else "no-store"
+    return result
