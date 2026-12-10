@@ -75,6 +75,81 @@
     ],
     "pad_36_to_44": 4
    }
+  },
+  {
+   "group": "f_a",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 977.0,
+   "balance_after": 967.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "black jogger sweatpants tapered tight at the ankles, replace only the navy blue jeans, keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/south/0",
+     "f/south/1",
+     "f/south/2",
+     "f/south/3",
+     "f/south/4",
+     "f/south/5",
+     "f/south/6",
+     "f/east/0",
+     "f/east/1",
+     "f/east/2",
+     "f/east/3",
+     "f/east/4",
+     "f/east/5",
+     "f/east/6",
+     "f/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  },
+  {
+   "group": "f_b",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 967.0,
+   "balance_after": 957.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "black jogger sweatpants tapered tight at the ankles, replace only the navy blue jeans, keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt and shoes exactly the same, same thick dark outline, flat colors",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "f/west/0",
+     "f/west/1",
+     "f/west/2",
+     "f/west/3",
+     "f/west/4",
+     "f/west/5",
+     "f/west/6",
+     "f/north/0",
+     "f/north/1",
+     "f/north/2",
+     "f/north/3",
+     "f/north/4",
+     "f/north/5",
+     "f/north/6"
+    ],
+    "pad_36_to_44": 4
+   }
   }
  ]
 }

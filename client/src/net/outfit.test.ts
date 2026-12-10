@@ -7,7 +7,7 @@ class Mem {
   getItem(k: string) { return this.m.get(k) ?? null; }
   setItem(k: string, v: string) { this.m.set(k, v); }
 }
-const full = { top: 'top_padding', bottom: 'bottom_jogger', hat: 'hat_beanie', bag: 'bag_briefcase' };
+const full = { top: 'top_padding', bottom: 'bottom_shorts', hat: 'hat_beanie', bag: 'bag_briefcase' };
 
 describe('옷차림 기억', () => {
   it('저장한 값을 복원한다', () => {

@@ -8,7 +8,7 @@ from tests.room.conftest import new_sid
 
 GANGNAM, JONGNO = "gu-gangnam", "gu-jongno"
 FULL = {
-    "top": "top_padding", "bottom": "bottom_jogger", "hat": "hat_beanie", "bag": "bag_briefcase",
+    "top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_beanie", "bag": "bag_briefcase",
 }  # fmt: skip
 NONE = {p: None for p in PARTS}
 ASSET_DIR = Path(__file__).resolve().parents[3] / "client" / "public" / "assets" / "wardrobe"
@@ -45,7 +45,7 @@ def test_allowlist_matches_client_asset_folder():
 
 def test_normalize_outfit_unit():
     assert normalize_outfit(FULL, "m") == FULL
-    assert normalize_outfit(FULL, "f") == {**FULL, "bottom": None}  # 트레이닝 바지는 남 에셋만
+    assert normalize_outfit(FULL, "f") == {**FULL, "bottom": None}
     assert normalize_outfit(None, "m") == NONE
     assert normalize_outfit("top_padding", "m") == NONE
     assert normalize_outfit({"top": "hat_beanie", "hat": 3, "bag": ["bag_briefcase"]}, "m") == NONE
@@ -69,7 +69,7 @@ def test_join_without_outfit_is_all_null(client):
 
 
 def test_join_unknown_and_other_sex_normalized_per_slot(client):
-    bad = {"top": "top_padding", "bottom": "bottom_jogger", "hat": "hat_nope", "bag": 7, "x": 1}
+    bad = {"top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_nope", "bag": 7, "x": 1}
     cm, _, w, sid = _join(client, "a", character="f", outfit=bad)
     assert _mine(w, sid)["outfit"] == {**NONE, "top": "top_padding"}
     _close(cm)

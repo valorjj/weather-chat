@@ -1,0 +1,61 @@
+{
+ "key": "hat_fedora",
+ "calls": [
+  {
+   "group": "m_h",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 1,
+   "balance_before": 1365.0,
+   "balance_after": 1355.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a camel tan felt fedora hat with a dark brown band and a brim all around, add only the fedora, keep the same pose, face, hair below the hat, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 1,
+    "frames": [
+     "m/south/0",
+     "m/west/0",
+     "m/east/0",
+     "m/north/0",
+     "m/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  },
+  {
+   "group": "m_h",
+   "endpoint": "/v2/edit-animation-v2",
+   "status": "completed",
+   "seed": 7,
+   "balance_before": 937.0,
+   "balance_after": 927.0,
+   "charged_generations": 10.0,
+   "usage": null,
+   "estimated_generations": null,
+   "request": {
+    "description": "a dark charcoal gray felt fedora hat with a black ribbon band, the crown is pinched with a dent in the middle of the top, and a very narrow flat brim that sticks out only one pixel evenly all around, not wide, not curled, not a cowboy hat, add only the fedora, keep the same pose, face, hair below the hat, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, same thick dark outline, flat colors, the character keeps facing the viewer with the face visible, front view, seated pose unchanged",
+    "image_size": {
+     "width": 44,
+     "height": 44
+    },
+    "no_background": true,
+    "seed": 7,
+    "frames": [
+     "m/south/0",
+     "m/west/0",
+     "m/east/0",
+     "m/north/0",
+     "m/south/sit"
+    ],
+    "pad_36_to_44": 4
+   }
+  }
+ ]
+}

@@ -14,12 +14,30 @@ const FH = 32;
 const COLS = 7;
 const ROWS = 4;
 
-/** 첫 묶음 제작분. 새 옷을 만들면 여기에 한 줄 추가한다(하의는 해당 성별 파일만). */
+/** 제작된 옷 전체(09-wardrobe 표 순서). 새 옷을 만들면 한 줄 추가한다(성별 한쪽만 있는 옷은 그 성별만). */
 const CLOTHES: { key: string; part: 'top' | 'bottom' | 'hat' | 'bag'; kinds: ('m' | 'f')[] }[] = [
+  { key: 'top_suit', part: 'top', kinds: ['m'] },
+  { key: 'top_blazer', part: 'top', kinds: ['f'] },
+  { key: 'top_hoodie', part: 'top', kinds: ['m', 'f'] },
+  { key: 'top_track', part: 'top', kinds: ['m', 'f'] },
   { key: 'top_padding', part: 'top', kinds: ['m', 'f'] },
-  { key: 'bottom_jogger', part: 'bottom', kinds: ['m'] },
-  { key: 'bag_briefcase', part: 'bag', kinds: ['m', 'f'] },
+  { key: 'top_coat', part: 'top', kinds: ['m', 'f'] },
+  { key: 'top_tshirt', part: 'top', kinds: ['m', 'f'] },
+  { key: 'bottom_slacks', part: 'bottom', kinds: ['m', 'f'] },
+  { key: 'bottom_jogger', part: 'bottom', kinds: ['m', 'f'] },
+  { key: 'bottom_skirt', part: 'bottom', kinds: ['f'] },
+  { key: 'bottom_shorts', part: 'bottom', kinds: ['m'] },
+  { key: 'hat_cap', part: 'hat', kinds: ['m', 'f'] },
   { key: 'hat_beanie', part: 'hat', kinds: ['m', 'f'] },
+  { key: 'hat_bucket', part: 'hat', kinds: ['m', 'f'] },
+  { key: 'hat_earmuff', part: 'hat', kinds: ['m', 'f'] },
+  { key: 'hat_fedora', part: 'hat', kinds: ['m', 'f'] },
+  { key: 'hat_trapper', part: 'hat', kinds: ['m', 'f'] },
+  { key: 'bag_backpack', part: 'bag', kinds: ['m', 'f'] },
+  { key: 'bag_cross', part: 'bag', kinds: ['m', 'f'] },
+  { key: 'bag_tote', part: 'bag', kinds: ['m', 'f'] },
+  { key: 'bag_briefcase', part: 'bag', kinds: ['m', 'f'] },
+  { key: 'bag_shopping', part: 'bag', kinds: ['m', 'f'] },
 ];
 const CASES = CLOTHES.flatMap((c) => c.kinds.map((kind) => ({ ...c, kind })));
 

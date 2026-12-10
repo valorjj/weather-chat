@@ -32,7 +32,7 @@ WARD = ROOT / "tools" / "third_party" / "pixellab_wardrobe"
 PREVIEW = WARD / "preview"
 OUT_ROOT = ROOT / "client" / "public" / "assets" / "wardrobe"
 API = "https://api.pixellab.ai/v2"
-BUDGET_MAX = 180  # 첫 묶음 상한(실측 차감 합). 초과 예정이면 호출하지 않는다
+BUDGET_MAX = 620  # 누적 상한(실측 차감 합). 첫 묶음 90 + T47 상한 480 + T48 마무리 4종 상한 90. 초과 예정이면 호출하지 않는다
 PAD = 4  # 36x36 프레임을 44x44 캔버스 가운데에 얹어 앉기(44x44)와 한 호출에 보낸다
 DIRS = B.DIRS
 W, H = B.FRAME_W, B.FRAME_H
@@ -51,7 +51,7 @@ CLOTHES = {
               "replace the mustard yellow jacket and cover the upper part of the jeans or legs down to the knees, "
               "keep the same pose, head, face, hair, hands and shoes exactly the same, " + KEEP)),
     "bottom_jogger": dict(
-        part="bottom", kinds=("m",), method="edit", seed=1, sit=True,
+        part="bottom", kinds=("m", "f"), method="edit", seed=1, sit=True, drop_jacket={"m": False, "f": True},
         desc=("black jogger sweatpants tapered tight at the ankles, replace only the navy blue jeans, "
               "keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt and shoes exactly the same, " + KEEP)),
     "bag_briefcase": dict(
@@ -63,7 +63,67 @@ CLOTHES = {
         desc=("a plain red knit beanie hat pulled over the top of the head covering the top of the hair, add only the beanie, "
               "keep the same pose, face, hair below the beanie, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, " + KEEP)),
 }
+def pick(v, kind):
+    """성별별로 다른 값(dict {m:…, f:…})이면 그 성별 값, 아니면 그대로."""
+    return v[kind] if isinstance(v, dict) else v
+
+
 OUT_SUB = {"top": "top", "bottom": "bottom", "hat": "hat", "bag": "bag"}
+
+
+SAME_TOP = "keep the same pose, head, face, hair, hands, jeans and shoes exactly the same, " + KEEP
+SAME_BOT = "keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt and shoes exactly the same, " + KEEP
+SAME_HAT = ("keep the same pose, face, hair below the hat, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, " + KEEP)
+SAME_BAG = ("keep the same pose, head, face, hair, hands, mustard yellow jacket, white shirt, jeans and shoes exactly the same, " + KEEP)
+CLOTHES.update({
+    # ---- 상의(성별별 편집, 20회) ----
+    "top_suit": dict(part="top", kinds=("m",), method="edit", seed=1, sit=True,
+        desc="a dark navy blue suit jacket with a white dress shirt V neckline visible in the middle, replace the mustard yellow jacket, " + SAME_TOP),
+    "top_blazer": dict(part="top", kinds=("f",), method="edit", seed=1, sit=True,
+        desc="a short light pink blazer jacket ending at the waist with a white blouse V neckline visible, replace the mustard yellow jacket, " + SAME_TOP),
+    "top_hoodie": dict(part="top", kinds=("m", "f"), method="edit", seed=1, sit=True,
+        desc="a light gray pullover hoodie with the hood bunched behind the neck, replace the mustard yellow jacket, " + SAME_TOP),
+    "top_track": dict(part="top", kinds=("m", "f"), method="edit", seed=1, sit=True,
+        desc="a bright red zip-up track jacket with one thin white stripe along each sleeve, replace the mustard yellow jacket, " + SAME_TOP),
+    "top_coat": dict(part="top", kinds=("m", "f"), method="edit", seed=1, sit=True,
+        ext_hue={"m": (0, 360, 0.0, 0.18, 0.5, 0.2), "f": (28, 55, 0.15, 0.55, 1.0, 0.6)},
+        desc={"m": "a long charcoal gray wool overcoat that reaches down to the knees, worn open over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans down to the knees, " + SAME_TOP,
+              "f": "a long beige wool overcoat that reaches down to the knees, worn open over the white shirt, replace the mustard yellow jacket and cover the upper part of the jeans down to the knees, " + SAME_TOP}),
+    "top_tshirt": dict(part="top", kinds=("m", "f"), method="edit", seed=1, sit=True,
+        desc="a plain sky blue short sleeve t-shirt with bare skin colored arms, replace the mustard yellow jacket and the white shirt, " + SAME_TOP),
+    # ---- 하의 ----
+    "bottom_slacks": dict(part="bottom", kinds=("m", "f"), method="edit", seed=1, sit=True,
+        desc="dark gray dress slacks with a straight cut, replace only the navy blue jeans, " + SAME_BOT),
+    "bottom_jogger_f": None,
+    "bottom_shorts": dict(part="bottom", kinds=("m",), method="edit", seed=1, sit=True,
+        desc="khaki beige shorts that end above the knees with bare skin colored legs below them, replace only the navy blue jeans, " + SAME_BOT),
+    "bottom_skirt": dict(part="bottom", kinds=("f",), method="edit", seed=1, sit=True, drop_jacket=True,
+        desc="a knee length maroon red A-line skirt flaring out with bare skin colored legs below it, replace only the navy blue jeans, " + SAME_BOT),
+    # ---- 모자(하이브리드, 10회) ----
+    "hat_cap": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(205, 250, 0.45, 0.25),
+        desc="a royal blue baseball cap with the brim pointing to the front of the head, add only the cap, " + SAME_HAT),
+    "hat_bucket": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(70, 170, 0.2, 0.3),
+        desc="a sage green bucket hat with a soft wide brim sloping down all around the head, add only the hat, " + SAME_HAT),
+    "hat_earmuff": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(290, 350, 0.2, 0.4), min_frac=0.1,
+        desc="pink fluffy earmuffs with a thin pink band over the top of the head and round pink ear covers on both sides, visible from every direction, add only the earmuffs, " + SAME_HAT),
+    "hat_fedora": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=7, sit=True, key_hue=(0, 360, 0.0, 0.22, 0.62, 0.2),
+        desc=("a dark charcoal gray felt fedora hat with a black ribbon band, the crown is pinched with a dent in the middle of the top, "
+              "and a very narrow flat brim that sticks out only one pixel evenly all around, not wide, not curled, not a cowboy hat, add only the fedora, " + SAME_HAT)),
+    "hat_trapper": dict(part="hat", kinds=("m", "f"), method="hybrid", seed=7, sit=True,
+        key_hue=((205, 255, 0.35, 0.18, 0.75), (35, 65, 0.0, 0.78, 1.0, 0.4)),
+        desc=("a dark navy blue trapper hat with a thick bright cream white fur band along the front edge above the forehead, "
+              "and two navy ear flaps with cream white fur lining hanging down over both ears, the hat body is navy blue and clearly different from the brown hair, add only the hat, " + SAME_HAT)),
+    # ---- 가방 ----
+    "bag_backpack": dict(part="bag", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(110, 175, 0.3, 0.12),
+        desc="a forest green backpack worn on the back with two shoulder straps over the shoulders, big and clearly visible from behind and from the side, add only the backpack, " + SAME_BAG),
+    "bag_cross": dict(part="bag", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(255, 310, 0.25, 0.2),
+        desc="a small purple crossbody bag at the hip with a purple strap going diagonally across the chest, add only the bag, " + SAME_BAG),
+    "bag_tote": dict(part="bag", kinds=("m", "f"), method="hybrid", seed=1, sit=True, key_hue=(30, 62, 0.08, 0.72, 1.0, 0.45),
+        desc="a cream colored canvas tote bag hanging from one shoulder by two straps, the bag hangs long down at the side of the body, add only the tote bag, " + SAME_BAG),
+    "bag_shopping": dict(part="bag", kinds=("m", "f"), method="edit", seed=1, sit=True, key_hue=(310, 350, 0.2, 0.5),
+        desc=("a plain pink paper shopping bag with rope handles carried in one hand at the side, no text and no logo, add only the bag, " + SAME_BAG)),
+})
+del CLOTHES["bottom_jogger_f"]
 
 
 def call_groups(key):
@@ -175,7 +235,7 @@ def gen(key, only=None, seed=None):
         if total_charged() + 10 > BUDGET_MAX:
             raise SystemExit(f"상한 {BUDGET_MAX}회 초과 예정(지금 {total_charged()}): 중단")
         sd = seed if seed is not None else c["seed"]
-        desc = c["desc"] + (FRONT if any(col == "sit" for _, col in frames) else "")
+        desc = pick(c["desc"], kind) + (FRONT if any(col == "sit" for _, col in frames) else "")
         body = {"description": desc, "frames": [{"image": {"type": "base64", "base64": padded_b64(src_path(kind, d, col)), "format": "png"},
                                                  "size": {"width": 44, "height": 44}} for d, col in frames],
                 "image_size": {"width": 44, "height": 44}, "no_background": True, "seed": sd}
@@ -284,11 +344,14 @@ def differ(p, q):
 
 
 def hue_in(px, spec):
-    """spec = (색상 시작, 끝, 최소 채도, 최소 밝기[, 최대 밝기]). 시작 > 끝이면 0°를 걸친 구간."""
+    """spec = (색상 시작, 끝, 최소 채도, 최소 밝기[, 최대 밝기[, 최대 채도]]). 시작 > 끝이면 0°를 걸친 구간."""
+    if isinstance(spec[0], (tuple, list)):  # 여러 색 구간 중 하나(예: 남색 모자 + 크림색 털 테두리)
+        return any(hue_in(px, sp) for sp in spec)
     lo, hi, smin, vmin = spec[:4]
     vmax = spec[4] if len(spec) > 4 else 1.0
+    smax = spec[5] if len(spec) > 5 else 1.0
     h, s, v = B.hsv(px)
-    return px[3] > 0 and s >= smin and vmin <= v <= vmax and (lo <= h <= hi if lo <= hi else (h >= lo or h <= hi))
+    return px[3] > 0 and smin <= s <= smax and vmin <= v <= vmax and (lo <= h <= hi if lo <= hi else (h >= lo or h <= hi))
 
 
 def is_jacket(px, kind, y):
@@ -449,11 +512,33 @@ def extract(c, orig, edit, kind):
     """편집 결과 한 장에서 옷 종류에 맞는 레이어 하나(정리 전 단계 포함)를 만든다."""
     part = c["part"]
     if part in ("top", "bottom"):
-        lay = layer_zone(orig, edit, kind, part, c.get("ext_hue"))
+        lay = layer_zone(orig, edit, kind, part, pick(c.get("ext_hue"), kind))
         y0, _ = part_rows(orig, kind, part)
         lay = clean_layer(lay, 0.0, y0 - (1 if part == "bottom" else 0))
+        if pick(c.get("drop_jacket"), kind):  # T48: 편집이 재킷 단 노랑·주황을 하의 레이어에 섞은 픽셀을 지운다(다른 색 변형 위에서 노란 점으로 비침)
+            lay = [[blank()[0][0] if hue_in(px, (32, 62, 0.5, 0.55)) else px for px in row] for row in lay]
         return fill_uncovered(orig, lay, kind, part)
-    return clean_layer(layer_key(orig, edit, c["key_hue"], c["part"] == "bag"), 0.2)
+    return clean_layer(layer_key(orig, edit, pick(c["key_hue"], kind), c["part"] == "bag"), c.get("min_frac", 0.2))
+
+
+def fill_sparse_frames(cells, kind, min_px=8, frac=0.5):
+    """손에 드는 가방은 편집이 어떤 프레임에서 가방을 거의 안 그리는 경우가 있다(몸 뒤·다리에 가려짐). 그 방향의 중앙값 픽셀 수의
+    frac 배(최소 min_px) 미만인 걷기 프레임은, 같은 방향에서 가장 가까운 정상 프레임의 레이어를 머리 위치 차이만큼 옮겨 채운다. 채운 프레임 수를 돌려준다."""
+    filled = 0
+    for d in DIRS:
+        counts = {col: px_count(cells[(d, col)]) for col in range(COLS)}
+        med = sorted(counts.values())[COLS // 2]
+        ok = [col for col, n in counts.items() if n >= max(min_px, frac * med)]
+        if not ok:
+            continue
+        for col in range(COLS):
+            if col in ok:
+                continue
+            src = min(ok, key=lambda x: abs(x - col))
+            (t0, x0), (t1, x1) = head_anchor(cell_orig(kind, d, src)), head_anchor(cell_orig(kind, d, col))
+            cells[(d, col)], _ = shift_layer(cells[(d, src)], int(round(x1 - x0)), t1 - t0)
+            filled += 1
+    return filled
 
 
 # ---------------------------------------------------------------- 옷 한 벌 → 레이어 셀 모음
@@ -499,6 +584,8 @@ def layers_for(key, kind):
                 lay, cl = shift_layer(lay, int(round(x1 - x0)), t1 - t0)
                 stats["shift_clipped_px"] += cl
             cells[(d, col)] = lay
+    if c["part"] == "bag":
+        stats["filled_frames"] = fill_sparse_frames(cells, kind)
     return cells, stats
 
 
@@ -528,8 +615,12 @@ def build(keys=None, root=OUT_ROOT):
             except FileNotFoundError as e:
                 print(f"{key}_{kind}: 원본 없음({Path(e.filename).name}) — 건너뜀")
                 continue
-            if stats["edit_px_outside_window"] or stats["shift_clipped_px"]:
+            # 챙이 16칸 창보다 1px 넓은 모자(중절모·야구모자)는 창 밖 가장자리 몇 픽셀이 잘린다(허용, 방향별 ≤ 8px 합 ≤ 16). 그 밖은 오류
+            hat_clip_ok = c["part"] == "hat" and stats["edit_px_outside_window"] <= 16 and not stats["shift_clipped_px"]
+            if (stats["edit_px_outside_window"] or stats["shift_clipped_px"]) and not hat_clip_ok:
                 raise SystemExit(f"{key}_{kind}: 창 밖/칸 밖으로 나간 픽셀 {stats}")
+            if stats["edit_px_outside_window"]:
+                print(f"{key}_{kind}: 챙 가장자리 {stats['edit_px_outside_window']}px 창 밖 잘림(허용)")
             sheet, sit = out_paths(key, kind, root)
             B.write_png(sheet, W * COLS, H * len(DIRS), sheet_of(cells))
             if c["sit"]:
@@ -663,13 +754,18 @@ def preview():
         return have[(key, kind)] if (key, kind) in have else None
     combos = [("m_padding_jogger", "m", ["top_padding", "bottom_jogger"]),
               ("m_padding_beanie_briefcase", "m", ["top_padding", "hat_beanie", "bag_briefcase"]),
-              ("f_padding_beanie_briefcase", "f", ["top_padding", "hat_beanie", "bag_briefcase"])]
+              ("f_padding_beanie_briefcase", "f", ["top_padding", "hat_beanie", "bag_briefcase"]),
+              ("m_padding_trapper_backpack", "m", ["top_padding", "hat_trapper", "bag_backpack"]),  # T47: 가장 화려한(부피 큰) 조합
+              ("f_padding_trapper_backpack", "f", ["top_padding", "hat_trapper", "bag_backpack"]),
+              ("m_suit_fedora_shopping", "m", ["top_suit", "bottom_slacks", "hat_fedora", "bag_shopping"]),
+              ("f_coat_earmuff_tote", "f", ["top_coat", "bottom_slacks", "hat_earmuff", "bag_tote"]),
+              ("m_tshirt_shorts_cap_cross", "m", ["top_tshirt", "bottom_shorts", "hat_cap", "bag_cross"])]
     for name, kind, keys in combos:
         layers = [L(k, kind) for k in keys if L(k, kind)]
         if layers:
             write_rows(PREVIEW / f"combo_{name}.png", hstack([sheet_block(kind, v, layers) for v in (0, 3)], gap=8))
     if L("top_padding", "f"):  # 롱패딩 + 2차 검증 치마(south·east만): 긴 상의가 하의를 덮는 순서 확인
-        sk = ("bottom", skirt_layers())
+        sk = have.get(("bottom_skirt", "f")) or ("bottom", skirt_layers())  # T48: 실제 치마가 있으면 그것을 쓴다
         rows = []
         for d in ("south", "east"):
             for v in (0, 3):
@@ -681,6 +777,11 @@ def preview():
         if layers:
             frames = [hstack([zoom(on_bg(compose(kind, d, c, 0, layers)), 4) for d in DIRS], gap=4) for c in range(1, COLS)]
             gif_write(PREVIEW / f"walk_{kind}_padding_beanie_briefcase.gif", frames)
+    for kind in ("m", "f"):  # T47: 가장 화려한 조합(롱패딩+방한 털모자+백팩) 걷기 GIF
+        layers = [L(k, kind) for k in ("top_padding", "hat_trapper", "bag_backpack") if L(k, kind)]
+        if layers:
+            frames = [hstack([zoom(on_bg(compose(kind, d, c, 0, layers)), 4) for d in DIRS], gap=4) for c in range(1, COLS)]
+            gif_write(PREVIEW / f"walk_{kind}_padding_trapper_backpack.gif", frames)
     # 4. 앉기 조합: 모든 레이어를 얹은 앉은 모습
     blocks = []
     for kind in ("m", "f"):

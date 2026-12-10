@@ -52,10 +52,28 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
 
 /** 에셋 파일이 실제로 있는 옷 → 있는 성별. 파일을 추가하면 여기에 한 줄 더한다(폴더와 같은지 wardrobe.test.ts가 검사). */
 export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = {
+  top_suit: ['m'],
+  top_blazer: ['f'],
+  top_hoodie: ['m', 'f'],
+  top_track: ['m', 'f'],
   top_padding: ['m', 'f'],
-  bottom_jogger: ['m'],
+  top_coat: ['m', 'f'],
+  top_tshirt: ['m', 'f'],
+  bottom_slacks: ['m', 'f'],
+  bottom_jogger: ['m', 'f'],
+  bottom_skirt: ['f'],
+  bottom_shorts: ['m'],
+  hat_cap: ['m', 'f'],
   hat_beanie: ['m', 'f'],
+  hat_bucket: ['m', 'f'],
+  hat_earmuff: ['m', 'f'],
+  hat_fedora: ['m', 'f'],
+  hat_trapper: ['m', 'f'],
+  bag_backpack: ['m', 'f'],
+  bag_cross: ['m', 'f'],
+  bag_tote: ['m', 'f'],
   bag_briefcase: ['m', 'f'],
+  bag_shopping: ['m', 'f'],
 };
 
 /** 기본(상의·하의)·없음(모자·가방) 칸의 한글 이름 */
@@ -65,8 +83,22 @@ export const PART_NAME: Record<WardrobePart, string> = { top: '상의', bottom: 
 /** 겹쳐 그리는 순서(아래 → 위): 몸 → 하의 → 상의 → 가방 → 모자 (docs/09 3절) */
 export const LAYER_ORDER: readonly WardrobePart[] = ['bottom', 'top', 'bag', 'hat'];
 
-/** 모자가 머리 꼭대기보다 위로 솟는 높이(px, 비니 기준 1). 이름표·말풍선 위치 보정용 — 새 모자를 만들면 다시 잰다 */
-export const HAT_RISE_PX = 1;
+/**
+ * 모자가 머리 꼭대기보다 위로 솟는 높이(px). 이름표·말풍선 위치 보정용 — 새 모자를 만들면 다시 잰다.
+ * 잰 방법: 몸 대기·걷기·앉기 프레임마다 (몸 머리 꼭대기 y − 모자 레이어 맨 위 y)의 최댓값(T47, tools/build_wardrobe_pixellab.py 산출물 기준).
+ */
+export const HAT_RISE_BY_KEY: Readonly<Record<string, number>> = {
+  hat_beanie: 1,
+  hat_cap: 1,
+  hat_bucket: 1,
+  hat_earmuff: 0,
+  hat_fedora: 3,
+  hat_trapper: 1,
+};
+/** 가장 높이 솟는 모자(중절모)의 높이 — 모르는 모자는 이 값으로 안전하게 올린다 */
+export const HAT_RISE_PX = Math.max(...Object.values(HAT_RISE_BY_KEY));
+/** 이 모자가 머리 위로 솟는 높이(px) */
+export const hatRisePx = (key: string | null | undefined): number => (key ? (HAT_RISE_BY_KEY[key] ?? HAT_RISE_PX) : 0);
 
 export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, bag: null };
 
@@ -113,7 +145,7 @@ export const TEMP_FREEZING = -10;
 export const TEMP_COLD = 5;
 export const TEMP_HOT = 25;
 
-const REC_FREEZING = ['top_padding', 'hat_trapper', 'hat_earmuff'];
+const REC_FREEZING = ['top_padding', 'hat_trapper', 'hat_earmuff', 'hat_beanie'];
 const REC_COLD = ['top_coat', 'hat_beanie', 'top_hoodie'];
 const REC_RAIN = ['hat_bucket', 'top_hoodie'];
 const REC_HOT = ['top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap'];

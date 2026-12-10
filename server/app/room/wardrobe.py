@@ -9,10 +9,28 @@ PARTS: tuple[str, ...] = ("top", "bottom", "hat", "bag")
 
 # 옷 키 → (부위, 입을 수 있는 성별). 에셋 파일이 실제로 있는 옷만 둔다.
 WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
+    "top_suit": ("top", frozenset({"m"})),
+    "top_blazer": ("top", frozenset({"f"})),
+    "top_hoodie": ("top", frozenset({"m", "f"})),
+    "top_track": ("top", frozenset({"m", "f"})),
     "top_padding": ("top", frozenset({"m", "f"})),
-    "bottom_jogger": ("bottom", frozenset({"m"})),
+    "top_coat": ("top", frozenset({"m", "f"})),
+    "top_tshirt": ("top", frozenset({"m", "f"})),
+    "bottom_slacks": ("bottom", frozenset({"m", "f"})),
+    "bottom_jogger": ("bottom", frozenset({"m", "f"})),
+    "bottom_skirt": ("bottom", frozenset({"f"})),
+    "bottom_shorts": ("bottom", frozenset({"m"})),
+    "hat_cap": ("hat", frozenset({"m", "f"})),
     "hat_beanie": ("hat", frozenset({"m", "f"})),
+    "hat_bucket": ("hat", frozenset({"m", "f"})),
+    "hat_earmuff": ("hat", frozenset({"m", "f"})),
+    "hat_fedora": ("hat", frozenset({"m", "f"})),
+    "hat_trapper": ("hat", frozenset({"m", "f"})),
+    "bag_backpack": ("bag", frozenset({"m", "f"})),
+    "bag_cross": ("bag", frozenset({"m", "f"})),
+    "bag_tote": ("bag", frozenset({"m", "f"})),
     "bag_briefcase": ("bag", frozenset({"m", "f"})),
+    "bag_shopping": ("bag", frozenset({"m", "f"})),
 }
 
 Outfit = dict[str, str | None]
