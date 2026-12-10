@@ -23,3 +23,9 @@
 
 - 밤 표현(ADR-101): 화면 색 덧씌우기, 버스·택시 창문·전조등·미등·가로등·신호등 불빛 번짐은 런타임에 코드로 그린다(`client/src/game/todFx.ts`). 이미지 파일·외부 출처 없음.
 - 장소 이름판(역·구·시 표지, ADR-094)은 갈무리 폰트로 캔버스에 그린다. 노선 칩은 중립 판 위의 자체 색이며 실제 로고·서체를 쓰지 않는다.
+
+## 배경음악 `audio/bgm_calm.mp3` (ADR-105)
+
+- **곡:** 정확한 곡 제목은 모름 — 제목 확인 필요.
+- **출처:** [Pixabay](https://pixabay.com) — 올린 사람 andriig, Pixabay 번호 639298, 원본 파일명 `andriig-no-copyright-music-639298.mp3`.
+- **라이선스:** Pixabay Content License. 용량을 줄이려고 모노 48kbps로 변환해 사용(약 5분 3초, 1.8MB). 원본은 `downloads/`에만 두고 커밋하지 않는다.

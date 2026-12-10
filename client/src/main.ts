@@ -5,6 +5,7 @@ import { pickViewZoom } from './game/viewScale';
 import { failBoot, setBootProgress } from './ui/bootScreen';
 import { BootScene } from './scenes/BootScene';
 import { PlazaScene } from './scenes/PlazaScene';
+import { setupMusic } from './ui/music';
 import './style.css';
 
 // 폰트 로딩이 끝난 뒤 씬을 시작한다. 실패해도 시스템 폰트로 계속 진행 (ADR-031)
@@ -16,6 +17,7 @@ let renderZoom = currentZoom();
 /** CSS가 캔버스·채팅줄·현황판 크기를 이 값으로 잡는다(휴대폰 폭 규칙은 CSS가 따로 덮는다) */
 const applyZoomVar = (z: number): void => { document.documentElement.style.setProperty('--zoom', String(z)); };
 applyZoomVar(renderZoom);
+setupMusic();
 setBootProgress('font', 0);
 void loadGameFont().then(() => {
   setBootProgress('assets', 0);

@@ -163,3 +163,7 @@ export const FONT = {
   licenseUrl: `${BASE}/fonts/OFL.txt`,
   basePx: 11,
 } as const;
+
+/** 배경음악(ADR-105). 키 → 파일. 날씨별 곡(빗소리·눈)이 생기면 여기에 키를 더하고 `pickBgmKey`만 바꾼다. 경로 규칙: `audio/{키}.mp3` */
+export const BGM_FILES = { bgm_calm: `${BASE}/audio/bgm_calm.mp3` } as const;
+export type BgmKey = keyof typeof BGM_FILES;
