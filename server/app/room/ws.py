@@ -54,7 +54,8 @@ async def room_ws(ws: WebSocket) -> None:
             if room is None:  # 방이 정리된 뒤 도착한 메시지
                 continue
             if kind == "move" and _is_int(msg.get("x")) and _is_int(msg.get("y")):
-                await room.move(member, msg["x"], msg["y"])
+                ep = msg.get("epoch")
+                await room.move(member, msg["x"], msg["y"], ep if _is_int(ep) else None)
             elif kind == "chat" and isinstance(msg.get("text"), str):
                 await room.chat(member, msg["text"])
             elif kind == "appearance":

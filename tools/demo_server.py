@@ -8,6 +8,7 @@
   python3 tools/demo_server.py --seed rain|heavy|snow|wind   # 날씨 연출 확인용: 그 날씨 제보 3건 주입 (ADR-052, 60분 안에 쌓이면 다수)
   DEMO_KMA_TEMP=-18 DEMO_KMA_WIND=10 uv run ...              # 기상청 mock 값 고정(모든 격자, 체감 -31°)
   DEMO_DIARY=full|flow|one uv run ...                        # 오늘의 체감 기록(ADR-131): 지난 시간대 제보를 DB에 넣고 서버 시계를 그 시각(KST)으로 옮긴다. full=5칸 최악 값(밤 22시), flow=아침→낮→저녁, one=1건(흐림)
+  DEMO_LAG_MS=200 DEMO_JITTER_MS=100 uv run ...              # 지연 재현(T64, ADR-135): WebSocket 양방향에 한쪽 지연+지터를 준다(왕복 ≈ 2배). 순서는 보존(TCP처럼 뒤처진 메시지가 앞선 것과 뭉쳐 도착)
   DEMO_KMA_REAL=1 uv run ...                                 # 실제 기상청 API 사용(기본은 mock — 호출 안 함)
 클라이언트: WC_DEV_BACKEND=127.0.0.1:8081 npm --prefix client run dev -- --port 5174
 mock 제공자에 없는 규칙(얇은 겉옷·마스크)은 이 스크립트 안에서만 덧붙이며 server/ 코드는 바꾸지 않는다.
@@ -105,6 +106,60 @@ def seed_diary(path: str, name: str) -> int:
     return day_start + hour * 3600 + 1800 - now
 
 
+def lagged(app, lag_ms: float, jitter_ms: float):
+    """WebSocket 메시지에 지연+지터를 주는 ASGI 래퍼(데모 전용). 도착 순서는 지킨다: 앞 메시지보다 먼저 나가지 않아 지터가 뭉침으로 나타난다."""
+    import asyncio
+    import random
+    import time
+
+    def due() -> float:
+        return time.monotonic() + max(0.0, lag_ms + random.uniform(-jitter_ms, jitter_ms)) / 1000
+
+    async def wrapper(scope, receive, send):
+        if scope["type"] != "websocket":
+            return await app(scope, receive, send)
+        inbox: asyncio.Queue = asyncio.Queue()
+        outbox: asyncio.Queue = asyncio.Queue()
+
+        async def pump_in():  # 클라이언트 -> 서버
+            last = 0.0
+            while True:
+                ev = await receive()
+                last = max(last, due())
+                await inbox.put((last, ev))
+                if ev["type"] == "websocket.disconnect":
+                    return
+
+        async def pump_out():  # 서버 -> 클라이언트
+            while True:
+                t, ev = await outbox.get()
+                await asyncio.sleep(max(0.0, t - time.monotonic()))
+                await send(ev)
+                if ev["type"] == "websocket.close":
+                    return
+
+        last_out = 0.0
+
+        async def lag_send(ev):
+            nonlocal last_out
+            last_out = max(last_out, due())
+            await outbox.put((last_out, ev))
+
+        async def lag_receive():
+            t, ev = await inbox.get()
+            await asyncio.sleep(max(0.0, t - time.monotonic()))
+            return ev
+
+        tasks = [asyncio.create_task(pump_in()), asyncio.create_task(pump_out())]
+        try:
+            await app(scope, lag_receive, lag_send)
+        finally:
+            for t in tasks:
+                t.cancel()
+
+    return wrapper
+
+
 def serve() -> None:
     tmp = tempfile.mkdtemp(prefix="wc_demo_")
     os.environ.update({
@@ -131,6 +186,9 @@ def serve() -> None:
     app = create_app()
     if shift:  # 서버 시계만 옮긴다(실시간 흐름·쿨다운은 그대로)
         app.state.clock = lambda: int(__import__("time").time()) + shift
+    lag = float(os.environ.get("DEMO_LAG_MS", "0"))
+    if lag:
+        app = lagged(app, lag, float(os.environ.get("DEMO_JITTER_MS", "0")))
     uvicorn.run(app, host="127.0.0.1", port=PORT)
 
 

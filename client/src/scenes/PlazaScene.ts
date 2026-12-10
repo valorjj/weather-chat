@@ -3,6 +3,7 @@ import {
   CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, TILESETS, decorKey, decorUrl, familyOfPlace, isCharacterKind, isDecorName, isGroundDecor, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, type TemplateFamily, wardrobeKey, wardrobeSitKey, wardrobeUrl, type CharacterKind, type Direction, type WardrobePart,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
+import { MoveSync } from '../game/moveSync';
 import { DIR_DELTA, clampBubbleText, dirFromDelta, gridFromGids } from '../game/grid';
 import { SEAT_DEPTH_OFFSET, SEAT_RISE_PX, SitIntent, benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
 import { findPath, type Grid, type Tile } from '../game/pathfind';
@@ -154,6 +155,7 @@ export class PlazaScene extends Phaser.Scene {
   private myId = getSessionId();
   private role: Role | null = null;
   private welcomed = false;
+  private moveSync = new MoveSync();
 
   // 입력 상태
   private held: Dir[] = [];
@@ -228,6 +230,7 @@ export class PlazaScene extends Phaser.Scene {
       (window as unknown as Record<string, unknown>).__fx = this.fx; // 날씨 연출과 겹침 확인용(개발 전용)
       (window as unknown as Record<string, unknown>).__gapFx = this.gapFx; // 체감 차이 입자 수 확인용(개발 전용)
       (window as unknown as Record<string, unknown>).__animals = this.animals; // 동물 상태 확인용(개발 전용)
+      (window as unknown as Record<string, unknown>).__moveLog = this.moveLog; // 이동 되돌아감 확인용 위치 로그(T64, 개발 전용)
       (window as unknown as Record<string, unknown>).__setTod = (p: string | null) => this.tod.force(p ? parseTod(`?tod=${p}`) : null);
     }
 
@@ -657,6 +660,7 @@ export class PlazaScene extends Phaser.Scene {
   private onWelcome(m: ServerMessageOf<'welcome'>): void {
     // 재접속 시 상태를 서버 기준으로 다시 만든다
     this.welcomed = true;
+    this.moveSync.reset();
     hideBoot();
     this.entities.forEach((e) => this.destroyEntity(e));
     this.entities.clear();
@@ -1053,12 +1057,24 @@ export class PlazaScene extends Phaser.Scene {
     if (e) this.moveEntity(e, { x: m.x, y: m.y }, m.dir);
   }
 
+  /** 개발 전용 위치 로그: 보낸 이동(s)·서버 거부로 되돌아감(r)·거부 무시(i) */
+  private moveLog: { t: number; k: 's' | 'r' | 'i'; x: number; y: number }[] = [];
+  private logMove(k: 's' | 'r' | 'i', x: number, y: number): void {
+    if (import.meta.env.DEV) this.moveLog.push({ t: Math.round(this.time.now), k, x, y });
+  }
+
   private onMoveRejected(m: ServerMessageOf<'move_rejected'>): void {
+    if (!this.moveSync.shouldApply(m.epoch)) { this.logMove('i', m.x, m.y); return; } // 이미 되돌린 거부의 뒤늦은 중복(ADR-135)
+    this.logMove('r', m.x, m.y);
     const me = this.entities.get(this.myId);
     this.path = [];
     this.queuedDir = null;
     this.pendingSeat = null;
-    if (me) this.teleport(me, { x: m.x, y: m.y }, m.dir);
+    if (!me) return;
+    // 몇 칸 안이면 순간이동 대신 걸어서 돌아간다(부드러운 보정), 멀면 즉시 서버 위치로
+    const dist = Math.abs(me.tile.x - m.x) + Math.abs(me.tile.y - m.y);
+    if (dist === 0 || dist > 3) this.teleport(me, { x: m.x, y: m.y }, m.dir);
+    else this.moveEntity(me, { x: m.x, y: m.y }, m.dir);
   }
 
   // ---------------------------------------------------------------- 입력
@@ -1185,8 +1201,9 @@ export class PlazaScene extends Phaser.Scene {
       if (time >= me.movingUntil) me.sprite.setFrame(characterFrame(dir, CHARACTER.idleColumn));
       return;
     }
-    if (!this.socket?.send({ type: 'move', x: target.x, y: target.y })) { this.path = []; return; }
+    if (!this.socket?.send({ type: 'move', x: target.x, y: target.y, epoch: this.moveSync.current })) { this.path = []; return; }
     if (fromPath) this.path.shift();
+    this.logMove('s', target.x, target.y);
     this.lastMoveAt = time;
     this.moveEntity(me, target, dir);
   }

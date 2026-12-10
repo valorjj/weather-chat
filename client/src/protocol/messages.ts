@@ -4,7 +4,7 @@ import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Outfit, Player, Rece
 // ---- 클라이언트 → 서버
 export type ClientMessage =
   | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number; outfit?: Outfit; place_id?: string }
-  | { type: 'move'; x: number; y: number }
+  | { type: 'move'; x: number; y: number; epoch?: number }
   | { type: 'chat'; text: string }
   | { type: 'appearance'; kind: CharacterKind; color: number; outfit?: Outfit }
   | { type: 'sit'; sitting: boolean }
@@ -20,7 +20,7 @@ export type ServerMessage =
   | { type: 'player_joined'; player: Player }
   | { type: 'player_left'; session_id: string }
   | { type: 'player_moved'; session_id: string; x: number; y: number; dir: Dir }
-  | { type: 'move_rejected'; x: number; y: number; dir: Dir }
+  | { type: 'move_rejected'; x: number; y: number; dir: Dir; epoch?: number }
   | { type: 'chat'; session_id: string; nickname: string; text: string; ts?: string }
   | { type: 'chat_rejected'; reason: 'banned' | 'rate_limited' | 'spectator' | 'invalid' }
   | { type: 'player_updated'; player: Player }

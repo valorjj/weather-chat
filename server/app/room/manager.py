@@ -43,6 +43,7 @@ def normalize_color(value: object) -> int | None:
 # 채팅 기록(ADR-051): 통과한 채팅 최근 100개를 30분 동안만 메모리에 보관한다(재시작 시 사라짐).
 CHAT_LOG_MAX = 100
 CHAT_LOG_TTL_S = 30 * 60
+MOVE_BURST_MS = 500  # 이동 속도 제한이 허용하는 몰림 폭(ADR-135). 100ms 간격 기준 약 5칸
 
 
 def _iso_utc(epoch_s: float) -> str:
@@ -70,7 +71,8 @@ class Member:
     color: int | None = None
     sitting: bool = False  # 벤치에 앉은 상태 (ADR-048). 이동하면 자동으로 일어난다.
     outfit: Outfit = field(default_factory=empty_outfit)  # 꾸미기 옷차림(ADR-073)
-    last_move_ms: float | None = None
+    last_move_ms: float | None = None  # 이동 속도 제한의 "다음 허용 시각"(GCRA). 이름은 옛 값 호환
+    move_epoch: int = 0  # 이동 거부가 일어날 때마다 +1. 이전 epoch 로 온 이동은 버린다(ADR-135)
     last_chat_ms: float | None = None
     last_appearance_ms: float | None = None
     place_id: str = ""  # RoomHub 가 채운다(퇴장 때 어느 방인지 찾는 용도)
@@ -118,6 +120,7 @@ class RoomManager:
         spectator_capacity: int,
         move_min_interval_ms: int,
         chat_min_interval_ms: int,
+        move_burst_ms: int = MOVE_BURST_MS,
         appearance_min_interval_ms: int = APPEARANCE_MIN_INTERVAL_MS,
         board_provider: BoardProvider,
         chat_filter: ChatFilter,
@@ -132,6 +135,7 @@ class RoomManager:
         self.capacity = capacity
         self.spectator_capacity = spectator_capacity
         self.move_min_interval_ms = move_min_interval_ms
+        self.move_burst_ms = move_burst_ms
         self.chat_min_interval_ms = chat_min_interval_ms
         self.appearance_min_interval_ms = appearance_min_interval_ms
         self._board_provider = board_provider
@@ -264,6 +268,7 @@ class RoomManager:
                 )
                 member.outfit = dict(old.outfit)  # 재접속: 서버가 가진 현재 옷차림 유지
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
+                # move_epoch 는 새 연결이라 0 (welcome 에서 클라이언트도 0 으로 맞춘다)
                 member.last_appearance_ms = old.last_appearance_ms
                 await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
                 try:
@@ -351,7 +356,7 @@ class RoomManager:
                 await self._send_all_locked(msg)
 
     # ---- 클라이언트 메시지 ----
-    async def move(self, member: Member, x: int, y: int) -> None:
+    async def move(self, member: Member, x: int, y: int, epoch: int | None = None) -> None:
         async with self._lock:
             if self._members.get(member.session_id) is not member:
                 return
@@ -360,19 +365,29 @@ class RoomManager:
                     member, _error("invalid_message", "관람자는 이동할 수 없습니다")
                 )
                 return
+            if epoch is not None and epoch != member.move_epoch:
+                # 거부 전에 보낸 이동이 뒤늦게 도착: 거부 응답이 이미 가는 중이라 무시
+                return
             now = self._clock_ms()
             step = _DIRS.get((x - member.x, y - member.y))
-            too_fast = (
-                member.last_move_ms is not None
-                and now - member.last_move_ms < self.move_min_interval_ms
-            )
+            # 속도 제한은 평균 속도만 본다: 지연으로 이동이 뭉쳐 도착해도 burst 안이면 통과
+            tat = member.last_move_ms if member.last_move_ms is not None else now
+            too_fast = tat - now > self.move_burst_ms
             if step is None or too_fast or not self.tilemap.is_walkable(x, y):
+                member.move_epoch += 1
                 await self._deliver(
                     member,
-                    {"type": "move_rejected", "x": member.x, "y": member.y, "dir": member.dir},
+                    {
+                        "type": "move_rejected",
+                        "x": member.x,
+                        "y": member.y,
+                        "dir": member.dir,
+                        "epoch": member.move_epoch,
+                    },
                 )
                 return
-            member.x, member.y, member.dir, member.last_move_ms = x, y, step, now
+            member.x, member.y, member.dir = x, y, step
+            member.last_move_ms = max(tat, now) + self.move_min_interval_ms
             member.sitting = False  # 이동하면 자동으로 일어남(클라이언트는 player_moved 로 처리)
             await self._send_all_locked(
                 {

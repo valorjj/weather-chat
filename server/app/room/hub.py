@@ -123,6 +123,7 @@ class RoomHub:
                 capacity=s.ROOM_CAPACITY,
                 spectator_capacity=s.SPECTATOR_CAPACITY,
                 move_min_interval_ms=s.MOVE_MIN_INTERVAL_MS,
+                move_burst_ms=s.MOVE_BURST_MS,
                 chat_min_interval_ms=s.CHAT_MIN_INTERVAL_MS,
                 board_provider=provider,
                 chat_filter=self._chat_filter,

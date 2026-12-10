@@ -311,7 +311,7 @@ weather-chat/
 | `join` | `session_id`, `nickname`, `character`(`"m"`\|`"f"`, 선택), `color`(0~7 정수, 선택), `place_id`(선택, 없으면 `gu-gangnam`) | 연결 후 첫 메시지여야 함. 역할은 서버가 정원으로 결정. `character`는 캐릭터 종류(남·여, ADR-041): 허용값 외·누락은 `m`. `color`는 옷 색(ADR-047): 범위 밖·누락은 null=클라이언트가 닉네임 태그로 자동(ADR-035). 같은 `session_id` 재접속은 서버가 가진 현재 외형을 유지 | **장소(ADR-091):** 모르는 `place_id`는 `error invalid_place`(연결 유지, 다시 `join` 가능). 같은 `session_id`가 다른 장소 방에 `join`하면 이전 방에서 자동 퇴장(이전 연결엔 `error replaced`). 전 방 합계 접속이 `TOTAL_CONNECTION_CAP`을 넘으면 `error server_busy` 후 종료(이미 접속 중인 session 재접속은 제외).
 | `sit` | `sitting`(bool, 기본 true) | 벤치에 앉기/일어나기(ADR-048). 앉기는 서버가 플레이어의 **현재 칸 바로 위가 벤치 밑동 칸**인지(`Tilemap.can_sit_at`)와 같은 칸에 이미 앉은 사람이 없는지 검증한다(칸마다 1명, 4칸 벤치·정류장은 4명). 실패하면 본인에게 `sit_rejected`. 관람자는 `invalid_message`. 앉으면 `dir`은 `down` |
 | `appearance` | `kind`(`"m"`\|`"f"`), `color`(0~7 정수) | 입장 후 외형 변경(ADR-047). 값이 잘못되면 조용히 무시. 1초에 1회(`APPEARANCE_MIN_INTERVAL_MS`), 초과 시 `appearance_rejected`. 관람자도 보낼 수 있고 승격 때 반영 |
-| `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 서버 최소 간격 100ms(클라이언트는 120ms 간격으로 전송 — 네트워크 지터 여유) (ADR-016) |
+| `move` | `x`, `y` | player만. 현재 위치에서 상하좌우 인접 1칸, 맵 안, 통과 가능 타일. 속도 제한은 평균 100ms당 1칸이며 몰림은 `MOVE_BURST_MS`(500ms)까지 허용(ADR-135, 지연으로 뭉쳐 도착해도 통과). 선택 `epoch`: 클라이언트가 마지막으로 받은 `move_rejected.epoch`(입장 때 0). 서버 epoch와 다르면 그 이동은 응답 없이 버린다(ADR-016·135) |
 | `chat` | `text`(앞뒤 공백 제거 후 1~40자) | player만, 1초 1회, 금칙어 필터 (ADR-018) |
 | `promote` | - | 관람자만. 빈자리 있으면 선착순 전환 (ADR-008) |
 
@@ -326,7 +326,7 @@ weather-chat/
 | `appearance_rejected` | `reason: "rate_limited"` | 본인에게만 |
 | `player_left` | `session_id` | 퇴장 시 (관람자 퇴장은 알리지 않음) |
 | `player_moved` | `session_id`, `x`, `y`, `dir` | `dir`은 서버가 이동 방향으로 계산: `up`\|`down`\|`left`\|`right`. 본인에게도 보냄. 앉아 있던 플레이어의 이동이면 이 메시지가 곧 일어서기(별도 `player_sat` 없음, ADR-048) |
-| `move_rejected` | `x`, `y`, `dir` | 서버가 확정한 현재 위치. 본인에게만 |
+| `move_rejected` | `x`, `y`, `dir`, `epoch` | 서버가 확정한 현재 위치. 본인에게만. 거부마다 `epoch`가 1씩 오른다. 클라이언트는 자기 epoch보다 큰 거부만 적용한다(`game/moveSync.ts`, ADR-135·136) |
 | `chat` | `session_id`, `nickname`, `text` | 필터 통과 후 브로드캐스트 |
 | `chat_rejected` | `reason: "banned"\|"rate_limited"\|"spectator"\|"invalid"` | 본인에게만 |
 | `capacity` | `player_count`, `capacity`, `seat_available: bool` | player 수가 바뀔 때 브로드캐스트 |

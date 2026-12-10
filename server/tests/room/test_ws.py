@@ -127,7 +127,7 @@ def test_move_validation_and_rate(client, clock):
                    {"x": 1 if x == 0 else 3, "y": 1 if y == 0 else 3}):  # fmt: skip
         ws.send_json({"type": "move", **target})
         rej = ws.receive_json()
-        assert rej == {"type": "move_rejected", "x": x, "y": y, "dir": "down"}
+        assert rej["type"] == "move_rejected" and (rej["x"], rej["y"], rej["dir"]) == (x, y, "down")
         clock.advance(200)
 
     # 벽 (1,1): (1,0) 로 이동 후 아래로 → 거부 (스폰 (0,0) 기준)
@@ -137,15 +137,11 @@ def test_move_validation_and_rate(client, clock):
         assert m == {"type": "player_moved", "session_id": sid, "x": 1, "y": 0, "dir": "right"}
         clock.advance(200)
         ws.send_json({"type": "move", "x": 1, "y": 1})
-        assert ws.receive_json() == {"type": "move_rejected", "x": 1, "y": 0, "dir": "right"}
+        r = ws.receive_json()
+        assert (r["type"], r["x"], r["y"], r["dir"]) == ("move_rejected", 1, 0, "right")
         clock.advance(200)
         ws.send_json({"type": "move", "x": 2, "y": 0})
         assert ws.receive_json()["dir"] == "right"
-        # 100ms 미만 연속 이동 거부, 이후 허용
-        clock.advance(50)
-        ws.send_json({"type": "move", "x": 3, "y": 0})
-        assert ws.receive_json() == {"type": "move_rejected", "x": 2, "y": 0, "dir": "right"}
-        clock.advance(50)
         ws.send_json({"type": "move", "x": 3, "y": 0})
         assert ws.receive_json()["type"] == "player_moved"
     else:
@@ -153,9 +149,8 @@ def test_move_validation_and_rate(client, clock):
         assert ws.receive_json() == {
             "type": "player_moved", "session_id": sid, "x": 3, "y": 4, "dir": "left",
         }  # fmt: skip
-        clock.advance(50)
         ws.send_json({"type": "move", "x": 2, "y": 4})
-        assert ws.receive_json()["type"] == "move_rejected"
+        assert ws.receive_json()["type"] == "player_moved"
     cm.__exit__(None, None, None)
 
 
@@ -327,3 +322,63 @@ def test_dead_connection_is_cleaned(client):
     assert {"type": "player_left", "session_id": "dead"} in seen
     cm1.__exit__(None, None, None)
     cm2.__exit__(None, None, None)
+
+
+def _place(c, sid, x, y):
+    m = c.app.state.room._members[sid]
+    m.x, m.y = x, y
+    return m
+
+
+def test_move_burst_allowed_but_sustained_speed_rejected(make_client, clock):
+    """지연으로 이동이 뭉쳐 와도 burst(500ms) 안이면 통과, 평균 속도를 넘으면 거부 (ADR-135)."""
+    c = make_client()
+    cm, ws, w, sid = join(c, "a")
+    m = _place(c, sid, 0, 0)
+    # 같은 시각에 도착한 연속 이동 5칸(0..4 -> 100ms 간격 기준 400ms 몰림)은 모두 통과
+    for x in range(1, 5):
+        ws.send_json({"type": "move", "x": x, "y": 0})
+        assert ws.receive_json()["type"] == "player_moved"
+    assert m.x == 4
+    # 시간이 흐르지 않은 채 계속 밀어 넣으면 결국 거부(속도 위반)
+    kinds = []
+    for _ in range(4):
+        ws.send_json({"type": "move", "x": m.x + 1 if m.x < 4 else m.x - 1, "y": 0})
+        kinds.append(ws.receive_json()["type"])
+        if kinds[-1] == "player_moved":
+            continue
+        break
+    assert "move_rejected" in kinds
+    cm.__exit__(None, None, None)
+
+
+def test_stale_epoch_move_dropped_after_rejection(make_client, clock):
+    """거부 뒤 옛 epoch 로 온 이동은 조용히 버려 위치가 어긋나지 않는다. 새 epoch 이동은 통과."""
+    c = make_client()
+    cm, ws, w, sid = join(c, "a")
+    m = _place(c, sid, 1, 0)  # (1,1) 은 벽
+    ws.send_json({"type": "move", "x": 1, "y": 1, "epoch": 0})  # 벽 -> 거부, epoch 1
+    rej = ws.receive_json()
+    assert rej["type"] == "move_rejected" and rej["epoch"] == 1 and (rej["x"], rej["y"]) == (1, 0)
+    clock.advance(200)
+    # 거부 응답이 도착하기 전에 보낸 이동들(epoch 0): 인접한 칸이어도 적용·응답 모두 없음
+    ws.send_json({"type": "move", "x": 2, "y": 0, "epoch": 0})
+    ws.send_json({"type": "move", "x": 0, "y": 0, "epoch": 0})
+    clock.advance(200)
+    ws.send_json({"type": "move", "x": 2, "y": 0, "epoch": 1})
+    nxt = ws.receive_json()  # 앞의 두 메시지에 대한 응답이 없어야 첫 응답이 이것이다
+    assert nxt["type"] == "player_moved" and (nxt["x"], nxt["y"]) == (2, 0)
+    assert (m.x, m.y) == (2, 0)
+    cm.__exit__(None, None, None)
+
+
+def test_move_without_epoch_is_legacy_compatible(make_client, clock):
+    c = make_client()
+    cm, ws, w, sid = join(c, "a")
+    _place(c, sid, 1, 0)
+    ws.send_json({"type": "move", "x": 1, "y": 1})
+    assert ws.receive_json()["type"] == "move_rejected"
+    clock.advance(200)
+    ws.send_json({"type": "move", "x": 2, "y": 0})  # epoch 없음(옛 클라이언트)
+    assert ws.receive_json()["type"] == "player_moved"
+    cm.__exit__(None, None, None)

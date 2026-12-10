@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     PROP_MIN_DISTINCT_REPORTERS: int = 2
     REPORT_COOLDOWN_SECONDS: int = 300
     MOVE_MIN_INTERVAL_MS: int = 100
+    MOVE_BURST_MS: int = 500  # 지연·지터로 이동이 뭉쳐 와도 허용하는 폭(ADR-135)
     CHAT_MIN_INTERVAL_MS: int = 1000
     BOARD_REFRESH_SECONDS: int = 60
     REPORT_RETENTION_DAYS: int = 7
