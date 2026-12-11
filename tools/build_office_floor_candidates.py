@@ -50,8 +50,8 @@ def mix(a, b, t):
 
 # ---------------------------------------------------------------- 팔레트(안별)
 PAL = {
-    "a": dict(title="A 밝은 IT 오픈오피스", wall=(238, 240, 242), wall_dk=(196, 204, 214), trim=(250, 250, 250), floor=[(224, 198, 152), (210, 182, 136)],
-              floor_line=(188, 158, 112), desk_top=(250, 250, 246), desk_front=(196, 208, 222), chair=(40, 168, 156), chair_dk=(28, 120, 112), chair_lt=(96, 210, 196),
+    "a": dict(title="A 밝은 IT 오픈오피스", wall=(238, 240, 242), wall_dk=(196, 204, 214), trim=(250, 250, 250), floor=[(184, 166, 140), (172, 154, 128)], wood=True,
+              floor_line=(146, 128, 104), desk_top=(250, 250, 246), desk_front=(196, 208, 222), chair=(40, 168, 156), chair_dk=(28, 120, 112), chair_lt=(96, 210, 196),
               mon=(70, 76, 90), mon_kind="single", frame=(246, 248, 250), blinds=0, sky=((126, 188, 236), (214, 236, 250)), view="a", sign=(52, 70, 96), accent=(255, 140, 90),
               sofa=(255, 128, 104), counter_top=(236, 236, 230), counter_front=(232, 236, 244)),
     "b": dict(title="B 전통 대기업 칸막이 사무실", wall=(218, 210, 194), wall_dk=(170, 160, 142), trim=(240, 234, 220), floor=[(118, 134, 154), (108, 124, 144)],
@@ -435,7 +435,7 @@ def sprite_for(ob, P, key):
 def floor_img(P):
     im = Img(W, H - WALL_H)
     fl, ln = P["floor"], rgb(P["floor_line"])
-    wood = P["floor"][0][0] > 200
+    wood = P.get("wood", P["floor"][0][0] > 200)
     for y in range(H - WALL_H):
         for x in range(W):
             if wood:  # 가로 널(5px) + 엇갈린 이음매
