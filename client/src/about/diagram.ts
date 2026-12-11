@@ -5,7 +5,7 @@ import { BLOCKS, LINKS, ZONES, type Block, type Palette, type Step } from './dat
 const NS = 'http://www.w3.org/2000/svg';
 const DX = 28; // 격자 1칸의 화면 x 크기(반)
 const DY = 14; // 격자 1칸의 화면 y 크기(반)
-const OUTLINE = '#0d0d14';
+const OUTLINE = '#0a0d13';
 const WARN = '#ff6b6b';
 
 /** [윗면, 왼쪽면, 오른쪽면] */
@@ -139,7 +139,7 @@ export class Diagram {
     el('polygon', { points: pts([B, C, Cb, Bb]), fill: 'url(#dither)', stroke: 'none' }, g);
     el('polygon', { points: pts([A, B, C, D]), fill: topC, ...edge, class: 'face top' }, g);
     // 윗면 안쪽 하이라이트 선
-    el('polyline', { points: pts([[D[0] + 4, D[1]], [A[0], A[1] + 2], [B[0] - 4, B[1]]]), fill: 'none', stroke: '#fff', 'stroke-opacity': 0.45, 'stroke-width': 2 }, g);
+    el('polyline', { points: pts([[D[0] + 4, D[1]], [A[0], A[1] + 2], [B[0] - 4, B[1]]]), fill: 'none', stroke: '#eef1f7', 'stroke-opacity': 0.45, 'stroke-width': 2 }, g);
     const cx = even((A[0] + C[0]) / 2), cy = even((A[1] + C[1]) / 2);
     const t = el('text', { x: cx, y: cy + 4, class: 'block-label', 'text-anchor': 'middle' }, g);
     t.textContent = b.label;
@@ -197,7 +197,7 @@ export class Diagram {
       g.classList.toggle('warn', warn.has(id));
       g.classList.toggle('dim', step !== null && !on.has(id) && !warn.has(id));
       g.querySelectorAll<SVGElement>('.face').forEach((f) => {
-        f.setAttribute('stroke', warn.has(id) ? WARN : on.has(id) ? '#ffe27a' : OUTLINE);
+        f.setAttribute('stroke', warn.has(id) ? WARN : on.has(id) ? '#f0c85a' : OUTLINE);
       });
     }
     const active = new Map((step?.links ?? []).map((l) => [l.id, l]));

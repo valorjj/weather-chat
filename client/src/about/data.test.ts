@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import html from '../../about.html?raw';
 import { BLOCKS, DECISIONS, LINKS, SCENARIOS, TECH, ZONES } from './data';
 
 const everything = JSON.stringify({ BLOCKS, ZONES, LINKS, SCENARIOS, TECH, DECISIONS });
@@ -58,7 +59,22 @@ describe('about 데이터', () => {
       /secret|token|password|api[_-]?key/i,
       /@[\w-]+\.\w+/,
       /valorjj/i,
+      /집의|집 PC|집 컴퓨터/,
     ];
     for (const re of banned) expect(everything, String(re)).not.toMatch(re);
+  });
+
+  it('about.html 본문에도 금지 문자열·표현이 없다', () => {
+    const banned: RegExp[] = [
+      /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,
+      /127\.0\.0\.1|localhost/i,
+      /:\d{4,5}\b/,
+      /<모델서버-호스트>|mac-mini|\.ts\.net|tailnet/i,
+      /api[_-]?key|password/i,
+      /@[\w-]+\.\w/,
+      /집의|집 PC|집 컴퓨터/,
+      /회사 비밀/,
+    ];
+    for (const re of banned) expect(html, String(re)).not.toMatch(re);
   });
 });
