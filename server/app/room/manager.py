@@ -76,6 +76,7 @@ class Member:
     last_chat_ms: float | None = None
     last_appearance_ms: float | None = None
     place_id: str = ""  # RoomHub 가 채운다(퇴장 때 어느 방인지 찾는 용도)
+    is_host: bool = False  # 초대 방 방장(host_key 로 증명한 연결만, ADR-151)
 
     def player_dict(self) -> dict:
         return {
@@ -128,7 +129,15 @@ class RoomManager:
         wall_clock_s: Callable[[], float] | None = None,
         seed: int | None = None,
         place: dict | None = None,
+        outfit_override: Callable[[str], Outfit] | None = None,
+        full_code: str = "room_full",
+        invite_meta: dict | None = None,
     ) -> None:
+        # 초대 방(ADR-151): 옷 강제·정원 초과 코드·welcome 에 실을 만료 정보. 일반 방은 모두 기본값
+        self._outfit_override = outfit_override
+        self._full_code = full_code
+        self.invite_meta = invite_meta
+        self.closed = False  # shutdown 뒤에는 입장을 받지 않는다
         self.place = place  # {id, label, kind, region}. welcome 에 실린다(ADR-080). None 이면 생략
         self.region: str = place["region"] if place else "SEOUL_GANGNAM"
         self.tilemap = tilemap
@@ -149,6 +158,10 @@ class RoomManager:
         self._board_sig: tuple | None = None
 
     # ---- 조회 ----
+    @property
+    def is_invite(self) -> bool:
+        return bool(self.place and self.place.get("kind") == "invite")
+
     @property
     def player_count(self) -> int:
         return sum(1 for m in self._members.values() if m.role == "player")
@@ -246,10 +259,17 @@ class RoomManager:
         character: str = DEFAULT_CHARACTER,
         color: int | None = None,
         outfit: object = None,
+        is_host: bool = False,
     ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
         async with self._lock:
+            if self.closed:  # 입장 도중 방이 닫힌 경우
+                await self._deliver(
+                    Member(session_id, nickname, "spectator", ws),
+                    _error("invite_closed", "방이 닫혔어요"),
+                )
+                return None
             if self._board_sig is None:  # 새 방: 입장 때 본 현황판이 기준값
                 self._board_sig = self._signature(board)
             old = self._members.get(session_id)
@@ -266,6 +286,7 @@ class RoomManager:
                     old.color,
                     old.sitting,
                 )
+                member.is_host = is_host
                 member.outfit = dict(old.outfit)  # 재접속: 서버가 가진 현재 옷차림 유지
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 # move_epoch 는 새 연결이라 0 (welcome 에서 클라이언트도 0 으로 맞춘다)
@@ -286,7 +307,7 @@ class RoomManager:
             else:
                 await self._deliver(
                     Member(session_id, nickname, "spectator", ws),
-                    _error("room_full", "방이 가득 찼습니다"),
+                    _error(self._full_code, "방이 가득 찼습니다"),
                 )
                 return None
 
@@ -298,7 +319,8 @@ class RoomManager:
                 character=normalize_character(character),
                 color=normalize_color(color),
             )
-            member.outfit = normalize_outfit(outfit, member.character)
+            member.is_host = is_host
+            member.outfit = self._outfit_for(outfit, member.character)
             if role == "player":
                 member.x, member.y = self._spawn_tile()
             self._members[session_id] = member
@@ -310,8 +332,16 @@ class RoomManager:
                 await self._send_all_locked(self._capacity_msg(), exclude=member)
             return member
 
+    def _outfit_for(self, outfit: object, character: str) -> Outfit:
+        """초대 방은 클라이언트가 보낸 옷을 무시하고 정장으로 덮어쓴다(ADR-151)."""
+        if self._outfit_override is not None:
+            return self._outfit_override(character)
+        return normalize_outfit(outfit, character)
+
     def _welcome(self, member: Member, board: dict) -> dict:
         extra = {"place": self.place} if self.place else {}
+        if self.invite_meta is not None:
+            extra["invite"] = {**self.invite_meta, "is_host": member.is_host}
         return {
             **extra,
             "type": "welcome",
@@ -336,19 +366,39 @@ class RoomManager:
         async with self._lock:
             await self._deliver(member, _error(code, message))
 
-    async def evict(self, session_id: str) -> None:
-        """같은 session_id 가 다른 방에 입장했을 때 이 방에서 내보낸다(ADR-080)."""
+    async def evict(
+        self,
+        session_id: str,
+        code: str = "replaced",
+        message: str = "다른 방으로 이동했습니다",
+    ) -> bool:
+        """같은 session_id 가 다른 방에 입장했을 때(ADR-080)·방장이 내보낼 때(ADR-151) 내보낸다."""
         async with self._lock:
             old = self._members.get(session_id)
             if old is None:
-                return
-            await self._deliver(old, _error("replaced", "다른 방으로 이동했습니다"))
+                return False
+            await self._deliver(old, _error(code, message))
             try:
                 await old.ws.close()
             except Exception:
                 pass
             for msg in self._remove_locked(old):
                 await self._send_all_locked(msg)
+            return True
+
+    async def shutdown(self, message: dict) -> None:
+        """방을 닫는다(초대 방 만료·일찍 닫기). 모두에게 알리고 연결을 끊고 대화 기록을 버린다."""
+        async with self._lock:
+            self.closed = True
+            members = list(self._members.values())
+            self._members.clear()
+            self._chat_log.clear()
+            for m in members:
+                await self._deliver(m, message)
+                try:
+                    await m.ws.close()
+                except Exception:
+                    pass
 
     async def disconnect(self, member: Member) -> None:
         async with self._lock:
@@ -487,7 +537,7 @@ class RoomManager:
             member.character, member.color = character, normalize_color(color)
             if outfit is _UNSET:  # 구버전(outfit 없음): 값 유지, 성별 바뀌면 맞는 옷만
                 outfit = member.outfit
-            member.outfit = normalize_outfit(outfit, character)
+            member.outfit = self._outfit_for(outfit, character)
             msg = {"type": "player_updated", "player": member.player_dict()}
             if member.role == "player":
                 await self._send_all_locked(msg)  # 관람자는 화면에 그려지지 않으므로 본인에게만

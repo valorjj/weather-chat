@@ -7,6 +7,7 @@ import uuid
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from app.invite import InviteReject, InviteRoom
 from app.moderation.filter import is_allowed
 from app.nickname import valid_input_nickname
 from app.regions import DEFAULT_PLACE_ID, get_place
@@ -66,6 +67,15 @@ async def room_ws(ws: WebSocket) -> None:
                 await room.sit(member, msg.get("sitting", True) is True)
             elif kind == "promote":
                 await room.promote(member)
+            elif kind in ("kick", "close_room"):  # 초대 방 방장 전용(ADR-151)
+                invites = ws.app.state.invites
+                err = (
+                    await invites.host_kick(member, msg.get("session_id"))
+                    if kind == "kick"
+                    else await invites.host_close(member)
+                )
+                if err is not None:
+                    await room.send_error(member, *err)
             else:
                 await room.send_error(member, "invalid_message", "잘못된 메시지입니다")
     except WebSocketDisconnect:
@@ -103,11 +113,24 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
     if not valid_input_nickname(nick) or not is_allowed(nick):
         await ws.send_json(_error("invalid_nickname", "닉네임이 올바르지 않습니다"))
         return None
+    invite: InviteRoom | None = None
+    is_host = False
+    if msg.get("invite") is not None:  # 초대 링크 입장: place_id 는 무시한다
+        try:
+            invite, is_host = ws.app.state.invites.admit(msg["invite"], sid, msg.get("host_key"))
+        except InviteReject as e:
+            await ws.send_json(_error(e.code, e.message))
+            await ws.close()
+            return _REJECTED
     raw = msg.get("place_id")
     place = (
-        get_place(DEFAULT_PLACE_ID if raw in (None, "") else raw)
-        if (raw in (None, "") or isinstance(raw, str))
-        else None
+        invite.place
+        if invite is not None
+        else (
+            get_place(DEFAULT_PLACE_ID if raw in (None, "") else raw)
+            if (raw in (None, "") or isinstance(raw, str))
+            else None
+        )
     )
     if place is None:  # 장소 없음은 강남(구버전 호환). 모르는 값은 재시도 가능한 오류
         await ws.send_json(_error("invalid_place", "알 수 없는 장소입니다"))
@@ -120,6 +143,8 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
         normalize_character(msg.get("character")),
         normalize_color(msg.get("color")),
         msg.get("outfit"),
+        invite=invite,
+        is_host=is_host,
     )
     if member is None:
         await ws.close()

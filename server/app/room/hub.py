@@ -8,11 +8,16 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app.config import Settings
 from app.regions import DEFAULT_PLACE_ID, Place
 from app.room.manager import ChatFilter, Connection, Member, RoomManager, _error
 from app.room.tilemap import Tilemap, TilemapError, check_common_rules, load_tilemap
+from app.room.wardrobe import office_suit_outfit
+
+if TYPE_CHECKING:
+    from app.invite import InviteRoom
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +27,9 @@ logger = logging.getLogger(__name__)
 # MAP_PATH 를 다른 이름의 파일로 바꾸면(테스트·임시 맵) 모든 장소가 그 맵 하나를 쓴다.
 DEFAULT_TEMPLATE = "station_cross"
 DEFAULT_MAP_NAME = "gangnam_plaza.json"
+# 초대 방(ADR-151) 임시 장소의 템플릿. 맵 파일(office_floor_v0.json)은 T74가 만든다.
+# 파일이 없으면 template_map_path 가 기존 맵(강남)으로 대신한다(폴백).
+INVITE_TEMPLATE = "office_floor"
 MapKey = tuple[str, int]  # (template, variant)
 
 
@@ -59,7 +67,7 @@ def load_template_maps(keys: set[MapKey], settings: Settings) -> dict[MapKey, Ti
 
 
 def place_info(place: Place) -> dict:
-    return {
+    info = {
         "id": place.id,
         "label": place.label,
         "kind": place.kind,
@@ -67,6 +75,9 @@ def place_info(place: Place) -> dict:
         "template": place.template,
         "variant": place.variant,
     }
+    if place.kind == "invite":  # 제보는 방 id 가 아닌 고른 실제 장소로 보낸다(방 id 를 남기지 않음)
+        info["report_place_id"] = place.sign.get("origin")
+    return info
 
 
 BoardFor = Callable[[str], Awaitable[dict]]
@@ -105,7 +116,7 @@ class RoomHub:
         self._region_gen: dict[str, int] = {}  # 지역 보드 갱신 요청 횟수(입장 중 놓친 갱신 확인용)
 
     # ---- 방 ----
-    def room_for(self, place: Place) -> RoomManager:
+    def room_for(self, place: Place, invite_meta: dict | None = None) -> RoomManager:
         room = self.rooms.get(place.id)
         if room is None:
             tilemap = (
@@ -119,10 +130,11 @@ class RoomHub:
                 return await self._board_for(region)
 
             s = self._settings
+            invite = place.kind == "invite"
             room = RoomManager(
                 tilemap,
-                capacity=s.ROOM_CAPACITY,
-                spectator_capacity=s.SPECTATOR_CAPACITY,
+                capacity=s.INVITE_CAPACITY if invite else s.ROOM_CAPACITY,
+                spectator_capacity=0 if invite else s.SPECTATOR_CAPACITY,
                 move_min_interval_ms=s.MOVE_MIN_INTERVAL_MS,
                 move_burst_ms=s.MOVE_BURST_MS,
                 chat_min_interval_ms=s.CHAT_MIN_INTERVAL_MS,
@@ -132,6 +144,9 @@ class RoomHub:
                 wall_clock_s=self._wall_clock_s,
                 seed=self._seed,
                 place=place_info(place),
+                outfit_override=office_suit_outfit if invite else None,
+                full_code="invite_full" if invite else "room_full",
+                invite_meta=invite_meta if invite else None,
             )
             self.rooms[place.id] = room
         self._empty_since.pop(place.id, None)
@@ -141,10 +156,17 @@ class RoomHub:
         return sum(r.member_count for r in self.rooms.values())
 
     def region_player_count(self, region: str) -> int:
-        return sum(r.player_count for r in self.rooms.values() if r.region == region)
+        return sum(
+            r.player_count for r in self.rooms.values() if r.region == region and not r.is_invite
+        )
 
     def place_player_counts(self) -> dict[str, int]:
-        return {pid: r.player_count for pid, r in self.rooms.items() if r.player_count > 0}
+        """공개 장소별 인원. 초대 방은 나오지 않는다(ADR-151)."""
+        return {
+            pid: r.player_count
+            for pid, r in self.rooms.items()
+            if r.player_count > 0 and not r.is_invite
+        }
 
     def _active_regions(self) -> set[str]:
         return {r.region for r in self.rooms.values() if r.member_count > 0}
@@ -159,6 +181,9 @@ class RoomHub:
         character: str,
         color: int | None,
         outfit: object = None,
+        *,
+        invite: "InviteRoom | None" = None,
+        is_host: bool = False,
     ) -> Member | None:
         """입장. 정원·접속 상한 초과면 오류를 보내고 None(호출자가 연결 종료)."""
         if session_id not in self._session_place and self.total_members() >= self.total_cap:
@@ -173,10 +198,16 @@ class RoomHub:
             if prev is not None:
                 await prev.evict(session_id)
                 self._mark_if_empty(prev_id)
-        room = self.room_for(place)
+        if invite is not None and invite.closed:  # 위의 await 사이에 닫힌 방을 되살리지 않는다
+            try:
+                await ws.send_json(_error(invite.reject_code, "방이 닫혔어요"))
+            except Exception:
+                pass
+            return None
+        room = self.room_for(place, invite.meta() if invite is not None else None)
         self._touch(place.region)
         gen = self._region_gen.get(place.region, 0)
-        member = await room.join(ws, session_id, nickname, character, color, outfit)
+        member = await room.join(ws, session_id, nickname, character, color, outfit, is_host)
         if member is None:
             self._mark_if_empty(place.id)
             return None
@@ -219,7 +250,7 @@ class RoomHub:
             if room.member_count > 0:
                 self._empty_since.pop(pid, None)
                 continue
-            if pid in self._pinned:
+            if pid in self._pinned or room.is_invite:  # 초대 방은 만료 때 InviteRegistry 가 닫는다
                 continue
             since = self._empty_since.setdefault(pid, now)
             if now - since >= self.idle_reap_seconds:
@@ -229,6 +260,24 @@ class RoomHub:
         if reaped:
             logger.info("빈 방 %d곳 정리", len(reaped))
         return reaped
+
+    # ---- 초대 방 (ADR-151) ----
+    async def close_room(self, place_id: str, message: dict) -> None:
+        """방을 목록에서 빼고 모두에게 message 를 보낸 뒤 연결을 끊는다. 대화 상태도 버린다."""
+        room = self.rooms.pop(place_id, None)
+        self._empty_since.pop(place_id, None)
+        for sid in [k for k, v in self._session_place.items() if v == place_id]:
+            del self._session_place[sid]
+        if room is not None:
+            await room.shutdown(message)
+
+    async def evict_from(self, place_id: str, session_id: str, code: str, message: str) -> bool:
+        room = self.rooms.get(place_id)
+        if room is None or not await room.evict(session_id, code, message):
+            return False
+        if self._session_place.get(session_id) == place_id:
+            del self._session_place[session_id]
+        return True
 
     # ---- 방송 ----
     async def broadcast_region(self, region: str, message: dict) -> None:

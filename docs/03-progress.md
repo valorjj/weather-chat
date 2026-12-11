@@ -813,3 +813,19 @@
 - **변경 파일:** 새로 `client/src/ui/placeHelpModel.ts`(문구·열기/닫기 규칙, DOM 없음)·`placeHelpModel.test.ts`·`placeHelpIcons.ts`·`placeHelp.ts`. 수정 `placePicker.ts`(버튼·Esc 순서), `pixelDraw.ts`(`bitmapCanvas` 내보내기), `style.css`(`.place-help`·`.m-help`·`.help-*`). /about·서버 무변경.
 - **검증:** `tsc --noEmit` 깨끗, `vitest` 731 passed(새 9개: 열기/닫기·Esc·Tab 가둠·포커스 복귀·문구가 실제 탭/버튼 이름과 같은지). 화면: 데스크톱·375px, 입장 전(✕ 없음)·입장 후('장소 바꾸기', ✕ 있음) 모두 확인, 안내 창 높이 488px로 667px 화면 안에 들어가 안쪽 스크롤 불필요(넘치면 `overflow-y:auto`). 브라우저에서 Esc→안내 창만 닫힘, 다시 Esc→장소 고르기 창 닫힘, 포커스는 (?)로 복귀, ✕·바깥 클릭도 확인.
 - **남은 이슈:** (1) 클라이언트 테스트가 node 환경(jsdom 없음)이라 DOM 동작은 모델(주입형 `HelpIO`)로만 고정했고 실제 포커스·inert는 브라우저로 눈 확인. (2) 예시 '강남'은 고정 문구.
+
+## (2026-12-11) T72 사무실 맵 `office_floor` 후보 시안 3안 (ADR-151, 미배포·커밋 안 함, 사용자 선택 대기)
+
+- **완료:** 새 실내 템플릿 `office_floor`의 후보 3안(A 밝은 IT 오픈오피스 22칸 / B 전통 대기업 칸막이 20칸 / C 야근 개발팀 짙은 톤 18칸). 각 안 30x20 목업 낮·밤 + 앉는 칸을 채운 그림 + 칸·창·슬롯 표시 그림 + `layout_*.json`(창 사각형 좌표·앉는 칸 목록·막힌 칸·스폰). 비교 한 장 `compare_all.png`.
+- **PixelLab:** 창밖 풍경 2장(240x80) 2회×9 = 18 크레딧(상한 CAP=25 가드). 잔액 시작 749 → 종료 731. 나머지는 코드로 그림.
+- **변경 파일:** 새로 `tools/build_office_floor_pixellab.py`, `tools/build_office_floor_candidates.py`, `tools/third_party/pixellab_office_floor/candidates/`(원본 2장·params.json), `tools/third_party/office_floor_candidates/`(결과물·README.md). 게임 코드·에셋 변경 없음.
+- **검증:** 빌더가 실행 때 검사한다 — 스폰 후보 4칸 이상 통과, 모든 앉는 칸을 BFS로 도달 가능, 앉는 칸 15 이상, 가구가 이름판·전광판 슬롯을 침범하지 않음. 빌더 2회 실행 결과 해시 동일. 화면 직접 확인은 목업 PNG만.
+- **남은 이슈:** 앉은 그림이 정면뿐이라 모니터 뒷면이 보임(북향 앉은 그림은 추가 PixelLab 비용), 이름판이 창 일부를 가림(B 제외), 선택 후 T74에서 본 제작(정장 강제 반영, 밤 창 연출 좌표는 `window_rects_px` 사용).
+
+## (2026-12-11) T73 초대 방 서버 (ADR-151·152, 미배포·커밋 안 함)
+
+- **완료:** `POST /api/invite`(지역 place + 1·3·12시간 → 토큰·`host_key`·만료), WS `join` 의 `invite`/`host_key` 입장(거절 코드 `invite_not_found|expired|closed|kicked|full`), 정원 15·관전 없음, 만료 5분 전 `invite_expiring`·만료 시 `invite_closed` 후 방·대화 메모리 폐기, 방장 `kick`(세션 재입장 차단)·`close_room`, 방장 이탈 후 방 유지(host_key 로 복귀 시 권한 회복), 입장·옷 변경 때 서버가 정장 덮어쓰기(`wardrobe.OFFICE_SUIT`), 생성 제한(세션 3/h·IP 10/h·동시 50방), 공개 목록·인원 통계 비노출, 로그 위생(대화·토큰 없음 + uvicorn 접근 로그 `invite=` 값 삭제 필터).
+- **변경 파일:** 새로 `server/app/invite.py`, `server/app/api/invite.py`, `server/tests/room/test_invite.py`. 수정 `server/app/{main,config}.py`, `server/app/room/{hub,manager,ws,wardrobe}.py`, `docs/02-architecture.md`(§5.3.2 메시지 규격), `docs/04-decisions.md`(ADR-152), 이 문서.
+- **검증:** `uv run pytest -q` 802 passed(새 46개), `ruff check .` 통과. 로컬 서버는 띄우지 않음(TestClient 로만 확인).
+- **남은 이슈:** (1) `office_floor_v0.json` 이 아직 없어 초대 방은 강남 맵으로 대체된다(T74 후 자동 전환, 시작 시 규칙 검사 포함). (2) 여자 정장 상의는 T74가 `top_suit` 에 `f` 를 추가해야 입혀짐(지금은 하의만). (3) 내보내기 차단은 세션 기준이라 새 UUID 로 우회 가능. (4) 서버 재시작 시 열린 방 소멸(배포 시 고지 필요). (5) 클라이언트(T75)는 `docs/02-architecture.md` §5.3.2 규격을 따를 것: 링크 `?invite=` 진입 후 주소창에서 토큰 제거 권장, `host_key` 는 만든 브라우저에만 보관.
+

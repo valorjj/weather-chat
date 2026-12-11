@@ -1,0 +1,1076 @@
+{
+ "title": "C 야근 개발팀(짙은 톤)",
+ "window_rects_px": [
+  [
+   8,
+   32,
+   464,
+   38
+  ]
+ ],
+ "window_note": "창 영역에만 비·눈·밤 효과. 이름판·전광판 슬롯이 일부 겹침(슬롯이 위에 그려짐)",
+ "slots": {
+  "place_sign": [
+   152,
+   0,
+   176,
+   66
+  ],
+  "billboard": [
+   362,
+   2,
+   116,
+   36
+  ]
+ },
+ "spawn": [
+  14,
+  18
+ ],
+ "spawn_candidates": [
+  [
+   13,
+   18
+  ],
+  [
+   14,
+   18
+  ],
+  [
+   15,
+   18
+  ],
+  [
+   16,
+   18
+  ]
+ ],
+ "seat_count": 18,
+ "seats_by_group": {
+  "desk": [
+   [
+    2,
+    6
+   ],
+   [
+    2,
+    9
+   ],
+   [
+    2,
+    12
+   ],
+   [
+    4,
+    6
+   ],
+   [
+    4,
+    9
+   ],
+   [
+    4,
+    12
+   ],
+   [
+    6,
+    6
+   ],
+   [
+    6,
+    9
+   ],
+   [
+    6,
+    12
+   ],
+   [
+    8,
+    6
+   ],
+   [
+    8,
+    9
+   ],
+   [
+    8,
+    12
+   ],
+   [
+    10,
+    6
+   ],
+   [
+    10,
+    9
+   ],
+   [
+    10,
+    12
+   ]
+  ],
+  "nap": [
+   [
+    19,
+    7
+   ],
+   [
+    20,
+    7
+   ],
+   [
+    21,
+    7
+   ]
+  ]
+ },
+ "blocked_tiles": [
+  [
+   1,
+   15
+  ],
+  [
+   2,
+   7
+  ],
+  [
+   2,
+   10
+  ],
+  [
+   2,
+   13
+  ],
+  [
+   2,
+   17
+  ],
+  [
+   3,
+   7
+  ],
+  [
+   3,
+   10
+  ],
+  [
+   3,
+   13
+  ],
+  [
+   3,
+   17
+  ],
+  [
+   4,
+   7
+  ],
+  [
+   4,
+   10
+  ],
+  [
+   4,
+   13
+  ],
+  [
+   4,
+   17
+  ],
+  [
+   5,
+   7
+  ],
+  [
+   5,
+   10
+  ],
+  [
+   5,
+   13
+  ],
+  [
+   5,
+   17
+  ],
+  [
+   6,
+   7
+  ],
+  [
+   6,
+   10
+  ],
+  [
+   6,
+   13
+  ],
+  [
+   6,
+   17
+  ],
+  [
+   7,
+   7
+  ],
+  [
+   7,
+   10
+  ],
+  [
+   7,
+   13
+  ],
+  [
+   8,
+   7
+  ],
+  [
+   8,
+   10
+  ],
+  [
+   8,
+   13
+  ],
+  [
+   8,
+   18
+  ],
+  [
+   9,
+   7
+  ],
+  [
+   9,
+   10
+  ],
+  [
+   9,
+   13
+  ],
+  [
+   9,
+   18
+  ],
+  [
+   10,
+   7
+  ],
+  [
+   10,
+   10
+  ],
+  [
+   10,
+   13
+  ],
+  [
+   11,
+   7
+  ],
+  [
+   11,
+   10
+  ],
+  [
+   11,
+   13
+  ],
+  [
+   20,
+   9
+  ],
+  [
+   23,
+   12
+  ],
+  [
+   23,
+   13
+  ],
+  [
+   24,
+   6
+  ],
+  [
+   24,
+   12
+  ],
+  [
+   24,
+   13
+  ],
+  [
+   25,
+   6
+  ],
+  [
+   25,
+   12
+  ],
+  [
+   25,
+   13
+  ],
+  [
+   26,
+   17
+  ],
+  [
+   27,
+   8
+  ],
+  [
+   27,
+   17
+  ],
+  [
+   28,
+   8
+  ],
+  [
+   28,
+   14
+  ],
+  [
+   28,
+   16
+  ]
+ ],
+ "objects": [
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 4,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 6,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 10,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "right": false,
+    "mon": true,
+    "seed": 68,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 69,
+    "acc": "cups"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 4,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 70,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 71,
+    "acc": "mug"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 72,
+    "acc": "lamp"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 7,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 73,
+    "acc": "cups"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 74,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 75,
+    "acc": "mug"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 10,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 76,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": true,
+    "mon": false,
+    "seed": 77,
+    "acc": "cups"
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 4,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 6,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 10,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "right": false,
+    "mon": true,
+    "seed": 101,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 102,
+    "acc": "pizza"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 4,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 103,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 104,
+    "acc": "cans"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 105,
+    "acc": "lamp"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 7,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 106,
+    "acc": "pizza"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 107,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 108,
+    "acc": "cans"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 10,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 109,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": true,
+    "mon": false,
+    "seed": 110,
+    "acc": "pizza"
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 4,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 6,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "chair",
+   "col": 10,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "right": false,
+    "mon": true,
+    "seed": 134,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 135,
+    "acc": "mug"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 4,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 136,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 137,
+    "acc": "cups"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 138,
+    "acc": "lamp"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 7,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 139,
+    "acc": "mug"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 140,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": false,
+    "seed": 141,
+    "acc": "cups"
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 10,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": false,
+    "mon": true,
+    "seed": 142,
+    "acc": ""
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": false,
+    "right": true,
+    "mon": false,
+    "seed": 143,
+    "acc": "mug"
+   }
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 19,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "nap"
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 20,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "nap"
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 21,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "nap"
+  },
+  {
+   "kind": "sofa",
+   "col": 19,
+   "row": 7,
+   "w": 3,
+   "h": 1
+  },
+  {
+   "kind": "small_table",
+   "col": 20,
+   "row": 9,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "vending",
+   "col": 24,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seed": 0
+  },
+  {
+   "kind": "vending",
+   "col": 25,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seed": 1
+  },
+  {
+   "kind": "whiteboard",
+   "col": 27,
+   "row": 8,
+   "w": 2,
+   "h": 1
+  },
+  {
+   "kind": "table",
+   "col": 23,
+   "row": 12,
+   "w": 3,
+   "h": 2
+  },
+  {
+   "kind": "plant_big",
+   "col": 28,
+   "row": 14,
+   "w": 1,
+   "h": 1,
+   "seed": 9
+  },
+  {
+   "kind": "plant_big",
+   "col": 1,
+   "row": 15,
+   "w": 1,
+   "h": 1,
+   "seed": 10
+  },
+  {
+   "kind": "fridge",
+   "col": 2,
+   "row": 17,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "counter",
+   "col": 3,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "coffee"
+  },
+  {
+   "kind": "counter",
+   "col": 4,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "coffee"
+  },
+  {
+   "kind": "counter",
+   "col": 5,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "sink"
+  },
+  {
+   "kind": "counter",
+   "col": 6,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "kettle"
+  },
+  {
+   "kind": "trash",
+   "col": 8,
+   "row": 18,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "trash",
+   "col": 9,
+   "row": 18,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "pizza",
+   "col": 11,
+   "row": 18,
+   "w": 1,
+   "h": 1,
+   "solid": false
+  },
+  {
+   "kind": "pizza",
+   "col": 12,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "solid": false
+  },
+  {
+   "kind": "printer",
+   "col": 26,
+   "row": 17,
+   "w": 2,
+   "h": 1
+  },
+  {
+   "kind": "cabinet",
+   "col": 28,
+   "row": 16,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "mat",
+   "col": 14,
+   "row": 19,
+   "w": 2,
+   "h": 1,
+   "solid": false
+  }
+ ]
+}

@@ -76,3 +76,12 @@ def normalize_outfit(value: object, character: str, now: datetime | None = None)
         if is_seasonal_available(key, now):
             out[part] = key
     return out
+
+
+# 초대 방(사내 익명방, ADR-151) 정장. 서버가 입장·옷 변경 때 이 옷으로 덮어쓴다. 정의는 여기 한 곳.
+# 여자용 top_suit 는 T74가 WARDROBE_ASSETS 에 추가하면 자동으로 입혀진다(없는 키는 빠진다).
+OFFICE_SUIT: Outfit = {"top": "top_suit", "bottom": "bottom_slacks"}
+
+
+def office_suit_outfit(character: str) -> Outfit:
+    return normalize_outfit(OFFICE_SUIT, character)

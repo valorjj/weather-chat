@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     SPECTATOR_CAPACITY: int = 100
     TOTAL_CONNECTION_CAP: int = 300  # 전 방 합계 동시 접속 상한(초과 시 server_busy, docs/10 §1.3)
     ROOM_IDLE_REAP_SECONDS: int = 600  # 빈 방은 이 시간 뒤 정리(강남 광장은 유지)
+    # 초대 전용 사내 익명방 (ADR-151, docs/13). 값은 메모리 보호·남용 방지용 제안값.
+    INVITE_CAPACITY: int = 15  # 정원(관전 없음)
+    INVITE_MAX_OPEN: int = 50  # 동시에 열린 초대 방 전체 상한
+    INVITE_CREATES_PER_SESSION_HOUR: int = 3  # 세션당 시간당 생성 수
+    INVITE_CREATES_PER_IP_HOUR: int = 10  # 접속(IP)당 시간당 생성 수(회사 공유 IP를 감안해 넉넉히)
+    INVITE_WARN_SECONDS: int = 300  # 만료 이만큼 전에 알림
+    INVITE_SWEEP_SECONDS: int = 10  # 만료 검사 주기(0 이면 끔)
+    INVITE_MAX_BANNED: int = 100  # 방당 내보내기 차단 목록 상한
     PLACES_SUMMARY_CACHE_SECONDS: int = 30  # GET /api/places/summary 캐시
     DIARY_CACHE_SECONDS: int = 45  # GET /api/diary 지역별 캐시(ADR-131)
     PROP_WINDOW_MINUTES: int = 60

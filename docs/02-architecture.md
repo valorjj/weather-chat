@@ -419,6 +419,40 @@ weather-chat/
   제보가 '예보/예상/생각/기대보다'를 직접 말하면 추위는 한 단계 위로('훨씬·너무·엄청·많이·완전'이 있으면 최대로), 더위(체감 ≥ 25°C로 MATCHES일 때)는 WARMER로 올린다. 모델은 실황을 모른 채 gap을 '제보가 비교를 직접 말할 때만, 아니면 MATCHES_FORECAST'로 낸다. 바뀌면 INFO 로그 `gap A→B`.
 - **클라이언트:** 현황판 '기상청 실황 · 강남구' 카드(`ui/kmaView.ts` 순수 문구 함수 + `boardPanel.ts`): 큰 기온·체감·하늘 아이콘(이모지)·강수·바람·습도·오늘 최저/최고·강수확률·관측 시각·'출처: 기상청', '기상청 체감 vs 광장 분위기(dominant_mood)' 한 줄. 없으면 '기상청 정보 없음', `stale`이면 흐리게 + '⚠ 업데이트 지연 중'.
 
+### 5.3.2 초대 전용 사내 익명방 (ADR-151·152, T73, `server/app/invite.py`·`api/invite.py`)
+
+모든 상태는 서버 메모리뿐(DB·파일 없음, 재시작하면 모든 초대 방 소멸). 임시 장소 `invite:<방 id>`(kind `invite`, template `office_floor` 변형 0, 지역 = 고른 장소의 지역)로 `RoomHub`에 붙는다. `/api/places`·`/api/places/summary`·장소별/지역별 인원에는 나오지 않는다. `office_floor_v0.json` 이 없으면(T74 전) 기존 맵(강남)으로 대신한다. 정원 `INVITE_CAPACITY`=15, 관전 없음, 일반 방의 20명·관전과 무관.
+
+**생성 `POST /api/invite`** (헤더 `X-Session-Id` UUID 필수, JSON `{place_id, hours}`)
+- `place_id`: 오피스 지구 16곳 또는 구·시 37곳(kind `office|gu|city`, 역은 불가). `hours`: 1·3·12 만.
+- 201: `{token, host_key, expires_at(ISO UTC), expires_in_seconds, place:{id,label,region}, capacity}`. `token`(링크용)과 `host_key`(방장 증명)는 각각 `secrets.token_urlsafe(16)`이고 **이 응답에서만** 나온다. 클라이언트는 링크 `/?invite=<token>` 으로 공유하고, `host_key` 는 만든 사람 브라우저에만 보관한다.
+- 오류: 422 `invalid_place`·`invalid_hours`·(세션 헤더 오류 `invalid_session`), 429 `rate_limited`(+`retry_after_seconds`, `Retry-After`), 503 `too_many_rooms`. 422 는 한도를 소모하지 않는다.
+- 한도(config): 세션당 시간당 3(`INVITE_CREATES_PER_SESSION_HOUR`), IP당 시간당 10(`INVITE_CREATES_PER_IP_HOUR`), 동시 열린 방 50(`INVITE_MAX_OPEN`).
+
+**입장** — 기존 `join` 에 필드를 더한다: `{type:"join", session_id, nickname, character, color, invite:"<token>", host_key?:"<host_key>"}`. `invite` 가 있으면 `place_id` 는 무시. 방장 증명은 `host_key` 가 맞는 연결만(세션 id 는 다른 사람에게도 보이므로 증명에 쓰지 않는다).
+- 거절은 `error` 후 연결 종료. `code`: `invite_not_found`(없는 토큰·형식 오류), `invite_expired`, `invite_closed`(방장이 닫음), `invite_kicked`(내보내진 세션), `invite_full`(정원 15 초과). 만료·종료된 토큰은 24시간 동안 사유를 기억한다(토큰 문자열만).
+- `welcome` 에 `invite: {expires_at(ISO UTC), is_host}` 가 추가되고 `place` 는 `{id:"invite:…", kind:"invite", label:"<장소> 사무실", region, template:"office_floor", variant:0, report_place_id:"<고른 실제 place id>"}`. `capacity` 는 15. 남은 시간 = `expires_at` − 현재.
+- **제보:** 초대 방 안에서도 `POST /api/reports` 의 `place_id` 에 `place.report_place_id` 를 보낸다(방 id `invite:…` 는 422). 제보 레코드·로그에 방 id·토큰은 남지 않고, `report_added` 는 같은 지역의 초대 방에도 방송된다.
+- **정장 강제:** 입장·`appearance` 의 `outfit` 은 무시하고 서버가 정장(`wardrobe.OFFICE_SUIT`: top_suit + bottom_slacks, 성별에 없는 키는 빠짐 — 지금 여자는 하의만)으로 덮어쓴다. `player_dict.outfit`·`player_updated` 가 그 값을 싣는다. 클라이언트는 옷장을 숨긴다.
+
+**서버 → 클라이언트 (초대 방 전용)**
+| type | 필드 | 설명 |
+|---|---|---|
+| `invite_expiring` | `expires_at`, `seconds_left` | 만료 `INVITE_WARN_SECONDS`(300)초 전 방 전체에 1회 |
+| `invite_closed` | `reason: "expired"\|"closed_by_host"` | 방 종료. 직후 서버가 연결을 끊는다. 클라이언트는 공개 광장으로 돌려보낸다 |
+| `error` | `code: "invite_kicked"` | 내보내진 본인에게. 직후 연결 종료. 다른 사람에게는 평소처럼 `player_left` |
+
+**클라이언트 → 서버 (방장 전용)**
+| type | 필드 | 설명 |
+|---|---|---|
+| `kick` | `session_id` | 방 안의 다른 사람을 내보내고 그 세션의 재입장을 막는다(방당 최대 100명) |
+| `close_room` | - | 일찍 닫기(모두에게 `invite_closed`, reason `closed_by_host`) |
+방장이 아니면 `error` `code: "not_host"`, 대상이 본인·방에 없는 세션이면 `invalid_target`, 차단 목록이 가득 차면 `too_many_kicked`.
+
+- **방장이 나가도 방은 만료까지 유지**되고 권한만 비어 있다. 같은 `host_key` 로 다시 입장하면 방장을 되찾는다(가장 단순한 쪽). 내보내기 차단은 session_id 기준이라 새 UUID 로 우회할 수 있다(익명 서비스의 한계, 허용).
+- 만료 검사는 `INVITE_SWEEP_SECONDS`(10) 주기 작업이 하고, 입장 때도 시각을 직접 확인한다. 종료 때 방·대화 기록·내보내기 목록을 메모리에서 버린다.
+- **로그 위생:** 대화 원문·토큰·`host_key` 는 로깅하지 않는다(로그에는 방 id 만). uvicorn 접근 로그에는 `GET /?invite=<token>` 이 남을 수 있어 `uvicorn.access` 로거에 `invite=` 값을 지우는 필터를 단다. 테스트로 고정.
+
 ## 시간대 연출 (ADR-101, 2026-12-10)
 
 - `GET /api/places`의 `regions[].center = [위도, 경도]`(없으면 클라이언트가 서울 시청). 클라이언트 `game/timeOfDay.ts`가 KST 기준 그날 일출·일몰을 계산하고, `game/todFx.ts`가 화면 색 덧씌우기(depth 99,990)·밤 불빛(99,995)을 그린다. 서버 상태·WS 메시지는 바뀌지 않는다(시각은 각자 클라이언트 시계). 개발용 `?tod=`는 vite dev에서만.

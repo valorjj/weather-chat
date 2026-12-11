@@ -1,0 +1,1099 @@
+{
+ "title": "A 밝은 IT 오픈오피스",
+ "window_rects_px": [
+  [
+   8,
+   12,
+   464,
+   58
+  ]
+ ],
+ "window_note": "창 영역에만 비·눈·밤 효과. 이름판·전광판 슬롯이 일부 겹침(슬롯이 위에 그려짐)",
+ "slots": {
+  "place_sign": [
+   152,
+   0,
+   176,
+   66
+  ],
+  "billboard": [
+   362,
+   2,
+   116,
+   36
+  ]
+ },
+ "spawn": [
+  14,
+  18
+ ],
+ "spawn_candidates": [
+  [
+   13,
+   18
+  ],
+  [
+   14,
+   18
+  ],
+  [
+   15,
+   18
+  ],
+  [
+   16,
+   18
+  ]
+ ],
+ "seat_count": 22,
+ "seats_by_group": {
+  "desk": [
+   [
+    2,
+    6
+   ],
+   [
+    2,
+    9
+   ],
+   [
+    2,
+    12
+   ],
+   [
+    5,
+    6
+   ],
+   [
+    5,
+    9
+   ],
+   [
+    5,
+    12
+   ],
+   [
+    8,
+    6
+   ],
+   [
+    8,
+    9
+   ],
+   [
+    8,
+    12
+   ],
+   [
+    11,
+    6
+   ],
+   [
+    11,
+    9
+   ],
+   [
+    11,
+    12
+   ],
+   [
+    14,
+    6
+   ],
+   [
+    14,
+    9
+   ],
+   [
+    14,
+    12
+   ]
+  ],
+  "meeting": [
+   [
+    21,
+    7
+   ],
+   [
+    22,
+    7
+   ],
+   [
+    23,
+    7
+   ],
+   [
+    24,
+    7
+   ]
+  ],
+  "lounge": [
+   [
+    20,
+    12
+   ],
+   [
+    21,
+    12
+   ],
+   [
+    22,
+    12
+   ]
+  ]
+ },
+ "blocked_tiles": [
+  [
+   1,
+   15
+  ],
+  [
+   2,
+   7
+  ],
+  [
+   2,
+   10
+  ],
+  [
+   2,
+   13
+  ],
+  [
+   2,
+   17
+  ],
+  [
+   3,
+   7
+  ],
+  [
+   3,
+   10
+  ],
+  [
+   3,
+   13
+  ],
+  [
+   3,
+   17
+  ],
+  [
+   4,
+   17
+  ],
+  [
+   5,
+   7
+  ],
+  [
+   5,
+   10
+  ],
+  [
+   5,
+   13
+  ],
+  [
+   5,
+   17
+  ],
+  [
+   6,
+   7
+  ],
+  [
+   6,
+   10
+  ],
+  [
+   6,
+   13
+  ],
+  [
+   6,
+   17
+  ],
+  [
+   7,
+   17
+  ],
+  [
+   8,
+   7
+  ],
+  [
+   8,
+   10
+  ],
+  [
+   8,
+   13
+  ],
+  [
+   9,
+   7
+  ],
+  [
+   9,
+   10
+  ],
+  [
+   9,
+   13
+  ],
+  [
+   9,
+   17
+  ],
+  [
+   11,
+   7
+  ],
+  [
+   11,
+   10
+  ],
+  [
+   11,
+   13
+  ],
+  [
+   12,
+   7
+  ],
+  [
+   12,
+   10
+  ],
+  [
+   12,
+   13
+  ],
+  [
+   12,
+   18
+  ],
+  [
+   14,
+   7
+  ],
+  [
+   14,
+   10
+  ],
+  [
+   14,
+   13
+  ],
+  [
+   15,
+   7
+  ],
+  [
+   15,
+   10
+  ],
+  [
+   15,
+   13
+  ],
+  [
+   17,
+   13
+  ],
+  [
+   19,
+   8
+  ],
+  [
+   21,
+   8
+  ],
+  [
+   21,
+   9
+  ],
+  [
+   21,
+   14
+  ],
+  [
+   22,
+   8
+  ],
+  [
+   22,
+   9
+  ],
+  [
+   23,
+   8
+  ],
+  [
+   23,
+   9
+  ],
+  [
+   24,
+   8
+  ],
+  [
+   24,
+   9
+  ],
+  [
+   24,
+   18
+  ],
+  [
+   25,
+   17
+  ],
+  [
+   26,
+   17
+  ],
+  [
+   28,
+   6
+  ],
+  [
+   28,
+   16
+  ]
+ ],
+ "objects": [
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "plant",
+    "seed": 44
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "plant",
+    "seed": 32
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 5,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "papers",
+    "seed": 47
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "cups",
+    "seed": 35
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "laptop",
+    "seed": 50
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "papers",
+    "seed": 38
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 11,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 53
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 12,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "mug",
+    "seed": 41
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 14,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 14,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 56
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 15,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "plant",
+    "seed": 44
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 65
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "mug",
+    "seed": 47
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 5,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 68
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "plant",
+    "seed": 50
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "plant",
+    "seed": 71
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "cups",
+    "seed": 53
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 11,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "papers",
+    "seed": 74
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 12,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "papers",
+    "seed": 56
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 14,
+   "row": 9,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 14,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "laptop",
+    "seed": 77
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 15,
+   "row": 10,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "mug",
+    "seed": 59
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 2,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 2,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "papers",
+    "seed": 86
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 3,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "papers",
+    "seed": 62
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 5,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 5,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "laptop",
+    "seed": 89
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 6,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "mug",
+    "seed": 65
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 8,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 8,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 92
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 9,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "plant",
+    "seed": 68
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 11,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 11,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "mug",
+    "seed": 95
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 12,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "cups",
+    "seed": 71
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 14,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "desk"
+  },
+  {
+   "kind": "cell",
+   "col": 14,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "left": true,
+    "mon": true,
+    "acc": "plant",
+    "seed": 98
+   }
+  },
+  {
+   "kind": "cell",
+   "col": 15,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "opts": {
+    "right": true,
+    "mon": false,
+    "acc": "papers",
+    "seed": 74
+   }
+  },
+  {
+   "kind": "chair",
+   "col": 21,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "meeting"
+  },
+  {
+   "kind": "chair",
+   "col": 22,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "meeting"
+  },
+  {
+   "kind": "chair",
+   "col": 23,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "meeting"
+  },
+  {
+   "kind": "chair",
+   "col": 24,
+   "row": 7,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "meeting"
+  },
+  {
+   "kind": "table",
+   "col": 21,
+   "row": 8,
+   "w": 4,
+   "h": 2
+  },
+  {
+   "kind": "plant_big",
+   "col": 28,
+   "row": 6,
+   "w": 1,
+   "h": 1,
+   "seed": 1
+  },
+  {
+   "kind": "plant_big",
+   "col": 17,
+   "row": 13,
+   "w": 1,
+   "h": 1,
+   "seed": 2
+  },
+  {
+   "kind": "plant_big",
+   "col": 19,
+   "row": 8,
+   "w": 1,
+   "h": 1,
+   "seed": 3
+  },
+  {
+   "kind": "plant_big",
+   "col": 1,
+   "row": 15,
+   "w": 1,
+   "h": 1,
+   "seed": 4
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 20,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "lounge"
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 21,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "lounge"
+  },
+  {
+   "kind": "sofa_seat",
+   "col": 22,
+   "row": 12,
+   "w": 1,
+   "h": 1,
+   "seat": true,
+   "group": "lounge"
+  },
+  {
+   "kind": "sofa",
+   "col": 20,
+   "row": 12,
+   "w": 3,
+   "h": 1
+  },
+  {
+   "kind": "small_table",
+   "col": 21,
+   "row": 14,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "fridge",
+   "col": 2,
+   "row": 17,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "counter",
+   "col": 3,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "sink"
+  },
+  {
+   "kind": "counter",
+   "col": 4,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "coffee"
+  },
+  {
+   "kind": "counter",
+   "col": 5,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "kettle"
+  },
+  {
+   "kind": "counter",
+   "col": 6,
+   "row": 17,
+   "w": 1,
+   "h": 1,
+   "item": "micro"
+  },
+  {
+   "kind": "counter",
+   "col": 7,
+   "row": 17,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "water",
+   "col": 9,
+   "row": 17,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "printer",
+   "col": 25,
+   "row": 17,
+   "w": 2,
+   "h": 1
+  },
+  {
+   "kind": "cabinet",
+   "col": 28,
+   "row": 16,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "plant_small",
+   "col": 24,
+   "row": 18,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "trash",
+   "col": 12,
+   "row": 18,
+   "w": 1,
+   "h": 1
+  },
+  {
+   "kind": "mat",
+   "col": 14,
+   "row": 19,
+   "w": 2,
+   "h": 1,
+   "solid": false
+  }
+ ]
+}

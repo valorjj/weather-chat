@@ -1,0 +1,44 @@
+{
+ "calls": [
+  {
+   "name": "view_a",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "a bright clear daytime skyline of a modern city seen from a high floor: many glass and steel skyscrapers of different heights in blue and teal, a wide river with a bridge and green riverside trees in the middle distance, light blue sky with a few white clouds at the top, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front as a distant city view through an office window, no window frame, no sky gradient banding, no people, no cars, no real brand names, no logos, no text, no signage, fills the whole canvas edge to edge",
+    "image_size": {
+     "width": 240,
+     "height": 80
+    },
+    "seed": 7201,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 749.0,
+   "balance_after": 740.0,
+   "balance_diff_mixed": 9.0,
+   "cost": 9
+  },
+  {
+   "name": "view_b",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "a daytime view of a dense old-fashioned downtown business district seen from a high floor: rows of gray concrete and beige stone office towers and mid-rise blocks, rooftop water tanks and antennas, a hazy pale sky with soft clouds, a hill with a few trees at the far back, pixel art, 16-bit style, black-ish dark outline, flat colors with light dithering, seen straight from the front as a distant city view through an office window, no window frame, no sky gradient banding, no people, no cars, no real brand names, no logos, no text, no signage, fills the whole canvas edge to edge",
+    "image_size": {
+     "width": 240,
+     "height": 80
+    },
+    "seed": 7202,
+    "style_image": "tools/third_party/pixellab_city/bldg_c.png (160x48)"
+   },
+   "status": "completed",
+   "usage": null,
+   "balance_before": 740.0,
+   "balance_after": 731.0,
+   "balance_diff_mixed": 9.0,
+   "cost": 9
+  }
+ ]
+}

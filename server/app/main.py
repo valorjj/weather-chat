@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import logging
+import re
 import time
 from contextlib import asynccontextmanager
 
@@ -8,16 +9,17 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.aggregator import build_board_snapshot
-from app.api import board, diary, feedback, health, kma, places, reports
+from app.api import board, diary, feedback, health, invite, kma, places, reports
 from app.config import Settings
 from app.harness.providers import build_provider
+from app.invite import InviteRegistry
 from app.kma import build_kma_hub
 from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
 from app.regions import DEFAULT_PLACE_ID, all_places, get_place
 from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
-from app.room.hub import RoomHub, load_template_maps
+from app.room.hub import INVITE_TEMPLATE, RoomHub, load_template_maps
 from app.static import mount_client
 from app.store import FeedbackRepo, SqliteReportRepo, build_realtime_store
 
@@ -32,6 +34,30 @@ async def _board_refresh_loop(hub: RoomHub, interval: float) -> None:
             hub.reap()
         except Exception:
             logger.exception("현황판 주기 갱신 실패")
+
+
+async def _invite_sweep_loop(registry: InviteRegistry, interval: float) -> None:
+    """초대 방 만료 알림·종료(ADR-151)."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await registry.sweep()
+        except Exception:
+            logger.exception("초대 방 주기 정리 실패")
+
+
+class _RedactInviteToken(logging.Filter):
+    """uvicorn 접근 로그의 `?invite=토큰` 값을 지운다(ADR-152). 링크가 서버 로그에 남지 않게."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                _INVITE_QS.sub(r"\1<redacted>", a) if isinstance(a, str) else a for a in record.args
+            )
+        return True
+
+
+_INVITE_QS = re.compile(r"([?&]invite=)[^&\s\"]*")
 
 
 PURGE_INTERVAL_SECONDS = 3600
@@ -65,6 +91,9 @@ def create_app(
 ) -> FastAPI:
     """room_clock_ms·room_seed 는 테스트용 주입값. BOARD_REFRESH_SECONDS=0 이면 주기 작업을 끈다."""
     settings = settings or Settings()
+    access_log = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, _RedactInviteToken) for f in access_log.filters):
+        access_log.addFilter(_RedactInviteToken())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -78,7 +107,8 @@ def create_app(
         app.state.tagger = NicknameTagger(tag_secret)
         app.state.feedback = feedback.FeedbackGuard(settings, tag_secret)
         # 규칙 위반 맵은 여기서 시작 실패
-        tilemaps = load_template_maps({(p.template, p.variant) for p in all_places()}, settings)
+        keys = {(p.template, p.variant) for p in all_places()} | {(INVITE_TEMPLATE, 0)}
+        tilemaps = load_template_maps(keys, settings)
         try:  # 지역화 이전 Redis 키를 강남 키로 1회 이전(새 키가 있으면 건너뜀)
             moved = await app.state.store.migrate_legacy_keys()
             if moved:
@@ -128,6 +158,12 @@ def create_app(
         app.state.room = hub.room_for(get_place(DEFAULT_PLACE_ID))  # 강남 광장(항상 유지)
         if isinstance(app.state.broadcaster, NullBroadcaster):  # 테스트가 주입한 것은 유지
             app.state.broadcaster = hub
+        app.state.invites = InviteRegistry(settings, hub, clock=lambda: app.state.clock())
+        invite_task = None
+        if settings.INVITE_SWEEP_SECONDS > 0:
+            invite_task = asyncio.create_task(
+                _invite_sweep_loop(app.state.invites, settings.INVITE_SWEEP_SECONDS)
+            )
         refresh_task = None
         if settings.BOARD_REFRESH_SECONDS > 0:  # 방의 기준값은 첫 입장 때 정해진다
             refresh_task = asyncio.create_task(
@@ -141,6 +177,10 @@ def create_app(
         try:
             yield
         finally:
+            if invite_task is not None:
+                invite_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await invite_task
             if purge_task is not None:
                 purge_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -184,6 +224,7 @@ def create_app(
     app.include_router(board.router)
     app.include_router(feedback.router)
     app.include_router(places.router)
+    app.include_router(invite.router)
     app.include_router(diary.router)
     app.include_router(kma.router)
     app.include_router(room_ws.router)
