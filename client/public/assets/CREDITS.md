@@ -1,5 +1,7 @@
 # 에셋 출처와 라이선스
 
+> **권리 표시:** 이 디렉터리의 캐릭터·맵·타일·소품·옷 그림(PixelLab 생성물과 코드로 그린 것 포함)은 체감날씨 운영자가 제작했고 저작권은 운영자에게 있습니다. 무단 복제·재배포·다른 서비스나 상업적 이용·AI 학습용 사용을 금지합니다. 아래 표에서 외부 라이선스(SIL OFL 1.1 글꼴, 공공데이터 등)로 표시된 항목만 해당 라이선스를 따릅니다.
+
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `tiles/plaza_tiles.png`, `decor/*.png` | [PixelLab](https://www.pixellab.ai) 로 2026-12-09~10 생성한 도시 에셋: 보도블록↔차도 타일셋(Wang 16장), 거리 외벽·스카이라인(이어 붙인 `street_row`·`foot_strip`과 맵 변형 `street_row_v1~5`·`foot_strip_v1~5`는 같은 생성물을 `tools/map_variants.py` 조합표로 결정적으로 합성), 가로등·벤치·버스 정류장·가로수 화분·쓰레기통·자판기·우체통·자전거 거치대·택시·시내버스(파랑·초록)·2층 빨간 광역버스 `bus_red2`(원본 `tools/third_party/pixellab_city/`)와 표지판(`tools/third_party/pixellab_plaza/`). 횡단보도·중앙선은 차도 타일 위에 코드로 그렸다(`tools/build_pixellab_tiles.py`, 이전 잔디 타일셋은 더 이상 쓰지 않음) | PixelLab 이용약관상 생성물 소유·상업/공개 이용 가능 — 근거는 아래 캐릭터 항목과 같음 |

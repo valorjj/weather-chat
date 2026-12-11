@@ -172,6 +172,7 @@ figcaption { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .adr-id { color: var(--muted); font-size: 12px; grid-row: span 2; padding-top: 3px; }
 .adr .why { color: var(--muted); font-size: 13px; }
 .foot { margin-block: 40px 56px; color: var(--muted); font-size: 13px; }
+.foot .rights { padding: 10px 12px; border-left: 3px solid var(--gold); background: rgba(240, 200, 90, 0.06); }
 
 /* 좁은 화면 */
 @media (max-width: 900px) {
