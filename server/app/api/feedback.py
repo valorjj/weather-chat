@@ -54,6 +54,7 @@ class PostIn(BaseModel):
     body: Annotated[str, _Str, StringConstraints(min_length=1, max_length=BODY_MAX)]
     nickname: Annotated[str, _Str, StringConstraints(max_length=NICK_MAX)] = ""
     password: _Password
+    is_secret: bool = False
 
 
 class PostEdit(BaseModel):
@@ -68,6 +69,7 @@ class CommentIn(BaseModel):
     nickname: Annotated[str, _Str, StringConstraints(max_length=NICK_MAX)] = ""
     password: _Password
     parent_id: int | None = None
+    post_password: _Password | None = None  # 비밀글에 댓글을 달 때 글 비밀번호(관리자는 생략)
 
 
 class CommentEdit(BaseModel):
@@ -222,22 +224,26 @@ def _nickname(raw: str, who: str, admin: bool) -> str:
     return _checked_text(nick, "nickname")
 
 
-def _post_out(r: dict[str, Any]) -> dict[str, Any]:
+def _post_out(r: dict[str, Any], show: bool = False) -> dict[str, Any]:
+    """비밀글은 show(관리자·비밀번호를 낸 쓴 사람)일 때만 본문을 싣는다. 아니면 자리만 남긴다."""
+    locked = bool(r["is_secret"]) and not show
     return {
         "id": r["id"],
         "category": r["category"],
-        "title": r["title"],
-        "body": r["body"],
-        "nickname": r["nickname"],
-        "is_admin": bool(r["is_admin"]),
+        "title": "" if locked else r["title"],
+        "body": "" if locked else r["body"],
+        "nickname": "" if locked else r["nickname"],
+        "is_admin": bool(r["is_admin"]) and not locked,
         "status": r["status"],
         "hidden": bool(r["hidden"]),
         "deleted": bool(r["deleted"]),
-        "edited": bool(r["updated_at"]) and not r["deleted"],
+        "edited": bool(r["updated_at"]) and not r["deleted"] and not locked,
         "created_at": r["created_at"],
-        "likes": r["likes"],
-        "liked": bool(r["liked"]),
-        "comment_count": r["comment_count"],
+        "likes": 0 if r["is_secret"] else r["likes"],
+        "liked": False if r["is_secret"] else bool(r["liked"]),
+        "comment_count": 0 if locked else r["comment_count"],
+        "is_secret": bool(r["is_secret"]),
+        "locked": locked,
     }
 
 
@@ -291,7 +297,7 @@ async def list_posts(
         status=status,
     )
     return {
-        "posts": [_post_out(r) for r in rows[:limit]],
+        "posts": [_post_out(r, admin) for r in rows[:limit]],
         "has_more": len(rows) > limit,
         "admin": admin,
     }
@@ -305,9 +311,31 @@ async def get_post(request: Request, post_id: int):
         post = await _visible_post(repo, post_id, guard.who(request), admin)
     except _TooMany as e:
         return _too_many_response(e)
+    if post["is_secret"] and not admin:  # 비밀글: 권한 없으면 댓글도 싣지 않는다
+        return {"post": _post_out(post), "comments": [], "admin": admin}
     comments = await repo.list_comments(post_id)
     return {
-        "post": _post_out(post),
+        "post": _post_out(post, admin),
+        "comments": [_comment_out(c, admin) for c in comments],
+        "admin": admin,
+    }
+
+
+@router.post("/{post_id}/unlock")
+async def unlock_post(post_id: int, body: PasswordIn, request: Request):
+    """쓴 사람이 글 비밀번호로 비밀글(본문+댓글)을 연다. 비밀번호는 본문으로만 받는다."""
+    guard, repo, now = _ctx(request)
+    try:
+        admin = guard.is_admin(request, now)
+        who = guard.who(request)
+        post = await _visible_post(repo, post_id, who, admin)
+        if not admin:
+            await guard.verify_password(request, repo, "post", post_id, body.password, now)
+    except _TooMany as e:
+        return _too_many_response(e)
+    comments = await repo.list_comments(post_id)
+    return {
+        "post": _post_out(post, True),
         "comments": [_comment_out(c, admin) for c in comments],
         "admin": admin,
     }
@@ -334,10 +362,11 @@ async def create_post(body: PostIn, request: Request):
         is_admin=int(admin),
         author_hash=who,
         created_at=now,
+        is_secret=int(body.is_secret),
         **secret,
     )
     row = await repo.get_post(post_id, who=who, admin=admin)
-    return JSONResponse(status_code=201, content={"post": _post_out(row)})
+    return JSONResponse(status_code=201, content={"post": _post_out(row, True)})
 
 
 @router.put("/{post_id}")
@@ -351,7 +380,7 @@ async def edit_post(post_id: int, body: PostEdit, request: Request):
         return _too_many_response(e)
     await repo.update_post(post_id, body.category, title, text, now)
     row = await repo.get_post(post_id, who=guard.who(request), admin=False)
-    return {"post": _post_out(row)}
+    return {"post": _post_out(row, True)}
 
 
 @router.post("/{post_id}/delete")
@@ -374,6 +403,8 @@ async def like_post(post_id: int, request: Request):
         post = await _visible_post(repo, post_id, who, admin)
     except _TooMany as e:
         return _too_many_response(e)
+    if post["is_secret"]:
+        raise HTTPException(status_code=403, detail="secret_no_like")
     if post["deleted"]:
         raise HTTPException(status_code=409, detail="deleted")
     liked, likes = await repo.toggle_like(post_id, who)
@@ -419,7 +450,11 @@ async def create_comment(post_id: int, body: CommentIn, request: Request):
     try:
         admin = guard.is_admin(request, now)
         who = guard.who(request)
-        await _visible_post(repo, post_id, who, admin)
+        post = await _visible_post(repo, post_id, who, admin)
+        if post["is_secret"] and not admin:  # 비밀글 댓글: 글 비밀번호를 낸 쓴 사람만
+            if body.post_password is None:
+                raise HTTPException(status_code=403, detail="secret_locked")
+            await guard.verify_password(request, repo, "post", post_id, body.post_password, now)
         if body.parent_id is not None:
             parent = await repo.get_comment(body.parent_id)
             # 대댓글은 1단계까지: 같은 글의 최상위 댓글에만 달 수 있다

@@ -5,6 +5,7 @@ import {
   relativeTime, STATUSES, type Status, statusLabel, categoryLabel, TITLE_MAX, validateComment, validatePost,
   parseAdminKey, errorMessage,
 } from './model';
+import { LOCK_CLOSED, LOCK_OPEN } from './lock';
 import './board.css';
 import '../ui/cursor.css';
 
@@ -80,11 +81,21 @@ function textField(label: string, max: number, multiline: boolean, initial = '',
   return { wrap, input };
 }
 
-function passwordField(label = '비밀번호 (숫자 4자리)', hint = '나중에 수정·삭제할 때 필요해요'): TextField {
+function passwordField(label = '비밀번호 (숫자 4자리)', hint = '수정·삭제·비밀글 열기에 필요해요'): TextField {
   const input = el('input', { class: 'pw', attrs: { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', maxlength: '4' } });
   input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); });
   const wrap = el('label', { class: 'field pwf' }, [el('span', { class: 'lab', text: label }), input]);
   if (hint) wrap.append(el('span', { class: 'hint', text: hint }));
+  return { wrap, input };
+}
+
+/** 도트 자물쇠 체크 칸. 진짜 checkbox 를 화면 밖으로 두어 키보드·스크린리더로 조작한다. */
+function secretCheck(): { wrap: HTMLElement; input: HTMLInputElement } {
+  const input = el('input', { class: 'sr-only', attrs: { type: 'checkbox' } });
+  const icons = el('span', { class: 'lock-box' });
+  icons.innerHTML = LOCK_OPEN + LOCK_CLOSED;
+  const hint = el('span', { class: 'hint', text: '쓴 사람과 관리자만 볼 수 있어요' });
+  const wrap = el('label', { class: 'secret-check' }, [input, icons, el('span', { class: 'secret-text' }, [el('span', { class: 'secret-name', text: '비밀글로 올리기' }), hint])]);
   return { wrap, input };
 }
 
@@ -108,23 +119,25 @@ function formFooter(submitLabel: string, run: () => Promise<void> | string | nul
 
 function postForm(opts: {
   initial?: Post; withNickname: boolean; submitLabel: string; cancel?: () => void;
-  onSubmit: (v: { category: Category; title: string; body: string; nickname: string; password: string }) => Promise<void>;
+  onSubmit: (v: { category: Category; title: string; body: string; nickname: string; password: string; is_secret: boolean }) => Promise<void>;
 }): HTMLFormElement {
   let category: Category = opts.initial?.category ?? 'feature';
   const title = textField('제목', TITLE_MAX, false, opts.initial?.title ?? '');
   const body = textField('내용', BODY_MAX, true, opts.initial?.body ?? '');
   const nick = textField('닉네임 (선택)', NICK_MAX, false, '', "비우면 '익명#a1b2'처럼 붙어요");
   const pw = passwordField();
+  const secret = secretCheck();
   const foot = formFooter(opts.submitLabel, () => {
     const v = { category, title: title.input.value, body: body.input.value, nickname: nick.input.value, password: pw.input.value };
     const bad = validatePost(v);
     if (bad) return bad;
-    return opts.onSubmit({ ...v, title: v.title.trim(), body: v.body.trim(), nickname: v.nickname.trim() });
+    return opts.onSubmit({ ...v, title: v.title.trim(), body: v.body.trim(), nickname: v.nickname.trim(), is_secret: secret.input.checked });
   }, opts.cancel);
   const form = el('form', { class: 'form', attrs: { novalidate: '' } }, [
     el('div', { class: 'lab', text: '분류' }), chipGroup(CATEGORIES, category, (k) => { category = k; }),
     title.wrap, body.wrap,
   ]);
+  if (!opts.initial) form.append(secret.wrap); // 수정할 때는 공개 여부를 바꿀 수 없다
   form.append(el('div', { class: 'pair' }, opts.withNickname ? [nick.wrap, pw.wrap] : [pw.wrap]), foot.err, foot.row);
   form.addEventListener('submit', (e) => { e.preventDefault(); void foot.handler(); });
   return form;
@@ -149,8 +162,8 @@ function commentForm(opts: {
 }
 
 /** 삭제처럼 비밀번호만 묻는 한 줄 폼 */
-function passwordAsk(label: string, onSubmit: (pw: string) => Promise<void>, cancel: () => void): HTMLFormElement {
-  const pw = passwordField('비밀번호 (숫자 4자리)', '');
+function passwordAsk(label: string, onSubmit: (pw: string) => Promise<void>, cancel: () => void, fieldLabel = '비밀번호 (숫자 4자리)'): HTMLFormElement {
+  const pw = passwordField(fieldLabel, '');
   const foot = formFooter(label, () => (/^\d{4}$/.test(pw.input.value) ? onSubmit(pw.input.value) : '비밀번호는 숫자 4자리예요.'), cancel);
   const form = el('form', { class: 'form small ask', attrs: { novalidate: '' } }, [pw.wrap, foot.err, foot.row]);
   form.addEventListener('submit', (e) => { e.preventDefault(); void foot.handler(); });
@@ -158,7 +171,7 @@ function passwordAsk(label: string, onSubmit: (pw: string) => Promise<void>, can
 }
 
 // ---------------- 댓글 ----------------
-function commentView(c: Comment, isReply: boolean, ctx: { reload: () => Promise<void>; postId: number }): HTMLElement {
+function commentView(c: Comment, isReply: boolean, ctx: { reload: () => Promise<void>; postId: number; postPassword?: string }): HTMLElement {
   const masked = c.hidden && !isAdmin;
   const li = el('li', { class: `cm${isReply ? ' reply' : ''}${c.hidden ? ' is-hidden' : ''}` });
   const text = masked ? '관리자가 숨긴 댓글입니다' : c.deleted ? '삭제된 댓글입니다' : c.body;
@@ -172,7 +185,7 @@ function commentView(c: Comment, isReply: boolean, ctx: { reload: () => Promise<
   if (!isReply && !masked) {
     acts.append(pxBtn('답글', () => slot.replaceChildren(commentForm({
       withNickname: true, submitLabel: '답글 달기', placeholder: '답글', cancel: close,
-      onSubmit: async (v) => { await api.createComment(ctx.postId, { ...v, parent_id: c.id }); toast('답글을 달았어요'); await ctx.reload(); },
+      onSubmit: async (v) => { await api.createComment(ctx.postId, { ...v, parent_id: c.id, post_password: ctx.postPassword }); toast('답글을 달았어요'); await ctx.reload(); },
     })), 'mini'));
   }
   if (!masked && !c.deleted) {
@@ -194,9 +207,13 @@ function commentView(c: Comment, isReply: boolean, ctx: { reload: () => Promise<
 }
 
 // ---------------- 카드 ----------------
+/** 이 탭에서 연 비밀글의 글 비밀번호(새로고침하면 사라진다. 저장하지 않는다) */
+const openedPw = new Map<number, string>();
 function postCard(initial: Post, onGone: (id: number) => void): HTMLElement {
   let post = initial;
   let open = false;
+  let secretPw: string | undefined = openedPw.get(initial.id); // 비밀글을 연 비밀번호: 이 탭 메모리에만
+  const gated = (): boolean => post.locked && !post.deleted;
   const root = el('article', { class: `note step tone-${post.id % 4}` });
   const face = el('div', { class: 'face' });
   const head = el('button', { class: 'head', attrs: { type: 'button', 'aria-expanded': 'false' } });
@@ -211,29 +228,66 @@ function postCard(initial: Post, onGone: (id: number) => void): HTMLElement {
     root.classList.toggle('open', open);
     const chips = el('div', { class: 'chips' }, [chip(categoryLabel(post.category), 'cat')]);
     if (post.status !== 'received') chips.append(chip(statusLabel(post.status), `st st-${post.status}`));
+    if (post.is_secret && !gated() && !post.deleted) {
+      const tag = chip('', 'tag-secret');
+      tag.innerHTML = LOCK_OPEN;
+      tag.append('비밀글');
+      chips.append(tag);
+    }
     if (post.hidden && isAdmin) chips.append(chip('숨김', 'tag-hidden'));
     const meta = el('div', { class: 'meta' });
-    if (!post.deleted) meta.append(nameLine(post.nickname, post.is_admin), el('span', { class: 'time', text: relativeTime(post.created_at, nowSec()) }));
-    const likes = el('span', { class: 'stat' });
-    likes.innerHTML = THUMB;
-    likes.append(String(post.likes));
-    meta.append(likes, el('span', { class: 'stat', text: `댓글 ${post.comment_count}` }));
-    head.replaceChildren(chips, el('h3', { class: `title${post.deleted ? ' gone' : ''}`, text: post.deleted ? '삭제된 글입니다' : post.title }));
-    if (!open && !post.deleted) head.append(el('p', { class: 'preview', text: post.body }));
+    if (!post.deleted) {
+      if (!gated()) meta.append(nameLine(post.nickname, post.is_admin));
+      meta.append(el('span', { class: 'time', text: relativeTime(post.created_at, nowSec()) }));
+    }
+    if (!post.is_secret) {
+      const likes = el('span', { class: 'stat' });
+      likes.innerHTML = THUMB;
+      likes.append(String(post.likes));
+      meta.append(likes);
+    }
+    if (!gated()) meta.append(el('span', { class: 'stat', text: `댓글 ${post.comment_count}` }));
+    const title = el('h3', { class: `title${post.deleted ? ' gone' : ''}`, text: post.deleted ? '삭제된 글입니다' : post.title });
+    if (gated()) {
+      title.className = 'title secret-title';
+      title.innerHTML = LOCK_CLOSED;
+      title.append(el('span', { text: '비밀글이에요' }));
+    }
+    head.replaceChildren(chips, title);
+    if (!open && !post.deleted && !gated()) head.append(el('p', { class: 'preview', text: post.body }));
     head.append(meta);
     head.setAttribute('aria-expanded', String(open));
+  };
+
+  type Detail = { post: Post; comments: Comment[]; admin: boolean };
+  /** 비밀글은 연 비밀번호가 있으면 그걸로 다시 연다(관리자는 글 요청만으로 전부 온다). 지워진 글은 404 라 일반 조회로. */
+  const fetchDetail = async (): Promise<Detail> => {
+    if (post.is_secret && !isAdmin && secretPw) {
+      try { return await api.unlockPost(post.id, secretPw); } catch (e) { if (!(e instanceof api.ApiError) || e.status !== 404) throw e; }
+    }
+    return api.getPost(post.id);
+  };
+  const show = (j: Detail): void => {
+    isAdmin = j.admin;
+    post = j.post;
+    renderHead();
+    if (gated()) renderLocked(); else renderDetail(j.comments);
+  };
+  const renderLocked = (): void => {
+    const slot = el('div', { class: 'slot' });
+    slot.append(passwordAsk('열기', async (pw) => {
+      const j = await api.unlockPost(post.id, pw);
+      secretPw = pw; openedPw.set(post.id, pw);
+      show(j);
+    }, () => { open = false; detail.hidden = true; renderHead(); head.focus(); }, '글 비밀번호 (숫자 4자리)'));
+    detail.replaceChildren(el('p', { class: 'hint', text: '쓴 사람만 열 수 있어요. 글을 쓸 때 정한 비밀번호를 넣어 주세요.' }), slot);
   };
 
   const renderDetail = (comments: Comment[]): void => {
     const slot = el('div', { class: 'slot' });
     const closeSlot = (): void => slot.replaceChildren();
-    const refresh = async (): Promise<void> => {
-      const j = await api.getPost(post.id);
-      isAdmin = j.admin;
-      post = j.post;
-      renderHead();
-      renderDetail(j.comments);
-    };
+    const refresh = async (): Promise<void> => show(await fetchDetail());
+    const postPassword = isAdmin ? undefined : secretPw;
     const parts: HTMLElement[] = [];
     if (!post.deleted) parts.push(el('p', { class: 'full-body', text: post.body }));
     if (post.edited) parts.push(el('p', { class: 'hint', text: '(수정됨)' }));
@@ -243,6 +297,7 @@ function postCard(initial: Post, onGone: (id: number) => void): HTMLElement {
     const syncLike = (): void => { like.innerHTML = THUMB; like.append(` 공감 ${post.likes}`); like.setAttribute('aria-pressed', String(post.liked)); };
     syncLike();
     like.disabled = post.deleted;
+    like.hidden = post.is_secret; // 비밀글에는 공감을 받지 않는다
     like.addEventListener('click', () => {
       like.disabled = true;
       api.likePost(post.id).then((r) => { post = { ...post, liked: r.liked, likes: r.likes }; syncLike(); renderHead(); }, (e) => toast(failText(e)))
@@ -278,14 +333,14 @@ function postCard(initial: Post, onGone: (id: number) => void): HTMLElement {
 
     const list = el('ul', { class: 'comments' });
     for (const g of groupComments(comments)) {
-      const li = commentView(g.top, false, { reload: refresh, postId: post.id });
-      if (g.replies.length) li.append(el('ul', { class: 'replies' }, g.replies.map((r) => commentView(r, true, { reload: refresh, postId: post.id }))));
+      const li = commentView(g.top, false, { reload: refresh, postId: post.id, postPassword });
+      if (g.replies.length) li.append(el('ul', { class: 'replies' }, g.replies.map((r) => commentView(r, true, { reload: refresh, postId: post.id, postPassword }))));
       list.append(li);
     }
     parts.push(el('h4', { class: 'sec', text: `댓글 ${comments.filter((c) => !c.hidden || isAdmin).length}` }), list);
     parts.push(commentForm({
       withNickname: true, submitLabel: '댓글 달기',
-      onSubmit: async (v) => { await api.createComment(post.id, { ...v, parent_id: null }); toast('댓글을 달았어요'); await refresh(); },
+      onSubmit: async (v) => { await api.createComment(post.id, { ...v, parent_id: null, post_password: postPassword }); toast('댓글을 달았어요'); await refresh(); },
     }));
     parts.push(pxBtn('접기', () => { open = false; detail.hidden = true; renderHead(); head.focus(); }, 'mini close'));
     detail.replaceChildren(...parts);
@@ -297,8 +352,9 @@ function postCard(initial: Post, onGone: (id: number) => void): HTMLElement {
     renderHead();
     if (!open) return;
     detail.replaceChildren(el('p', { class: 'hint', text: '불러오는 중…' }));
-    api.getPost(post.id).then((j) => { isAdmin = j.admin; post = j.post; renderHead(); renderDetail(j.comments); }, (e) => {
+    fetchDetail().then(show, (e) => {
       if (e instanceof api.ApiError && e.status === 404) { onGone(post.id); return; }
+      if (e instanceof api.ApiError && e.status === 403 && secretPw) { secretPw = undefined; openedPw.delete(post.id); renderLocked(); return; }
       detail.replaceChildren(el('p', { class: 'err', text: failText(e) }));
     });
   });
@@ -367,7 +423,8 @@ function mountComposer(): void {
   composer.replaceChildren(postForm({
     withNickname: true, submitLabel: '올리기',
     onSubmit: async (v) => {
-      await api.createPost(v);
+      const made = await api.createPost(v);
+      if (made.post.is_secret) openedPw.set(made.post.id, v.password); // 방금 쓴 사람은 이 탭에서 바로 열 수 있다
       mountComposer();
       toast('건의를 올렸어요. 고마워요!');
       filterCat = null; doneOnly = false;

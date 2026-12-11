@@ -68,6 +68,8 @@ describe('errorMessage', () => {
     expect(errorMessage('rate_limited', 30)).toContain('30초');
     expect(errorMessage('too_many_attempts', 3000)).toContain('50분');
     expect(errorMessage('wrong_password')).toContain('비밀번호');
+    expect(errorMessage('secret_locked')).toContain('비밀글');
+    expect(errorMessage('secret_no_like')).toContain('공감');
     expect(errorMessage('banned_title')).toContain('표현');
     expect(errorMessage([{ type: 'x' }])).toContain('확인');
   });

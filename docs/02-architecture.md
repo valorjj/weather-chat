@@ -257,10 +257,11 @@ weather-chat/
 |---|---|---|
 | `GET /api/feedback` | 쿼리 `before=<id>`·`limit`(1~50, 기본 20)·`category`·`status` | `200 {posts:[Post], has_more, admin}`. 최신순. 숨긴 글은 관리자에게만 |
 | `GET /api/feedback/{id}` | - | `200 {post, comments:[Comment], admin}` (댓글은 평면 목록, `parent_id`로 1단계 묶음). 숨긴 글은 일반 방문자에게 404 |
-| `POST /api/feedback` | `{category, title(1~40), body(1~500), nickname(0~10), password(숫자 4자리)}` | `201 {post}` |
+| `POST /api/feedback` | `{category, title(1~40), body(1~500), nickname(0~10), password(숫자 4자리), is_secret?(기본 false)}` | `201 {post}` (Post 에 `is_secret`·`locked` 추가) |
 | `PUT /api/feedback/{id}` / `POST /api/feedback/{id}/delete` | `{category,title,body,password}` / `{password}` | 수정은 `{post}`, 삭제는 `{ok}`. 삭제는 내용을 비우고 `deleted=true`('삭제된 글입니다'), 댓글은 남는다 |
-| `POST /api/feedback/{id}/like` | - | `{liked, likes}`. 같은 접속은 1표, 다시 누르면 취소 |
-| `POST /api/feedback/{id}/comments` | `{body(1~200), nickname, password, parent_id?}` | `201 {comment}`. 대댓글은 같은 글의 최상위 댓글에만(아니면 `422 invalid_parent`) |
+| `POST /api/feedback/{id}/unlock` | `{password}` (본문으로만) | `200 {post, comments, admin}`. 비밀글(ADR-164)을 글 비밀번호로 연다. 틀리면 `403`, 시도 제한 공유(429). 관리자는 통과. 비밀글은 권한 없는 응답(목록·상세)에 `title/body/nickname` 빈 값·`comments: []`·`locked: true` 만 싣는다 |
+| `POST /api/feedback/{id}/like` | - | `{liked, likes}`. 같은 접속은 1표, 다시 누르면 취소. 비밀글은 `403 secret_no_like` |
+| `POST /api/feedback/{id}/comments` | `{body(1~200), nickname, password, parent_id?, post_password?}` | `201 {comment}`. 비밀글은 관리자 또는 `post_password` 로 글 비밀번호를 낸 사람만(`403 secret_locked`). 대댓글은 같은 글의 최상위 댓글에만(아니면 `422 invalid_parent`) |
 | `PUT /api/feedback/comments/{cid}` / `POST /api/feedback/comments/{cid}/delete` | `{body,password}` / `{password}` | 글과 같음 |
 | `PUT /api/feedback/{id}/status` | 관리자. `{status: received\|reviewing\|done\|hold}` | `{status}` |
 | `PUT /api/feedback/{id}/hidden` / `PUT /api/feedback/comments/{cid}/hidden` | 관리자. `{hidden: bool}` | `{hidden}`. 숨긴 댓글은 일반 방문자에게 자리만 남는다(본문·닉네임 빈 값, 대댓글 구조 유지) |
@@ -270,7 +271,7 @@ weather-chat/
 - **비밀번호:** 숫자 4자리를 `PBKDF2-HMAC-SHA256(5만 회, 무작위 솔트 16바이트 + 서버 후추)`로만 저장. 틀린 시도는 (글/댓글 × 접속)당 1시간 5회, 넘으면 맞는 번호여도 429. 지워진 글·댓글은 수정·삭제 불가.
 - **관리자:** `.env`의 `BOARD_ADMIN_TOKEN`(별칭 `WC_BOARD_ADMIN_TOKEN`, 32자 미만이면 기능 끔)을 요청 헤더 `X-Board-Key`로 받아 `hmac.compare_digest`로 비교. 틀린 값은 접속당 1시간 5회(`403 invalid_admin`, 넘으면 `429`). 토큰이 꺼져 있으면 헤더를 무시하고 관리자 API는 모두 `403 admin_only`. 관리자의 글·댓글에는 `is_admin=true`('(관리자)' 배지)이고 닉네임 제한을 받지 않는다.
 - **금칙어·마스킹:** 제보와 같은 `moderation.filter.is_allowed`(제목·본문·댓글·닉네임)로 거절하고, 통과한 글은 `harness.preprocess.mask_pii`로 전화번호·상세 주소를 `***`로 바꿔 저장한다. 거절(422)은 도배 한도를 쓰지 않는다.
-- **테이블(`server/app/store/feedback_repo.py`, 제보와 같은 SQLite 파일, 별도 연결):** `feedback_posts(id, category, title, body, nickname, is_admin, status, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_comments(id, post_id, parent_id, body, nickname, is_admin, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_likes(post_id, voter_hash, PK 둘)`. 제보 보관 기간 삭제(ADR-026)는 건의함에 적용하지 않는다.
+- **테이블(`server/app/store/feedback_repo.py`, 제보와 같은 SQLite 파일, 별도 연결):** `feedback_posts(id, category, title, body, nickname, is_admin, status, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at, is_secret)`, `feedback_comments(id, post_id, parent_id, body, nickname, is_admin, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_likes(post_id, voter_hash, PK 둘)`. 제보 보관 기간 삭제(ADR-026)는 건의함에 적용하지 않는다.
 - **페이지:** `/board`는 Vite 다중 페이지 `client/board.html`(Phaser 없음, `client/src/board/`). 운영은 `static.py`가 `/about`처럼 `/board`·`/board/`를 no-cache로 연결하고, dev는 vite `page-routes` 미들웨어가 한다. 관리자 키는 `/board#key=<값>` → localStorage(`wc-board-key`) 저장 후 `history.replaceState`로 주소에서 제거, 이후 모든 요청에 `X-Board-Key`를 붙인다(틀린 키는 지움). 모든 사용자 문자열은 `textContent`로만 넣는다.
 
 처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.

@@ -485,3 +485,179 @@ def test_admin_hide_post_and_comment(c, clock):
         ).status_code
         == 403
     )
+
+
+# ---- 비밀글 (ADR-164) ----
+SECRET_TITLE = "몰래제목"
+SECRET_BODY = "몰래내용"
+SECRET_COMMENT = "몰래댓글"
+SECRET_NICK = "몰래닉"
+
+
+def new_secret(c, clock, n=1, **kw) -> dict:
+    return new_post(
+        c,
+        clock,
+        n,
+        title=SECRET_TITLE,
+        body=SECRET_BODY,
+        nickname=SECRET_NICK,
+        is_secret=True,
+        **kw,
+    )
+
+
+def assert_clean(text: str) -> None:
+    for s in (SECRET_TITLE, SECRET_BODY, SECRET_COMMENT, SECRET_NICK):
+        assert s not in text
+
+
+def test_secret_create_returns_full_to_author_and_flag(c, clock):
+    p = new_secret(c, clock)
+    assert p["is_secret"] is True and p["title"] == SECRET_TITLE and p["locked"] is False
+    assert new_post(c, clock, 2)["is_secret"] is False  # 기본은 공개
+
+
+def test_secret_list_and_detail_hide_body(c, clock):
+    p = new_secret(c, clock)
+    r = c.get("/api/feedback", headers=ip(2))
+    assert_clean(r.text)
+    row = r.json()["posts"][0]
+    assert row["is_secret"] and row["locked"] and row["category"] == "feature"
+    assert row["title"] == row["body"] == row["nickname"] == ""
+    r = c.get(f"/api/feedback/{p['id']}", headers=ip(1))  # 쓴 사람 IP 라도 비밀번호 없이는 못 본다
+    assert_clean(r.text)
+    assert r.json()["comments"] == [] and r.json()["post"]["locked"] is True
+
+
+def test_secret_unlock_success_wrong_and_limit(c, clock):
+    p = new_secret(c, clock)
+    pid = p["id"]
+    r = c.post(f"/api/feedback/{pid}/unlock", json={"password": "1234"}, headers=ip(5))
+    assert r.status_code == 200
+    assert r.json()["post"]["body"] == SECRET_BODY and r.json()["post"]["locked"] is False
+    for _ in range(5):
+        r = c.post(f"/api/feedback/{pid}/unlock", json={"password": "0000"}, headers=ip(6))
+        assert r.status_code == 403 and r.json()["detail"] == "wrong_password"
+        assert_clean(r.text)
+    r = c.post(f"/api/feedback/{pid}/unlock", json={"password": "1234"}, headers=ip(6))
+    assert r.status_code == 429  # 맞아도 잠김
+    assert_clean(r.text)
+    assert (
+        c.post("/api/feedback/999/unlock", json={"password": "1234"}, headers=ip(7)).status_code
+        == 404
+    )
+    assert (
+        c.post(f"/api/feedback/{pid}/unlock", json={"password": "12"}, headers=ip(7)).status_code
+        == 422
+    )
+
+
+def test_secret_admin_sees_all(c, clock):
+    p = new_secret(c, clock)
+    pid = p["id"]
+    r = c.get("/api/feedback", headers=admin())
+    assert r.json()["posts"][0]["body"] == SECRET_BODY
+    r = c.get(f"/api/feedback/{pid}", headers=admin())
+    assert r.json()["post"]["title"] == SECRET_TITLE
+    r = c.post(f"/api/feedback/{pid}/unlock", json={"password": "0000"}, headers=admin())
+    assert r.status_code == 200 and r.json()["post"]["body"] == SECRET_BODY
+
+
+def test_secret_comments_permissions(c, clock):
+    pid = new_secret(c, clock)["id"]
+    url = f"/api/feedback/{pid}/comments"
+    base = {"body": SECRET_COMMENT, "password": "5555"}
+    # 비밀번호 없이/틀리게: 거절
+    r = c.post(url, json=base, headers=ip(2))
+    assert r.status_code == 403 and r.json()["detail"] == "secret_locked"
+    r = c.post(url, json={**base, "post_password": "0000"}, headers=ip(2))
+    assert r.status_code == 403 and r.json()["detail"] == "wrong_password"
+    # 쓴 사람(글 비밀번호) 허용
+    clock.now += 61
+    r = c.post(url, json={**base, "post_password": "1234"}, headers=ip(3))
+    assert r.status_code == 201
+    # 관리자 허용
+    clock.now += 61
+    r = c.post(url, json={"body": "관리자답", "password": "7777"}, headers=admin())
+    assert r.status_code == 201 and r.json()["comment"]["is_admin"] is True
+    # 읽기: 일반인은 댓글·수·본문 모두 없음
+    for path in ("", f"/{pid}"):
+        t = c.get(f"/api/feedback{path}", headers=ip(2)).text
+        assert_clean(t) and "관리자답" not in t
+    assert c.get("/api/feedback", headers=ip(2)).json()["posts"][0]["comment_count"] == 0
+    # 열면 댓글도 온다
+    j = c.post(f"/api/feedback/{pid}/unlock", json={"password": "1234"}, headers=ip(3)).json()
+    assert [x["body"] for x in j["comments"]] == [SECRET_COMMENT, "관리자답"]
+    assert j["post"]["comment_count"] == 2
+
+
+def test_secret_like_rejected_even_for_admin(c, clock):
+    pid = new_secret(c, clock)["id"]
+    for h in (ip(2), admin()):
+        r = c.post(f"/api/feedback/{pid}/like", headers=h)
+        assert r.status_code == 403 and r.json()["detail"] == "secret_no_like"
+
+
+def test_secret_edit_and_delete_by_password(c, clock):
+    pid = new_secret(c, clock)["id"]
+    r = c.put(
+        f"/api/feedback/{pid}",
+        json={"category": "bug", "title": "수정제목", "body": "수정내용", "password": "1234"},
+        headers=ip(4),
+    )
+    assert r.status_code == 200 and r.json()["post"]["title"] == "수정제목"
+    assert c.get(f"/api/feedback/{pid}", headers=ip(2)).json()["post"]["title"] == ""
+    assert "수정" not in c.get("/api/feedback", headers=ip(2)).text
+    assert (
+        c.post(f"/api/feedback/{pid}/delete", json={"password": "1234"}, headers=ip(4)).status_code
+        == 200
+    )
+    assert (
+        c.post(f"/api/feedback/{pid}/unlock", json={"password": "1234"}, headers=ip(4)).status_code
+        == 404
+    )
+
+
+def test_public_post_unchanged_and_hidden_secret_404(c, clock):
+    p = new_post(c, clock)
+    assert p["is_secret"] is False and p["locked"] is False
+    r = c.get("/api/feedback", headers=ip(2)).json()["posts"][0]
+    assert r["title"] == "다크 모드" and r["is_secret"] is False
+    assert c.post(f"/api/feedback/{p['id']}/like", headers=ip(2)).json()["liked"] is True
+    s = new_secret(c, clock)["id"]
+    assert (
+        c.put(f"/api/feedback/{s}/hidden", json={"hidden": True}, headers=admin()).status_code
+        == 200
+    )
+    r = c.post(f"/api/feedback/{s}/unlock", json={"password": "1234"}, headers=ip(3))
+    assert r.status_code == 404
+
+
+def test_secret_column_migration(tmp_path):
+    import sqlite3
+
+    from app.store.feedback_repo import FeedbackRepo
+
+    path = tmp_path / "old.db"
+    db = sqlite3.connect(path)
+    db.execute(
+        "CREATE TABLE feedback_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL,"
+        " title TEXT NOT NULL, body TEXT NOT NULL, nickname TEXT NOT NULL,"
+        " is_admin INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'received',"
+        " hidden INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0,"
+        " pw_salt BLOB NOT NULL, pw_hash BLOB NOT NULL, author_hash TEXT NOT NULL,"
+        " created_at INTEGER NOT NULL, updated_at INTEGER)"
+    )
+    db.execute(
+        "INSERT INTO feedback_posts (category,title,body,nickname,pw_salt,pw_hash,author_hash,"
+        "created_at) VALUES ('bug','옛글','내용','닉',x'00',x'00','h',1)"
+    )
+    db.commit()
+    db.close()
+    for _ in range(2):  # 두 번 열어도 안전
+        repo = FeedbackRepo(path)
+        cols = {r[1] for r in repo._conn.execute("PRAGMA table_info(feedback_posts)")}
+        assert "is_secret" in cols
+        assert repo._conn.execute("SELECT is_secret FROM feedback_posts").fetchone()[0] == 0
+        repo.close()

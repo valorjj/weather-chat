@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS feedback_posts (
     pw_hash BLOB NOT NULL,
     author_hash TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER
+    updated_at INTEGER,
+    is_secret INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_fb_posts_cat ON feedback_posts(category, id);
 CREATE TABLE IF NOT EXISTS feedback_comments (
@@ -52,7 +53,7 @@ CREATE TABLE IF NOT EXISTS feedback_likes (
 
 _POST_COLS = (
     "p.id, p.category, p.title, p.body, p.nickname, p.is_admin, p.status, p.hidden, p.deleted,"
-    " p.created_at, p.updated_at"
+    " p.created_at, p.updated_at, p.is_secret"
 )
 _POST_SELECT = (
     f"SELECT {_POST_COLS},"
@@ -79,7 +80,16 @@ class FeedbackRepo:
         self._conn.row_factory = sqlite3.Row
         self._lock = asyncio.Lock()
         self._conn.executescript(_SCHEMA)
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        """옛 DB 파일에 is_secret 열(기본 0=공개)을 더한다. 여러 번 실행해도 안전."""
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(feedback_posts)")}
+        if "is_secret" not in have:
+            self._conn.execute(
+                "ALTER TABLE feedback_posts ADD COLUMN is_secret INTEGER NOT NULL DEFAULT 0"
+            )
 
     def close(self) -> None:
         self._conn.close()
@@ -97,9 +107,9 @@ class FeedbackRepo:
         def _do() -> int:
             cur = self._conn.execute(
                 "INSERT INTO feedback_posts (category, title, body, nickname, is_admin,"
-                " pw_salt, pw_hash, author_hash, created_at)"
+                " pw_salt, pw_hash, author_hash, created_at, is_secret)"
                 " VALUES (:category, :title, :body, :nickname, :is_admin,"
-                " :pw_salt, :pw_hash, :author_hash, :created_at)",
+                " :pw_salt, :pw_hash, :author_hash, :created_at, :is_secret)",
                 v,
             )
             self._conn.commit()

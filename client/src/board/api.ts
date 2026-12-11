@@ -44,13 +44,16 @@ export const listPosts = (q: ListQuery) => {
   return call<{ posts: Post[]; has_more: boolean; admin: boolean }>('GET', `?${p}`);
 };
 export const getPost = (id: number) => call<{ post: Post; comments: Comment[]; admin: boolean }>('GET', `/${id}`);
-export const createPost = (b: { category: Category; title: string; body: string; nickname: string; password: string }) =>
+export const createPost = (b: { category: Category; title: string; body: string; nickname: string; password: string; is_secret?: boolean }) =>
   call<{ post: Post }>('POST', '', b);
 export const editPost = (id: number, b: { category: Category; title: string; body: string; password: string }) =>
   call<{ post: Post }>('PUT', `/${id}`, b);
 export const deletePost = (id: number, password: string) => call<{ ok: true }>('POST', `/${id}/delete`, { password });
 export const likePost = (id: number) => call<{ liked: boolean; likes: number }>('POST', `/${id}/like`);
-export const createComment = (id: number, b: { body: string; nickname: string; password: string; parent_id: number | null }) =>
+/** 비밀글을 여는 건 쓴 사람의 글 비밀번호. 주소가 아니라 본문으로만 보낸다. */
+export const unlockPost = (id: number, password: string) =>
+  call<{ post: Post; comments: Comment[]; admin: boolean }>('POST', `/${id}/unlock`, { password });
+export const createComment = (id: number, b: { body: string; nickname: string; password: string; parent_id: number | null; post_password?: string }) =>
   call<{ comment: Comment }>('POST', `/${id}/comments`, b);
 export const editComment = (id: number, body: string, password: string) =>
   call<{ comment: Comment }>('PUT', `/comments/${id}`, { body, password });

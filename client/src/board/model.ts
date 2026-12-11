@@ -38,6 +38,10 @@ export interface Post {
   likes: number;
   liked: boolean;
   comment_count: number;
+  /** 비밀글(ADR-164) */
+  is_secret: boolean;
+  /** 비밀글인데 이 요청에는 본문이 실려 있지 않다(제목·내용·닉네임이 빈 값) */
+  locked: boolean;
 }
 export interface Comment {
   id: number;
@@ -113,6 +117,8 @@ export function errorMessage(detail: unknown, retryAfter = 0): string {
   if (d === 'invalid_nickname') return '닉네임에 #은 쓸 수 없어요.';
   if (d.startsWith('empty_')) return '비어 있는 칸이 있어요.';
   if (d === 'not_found' || d === 'deleted') return '이미 지워졌거나 없는 글이에요.';
+  if (d === 'secret_locked') return '비밀글은 쓴 사람만 댓글을 달 수 있어요.';
+  if (d === 'secret_no_like') return '비밀글에는 공감을 누를 수 없어요.';
   if (d === 'invalid_parent') return '이 댓글에는 답글을 달 수 없어요.';
   if (d === 'invalid_admin' || d === 'admin_only') return '관리자 권한이 없어요.';
   return '입력을 확인하고 잠시 뒤에 다시 해 주세요.';
