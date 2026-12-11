@@ -3,7 +3,10 @@
 export type RegionCode = string;
 
 /** welcome.place (ADR-080). 구버전 서버에는 없다 → 강남으로 간주 */
-export interface WelcomePlace { id: string; label: string; kind: string; region: string; template?: string; variant?: number }
+export interface WelcomePlace { id: string; label: string; kind: string; region: string; template?: string; variant?: number; /** 초대 방 전용: 제보에 쓰는 실제 장소 id(ADR-152). 방 id(invite:…)로는 제보할 수 없다 */ report_place_id?: string }
+
+/** welcome.invite: 초대 방일 때만 있다. expires_at 은 ISO UTC */
+export interface WelcomeInvite { expires_at: string; is_host: boolean }
 
 export type WeatherMood =
   | 'BITING_COLD' | 'CHILLY_WIND' | 'MILD_OK' | 'HOT' | 'HUMID_STUFFY'

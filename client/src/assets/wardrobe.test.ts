@@ -16,7 +16,7 @@ const ROWS = 4;
 
 /** 제작된 옷 전체(09-wardrobe 표 순서). 새 옷을 만들면 한 줄 추가한다(성별 한쪽만 있는 옷은 그 성별만). */
 const CLOTHES: { key: string; part: 'top' | 'bottom' | 'hat' | 'bag'; kinds: ('m' | 'f')[] }[] = [
-  { key: 'top_suit', part: 'top', kinds: ['m'] },
+  { key: 'top_suit', part: 'top', kinds: ['m', 'f'] },
   { key: 'top_blazer', part: 'top', kinds: ['f'] },
   { key: 'top_hoodie', part: 'top', kinds: ['m', 'f'] },
   { key: 'top_track', part: 'top', kinds: ['m', 'f'] },
@@ -39,6 +39,8 @@ const CLOTHES: { key: string; part: 'top' | 'bottom' | 'hat' | 'bag'; kinds: ('m
   { key: 'bag_briefcase', part: 'bag', kinds: ['m', 'f'] },
   { key: 'bag_shopping', part: 'bag', kinds: ['m', 'f'] },
 ];
+/** 걷기 시트에서 코드로 만든 옷(tools/build_office_sit_back.py): PixelLab 빌더 결과와 비교하지 않는다 */
+const CODE_MADE = new Set(['top_suit_f']);
 const CASES = CLOTHES.flatMap((c) => c.kinds.map((kind) => ({ ...c, kind })));
 
 /** 우리 빌더가 쓰는 8비트 RGBA·필터 0 PNG만 해석한다. */
@@ -133,6 +135,7 @@ describe('wardrobe builder', () => {
     const dir = mkdtempSync(join(tmpdir(), 'wc-ward-'));
     execFileSync('python3', [script, 'build', '--out', dir]);
     for (const { key, part, kind } of CASES) {
+      if (CODE_MADE.has(`${key}_${kind}`)) continue; // 코드로 칠해 만든 옷(PixelLab 원본 없음): tools/build_office_sit_back.py 가 만든다
       for (const sit of [false, true]) {
         const name = `${key}_${kind}${sit ? '_sit' : ''}.png`;
         const built = readFileSync(join(dir, part, name));

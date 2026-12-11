@@ -2,6 +2,7 @@
 import { placeTitle, regionOf, type PlaceInfo, type PlacesSummary, type PlacesTable } from '../net/places';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import { modalIcon } from './modalIcons';
+import { openInviteCreate, type InviteCreate } from './inviteCreate';
 import { createPlaceHelp } from './placeHelp';
 import { helpIconCanvas } from './placeHelpIcons';
 import { formatKm, nearestPlace } from './nearestPlace';
@@ -17,6 +18,8 @@ export interface PlacePickerOptions {
   currentPlaceId?: string | null;
   cancelable?: boolean;
   onPick(place: PlaceInfo): void;
+  /** '초대 방 만들기' 결과 화면에서 '이 방으로 들어가기'(T75, ADR-160) */
+  onEnterInvite?(token: string): void;
   onCancel?(): void;
 }
 
@@ -65,6 +68,7 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
     attrs: { type: 'search', placeholder: '동네·역·구·시 이름 (초성도: ㄱㄴ)', autocomplete: 'off', 'aria-label': '장소 검색', enterkeyhint: 'search' },
   });
   const locateBtn = el('button', { class: 'place-locate', text: '내 위치로', attrs: { type: 'button', 'aria-label': '내 위치로 가장 가까운 장소 찾기' } });
+  const inviteBtn = el('button', { class: 'place-locate place-invite', text: '초대 방 만들기', attrs: { type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '초대 방 만들기 (익명 수다방)' } });
   const locateMsg = el('p', { class: 'place-locate-msg', attrs: { 'aria-live': 'polite' } });
   locateMsg.hidden = true;
   const tabsEl = el('div', { class: 'place-tabs', attrs: { role: 'tablist', 'aria-label': '장소 종류' } });
@@ -81,13 +85,23 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
     ...(resumeBtn ? [resumeBtn] : []),
     liveBox,
     search,
-    el('div', { class: 'place-locaterow' }, [locateBtn, locateMsg]),
+    el('div', { class: 'place-locaterow' }, [locateBtn, ...(opts.onEnterInvite ? [inviteBtn] : []), locateMsg]),
     tabsEl,
     list,
   ]);
   const backdrop = el('div', { class: 'backdrop' }, [form]);
   const help = createPlaceHelp(helpBtn, form); // ADR-150: 날씨는 구·시 공유, 사람·채팅은 장소별
   helpBtn.addEventListener('click', () => help.open());
+
+  let invite: InviteCreate | null = null;
+  inviteBtn.addEventListener('click', () => {
+    if (invite?.isOpen()) return;
+    invite = openInviteCreate({
+      table, currentPlaceId: opts.currentPlaceId,
+      onEnter: (token) => { close(); opts.onEnterInvite?.(token); },
+      onClosed: () => inviteBtn.focus(),
+    }, form);
+  });
 
   function renderLive(): void {
     // 1위는 '같이 가기' 큰 버튼에, 나머지만 작은 줄에 둔다(ADR-131). 지금 있는 곳은 둘 다에서 뺀다
@@ -166,8 +180,9 @@ export function showPlacePicker(opts: PlacePickerOptions): PlacePicker {
   locateBtn.addEventListener('click', locate);
 
   function cancel(): void { if (opts.cancelable) { close(); opts.onCancel?.(); } }
-  function close(): void { help.dispose(); closed = true; document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
+  function close(): void { help.dispose(); invite?.close(); closed = true; document.removeEventListener('keydown', onKey, true); backdrop.remove(); modalClosed(); }
   function onKey(ev: KeyboardEvent): void {
+    if (invite?.isOpen()) return; // Esc는 초대 방 창만 닫는다(그 창이 직접 처리)
     if (help.isOpen()) { if (help.handleKey(ev.key)) { ev.preventDefault(); ev.stopPropagation(); } return; } // Esc는 안내 창만 닫는다
     if (ev.key === 'Escape' && opts.cancelable) { ev.preventDefault(); ev.stopPropagation(); cancel(); }
   }

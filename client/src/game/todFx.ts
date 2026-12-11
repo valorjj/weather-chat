@@ -3,6 +3,7 @@ import { MAP_COLS, MAP_ROWS, TILE_SIZE } from '../assets/manifest';
 import type { SignalState } from './signal';
 import { TONES, toneAt, type Coord, type TimeOfDay, type Tone } from './timeOfDay';
 import { CBD_LIT_CHANCE, bakedGlowKey, cbdWallVariant, litPixels, pickLit, windowsOf, type WindowRect } from './buildingLights';
+import type { Rect } from './mapFeatures';
 import { VEHICLE_LIGHTS, closeGaps, facing, lampX, paneIndexes } from './vehicleLights';
 
 /**
@@ -43,6 +44,9 @@ export class TodFx {
   private lastCalc = -Infinity;
   private forced: TimeOfDay | null = null;
   private indoor = false;
+  /** 통창만 보이는 실내(office_floor, T74): 하늘·밤 톤은 이 조각들 안에만 씌우고, 방 전체에는 약한 실내 톤만 씌운다. null 이면 야외 */
+  private pieceTones: Phaser.GameObjects.Rectangle[] = [];
+  private pieces: Rect[] | null = null;
   private vehicles = new Map<Phaser.GameObjects.Image, VehicleEntry>();
   private statics: { head: Phaser.GameObjects.Image; sig: boolean; px: number; py: number }[] = [];
   private paneTex = new Map<string, string | null>();
@@ -65,6 +69,15 @@ export class TodFx {
   /** 실내(지하 승강장, ADR-120): 밤 불빛(가로등·창문·차량)은 없고 낮이 아닐 때만 화면을 14%(밤 기준) 어둡게 한다 */
   setIndoor(on: boolean): void {
     this.indoor = on;
+    this.lastCalc = -Infinity;
+  }
+
+  /** 통창 조각(null = 야외). 조각마다 바깥 시간대 톤을 씌우는 사각형을 만든다 */
+  setWindows(pieces: readonly Rect[] | null): void {
+    this.pieceTones.forEach((r) => r.destroy());
+    this.pieceTones = [];
+    this.pieces = pieces && pieces.length ? pieces.map((p) => ({ ...p })) : null;
+    if (this.pieces) this.pieceTones = this.pieces.map((p) => this.scene.add.rectangle(p.x, p.y, p.w, p.h, 0xffffff, 0).setOrigin(0, 0).setDepth(TONE_DEPTH).setVisible(false));
     this.lastCalc = -Infinity;
   }
 
@@ -216,8 +229,15 @@ export class TodFx {
     const k = 1 - Math.exp(-FADE_PER_SEC * Math.min(deltaMs, 100) / 1000);
     this.cur = approachTone(this.cur, this.target, k);
     const on = this.cur.alpha > 0.003;
-    this.tone.setVisible(on);
-    if (on) this.tone.setFillStyle(this.cur.color, this.cur.alpha);
+    if (this.pieces) { // 실내: 바깥 톤은 창에만, 방 전체에는 약한 실내 조명 톤(불빛 세기에 비례)
+      for (const r of this.pieceTones) { r.setVisible(on); if (on) r.setFillStyle(this.cur.color, this.cur.alpha); }
+      const roomA = INDOOR_NIGHT_ALPHA * this.cur.light;
+      this.tone.setVisible(roomA > 0.003);
+      if (roomA > 0.003) this.tone.setFillStyle(INDOOR_COLOR, roomA);
+    } else {
+      this.tone.setVisible(on);
+      if (on) this.tone.setFillStyle(this.cur.color, this.cur.alpha);
+    }
 
     const lv = this.cur.light;
     const lit = lv > 0.02;
@@ -291,6 +311,7 @@ export class TodFx {
 
   destroy(): void {
     this.tone.destroy();
+    this.pieceTones.forEach((r) => r.destroy());
     for (const e of this.vehicles.values()) this.dropEntry(e);
     this.vehicles.clear();
     for (const s of this.statics) s.head.destroy();

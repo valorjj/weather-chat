@@ -20,6 +20,10 @@ export interface RoomSocketOptions {
   outfit?: Outfit | null;
   /** 들어갈 장소(ADR-080). 없으면 서버가 강남 광장으로 */
   placeId?: string | null;
+  /** 초대 방 토큰(ADR-152). 있으면 placeId 는 서버가 무시한다. 메모리에만 둔다 */
+  invite?: string | null;
+  /** 방장 증명 키. 방을 만든 브라우저에서만 있다 */
+  hostKey?: string | null;
   url?: string;
   /** 테스트용 주입 */
   createSocket?: (url: string) => WebSocket;
@@ -43,7 +47,7 @@ export class RoomSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.attempts = 0;
-      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}), ...(this.opts.outfit ? { outfit: this.opts.outfit } : {}), ...(this.opts.placeId ? { place_id: this.opts.placeId } : {}) });
+      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}), ...(this.opts.outfit ? { outfit: this.opts.outfit } : {}), ...(this.opts.placeId ? { place_id: this.opts.placeId } : {}), ...(this.opts.invite ? { invite: this.opts.invite, ...(this.opts.hostKey ? { host_key: this.opts.hostKey } : {}) } : {}) });
       this.openListeners.forEach((fn) => fn());
     };
     ws.onmessage = (ev) => {
@@ -53,8 +57,8 @@ export class RoomSocket {
       } catch {
         return;
       }
-      // 다른 탭이 같은 세션으로 접속해 밀려난 경우 재접속하지 않는다
-      if (msg.type === 'error' && (msg.code === 'replaced' || msg.code === 'room_full')) {
+      // 다른 탭이 같은 세션으로 접속해 밀려난 경우·초대 방 거절은 재접속하지 않는다
+      if (msg.type === 'error' && isTerminalError(msg.code)) {
         this.closedByUser = true;
       }
       this.handlers.get(msg.type)?.forEach((fn) => fn(msg as never));
@@ -109,6 +113,14 @@ export class RoomSocket {
     this.closedByUser = true;
     this.ws?.close();
   }
+
+  /** 초대 방 만료·방장 종료로 서버가 연결을 끊을 때 재접속하지 않게 미리 표시한다 */
+  stopReconnect(): void { this.closedByUser = true; }
+}
+
+/** 다시 접속해도 소용없는 오류: 밀려남·정원 초과·초대 방 입장 거절(없음·만료·닫힘·내보내짐·가득 참) */
+export function isTerminalError(code: string): boolean {
+  return code === 'replaced' || code === 'room_full' || code.startsWith('invite_');
 }
 
 function defaultUrl(): string {

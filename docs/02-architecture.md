@@ -453,6 +453,8 @@ weather-chat/
 - 만료 검사는 `INVITE_SWEEP_SECONDS`(10) 주기 작업이 하고, 입장 때도 시각을 직접 확인한다. 종료 때 방·대화 기록·내보내기 목록을 메모리에서 버린다.
 - **로그 위생:** 대화 원문·토큰·`host_key` 는 로깅하지 않는다(로그에는 방 id 만). uvicorn 접근 로그에는 `GET /?invite=<token>` 이 남을 수 있어 `uvicorn.access` 로거에 `invite=` 값을 지우는 필터를 단다. 테스트로 고정.
 
+- **클라이언트 (T75, ADR-160):** 규칙은 `ui/inviteModel.ts`(토큰 파싱·거절 문구·남은 시간·방장 판단·방장 키 보관), 진입 `net/inviteEntry.ts`(주소에서 즉시 제거), 화면 `ui/inviteCreate.ts`·`inviteHud.ts`·`inviteDialog.ts`. `RoomSocket` 옵션 `invite`·`hostKey`, `invite_*` 오류는 재접속 안 함. 제보는 현재 장소 id 를 `report_place_id` 로 덮어써 기존 `/api/reports` 사용.
+
 ## 시간대 연출 (ADR-101, 2026-12-10)
 
 - `GET /api/places`의 `regions[].center = [위도, 경도]`(없으면 클라이언트가 서울 시청). 클라이언트 `game/timeOfDay.ts`가 KST 기준 그날 일출·일몰을 계산하고, `game/todFx.ts`가 화면 색 덧씌우기(depth 99,990)·밤 불빛(99,995)을 그린다. 서버 상태·WS 메시지는 바뀌지 않는다(시각은 각자 클라이언트 시계). 개발용 `?tod=`는 vite dev에서만.
@@ -468,3 +470,7 @@ weather-chat/
 ### alley_market 을지로 변형 (T70, ADR-147~149)
 
 - 맵 `alley_market_v3.json`(30x20)은 변형 0~2와 같은 바닥·슬롯이다. 외벽 `decor_alley_row_v3`는 밤 창 표 대신 구운 덧그림 `decor_alley_glow_v3`를 쓴다(`bakedGlowKey`, hanok과 같은 방식). 서버 `SEAT_DECOR`·클라이언트 `sit.ts`에 `eul_table`(64x32, 밑동 4칸), 밤 백열등은 `PlazaScene.refreshNightStatics`가 `EUL_TABLE_BULB`에 붙인다. 변형 3일 때만 `variantDecorNames`가 `eul_table`·`eul_crates`·`alley_glow_v3`를 더 불러온다.
+
+### office_floor 템플릿 (T74, ADR-155~157)
+
+초대 방 전용 맵 `maps/office_floor_v0.json`(30x20, 타일셋 `office_tiles`, decor `office_*`). 맵 오브젝트 `window`(통창)가 비·눈·밤 톤 영역(이름판·전광판 슬롯 제외)이 된다. 앉는 decor `office_seat`·`office_meet`(뒷모습, 북쪽)·`office_sofa`(정면). 뒷모습 에셋 키 `characters/{kind}_{v}_sit_n`, 옷 `wardrobe/<part>/<key>_<kind>_sit_n`, 여자 정장 `top_suit_f`.

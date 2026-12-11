@@ -60,3 +60,21 @@ export function getPlaces(fetchImpl?: typeof fetch): Promise<PlacesTable> {
 export function getPlacesSummary(fetchImpl?: typeof fetch): Promise<PlacesSummary> {
   return request<PlacesSummary>('/api/places/summary', {}, fetchImpl);
 }
+
+export interface InviteCreated {
+  token: string;
+  host_key: string;
+  expires_at: string;
+  expires_in_seconds: number;
+  place: { id: string; label: string; region: string };
+  capacity: number;
+}
+
+/** 초대 방 만들기(ADR-152). 오류: 422 invalid_place·invalid_hours, 429(retryAfterSeconds), 503 too_many_rooms */
+export function postInvite(placeId: string, hours: number, fetchImpl?: typeof fetch): Promise<InviteCreated> {
+  return request<InviteCreated>(
+    '/api/invite',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_id: placeId, hours }) },
+    fetchImpl,
+  );
+}

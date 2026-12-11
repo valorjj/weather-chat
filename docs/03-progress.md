@@ -829,3 +829,17 @@
 - **검증:** `uv run pytest -q` 802 passed(새 46개), `ruff check .` 통과. 로컬 서버는 띄우지 않음(TestClient 로만 확인).
 - **남은 이슈:** (1) `office_floor_v0.json` 이 아직 없어 초대 방은 강남 맵으로 대체된다(T74 후 자동 전환, 시작 시 규칙 검사 포함). (2) 여자 정장 상의는 T74가 `top_suit` 에 `f` 를 추가해야 입혀짐(지금은 하의만). (3) 내보내기 차단은 세션 기준이라 새 UUID 로 우회 가능. (4) 서버 재시작 시 열린 방 소멸(배포 시 고지 필요). (5) 클라이언트(T75)는 `docs/02-architecture.md` §5.3.2 규격을 따를 것: 링크 `?invite=` 진입 후 주소창에서 토큰 제거 권장, `host_key` 는 만든 브라우저에만 보관.
 
+
+## (2026-12-11) T75 초대 방 클라이언트 (ADR-151·152·160, 미배포·커밋 안 함)
+
+- **완료:** (1) 장소 고르기 창 '초대 방 만들기'(지역 3탭·1/3/12시간·링크 복사·429 남은 시간/503/422 문구·'이 방으로 들어가기'). (2) 방장 키 localStorage 토큰별 보관. (3) `/?invite=` 즉시 주소 제거·메모리 보관, 안내 든 닉네임 창, 거절 5종·내보내짐·방 종료 사유 안내 후 공개 광장. (4) 방 안 상단 띠(남은 시간 1초 갱신, `invite_expiring` 경고, 안내 창), 꾸미기·장소 버튼 숨김, alone 안내 차단, 제보는 `report_place_id`. (5) 방장: 캐릭터 탭 → 내보내기 확인, 방 닫기 확인. (6) 정직한 안내 문구(/about 무변경).
+- **변경 파일:** 새로 `client/src/ui/{inviteModel,inviteCreate,inviteDialog,inviteHud}.ts`·`inviteModel.test.ts`·`inviteHud.css`·`inviteModal.css`, `client/src/net/inviteEntry.ts`(+test). 수정 `net/{ws,api}.ts`(join 에 invite·host_key, 종료 오류 코드, `postInvite`), `protocol/{messages,types}.ts`, `ui/{placePicker,joinModal}.ts`, `main.ts`, **`scenes/PlazaScene.ts`(작은 단위 여러 곳: 초대 상태·join 옵션·welcome·error/invite_* 처리·내보내기 탭·꾸미기 가드, T74와 같은 파일 동시 수정)**. 서버·`game/`·`tools/` 무변경.
+- **검증:** `tsc --noEmit` 깨끗. vitest: 내 파일 모두 통과(새 28개). 전체는 T74 작업 중인 `wardrobeLayers`·`mapFeatures` 테스트 3개가 실패(내 변경과 무관). 화면(로컬 서버 8115·Vite 5208, 시계 가속 서버로): 만들기→링크 복사 화면→방장 입장→다른 탭 손님 입장(방장 키 없음 → 방 닫기 버튼 숨김)→방장이 손님 탭→내보내기 확인→손님에게 '방에서 나왔어요'→같은 링크 재진입 시 '입장할 수 없어요'(내보내짐)→공개 광장 이동, 만료 5분 전 경고(HUD 줄+토스트)→만료 시 '시간이 다 돼서 방이 닫혔어요'→공개 광장, 방장 '방 닫기' 확인→'방장이 방을 닫았어요', 주소창 토큰 제거 확인. 12시간 값(`11:59:xx`)·가장 긴 지역 이름('판교테크노밸리 사무실')을 데스크톱(1280)과 375px 에서 확인, 375px 만들기·결과 창도 확인.
+- **남은 이슈:** (1) 새로고침하면 초대 방을 잃는다(토큰 메모리 보관 규칙) — 링크를 다시 눌러야 함. (2) 스크린샷은 가속 시계 서버라 남은 시간 숫자가 서버 시각과 어긋나 보일 수 있음(운영 시계에서는 정상). (3) T74가 같은 시간대에 vite 대상 파일을 계속 바꿔 화면 확인 중 페이지가 여러 번 새로고침됐다(사본 복사본으로 확인). (4) 방 이름 띠가 강남 맵의 이름판을 가렸으나 사무실 맵에서는 창 위에 얹혀 문제없음. (5) 서버 재시작 직후 재접속 때는 '없는 링크' 대신 '서버가 다시 시작됐을 수 있어요' 문구로 바꿔 보여 줌.
+
+## (2026-12-11) T74 사무실 맵·뒷모습 앉기·여자 정장 (ADR-155~157, 미배포·커밋 안 함)
+
+- **완료:** (1) 메인 맵 `office_floor_v0.json` + 타일·decor 전부(`tools/build_office_floor.py`, A안·회색 갈색 바닥). 앉는 칸 22(뒷모습 19·소파 3), 스폰 8, 서버 시작 규칙 검사 통과. (2) 창 영역에만 비·눈·하늘·밤 톤, 밤에는 실내 불빛(`officeWindows.ts`·weatherFx·todFx). (3) 책상·회의 테이블 뒷모습 앉기(코드 합성 `*_sit_n`), 소파는 정면. (4) 여자 정장 `top_suit_f`(분홍 블레이저 남색 재채색). PixelLab 0 사용(잔액 약 731 그대로, 한도 82 미사용).
+- **변경 파일:** 새로 `tools/build_office_floor.py`·`build_office_sit_back.py`, `client/src/game/officeWindows.ts`(+test), `server/tests/room/test_office_floor.py`, `client/public/assets/{maps,tiles,decor,characters,wardrobe}` 신규 에셋. 수정 `server/app/room/{tilemap,wardrobe}.py`, `client/src/assets/manifest.ts`, `client/src/game/{mapFeatures,sit,weatherFx,todFx,buildingLights,wardrobe}.ts` 및 테스트, `client/src/scenes/PlazaScene.ts`(T75 와 같은 파일 — 내 수정은 앉기·창 날씨·map 전환 부분).
+- **검증:** `uv run pytest` 808 passed, `ruff check` 통과(format 은 기존 파일 다수가 원래 미정리). `tsc --noEmit` 깨끗, vitest 전체 통과. 화면(서버 8114·vite 5207): 낮·밤·비·눈(창에만)·15명 착석·375px 확인. 확인 후 내 서버·봇 종료.
+- **남은 이슈:** (1) 375px 에서 T75 초대 HUD 띠가 맵 윗부분을 가린다, 데스크톱에서는 이름판과 겹침(T75 배치). (2) 초대 방 이름판은 `sign` 데이터가 없어 '<지역> 사무실' 구 간판 모양으로 나옴. (3) 눈·비 입자 밀도는 화면으로 한 번 더 보면 좋음(배율 6으로 올린 뒤 재확인 못 함).

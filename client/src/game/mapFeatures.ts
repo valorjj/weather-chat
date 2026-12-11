@@ -37,6 +37,8 @@ export interface MapFeatures {
   placeSign: Rect | null;
   /** 지하 승강장의 출입구 안내판 슬롯(R18, ADR-122). 판은 사각형 바닥(밑동 줄 아래 가장자리) 왼쪽에 서고 높이는 내용에 따른다. 없으면 안 그린다 */
   entranceSign: Rect | null;
+  /** 실내 맵의 통창 사각형(T74, office_floor). 비·눈·하늘 톤은 이 안에만 보인다(이름판·전광판 슬롯은 뺀다, game/officeWindows.ts). 없으면 야외 맵 */
+  windows: Rect[];
 }
 
 function props(o: TiledObj): Record<string, unknown> {
@@ -76,7 +78,8 @@ export function parseMapFeatures(objs: readonly TiledObj[]): MapFeatures {
   const lanes = ofType('bus_lane').map(laneOf).filter((l): l is LaneSpec => l !== null).sort((a, b) => a.y - b.y);
   const placeSign = ofType('place_sign').map(rectOf).find((r) => r !== null) ?? null;
   const entranceSign = ofType('entrance_sign').map(rectOf).find((r) => r !== null) ?? null;
-  return { billboard, lanes, crosswalk, taxiBay, placeSign, entranceSign };
+  const windows = ofType('window').map(rectOf).filter((r): r is Rect => r !== null);
+  return { billboard, lanes, crosswalk, taxiBay, placeSign, entranceSign, windows };
 }
 
 /** 칸 (tx, ty)가 사각형 안인가 (칸 왼쪽 위 픽셀 기준) */

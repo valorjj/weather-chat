@@ -29,7 +29,7 @@ const item = (part: WardrobePart, key: string, name: string, sex: ItemSex, weath
 
 /** 09-wardrobe 2절 목록 전체(기본·없음 제외: 기본 옷·없음은 key=null로 표현한다) */
 export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
-  item('top', 'top_suit', '양복 재킷', 'm', ['mild']),
+  item('top', 'top_suit', '양복 재킷', 'both', ['mild']), // 여자용(top_suit_f)은 T74: 초대 방 정장을 맞추려 분홍 블레이저를 남색으로 칠해 만들었다(tools/build_office_sit_back.py)
   item('top', 'top_blazer', '블레이저', 'f', ['mild']),
   item('top', 'top_hoodie', '후드티', 'both', ['chilly']),
   item('top', 'top_track', '운동복 집업', 'both', ['chilly', 'mild']),
@@ -59,7 +59,7 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
 
 /** 에셋 파일이 실제로 있는 옷 → 있는 성별. 파일을 추가하면 여기에 한 줄 더한다(폴더와 같은지 wardrobe.test.ts가 검사). */
 export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = {
-  top_suit: ['m'],
+  top_suit: ['m', 'f'],
   top_blazer: ['f'],
   top_hoodie: ['m', 'f'],
   top_track: ['m', 'f'],

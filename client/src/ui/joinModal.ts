@@ -55,6 +55,8 @@ export interface JoinPlaceContext {
   regionLabel: string;
   /** '바꾸기' → 1단계(장소 고르기)로 돌아간다 */
   onChange?: () => void;
+  /** 초대 방(T75): 있으면 현관 소개 대신 이 안내 줄들을 보인다 */
+  notes?: string[];
 }
 
 export function showJoinModal(onSubmit: (nickname: string, character: CharacterKind) => void, prefill = '', place?: JoinPlaceContext): JoinModal {
@@ -81,7 +83,7 @@ export function showJoinModal(onSubmit: (nickname: string, character: CharacterK
   const form = el('form', { class: 'modal m-join' }, [
     el('h2', {}, [modalIcon('join'), '체감날씨']),
     ...(placeRow ? [placeRow] : []),
-    porch,
+    place?.notes ? el('ul', { class: 'ic-notes', attrs: { 'data-role': 'invite-notes' } }, place.notes.map((t) => el('li', { text: t }))) : porch,
     el('p', { class: 'muted', text: '로그인 없이 닉네임만으로 입장해요. 닉네임 뒤에 #태그가 자동으로 붙어요.' }),
     input,
     el('p', { class: 'muted', text: '캐릭터를 골라 주세요 (입장 후에는 바꿀 수 없어요)' }),

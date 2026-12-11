@@ -8,7 +8,10 @@ import { ANIMAL, CAT_ROW, PIGEON_ROW, catSheetUrl, ALLEY_MARKET_VARIANTS, DECOR_
 import { CBD_COMMON_DECOR, MODERN_CBD_VARIANTS } from './manifest';
 import { gridFromGids } from '../game/grid';
 import { findPath } from '../game/pathfind';
-import { benchBaseTiles, canSitAt, seatTileFor } from '../game/sit';
+import { benchBaseTiles, canSitAt, northSeatTiles, seatTileFor } from '../game/sit';
+import { OFFICE_COMMON_DECOR, OFFICE_FLOOR_VARIANTS, OFFICE_SUIT_LAYERS, characterSitBackUrl, wardrobeUrl, CHARACTER_VARIANTS } from './manifest';
+import { parseMapFeatures } from '../game/mapFeatures';
+import { windowPieces } from '../game/officeWindows';
 
 const clientDir = resolve(__dirname, '../..');
 const assetsDir = join(clientDir, 'public/assets');
@@ -19,6 +22,8 @@ const parkScript = resolve(clientDir, '../tools/build_riverside_park.py');
 const subwayScript = resolve(clientDir, '../tools/build_subway_platform.py');
 const hanokScript = resolve(clientDir, '../tools/build_hanok_old_town.py');
 const cbdScript = resolve(clientDir, '../tools/build_modern_cbd.py');
+const officeScript = resolve(clientDir, '../tools/build_office_floor.py');
+const officeSitScript = resolve(clientDir, '../tools/build_office_sit_back.py');
 
 function pngSize(path: string): [number, number] {
   const b = readFileSync(path);
@@ -534,6 +539,99 @@ describe('modern_cbd 길찾기·앉기 (T69)', () => {
       }
       const walls = [{ x: 13, y: 2 }, { x: 13, y: 4 }, { x: 0, y: 10 }, { x: 29, y: 10 }, ...(v === 1 ? [{ x: 13, y: 5 }, { x: 13, y: 6 }] : [])];
       for (const sp of spawns) for (const wall of walls) expect(findPath(grid, sp, wall)).toEqual([]);
+    }
+  });
+});
+
+describe('office_floor 템플릿 (T74, ADR-151·153·154)', () => {
+  const place = { template: 'office_floor', variant: 0 };
+  const mapOf = () => JSON.parse(readFileSync(rel(mapUrlOfPlace(place)), 'utf8'));
+  type Obj = { type: string; name: string; x: number; y: number; width: number; height: number };
+
+  it('tool output is deterministic', () => {
+    const files = ['tiles/office_tiles.png', 'decor/office_wall.png', 'decor/office_ground.png', 'decor/office_glow.png', 'decor/office_seat.png', 'decor/office_meet.png', 'maps/office_floor_v0.json',
+      'characters/m_0_sit_n.png', 'characters/f_7_sit_n.png', 'wardrobe/top/top_suit_f.png', 'wardrobe/top/top_suit_f_sit.png', 'wardrobe/top/top_suit_m_sit_n.png', 'wardrobe/bottom/bottom_slacks_f_sit_n.png'].map((f) => join(assetsDir, f));
+    const sum = () => createHash('sha256').update(Buffer.concat(files.map((f) => readFileSync(f)))).digest('hex');
+    execFileSync('python3', [officeScript]);
+    execFileSync('python3', [officeSitScript]);
+    const a = sum();
+    execFileSync('python3', [officeScript]);
+    execFileSync('python3', [officeSitScript]);
+    expect(sum()).toBe(a);
+  });
+
+  it('manifest: office 계열·변형 1개·전용 그림 목록·바닥 그림은 깔린다', () => {
+    expect(OFFICE_FLOOR_VARIANTS).toBe(1);
+    expect(mapKeyOfPlace(place)).toBe('office_floor_v0');
+    expect(mapKeyOfPlace({ template: 'office_floor', variant: 9 })).toBe('office_floor_v0');
+    expect(familyOfPlace(place)).toBe('office');
+    expect(TILESETS.office.key).toBe('tiles_office');
+    expect(pngSize(rel(TILESETS.office.url))).toEqual([48, 16]);
+    const names = variantDecorNames(place);
+    expect(names).toEqual([...OFFICE_COMMON_DECOR]);
+    for (const n of names) expect(isDecorName(n), n).toBe(true);
+    expect(pngSize(rel(decorUrl('office_wall')))).toEqual([480, 80]);
+    expect(pngSize(rel(decorUrl('office_ground')))).toEqual([480, 240]);
+    expect(pngSize(rel(decorUrl('office_glow')))).toEqual([480, 320]);
+    for (const n of names) {
+      const [w, h] = pngSize(rel(decorUrl(n)));
+      expect(w % 16 === 0 && h % 16 === 0, `${n} ${w}x${h} 는 16의 배수`).toBe(true);
+    }
+    expect(isGroundDecor('office_ground')).toBe(true);
+    expect(isGroundDecor('office_wall')).toBe(false);
+  });
+
+  it('map: 규격·타일셋·앉는 칸 15 이상(뒤를 보는 책상·회의 테이블 + 소파)·통창 1개·이름판·전광판 슬롯', () => {
+    const map = mapOf();
+    expect([map.width, map.height]).toEqual([30, 20]);
+    expect(map.tilesets[0].name).toBe(TILESETS.office.name);
+    expect(map.tilesets[0].image).toBe('../tiles/office_tiles.png');
+    expect(Math.max(...(map.layers[0].data as number[]))).toBeLessThanOrEqual(3);
+    const objs: Obj[] = map.layers[2].objects;
+    const benches = benchBaseTiles(objs, 16);
+    expect(benches.length).toBeGreaterThanOrEqual(15);
+    const north = northSeatTiles(objs, 16);
+    expect(north).toHaveLength(15 + 4); // 책상 15 + 회의 테이블 4. 소파 3칸은 정면
+    expect(benches.length - north.length).toBe(3);
+    for (const t of north) expect(canSitAt(benches, t.x, t.y)).toBe(true);
+    expect(objs.filter((o) => o.type === 'billboard').map((o) => [o.x, o.y, o.width, o.height])).toEqual([[362, 2, 116, 36]]);
+    expect(objs.filter((o) => o.type === 'place_sign').map((o) => [o.x, o.y, o.width, o.height])).toEqual([[152, 0, 176, 66]]);
+    expect(objs.filter((o) => o.type === 'window')).toHaveLength(1);
+    for (const o of objs.filter((q) => q.type === 'decor_image')) expect(isDecorName(o.name), o.name).toBe(true);
+  });
+
+  it('통창 영역(이름판·전광판 슬롯 제외)은 벽(y<80) 안에 있고 바닥에는 비·눈·밤 톤이 닿지 않는다', () => {
+    const f = parseMapFeatures(mapOf().layers[2].objects);
+    const pieces = windowPieces(f.windows, [f.placeSign, f.billboard]);
+    expect(pieces.length).toBeGreaterThan(0);
+    for (const p of pieces) expect(p.y + p.h).toBeLessThanOrEqual(80);
+  });
+
+  it('collision: 벽 5행·좌우 기둥 막힘, 모든 앉는 decor 밑동 막힘 + 앉는 칸 걸을 수 있음, 스폰에서 모든 앉는 칸에 걸어 닿는다', () => {
+    const map = mapOf();
+    const grid = gridFromGids((() => { const rows: number[][] = []; for (let y = 0; y < 20; y++) rows.push(map.layers[1].data.slice(y * 30, y * 30 + 30)); return rows; })());
+    const objs: Obj[] = map.layers[2].objects;
+    for (let x = 0; x < 30; x++) for (let y = 0; y < 5; y++) expect(grid.blocked(x, y)).toBe(true);
+    for (let y = 0; y < 20; y++) { expect(grid.blocked(0, y)).toBe(true); expect(grid.blocked(29, y)).toBe(true); }
+    const spawns = objs.filter((o) => o.type === 'spawn').map((o) => ({ x: o.x / 16, y: o.y / 16 }));
+    expect(spawns.length).toBeGreaterThanOrEqual(8);
+    for (const sp of spawns) expect(grid.blocked(sp.x, sp.y)).toBe(false);
+    for (const b of benchBaseTiles(objs, 16)) {
+      expect(grid.blocked(b.x, b.y)).toBe(true);
+      const seat = seatTileFor(b);
+      expect(grid.blocked(seat.x, seat.y)).toBe(false);
+      expect(findPath(grid, spawns[0], seat).length, `seat ${seat.x},${seat.y}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('뒷모습 앉은 그림(_sit_n)은 캐릭터 16종·정장 옷 레이어(상·하의, 남녀)에 모두 있고 16x32 이며, 여자 정장 상의 시트·앉은 그림이 있다', () => {
+    for (const kind of CHARACTER_KINDS) {
+      for (let v = 0; v < CHARACTER_VARIANTS; v++) expect(pngSize(rel(characterSitBackUrl(kind, v)))).toEqual([16, 32]);
+      for (const [part, key] of OFFICE_SUIT_LAYERS) {
+        expect(pngSize(rel(wardrobeUrl(part, key, kind, 'back')))).toEqual([16, 32]);
+        expect(pngSize(rel(wardrobeUrl(part, key, kind)))).toEqual([112, 128]);
+        expect(pngSize(rel(wardrobeUrl(part, key, kind, true)))).toEqual([16, 32]);
+      }
     }
   });
 });

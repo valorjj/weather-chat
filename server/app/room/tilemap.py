@@ -12,8 +12,21 @@ from app.aggregator import PROP_ORDER
 
 TILE_SIZE = 16
 # 앉을 수 있는 decor (ADR-055). 돌 벤치 bench_stone 은 hanok_old_town (ADR-141),
-# 포장마차 테이블 eul_table 은 alley_market 을지로 변형 (ADR-147)
-SEAT_DECOR = frozenset({"bench", "bench_metal", "bench_stone", "bus_stop", "eul_table"})
+# 포장마차 테이블 eul_table 은 alley_market 을지로 변형 (ADR-147),
+# 사무실 책상 office_seat·회의 테이블 office_meet(모니터·테이블을 보고 앉음)·소파 office_sofa 는
+# office_floor (T74, ADR-154)
+SEAT_DECOR = frozenset(
+    {
+        "bench",
+        "bench_metal",
+        "bench_stone",
+        "bus_stop",
+        "eul_table",
+        "office_seat",
+        "office_meet",
+        "office_sofa",
+    }
+)
 
 
 class TilemapError(ValueError):

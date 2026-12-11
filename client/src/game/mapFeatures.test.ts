@@ -45,7 +45,7 @@ describe('place_sign 슬롯은 기존 장식(decor_image)을 가리지 않는다
 
 describe('parseMapFeatures: 없거나 잘못된 오브젝트', () => {
   it('오브젝트가 없으면 모두 꺼진다', () => {
-    expect(parseMapFeatures([{ type: 'spawn', x: 0, y: 0 }])).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null });
+    expect(parseMapFeatures([{ type: 'spawn', x: 0, y: 0 }])).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null, windows: [] });
   });
   it('필수 필드가 빠지거나 값이 이상하면 무시한다', () => {
     const f = parseMapFeatures([
@@ -54,7 +54,7 @@ describe('parseMapFeatures: 없거나 잘못된 오브젝트', () => {
       { type: 'taxi_bay', x: 0, y: 0, width: 16, height: 16 }, // lane_front_y 없음
       { type: 'billboard', x: 0, y: 0, width: 0, height: 10 },
     ]);
-    expect(f).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null });
+    expect(f).toEqual({ billboard: null, lanes: [], crosswalk: null, taxiBay: null, placeSign: null, entranceSign: null, windows: [] });
   });
   it('차선은 y 오름차순, 동쪽 차선의 stop_x는 무시, 풀린 객체 properties도 받는다', () => {
     const f = parseMapFeatures([
@@ -88,5 +88,16 @@ describe('rect helpers', () => {
     expect(pointInRect(482, 41, b, 4)).toBe(false);
     expect(pointInRect(481, 42, b, 4)).toBe(false);
     expect(pointInRect(0, 0, b)).toBe(false);
+  });
+});
+
+describe('parseMapFeatures: window (사무실 통창, T74)', () => {
+  it('window 오브젝트를 모두 읽고, 크기가 이상한 것은 뺀다', () => {
+    const f = parseMapFeatures([
+      { type: 'window', x: 8, y: 12, width: 464, height: 58 },
+      { type: 'window', x: 0, y: 0, width: 0, height: 10 },
+      { type: 'window', x: 'a' as unknown as number, y: 0, width: 5, height: 5 },
+    ]);
+    expect(f.windows).toEqual([{ x: 8, y: 12, w: 464, h: 58 }]);
   });
 });

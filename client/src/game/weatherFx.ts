@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { MAP_COLS, MAP_ROWS, TILE_SIZE } from '../assets/manifest';
 import { NO_WEATHER, type WeatherDecision } from './weather';
+import type { Rect } from './mapFeatures';
+import { pickPiece } from './officeWindows';
 
 /**
  * 광장 날씨 연출 (ADR-052). 에셋 없이 코드로 만든 1~3px 텍스처 파티클 풀 + 화면 톤.
@@ -25,7 +27,7 @@ export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-interface Drop { img: Phaser.GameObjects.Image; vx: number; vy: number; landY: number; on: boolean; phase: number }
+interface Drop { img: Phaser.GameObjects.Image; vx: number; vy: number; landY: number; on: boolean; phase: number; piece?: Rect }
 interface Splash { img: Phaser.GameObjects.Image; until: number }
 
 function makeTexture(scene: Phaser.Scene, key: string, w: number, h: number, paint: (g: Phaser.GameObjects.Graphics) => void): void {
@@ -56,8 +58,14 @@ export class WeatherFx {
   /** 실내(지하 승강장 등, ADR-120): 비·눈·바람 연출과 화면 톤을 끈다 */
   private indoor = false;
   private scale: number; // 파티클 수 배율(휴대폰은 줄인다)
+  /** 통창만 보이는 실내(office_floor, T74): 비·눈·톤을 이 조각들 안에만 그린다. null 이면 화면 전체(야외) */
+  private pieces: Rect[] | null = null;
+  private pieceTones: Phaser.GameObjects.Rectangle[] = [];
+  private winDensity = 1; // 창 면적이 작아서 입자 수를 면적 비로 줄이되 너무 성기지 않게 키운 배율
+  private scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene, lowPower: boolean) {
+    this.scene = scene;
     this.reduced = prefersReducedMotion();
     this.scale = this.reduced ? 0.15 : lowPower ? 0.65 : 1;
 
@@ -93,6 +101,20 @@ export class WeatherFx {
     for (const s of this.splashes) s.img.setVisible(false);
   }
 
+  /** 통창 조각(null = 야외 전체). 바꾸면 날아가던 입자를 치워 새 영역에서 다시 시작한다 */
+  setWindows(pieces: readonly Rect[] | null): void {
+    this.pieceTones.forEach((r) => r.destroy());
+    this.pieceTones = [];
+    this.pieces = pieces && pieces.length ? pieces.map((p) => ({ ...p })) : null;
+    for (const d of [...this.rain, ...this.snow, ...this.leaves]) { d.img.setVisible(false); d.piece = undefined; }
+    for (const s of this.splashes) s.img.setVisible(false);
+    if (this.pieces) {
+      const area = this.pieces.reduce((n, p) => n + p.w * p.h, 0);
+      this.winDensity = Math.min(1, Math.max(0.2, (area / (W * H)) * 6));
+      this.pieceTones = this.pieces.map((p) => this.scene.add.rectangle(p.x, p.y, p.w, p.h, this.toneColor, 0).setOrigin(0, 0).setDepth(DEPTH).setVisible(false));
+    }
+  }
+
   set(decision: WeatherDecision): void {
     this.target = decision;
     this.windTarget = decision.windy ? 1 : 0;
@@ -120,7 +142,9 @@ export class WeatherFx {
     // 화면 톤: 비는 어둡고 푸르게, 눈은 살짝 밝고 차갑게. 사라질 때도 부드럽게 줄어든다
     const toneTarget = p === 'heavy_rain' ? 0.34 : p === 'rain' ? 0.2 : p === 'snow' ? 0.1 : 0;
     this.toneAlpha = approach(this.toneAlpha, toneTarget);
-    this.tone.setFillStyle(this.toneColor, this.toneAlpha).setVisible(this.toneAlpha > 0.002);
+    const showTone = this.toneAlpha > 0.002;
+    this.tone.setFillStyle(this.toneColor, this.toneAlpha).setVisible(showTone && !this.pieces);
+    for (const r of this.pieceTones) r.setFillStyle(this.toneColor, this.toneAlpha).setVisible(showTone);
 
     const idle = this.rainLevel === 0 && this.snowLevel === 0 && this.windLevel === 0
       && !this.rain.some((d) => d.img.visible) && !this.snow.some((d) => d.img.visible) && !this.leaves.some((d) => d.img.visible);
@@ -139,8 +163,9 @@ export class WeatherFx {
 
   private updateRain(dt: number, now: number, slant: number): void {
     // 앞쪽 RAIN_CAP개는 보통 비, 뒤쪽은 굵은 비 전용 — 켜질 개수만큼만 새로 시작한다
-    const rainOn = Math.round(RAIN_CAP * this.rainLevel * this.scale);
-    const heavyOn = Math.round((HEAVY_CAP - RAIN_CAP) * this.heavy * this.scale);
+    const k = this.scale * (this.pieces ? this.winDensity : 1);
+    const rainOn = Math.round(RAIN_CAP * this.rainLevel * k);
+    const heavyOn = Math.round((HEAVY_CAP - RAIN_CAP) * this.heavy * k);
     for (let i = 0; i < this.rain.length; i++) {
       const d = this.rain[i];
       const allowed = i < RAIN_CAP ? i < rainOn : i - RAIN_CAP < heavyOn;
@@ -148,24 +173,41 @@ export class WeatherFx {
         if (!allowed) continue;
         d.on = true;
         d.img.setVisible(true);
-        d.img.y = -Math.floor(Math.random() * H * 0.6);
-        d.img.x = this.spawnX();
-        d.landY = ROOF_Y + 8 + Math.floor(Math.random() * (H - ROOF_Y - 10));
+        if (this.pieces) this.respawnInWindow(d, true);
+        else {
+          d.img.y = -Math.floor(Math.random() * H * 0.6);
+          d.img.x = this.spawnX();
+          d.landY = ROOF_Y + 8 + Math.floor(Math.random() * (H - ROOF_Y - 10));
+        }
       }
       const fast = (i < RAIN_CAP ? 1 : 1.25) * (1 + 0.5 * this.heavy);
       const vy = d.vy * fast;
       d.img.y += vy * dt;
       d.img.x -= vy * slant * dt; // 오른쪽 바람: 왼쪽 아래로 흘러내림
       d.img.setPosition(Math.round(d.img.x), Math.round(d.img.y));
+      if (d.piece && d.img.x < d.piece.x) d.img.x += d.piece.w; // 창 안에서 기울어 흐르다 왼쪽 끝을 넘으면 오른쪽에서 다시
       if (d.img.y >= d.landY) {
-        if (!this.reduced && d.img.y < H) this.splash(d.img.x, d.landY, now);
+        if (!this.reduced && d.img.y < H && !d.piece) this.splash(d.img.x, d.landY, now);
         if (allowed) {
-          d.img.y = -Math.floor(Math.random() * 40);
-          d.img.x = this.spawnX();
-          d.landY = ROOF_Y + 8 + Math.floor(Math.random() * (H - ROOF_Y - 10));
+          if (this.pieces) this.respawnInWindow(d, false);
+          else {
+            d.img.y = -Math.floor(Math.random() * 40);
+            d.img.x = this.spawnX();
+            d.landY = ROOF_Y + 8 + Math.floor(Math.random() * (H - ROOF_Y - 10));
+          }
         } else d.img.setVisible(false);
       }
     }
+  }
+
+  /** 창 조각 하나를 면적 비례로 골라 그 안 위쪽에서 떨어뜨리기 시작한다(처음엔 창 안 아무 높이에서). 창 아래 가장자리가 착지선 */
+  private respawnInWindow(d: Drop, initial: boolean): void {
+    const p = pickPiece(this.pieces ?? [], Math.random());
+    if (!p) { d.img.setVisible(false); return; }
+    d.piece = p;
+    d.img.x = p.x + Math.floor(Math.random() * p.w);
+    d.img.y = initial ? p.y + Math.floor(Math.random() * p.h) : p.y;
+    d.landY = p.y + p.h - 2;
   }
 
   private splash(x: number, y: number, now: number): void {
@@ -182,21 +224,30 @@ export class WeatherFx {
   }
 
   private updateSnow(dt: number, now: number): void {
-    const on = Math.round(SNOW_CAP * this.snowLevel * this.scale);
+    const on = Math.round(SNOW_CAP * this.snowLevel * this.scale * (this.pieces ? this.winDensity : 1));
     const drift = 40 * this.windLevel; // 바람이 불면 한쪽으로 쏠린다
     for (let i = 0; i < this.snow.length; i++) {
       const d = this.snow[i];
       if (!d.img.visible) {
         if (i >= on) continue;
         d.img.setVisible(true);
-        d.img.y = Math.floor(Math.random() * H * 0.4) - 20;
-        d.img.x = Math.floor(Math.random() * W);
+        if (this.pieces) this.respawnInWindow(d, true);
+        else {
+          d.img.y = Math.floor(Math.random() * H * 0.4) - 20;
+          d.img.x = Math.floor(Math.random() * W);
+        }
         d.vy = 20 + Math.random() * 18;
       }
       const sway = Math.sin(now / 700 + d.phase) * 14;
       d.img.y += d.vy * dt;
       d.img.x += (sway * dt) - drift * dt;
       d.img.setPosition(Math.round(d.img.x), Math.round(d.img.y));
+      if (d.piece) { // 창 안: 아래 끝에 닿으면 위에서 다시, 옆으로 벗어나면 반대쪽으로
+        const p = d.piece;
+        if (d.img.x < p.x) d.img.x += p.w; else if (d.img.x >= p.x + p.w) d.img.x -= p.w;
+        if (d.img.y >= p.y + p.h - 2) { if (i < on) this.respawnInWindow(d, false); else d.img.setVisible(false); }
+        continue;
+      }
       if (d.img.y > H) {
         if (i < on) { d.img.y = -2; d.img.x = Math.floor(Math.random() * (W + 40)); } else d.img.setVisible(false);
       }
@@ -206,7 +257,7 @@ export class WeatherFx {
 
   /** 바람: 잎·먼지 몇 개가 가끔 가로로 지나간다 */
   private updateLeaves(dt: number, now: number): void {
-    const on = this.reduced ? 0 : Math.ceil(LEAF_CAP * this.windLevel * (this.scale >= 1 ? 1 : 0.5));
+    const on = this.reduced || this.pieces ? 0 : Math.ceil(LEAF_CAP * this.windLevel * (this.scale >= 1 ? 1 : 0.5));
     for (let i = 0; i < this.leaves.length; i++) {
       const d = this.leaves[i];
       if (!d.img.visible) {
@@ -226,6 +277,7 @@ export class WeatherFx {
 
   destroy(): void {
     this.tone.destroy();
+    this.pieceTones.forEach((r) => r.destroy());
     for (const d of [...this.rain, ...this.snow, ...this.leaves]) d.img.destroy();
     for (const s of this.splashes) s.img.destroy();
   }

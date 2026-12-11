@@ -34,7 +34,7 @@ describe('옷 목록', () => {
   it('에셋 있는 옷만 거른다 — T48 후 목록의 옷이 모두 있음', () => {
     const keys = (part: Parameters<typeof itemsFor>[0], kind: 'm' | 'f') => itemsFor(part, kind).map((i) => i.key);
     expect(keys('top', 'm')).toEqual(['top_suit', 'top_hoodie', 'top_track', 'top_padding', 'top_coat', 'top_tshirt']);
-    expect(keys('top', 'f')).toEqual(['top_blazer', 'top_hoodie', 'top_track', 'top_padding', 'top_coat', 'top_tshirt']);
+    expect(keys('top', 'f')).toEqual(['top_suit', 'top_blazer', 'top_hoodie', 'top_track', 'top_padding', 'top_coat', 'top_tshirt']);
     expect(keys('bottom', 'm')).toEqual(['bottom_slacks', 'bottom_jogger', 'bottom_shorts']);
     expect(keys('bottom', 'f')).toEqual(['bottom_slacks', 'bottom_jogger', 'bottom_skirt']);
     expect(keys('hat', 'f')).toEqual(['hat_cap', 'hat_beanie', 'hat_bucket', 'hat_earmuff', 'hat_fedora', 'hat_trapper']);
@@ -44,7 +44,7 @@ describe('옷 목록', () => {
   it('성별이 안 맞거나 그 성별 에셋 파일이 없으면 거른다', () => {
     const all = Object.fromEntries(WARDROBE_ITEMS.map((i) => [i.key, ['m', 'f'] as const]));
     expect(itemsFor('top', 'm', all).map((i) => i.key)).not.toContain('top_blazer'); // 여 전용
-    expect(itemsFor('top', 'f', all).map((i) => i.key)).not.toContain('top_suit'); // 남 전용
+    expect(itemsFor('top', 'f', all).map((i) => i.key)).toContain('top_suit'); // T74: 여자용 정장(top_suit_f)이 생겼다
     expect(itemsFor('bottom', 'm', all).map((i) => i.key)).not.toContain('bottom_skirt');
     expect(itemsFor('bottom', 'f', all).map((i) => i.key)).not.toContain('bottom_shorts');
     expect(itemsFor('bottom', 'f').map((i) => i.key)).toContain('bottom_jogger'); // T48: 트레이닝 바지 여 에셋 있음

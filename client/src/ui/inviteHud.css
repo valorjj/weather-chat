@@ -1,0 +1,26 @@
+/* 초대 방 상단 띠(T75). 광장 위 가운데. 꾸미기·장소 버튼은 초대 방에서 숨긴다(서버가 정장을 강제하고, 공개 광장과 섞이지 않게) */
+.invite-hud { position: absolute; z-index: 4; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 220px; max-width: calc(100% - 16px); padding: 8px 10px; background: var(--fc-bg); color: var(--fc-text); font-family: var(--pixel-font); -webkit-font-smoothing: none; box-shadow: 0 0 0 2px var(--fc-edge), inset 0 0 0 2px var(--fc-mid), inset 0 3px 0 2px var(--fc-amber); }
+.invite-hud[hidden] { display: none; }
+.ih-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ih-tag { flex: none; padding: 2px 6px; background: var(--fc-amber); color: #3a2400; font-size: 12px; line-height: 14px; box-shadow: 0 0 0 1px var(--fc-edge); }
+.ih-title { min-width: 0; font-size: 13px; font-weight: 400; line-height: 16px; color: var(--fc-text); overflow-wrap: anywhere; word-break: keep-all; }
+.ih-bar { justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+.ih-left { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ih-k { font-size: 12px; color: var(--fc-muted); }
+.ih-time { display: inline-block; min-width: var(--ih-w, 8ch); font-size: 15px; line-height: 18px; color: var(--fc-amber); text-align: right; font-variant-numeric: tabular-nums; }
+.ih-btns { display: inline-flex; gap: 6px; }
+.ih-btn { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+.ih-warn { margin: 0; padding: 4px 6px; background: #4a2a12; color: #ffe9b8; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; word-break: keep-all; box-shadow: inset 2px 2px 0 var(--fc-edge); }
+.ih-warn[hidden] { display: none; }
+@media (max-width: 959px) {
+  .invite-hud { position: relative; left: auto; top: auto; transform: none; min-width: 0; width: auto; max-width: none; margin: 6px 2px 0; gap: 4px; padding: 6px 8px; }
+  .ih-title { font-size: 12px; line-height: 14px; }
+  .ih-bar { flex-wrap: nowrap; gap: 6px; }
+  .ih-k { font-size: 11px; }
+  .ih-time { font-size: 14px; }
+  .ih-btns { gap: 4px; }
+  .ih-btn { min-height: 40px; min-width: 40px; padding: 4px 6px; font-size: 12px; }
+}
+/* 초대 방에서는 꾸미기(정장 강제)·장소 바꾸기 버튼을 숨긴다 */
+body.in-invite #look-btn, body.in-invite #place-btn, body.in-invite #place-change { display: none !important; }
+.ih-btn[hidden] { display: none; }

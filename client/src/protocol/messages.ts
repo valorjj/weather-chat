@@ -1,22 +1,27 @@
 /** docs/02-architecture.md §5.3. `type` 구별 유니온. */
-import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Outfit, Player, RecentReport, WelcomePlace, You } from './types';
+import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Outfit, Player, RecentReport, WelcomeInvite, WelcomePlace, You } from './types';
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
-  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number; outfit?: Outfit; place_id?: string }
+  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number; outfit?: Outfit; place_id?: string; invite?: string; host_key?: string }
   | { type: 'move'; x: number; y: number; epoch?: number }
   | { type: 'chat'; text: string }
   | { type: 'appearance'; kind: CharacterKind; color: number; outfit?: Outfit }
   | { type: 'sit'; sitting: boolean }
-  | { type: 'promote' };
+  | { type: 'promote' }
+  | { type: 'kick'; session_id: string } // 초대 방 방장 전용(ADR-152)
+  | { type: 'close_room' };
 
 // ---- 서버 → 클라이언트
 export type ErrorCode =
   | 'join_required' | 'invalid_message' | 'invalid_session'
-  | 'invalid_nickname' | 'invalid_place' | 'room_full' | 'replaced';
+  | 'invalid_nickname' | 'invalid_place' | 'room_full' | 'replaced'
+  // 초대 방(ADR-152): 입장 거절 사유와 방장 명령 오류
+  | 'invite_not_found' | 'invite_expired' | 'invite_closed' | 'invite_kicked' | 'invite_full'
+  | 'not_host' | 'invalid_target' | 'too_many_kicked';
 
 export type ServerMessage =
-  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[]; place?: WelcomePlace }
+  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[]; place?: WelcomePlace; invite?: WelcomeInvite }
   | { type: 'player_joined'; player: Player }
   | { type: 'player_left'; session_id: string }
   | { type: 'player_moved'; session_id: string; x: number; y: number; dir: Dir }
@@ -32,6 +37,8 @@ export type ServerMessage =
   | { type: 'promote_rejected'; reason: 'full' | 'not_spectator' }
   | { type: 'report_added'; report: RecentReport; board: BoardSnapshot }
   | { type: 'board_updated'; board: BoardSnapshot }
+  | { type: 'invite_expiring'; expires_at: string; seconds_left: number }
+  | { type: 'invite_closed'; reason: 'expired' | 'closed_by_host' }
   | { type: 'error'; code: ErrorCode; message: string };
 
 export type ServerMessageType = ServerMessage['type'];

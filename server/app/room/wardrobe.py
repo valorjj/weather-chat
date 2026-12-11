@@ -11,7 +11,8 @@ PARTS: tuple[str, ...] = ("top", "bottom", "hat", "bag")
 
 # 옷 키 → (부위, 입을 수 있는 성별). 에셋 파일이 실제로 있는 옷만 둔다.
 WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
-    "top_suit": ("top", frozenset({"m"})),
+    # 여자용(top_suit_f)은 T74(ADR-155)가 분홍 블레이저를 남색으로 칠해 만든 정장
+    "top_suit": ("top", frozenset({"m", "f"})),
     "top_blazer": ("top", frozenset({"f"})),
     "top_hoodie": ("top", frozenset({"m", "f"})),
     "top_track": ("top", frozenset({"m", "f"})),
@@ -79,7 +80,7 @@ def normalize_outfit(value: object, character: str, now: datetime | None = None)
 
 
 # 초대 방(사내 익명방, ADR-151) 정장. 서버가 입장·옷 변경 때 이 옷으로 덮어쓴다. 정의는 여기 한 곳.
-# 여자용 top_suit 는 T74가 WARDROBE_ASSETS 에 추가하면 자동으로 입혀진다(없는 키는 빠진다).
+# 남녀 모두 top_suit (여자용은 T74, ADR-155). 성별에 없는 키는 normalize_outfit 이 뺀다.
 OFFICE_SUIT: Outfit = {"top": "top_suit", "bottom": "bottom_slacks"}
 
 

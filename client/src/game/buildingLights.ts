@@ -122,6 +122,7 @@ function parkFarVariant(texKey: string): number | null {
  */
 export function bakedGlowKey(texKey: string): string | null {
   if (texKey === 'decor_alley_row_v3') return 'decor_alley_glow_v3'; // 을지로 레트로 골목(alley_market 변형 3, T70): 네온·백열등·창을 구움
+  if (texKey === 'decor_office_wall') return 'decor_office_glow'; // 사무실(office_floor, T74): 창밖 도시 불빛·별·모니터 번짐을 구움
   const m = /^decor_hanok_wall_v(\d+)$/.exec(texKey);
   return m ? `decor_hanok_glow_v${m[1]}` : null;
 }

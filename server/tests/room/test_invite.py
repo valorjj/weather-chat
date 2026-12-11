@@ -262,6 +262,7 @@ def test_office_suit_definition_uses_only_existing_items():
         "hat": None,
         "bag": None,
     }
+    assert office_suit_outfit("f") == office_suit_outfit("m")  # T74: 여자용 top_suit 가 생겼다
     assert set(OFFICE_SUIT) <= {"top", "bottom"}
 
 

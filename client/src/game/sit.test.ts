@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SitIntent, benchBaseTiles, canSitAt, seatTileFor } from './sit';
+import { SitIntent, benchBaseTiles, canSitAt, isNorthSeat, northSeatTiles, seatTileFor } from './sit';
 
 describe('benchBaseTiles', () => {
   it('32x16 벤치는 밑동 2칸, 높이 32면 맨 아랫줄', () => {
@@ -66,5 +66,37 @@ describe('SitIntent', () => {
     expect(s.blockedUp(1000)).toBe(false);
     expect(s.blockedUp(1300)).toBe(false);
     expect(s.blockedUp(1450)).toBe(true);
+  });
+});
+
+describe('사무실 앉기 (T74, ADR-154)', () => {
+  const desk = { type: 'decor_image', name: 'office_seat', x: 32, y: 80, width: 16, height: 48 }; // 책상 3칸 높이, 밑동 = 맨 아랫줄(행 7)
+  const meet = { type: 'decor_image', name: 'office_meet', x: 336, y: 80, width: 64, height: 48 };
+  const sofa = { type: 'decor_image', name: 'office_sofa', x: 320, y: 176, width: 48, height: 32 };
+  const ext = { type: 'decor_image', name: 'office_desk_ext_mug', x: 48, y: 80, width: 16, height: 48 }; // 옆 책상: 앉는 decor 아님
+  const objs = [desk, meet, sofa, ext];
+
+  it('책상·회의 테이블·소파는 밑동 맨 아랫줄이 앉는 decor 이고, 옆 책상은 아니다', () => {
+    const base = benchBaseTiles(objs, 16);
+    expect(base).toContainEqual({ x: 2, y: 7 });
+    expect(base).toContainEqual({ x: 21, y: 7 });
+    expect(base).toContainEqual({ x: 24, y: 7 });
+    expect(base).toContainEqual({ x: 20, y: 12 });
+    expect(base).not.toContainEqual({ x: 3, y: 7 });
+    expect(base).toHaveLength(1 + 4 + 3);
+    expect(canSitAt(base, 2, 8)).toBe(true);
+  });
+
+  it('책상·회의 테이블 앉는 칸만 위(북쪽)를 보고 앉는다. 소파는 정면(남쪽)', () => {
+    const north = northSeatTiles(objs, 16);
+    expect(north).toHaveLength(5);
+    expect(isNorthSeat(north, 2, 8)).toBe(true); // 책상 의자 바로 아래 칸
+    for (const x of [21, 22, 23, 24]) expect(isNorthSeat(north, x, 8)).toBe(true);
+    for (const x of [20, 21, 22]) expect(isNorthSeat(north, x, 13)).toBe(false); // 소파 앉는 칸
+    expect(isNorthSeat(north, 2, 7)).toBe(false); // 밑동 칸 자체는 앉는 칸이 아니다
+  });
+
+  it('벤치·eul_table 은 그대로 정면 앉기', () => {
+    expect(northSeatTiles([{ type: 'decor_image', name: 'bench', x: 0, y: 0, width: 32, height: 16 }], 16)).toEqual([]);
   });
 });

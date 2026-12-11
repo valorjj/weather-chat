@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { loadGameFont } from './assets/fonts';
+import { captureInviteFromUrl } from './net/inviteEntry';
 import { MAP_COLS, MAP_ROWS, TILE_SIZE } from './assets/manifest';
 import { pickViewZoom } from './game/viewScale';
 import { failBoot, setBootProgress } from './ui/bootScreen';
@@ -10,6 +11,9 @@ import { setupMusic } from './ui/music';
 import './style.css';
 import './ui/cursor.css';
 import './ui/usedToast.css';
+
+// 초대 링크(/?invite=토큰)는 가장 먼저 주소창에서 지운다(토큰은 메모리에만, ADR-160)
+captureInviteFromUrl();
 
 // 폰트 로딩이 끝난 뒤 씬을 시작한다. 실패해도 시스템 폰트로 계속 진행 (ADR-031)
 // 내부 해상도를 정수 배(넓은 화면 2배, 좁은 화면 3배)로 키우고 PlazaScene에서 카메라 줌으로 맞춘다.
