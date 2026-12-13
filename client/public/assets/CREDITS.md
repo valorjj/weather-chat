@@ -70,3 +70,7 @@
 
 - 공구상가 외벽(160x48)·조명가게 외벽(160x48): [PixelLab](https://www.pixellab.ai) 2026-12-11 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정) 각 1장. 원본·요청 파라미터·호출 기록 `tools/third_party/pixellab_euljiro/`(`params.json`). 같은 호출에서 나온 인쇄소 외벽·포장마차 테이블 그림 2장은 게임에 쓰지 않았다(원본만 보관). 약관 근거는 위 PixelLab 항목과 같다.
 - 인쇄소·노가리 선술집·가운데 상가 외벽, 셔터·타일·실외기·전선·네온·세로 간판, 포장마차 테이블 세트(`eul_table`), 맥주 박스(`eul_crates`), 밤 불빛(`alley_glow_v3`)은 코드로 그림(`tools/build_euljiro.py`, 외부 에셋 없음). 간판 글자(인쇄·공구·조명·노가리)는 갈무리11(OFL) 11x11 비트맵이며 실제 상호·브랜드·로고는 쓰지 않았다.
+
+## trinkets 제보 보상 소품 24종 (T81, ADR-165 C)
+
+- `trinkets/<key>.png` 16x16 24장: [PixelLab](https://www.pixellab.ai) 2026-12-14 생성분(Pro Flash, Tier 1 구독 계정 = 프로젝트 소유자 계정). 한 장(96x64)에 6종씩 모아 생성한 4묶음(샘플 6종은 T79 `trinkets_candidates/raw_a_try1.png`, 나머지 18종은 3묶음)을 잘라 16x16·알파 0/255로 맞춘 것. 원본·요청 파라미터·잔액 `tools/third_party/trinkets/`(`params.json`), 빌더 `tools/build_trinkets.py`. 실제 브랜드·로고·글자 없음. 약관 근거는 위 PixelLab 항목과 같다.

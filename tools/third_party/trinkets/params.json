@@ -1,0 +1,88 @@
+{
+ "balance_start": 706.0,
+ "cap": 50,
+ "calls": [
+  {
+   "batch": 0,
+   "try": 1,
+   "keys": [
+    "sweet_potato",
+    "hand_warmer",
+    "hoppang",
+    "mittens",
+    "hot_cocoa",
+    "hotteok"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a roasted sweet potato, purple-brown skin cracked open showing yellow flesh, (2) a small red heat pack hand warmer pouch, (3) a white steamed bun hoppang with a small pleat on top; bottom row from left to right: (4) a pair of red knitted mittens, (5) a mug of hot cocoa with white marshmallows, (6) a round golden hotteok pancake with brown sugar syrup, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8101,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 706.0,
+   "balance_after": 701.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 1,
+   "try": 1,
+   "keys": [
+    "fishcake",
+    "rain_boots",
+    "clear_umbrella",
+    "rainbow",
+    "snowflake",
+    "rubber_duck"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a fishcake skewer, a wooden stick with three folded tan fishcake pieces, (2) a pair of blue rain boots, (3) a transparent clear umbrella opened, light blue see-through canopy with a wooden handle; bottom row from left to right: (4) a small rainbow arc with a tiny white cloud at each end, (5) a white and light blue six-armed snowflake crystal, (6) a yellow rubber duck standing in a small blue puddle, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8102,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 701.0,
+   "balance_after": 696.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 2,
+   "try": 1,
+   "keys": [
+    "paw_print",
+    "balloon",
+    "konpeito",
+    "tiny_pot",
+    "lucky_coin",
+    "paper_plane"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a pink cat paw print with one big pad and four toe beans, (2) a red balloon with a short string, (3) three colorful star-shaped sugar candies konpeito in pink yellow and blue; bottom row from left to right: (4) a tiny terracotta flower pot with a small green sprout, (5) a shiny gold lucky coin with a square hole in the middle, (6) a white folded paper airplane, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8103,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 696.0,
+   "balance_after": 691.0,
+   "cost": 5.0
+  }
+ ],
+ "balance_end": 691.0
+}
