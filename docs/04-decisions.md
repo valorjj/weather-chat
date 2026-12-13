@@ -1131,3 +1131,5 @@
 - **C-5 보이는 위치(사용자: "머리 옆에 둥둥"):** 들고 다니는 소품은 캐릭터 머리 옆(어깨 높이)에 천천히 위아래로 떠 있다. 닉네임·말풍선을 가리지 않고 걷기·앉기·뒷모습 모두 같은 위치. 손에 들기는 하지 않는다.
 - **C-6 받는 연출(사용자: "선물 상자 열기"):** 제보 뒤 도트 선물 상자가 흔들리고, 누르면 '펑' 열리며 소품·이름·한 줄 설명. 처음 받은 소품은 'NEW!', 그 자리에서 '들고 다니기'. 2~3초 이내.
 - **C-7 수집첩 입구(사용자: "꾸미기 창 안 탭"):** 꾸미기 창에 '수집첩' 탭을 더한다(휴대폰 맵 위 띠에 버튼을 늘리지 않음). 선물 상자 화면에서도 수집첩으로 바로 간다. 메인 기본값: 초대 방(익명·정장 강제)에서는 들고 다니는 소품을 보이지 않는다(소품으로 사람을 알아볼 수 있으므로). C 세부 결정 완료.
+- **배포 묶음(사용자: "C와 같이 배포"):** 완성된 공유 카드(D, T78)는 C와 함께 배포한다.
+- **에셋 키(메인):** `client/public/assets/trinkets/<key>.png`(16x16). key: bungeoppang, sweet_potato, hand_warmer, tangerine, hoppang, snowman, mittens, hot_cocoa, hotteok, fishcake / raincoat, rain_boots, clear_umbrella, rainbow, snowflake, rubber_duck / coffee, paw_print, clover, balloon, konpeito, tiny_pot, lucky_coin, paper_plane.
