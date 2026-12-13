@@ -1133,3 +1133,4 @@
 - **C-7 수집첩 입구(사용자: "꾸미기 창 안 탭"):** 꾸미기 창에 '수집첩' 탭을 더한다(휴대폰 맵 위 띠에 버튼을 늘리지 않음). 선물 상자 화면에서도 수집첩으로 바로 간다. 메인 기본값: 초대 방(익명·정장 강제)에서는 들고 다니는 소품을 보이지 않는다(소품으로 사람을 알아볼 수 있으므로). C 세부 결정 완료.
 - **배포 묶음(사용자: "C와 같이 배포"):** 완성된 공유 카드(D, T78)는 C와 함께 배포한다.
 - **에셋 키(메인):** `client/public/assets/trinkets/<key>.png`(16x16). key: bungeoppang, sweet_potato, hand_warmer, tangerine, hoppang, snowman, mittens, hot_cocoa, hotteok, fishcake / raincoat, rain_boots, clear_umbrella, rainbow, snowflake, rubber_duck / coffee, paw_print, clover, balloon, konpeito, tiny_pot, lucky_coin, paper_plane.
+- **C-8 화풍(사용자: "A 기존 소품풍"):** 기존 날씨 소품(props)과 같은 화풍 — 검정 외곽선, 3~4톤 음영, 진한 색. 시안 `tools/third_party/trinkets_candidates/a/`. 본 제작 24종 예상 크레딧 30~40(상한 50).
