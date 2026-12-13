@@ -62,6 +62,8 @@ export function placeholderPixels(key: string): PlaceholderPixels {
 }
 
 /** 걷기·앉기·뒷모습 모두 같은 자리: 머리 옆(오른쪽), 어깨 높이. 머리 꼭대기에서 아래로 BELOW px */
+/** 게임 안 표시 크기(px). 원본 16px을 3/4로 — 캐릭터(16x32) 옆에서 너무 크지 않게, 2·3·4배 화면에서도 원본 픽셀이 빠지지 않는다 */
+export const TRINKET_DISPLAY_PX = 12;
 export const TRINKET_SIDE_PX = 12;
 export const TRINKET_BELOW_HEAD_PX = 10;
 const BOB_PERIOD_MS = 1800;

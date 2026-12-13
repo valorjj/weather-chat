@@ -40,7 +40,7 @@ import { getSessionId } from '../net/session';
 import { AppearanceSender } from '../net/appearanceSender';
 import { loadOutfit, saveOutfit } from '../net/outfit';
 import { loadCarried, peekCollectionKey, saveCarried } from '../net/collectionKey';
-import { placeholderPixels, trinketPosition, trinketTexKey, trinketUrl, TRINKET_SIZE, isTrinketKey } from '../game/trinkets';
+import { placeholderPixels, trinketPosition, trinketTexKey, trinketUrl, TRINKET_SIZE, TRINKET_DISPLAY_PX, isTrinketKey } from '../game/trinkets';
 import type { CollectionHooks, GiftHooks } from '../ui/collectionView';
 import { RoomSocket } from '../net/ws';
 import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, PostReportResponse, Role, ServerMessageOf } from '../protocol';
@@ -1226,7 +1226,7 @@ export class PlazaScene extends Phaser.Scene {
         return;
       }
     }
-    t.sprite = this.add.image(e.sprite.x, e.sprite.y, tex).setOrigin(0.5, 0.5);
+    t.sprite = this.add.image(e.sprite.x, e.sprite.y, tex).setOrigin(0.5, 0.5).setDisplaySize(TRINKET_DISPLAY_PX, TRINKET_DISPLAY_PX);
   }
 
   private makePlaceholderTexture(key: string, tex: string): void {
