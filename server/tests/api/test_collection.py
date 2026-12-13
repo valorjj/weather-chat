@@ -75,17 +75,17 @@ def report(client, key=None, text="비가 갑자기 와요"):
 
 
 # ---- 카탈로그 ----
-def test_catalog_24_and_groups():
-    assert len(CATALOG) == 24
+def test_catalog_72_and_groups():
+    assert len(CATALOG) == 72
     groups = [t.group for t in CATALOG]
-    assert (groups.count("winter"), groups.count("rain"), groups.count("common")) == (10, 6, 8)
+    assert (groups.count("winter"), groups.count("rain"), groups.count("common")) == (10, 6, 56)
     assert all(t.name and t.desc for t in CATALOG)
 
 
 def test_get_collection_without_key_gives_catalog(client):
     j = client.get("/api/collection").json()
-    assert len(j["catalog"]) == 24 and j["owned"] == {} and j["owned_count"] == 0
-    assert j["daily_limit"] == 3 and j["total"] == 24
+    assert len(j["catalog"]) == 72 and j["owned"] == {} and j["owned_count"] == 0
+    assert j["daily_limit"] == 3 and j["total"] == 72
     assert {"key", "name", "desc", "group"} == set(j["catalog"][0])
 
 

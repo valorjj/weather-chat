@@ -98,9 +98,10 @@ vLLM JSON의 `gear_props` 값이 활성화되면 아래 파일을 불러와 현�
 - 백열등 위치는 빌더가 `client/src/game/eulNight.ts`(`EUL_TABLE_BULB`)로 생성한다. PixelLab 원본은 `tools/third_party/pixellab_euljiro/`. 빌더 `tools/build_euljiro.py`(표준 라이브러리만, 재실행 바이트 동일).
 - 간판은 업종 단어(인쇄·공구·조명·노가리)만 쓴다. 글자 비트맵 9자는 갈무리11을 브라우저 캔버스 12px 격자에서 11x11로 갈무리한 값이다(`GLYPHS`, 기존 `build_alley_market.GLYPHS`와 같은 규칙).
 
-## trinkets 제보 보상 소품 에셋 (T81, ADR-165 C)
+## trinkets 제보 보상 소품 에셋 (T81·T82, ADR-165 C-9)
 
 - 경로 `client/public/assets/trinkets/<key>.png`, 16x16 투명 PNG(알파 0/255), 아래 기준선(16행 끝)에 맞춤. 화풍은 날씨 소품(`props/`)과 같다(검정 외곽·3~4톤 음영).
-- 키 24종(서버 `trinkets.py`·수집첩과 같은 이름): 겨울 `bungeoppang, sweet_potato, hand_warmer, tangerine, hoppang, snowman, mittens, hot_cocoa, hotteok, fishcake` / 비·눈 `raincoat, rain_boots, clear_umbrella, rainbow, snowflake, rubber_duck` / 공통 `coffee, paw_print, clover, balloon, konpeito, tiny_pot, lucky_coin, paper_plane`. 새 키는 소문자·밑줄만 쓰고 파일명과 일치시킨다.
+- **총 72종, 한 쪽 24칸 x 3쪽**(시트 `tools/third_party/trinkets/sheet_p1~p3.png`). 1쪽 = 아래 T81 24종(손난로·투명 우산은 T82에서 다시 그림), 2쪽 = 동물 12 `kitten, puppy, hamster, chick, bunny, penguin, teddy_bear, goldfish_bowl, hedgehog, frog, ladybug, butterfly` + 먹거리 12 `strawberry, cupcake, donut, kimbap, tteokbokki, ice_cream, macaron, pudding, dalgona, strawberry_milk, candy, cherry`, 3쪽 = 물건 12 `music_box, snow_globe, love_letter, crown, ribbon, gem, magic_wand, hourglass, old_key, bell, crystal_ball, mushroom` + 자연·하늘 12 `cactus, sunflower, moon, shooting_star, cloud_buddy, sun_face, little_ghost, lantern, rocket, dice, paper_crane, kite`. 한글 이름·한 줄 설명은 `tools/third_party/trinkets/catalog_extra.md`.
+- 1쪽 키 24종(서버 `trinkets.py`·수집첩과 같은 이름): 겨울 `bungeoppang, sweet_potato, hand_warmer, tangerine, hoppang, snowman, mittens, hot_cocoa, hotteok, fishcake` / 비·눈 `raincoat, rain_boots, clear_umbrella, rainbow, snowflake, rubber_duck` / 공통 `coffee, paw_print, clover, balloon, konpeito, tiny_pot, lucky_coin, paper_plane`. 새 키는 소문자·밑줄만 쓰고 파일명과 일치시킨다.
 - 못 받은 칸의 실루엣은 같은 PNG를 클라이언트에서 검게 칠해 쓴다(별도 파일 없음).
-- 제작: `python3 tools/build_trinkets.py gen <묶음 0~2>`(PixelLab, 누적 CAP 50) 후 `build`(호출 없음, 결정적). 원본·`params.json`·`sheet.png`는 `tools/third_party/trinkets/`. 샘플 6종은 `trinkets_candidates/raw_a_try1.png` 재사용.
+- 제작: `python3 tools/build_trinkets.py gen <묶음 0~12>`(PixelLab; 0~2 = T81 CAP 50, 3~10 = 공통 48종, 11 = 손난로·우산 후보, 12 = 약한 칸 재시도; T82 분 누적 CAP 60) 후 `build`(호출 없음, 결정적, 72장 + 쪽별 시트 + `sheet_redraw.png`). 채택 묶음·칸은 `params.json` 의 `use`/`cell`/`redraw`. 원본·`params.json`·시트는 `tools/third_party/trinkets/`. 샘플 6종은 `trinkets_candidates/raw_a_try1.png` 재사용.

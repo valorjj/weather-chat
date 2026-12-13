@@ -82,7 +82,317 @@
    "balance_before": 696.0,
    "balance_after": 691.0,
    "cost": 5.0
+  },
+  {
+   "batch": 3,
+   "try": 1,
+   "seed": 8201,
+   "keys": [
+    "kitten",
+    "puppy",
+    "hamster",
+    "chick",
+    "bunny",
+    "penguin"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a cute orange tabby kitten sitting, front view, with pointy ears, (2) a cute brown and white puppy sitting with floppy ears, (3) a round chubby hamster, cream and light brown, with tiny ears; bottom row from left to right: (4) a round yellow baby chick with an orange beak and tiny wings, (5) a white bunny sitting with two long upright ears with pink inside, (6) a small penguin, black and white with an orange beak and feet, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8201,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 691.0,
+   "balance_after": 686.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 4,
+   "try": 1,
+   "seed": 8202,
+   "keys": [
+    "teddy_bear",
+    "goldfish_bowl",
+    "hedgehog",
+    "frog",
+    "ladybug",
+    "butterfly"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a brown teddy bear sitting with a small red ribbon bow on the neck, (2) a round glass fishbowl with light blue water and an orange goldfish inside, (3) a cute hedgehog with a brown spiky back and a pale tan face; bottom row from left to right: (4) a cute green frog sitting with big round eyes, (5) a red ladybug with black spots seen from above, (6) a pink and purple butterfly with open wings, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8202,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 686.0,
+   "balance_after": 681.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 5,
+   "try": 1,
+   "seed": 8203,
+   "keys": [
+    "strawberry",
+    "cupcake",
+    "donut",
+    "kimbap",
+    "tteokbokki",
+    "ice_cream"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a red strawberry with a green leafy top and tiny seeds, (2) a cupcake with pink frosting swirl, a red cherry on top and a brown paper cup, (3) a round donut with pink icing and colorful sprinkles; bottom row from left to right: (4) a Korean kimbap roll cut slice showing black seaweed outside and a colorful filling of rice, yellow egg, green and orange inside, (5) a small white bowl of Korean tteokbokki, red-orange spicy rice cakes in red sauce, (6) a soft serve ice cream cone with a swirl of pink and white ice cream in a tan waffle cone, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8203,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 681.0,
+   "balance_after": 676.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 6,
+   "try": 1,
+   "seed": 8204,
+   "keys": [
+    "macaron",
+    "pudding",
+    "dalgona",
+    "strawberry_milk",
+    "candy",
+    "cherry"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a pastel pink macaron with a white cream filling between two round shells, (2) a custard pudding on a small plate with a brown caramel top and a cherry, (3) a round brown dalgona honeycomb candy with a star shape pressed in the middle; bottom row from left to right: (4) a pink milk carton with a pointed roof top and a small strawberry drawing, no text no logo, (5) a wrapped candy, round pink and white striped candy with twisted wrapper ends on both sides, (6) a pair of red cherries joined by green stems with one small leaf, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8204,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 676.0,
+   "balance_after": 671.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 7,
+   "try": 1,
+   "seed": 8205,
+   "keys": [
+    "music_box",
+    "snow_globe",
+    "love_letter",
+    "crown",
+    "ribbon",
+    "gem"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a small wooden music box with an open lid and a tiny pink heart, (2) a round glass snow globe on a brown base with a little white snowy scene, (3) a cream envelope sealed with a red heart; bottom row from left to right: (4) a golden royal crown with three points and small red and blue jewels, (5) a pink satin ribbon bow with two hanging tails, (6) a sparkling light blue cut diamond gem with white highlights, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8205,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 671.0,
+   "balance_after": 666.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 8,
+   "try": 1,
+   "seed": 8206,
+   "keys": [
+    "magic_wand",
+    "hourglass",
+    "old_key",
+    "bell",
+    "crystal_ball",
+    "mushroom"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a magic wand, a brown stick with a yellow star on top and small sparkles, (2) an hourglass with a brown wooden frame and yellow sand, (3) an old golden skeleton key with a round bow head; bottom row from left to right: (4) a golden bell with a small clapper, (5) a purple crystal ball with white sparkles on a small dark gold stand, (6) a red mushroom with white spots and a cream stem, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8206,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 666.0,
+   "balance_after": 661.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 9,
+   "try": 1,
+   "seed": 8207,
+   "keys": [
+    "cactus",
+    "sunflower",
+    "moon",
+    "shooting_star",
+    "cloud_buddy",
+    "sun_face"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a small green cactus in a terracotta pot with a tiny pink flower on top, (2) a sunflower with yellow petals and a brown center on a green stem, (3) a yellow crescent moon with a tiny sleeping face; bottom row from left to right: (4) a yellow shooting star with a short trailing tail, (5) a fluffy white cloud with a cute smiling face and two pink cheeks, (6) a round orange sun with a smiling face and small triangle rays around it, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8207,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 661.0,
+   "balance_after": 656.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 10,
+   "try": 1,
+   "seed": 8208,
+   "keys": [
+    "little_ghost",
+    "lantern",
+    "rocket",
+    "dice",
+    "paper_crane",
+    "kite"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a cute little white ghost with two dot eyes and a wavy bottom edge, (2) a red paper lantern with golden caps at the top and bottom and a short tassel, (3) a small toy rocket, white and red with a blue window and an orange flame; bottom row from left to right: (4) a white six-sided dice shown at an angle with black pips, (5) a pink origami paper crane with folded wings, (6) a diamond-shaped kite, red and yellow, with a small tail of bows, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8208,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 656.0,
+   "balance_after": 651.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 11,
+   "try": 1,
+   "seed": 8211,
+   "keys": [
+    "hand_warmer_a",
+    "hand_warmer_b",
+    "hand_warmer_c",
+    "clear_umbrella_a",
+    "clear_umbrella_b",
+    "clear_umbrella_c"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a white rectangular disposable hand warmer heat pack, a pale pink and white rounded rectangle with three small wavy steam lines rising above it, (2) a rounded square pastel peach heat pack with a heart in the middle and two curly warm steam wisps above it, (3) a flat white rectangle heat pack with orange wavy stripes across it and rising steam; bottom row from left to right: (4) an opened umbrella with a transparent pale sky blue see-through canopy, blue rib lines visible, white raindrop highlights and a brown curved handle, (5) a dome-shaped clear umbrella with translucent light cyan canopy, dark outline, a few blue raindrops falling on it and a red handle visible through it, (6) a side view of a clear vinyl umbrella, pale sky blue see-through with white shine marks and a few raindrops, and a wooden J handle, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8211,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 651.0,
+   "balance_after": 646.0,
+   "cost": 5.0
+  },
+  {
+   "batch": 12,
+   "try": 1,
+   "seed": 8212,
+   "keys": [
+    "music_box",
+    "shooting_star",
+    "shooting_star_b",
+    "dice",
+    "dice_b",
+    "little_ghost"
+   ],
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 16 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a pink and gold jewelry style music box with a hinged open lid and a tiny ballerina inside, front view, (2) a bright yellow five-pointed star with small motion lines trailing to its upper right, (3) a large yellow five-pointed star with a smiling face and a blue comet tail behind it; bottom row from left to right: (4) a red six-sided dice cube with white pips showing three faces in an isometric view, (5) a white dice cube with black pips and a dark outline on each face edge, isometric view, (6) a cute little white ghost with a dark blue outline, two black dot eyes, pink cheeks and a smiling mouth, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 8212,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/raw_a_try1.png"
+   },
+   "status": "completed",
+   "balance_before": 646.0,
+   "balance_after": 641.0,
+   "cost": 5.0
   }
  ],
- "balance_end": 691.0
+ "balance_end": 691.0,
+ "t82_balance_start": 691.0,
+ "t82_cap": 60,
+ "t82_balance_end": 641.0,
+ "redraw": {
+  "hand_warmer": "hand_warmer_b",
+  "clear_umbrella": "clear_umbrella_a"
+ },
+ "cell": {
+  "music_box": [
+   12,
+   1,
+   0
+  ],
+  "shooting_star": [
+   12,
+   1,
+   2
+  ],
+  "dice": [
+   12,
+   1,
+   3
+  ],
+  "little_ghost": [
+   12,
+   1,
+   5
+  ]
+ },
+ "note_t82": "채택: hand_warmer=묶음11 b(복숭아색 하트+김), clear_umbrella=묶음11 a; music_box/shooting_star/dice/little_ghost 는 묶음12 재시도 칸. 묶음 0~10 모두 try1."
 }
