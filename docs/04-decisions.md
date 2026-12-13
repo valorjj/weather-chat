@@ -1134,3 +1134,4 @@
 - **배포 묶음(사용자: "C와 같이 배포"):** 완성된 공유 카드(D, T78)는 C와 함께 배포한다.
 - **에셋 키(메인):** `client/public/assets/trinkets/<key>.png`(16x16). key: bungeoppang, sweet_potato, hand_warmer, tangerine, hoppang, snowman, mittens, hot_cocoa, hotteok, fishcake / raincoat, rain_boots, clear_umbrella, rainbow, snowflake, rubber_duck / coffee, paw_print, clover, balloon, konpeito, tiny_pot, lucky_coin, paper_plane.
 - **C-8 화풍(사용자: "A 기존 소품풍"):** 기존 날씨 소품(props)과 같은 화풍 — 검정 외곽선, 3~4톤 음영, 진한 색. 시안 `tools/third_party/trinkets_candidates/a/`. 본 제작 24종 예상 크레딧 30~40(상한 50).
+- **A-1 쪽지 위치(사용자: "내가 선 자리에"):** 캐릭터가 선 바닥 칸에 도트 쪽지를 놓는다. 지나가며 그 위에 서거나 누르면 펼쳐진다. 장소당 쪽지 수 상한을 둔다.
