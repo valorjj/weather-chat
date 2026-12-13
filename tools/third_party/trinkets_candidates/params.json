@@ -1,0 +1,97 @@
+{
+ "balance_start": 731.0,
+ "calls": [
+  {
+   "style": "a",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and about 16 pixels big, top row from left to right: (1) a fish-shaped bungeoppang pastry with a cute face-less fish tail and fins, golden brown, (2) a round orange tangerine with a small green leaf on top, (3) a tiny cute snowman with two stacked white snowballs, a red scarf and a carrot nose; bottom row from left to right: (4) a bright yellow raincoat with a hood and two buttons, (5) a takeaway paper coffee cup with a lid and a brown sleeve, no logo no text, (6) a four-leaf clover, green, pixel art item icons, 16-bit game style, 1px black-ish dark outline, 3-4 tone shading with highlight and shadow, saturated colors, same style as the reference icons, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 7901,
+    "no_background": true,
+    "style_image": "tools/third_party/trinkets_candidates/style_ref_a.png (기존 props 6장 시트)"
+   },
+   "status": "completed",
+   "balance_before": 731.0,
+   "balance_after": 726.0,
+   "cost": 5.0
+  },
+  {
+   "style": "b",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and about 16 pixels big, top row from left to right: (1) a fish-shaped bungeoppang pastry with a cute face-less fish tail and fins, golden brown, (2) a round orange tangerine with a small green leaf on top, (3) a tiny cute snowman with two stacked white snowballs, a red scarf and a carrot nose; bottom row from left to right: (4) a bright yellow raincoat with a hood and two buttons, (5) a takeaway paper coffee cup with a lid and a brown sleeve, no logo no text, (6) a four-leaf clover, green, pixel art item icons, super cute kawaii chibi style, very round and plump soft shapes, soft pastel colors, 2-tone shading, 1px dark colored outline (dark brown or dark navy, not pure black), tiny sparkle highlight, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 7902,
+    "no_background": true
+   },
+   "status": "completed",
+   "balance_before": 726.0,
+   "balance_after": 721.0,
+   "cost": 5.0
+  },
+  {
+   "style": "c",
+   "try": 1,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and about 16 pixels big, top row from left to right: (1) a fish-shaped bungeoppang pastry with a cute face-less fish tail and fins, golden brown, (2) a round orange tangerine with a small green leaf on top, (3) a tiny cute snowman with two stacked white snowballs, a red scarf and a carrot nose; bottom row from left to right: (4) a bright yellow raincoat with a hood and two buttons, (5) a takeaway paper coffee cup with a lid and a brown sleeve, no logo no text, (6) a four-leaf clover, green, pixel art item icons, bold sticker style, flat colors with no shading, very simple shapes, strong 1px black outline, only 3 or 4 flat colors per item, bright and cheerful, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 7903,
+    "no_background": true
+   },
+   "status": "completed",
+   "balance_before": 721.0,
+   "balance_after": 716.0,
+   "cost": 5.0
+  },
+  {
+   "style": "b",
+   "try": 2,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 13 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a fish-shaped bungeoppang pastry with a cute face-less fish tail and fins, golden brown, (2) a round orange tangerine with a small green leaf on top, (3) a tiny cute snowman with two stacked white snowballs, a red scarf and a carrot nose; bottom row from left to right: (4) a bright yellow raincoat with a hood and two buttons, (5) a takeaway paper coffee cup with a lid and a brown sleeve, no logo no text, (6) a four-leaf clover, green, pixel art item icons, super cute kawaii chibi style, very round and plump soft shapes, soft pastel colors, 2-tone shading, 1px dark colored outline (dark brown or dark navy, not pure black), tiny sparkle highlight, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 7912,
+    "no_background": true
+   },
+   "status": "completed",
+   "balance_before": 716.0,
+   "balance_after": 711.0,
+   "cost": 5.0
+  },
+  {
+   "style": "c",
+   "try": 2,
+   "endpoint": "/v2/create-image-pro-flash",
+   "request": {
+    "description": "six separate small items on a plain transparent background arranged in a grid of 3 columns and 2 rows, each item centered in its own 32x32 cell and only 13 pixels big (a tiny sprite, lots of empty margin around it), top row from left to right: (1) a fish-shaped bungeoppang pastry with a cute face-less fish tail and fins, golden brown, (2) a round orange tangerine with a small green leaf on top, (3) a tiny cute snowman with two stacked white snowballs, a red scarf and a carrot nose; bottom row from left to right: (4) a bright yellow raincoat with a hood and two buttons, (5) a takeaway paper coffee cup with a lid and a brown sleeve, no logo no text, (6) a four-leaf clover, green, pixel art item icons, bold sticker style, flat colors with no shading, very simple shapes, strong 1px black outline, only 3 or 4 flat colors per item, bright and cheerful, no text, no logo, no real brand",
+    "image_size": {
+     "width": 96,
+     "height": 64
+    },
+    "seed": 7913,
+    "no_background": true
+   },
+   "status": "completed",
+   "balance_before": 711.0,
+   "balance_after": 706.0,
+   "cost": 5.0
+  }
+ ],
+ "balance_end": 706.0
+}
