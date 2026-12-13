@@ -4,6 +4,7 @@ import { stripTag } from '../net/nickname';
 import type { PostReportResponse } from '../protocol';
 import { byId, el, focusKind, isTouchPrimary, modalClosed, modalOpened } from './dom';
 import { MOOD_LABEL } from './labels';
+import { giftView, type GiftHooks } from './collectionView';
 import { modalIcon } from './modalIcons';
 import { decideShortcut } from './shortcuts';
 
@@ -22,7 +23,7 @@ export function isReportModalOpen(): boolean { return isOpen; }
 export function reportCooldownLeft(): number { return Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000)); }
 
 /** 제보 모달 (관람자도 사용 가능). 이미 열려 있으면 무시 */
-export function openReportModal(nickname: string, post: typeof postReport = postReport, prefill = '', onReported?: (res: PostReportResponse) => void): void {
+export function openReportModal(nickname: string, post: typeof postReport = postReport, prefill = '', onReported?: (res: PostReportResponse) => void, gift?: GiftHooks): void {
   if (isOpen) return;
   isOpen = true;
   modalOpened();
@@ -141,9 +142,11 @@ export function openReportModal(nickname: string, post: typeof postReport = post
           el('p', { class: 'summary', text: r.summary_line }),
           el('p', { class: 'callout', text: r.board_callout }),
         ]),
+      ...(res.reward && gift ? [giftView(res.reward, { ...gift, openCollection: () => { close(); gift.openCollection(); } })] : []), // 선물 상자(ADR-167): 열어 보는 동안은 자동으로 닫지 않는다
       el('div', { class: 'row end' }, [done]),
     ]);
     form.replaceWith(card);
+    if (res.reward && gift) return; // 선물 상자가 포커스를 가져간다
     done.focus();
     autoClose = window.setTimeout(close, RESULT_AUTO_CLOSE_MS);
   }

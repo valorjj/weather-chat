@@ -184,6 +184,7 @@ class RoomHub:
         *,
         invite: "InviteRoom | None" = None,
         is_host: bool = False,
+        trinket: str | None = None,
     ) -> Member | None:
         """입장. 정원·접속 상한 초과면 오류를 보내고 None(호출자가 연결 종료)."""
         if session_id not in self._session_place and self.total_members() >= self.total_cap:
@@ -207,7 +208,9 @@ class RoomHub:
         room = self.room_for(place, invite.meta() if invite is not None else None)
         self._touch(place.region)
         gen = self._region_gen.get(place.region, 0)
-        member = await room.join(ws, session_id, nickname, character, color, outfit, is_host)
+        member = await room.join(
+            ws, session_id, nickname, character, color, outfit, is_host, trinket
+        )
         if member is None:
             self._mark_if_empty(place.id)
             return None

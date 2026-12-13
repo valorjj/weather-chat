@@ -1,8 +1,10 @@
+from app.store.collection_repo import CollectionRepo
 from app.store.feedback_repo import FeedbackRepo
 from app.store.realtime import RealtimeStore, RedisRealtimeStore, build_realtime_store
 from app.store.sqlite_repo import SqliteReportRepo
 
 __all__ = [
+    "CollectionRepo",
     "FeedbackRepo",
     "RealtimeStore",
     "RedisRealtimeStore",

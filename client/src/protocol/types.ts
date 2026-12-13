@@ -167,6 +167,8 @@ export interface Player {
   sitting?: boolean;
   /** 꾸미기 옷차림(ADR-073). 없으면 클라이언트가 가진 값을 유지한다(구버전 서버) */
   outfit?: Outfit | null;
+  /** 들고 다니는 소품 key(ADR-167). 없으면 빈손. 초대 방에서는 서버가 항상 비운다. 구버전 서버는 필드가 없다 */
+  trinket?: string | null;
 }
 
 export interface You {
@@ -185,10 +187,29 @@ export interface PostReportRequest {
   place_id?: string;
 }
 
+/** 제보 보상 소품·수집첩 (ADR-167). 서버 카탈로그 한 줄 */
+export interface TrinketInfo { key: string; name: string; desc: string; group: 'winter' | 'rain' | 'common' }
+
+/** 제보 응답의 보상. 열쇠가 없거나 정상 접수가 아니면 응답에 없다(null) */
+export type RewardInfo =
+  | { status: 'granted'; trinket: TrinketInfo; is_new: boolean; granted_today: number; daily_limit: number; owned_count: number; total: number }
+  | { status: 'daily_done'; message: string; granted_today: number; daily_limit: number; owned_count: number; total: number };
+
+/** GET /api/collection */
+export interface CollectionResponse {
+  catalog: TrinketInfo[];
+  owned: Record<string, { count: number; first_at: number }>;
+  owned_count: number;
+  total: number;
+  granted_today: number;
+  daily_limit: number;
+}
+
 export interface PostReportResponse {
   report_id: number;
   result: WeatherReportHarnessOutput;
   is_fallback: boolean;
+  reward?: RewardInfo | null;
 }
 
 export interface CooldownResponse {

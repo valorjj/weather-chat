@@ -3,6 +3,7 @@ import { DEFAULT_NAME, NO_OUTFIT, PART_NAME, itemsFor, sanitizeOutfit, type Ward
 import type { Outfit } from '../protocol';
 import { byId, el, modalClosed, modalOpened } from './dom';
 import { colorSwatchOutfit, lookBackground } from './lookStack';
+import { mountCollection, type CollectionHooks } from './collectionView';
 import { modalIcon } from './modalIcons';
 
 const KIND_NAME: Record<CharacterKind, string> = { m: '남자', f: '여자' };
@@ -39,11 +40,15 @@ export function openAppearanceModal(
   initial: AppearanceState,
   recommended: ReadonlySet<string>,
   onChange: (state: AppearanceState) => void,
+  /** 수집첩 탭(ADR-167). 없으면 탭 없이 옛 모습 그대로 */
+  collection?: { hooks: CollectionHooks; startTab?: 'look' | 'collection' },
 ): AppearanceModal {
   current?.close();
   const root = byId('modal-root');
   const state: AppearanceState = { kind: initial.kind, color: initial.color, outfit: sanitizeOutfit(initial.outfit, initial.kind) };
   let part: WardrobePart = 'top';
+  let tab: 'look' | 'collection' = collection?.startTab ?? 'look';
+  let disposeCollection: (() => void) | null = null;
 
   const commit = (focus: string): void => {
     onChange({ kind: state.kind, color: state.color, outfit: { ...state.outfit } });
@@ -52,9 +57,17 @@ export function openAppearanceModal(
 
   const body = el('div', { class: 'look-body' });
   const closeBtn = el('button', { class: 'px-btn', text: '닫기', attrs: { type: 'button' } });
+  const intro = el('p', { class: 'muted', text: '성별·머리색과 옷을 골라 보세요. 누르면 바로 적용되고 모두에게 보여요.' });
+  const topTabs = (['look', 'collection'] as const).map((t) => {
+    const b = el('button', { class: 'wd-tab', text: t === 'look' ? '모습' : '수집첩', attrs: { type: 'button', role: 'tab', 'data-top': t } });
+    b.addEventListener('click', () => { tab = t; render(''); });
+    return b;
+  });
+  const tabBar = collection ? el('div', { class: 'wd-tabs look-tabs', attrs: { role: 'tablist', 'aria-label': '꾸미기 구분' } }, topTabs) : null;
   const dialog = el('div', { class: 'modal wide m-look', attrs: { role: 'dialog', 'aria-label': '꾸미기' } }, [
     el('h2', {}, [modalIcon('look'), '꾸미기']),
-    el('p', { class: 'muted', text: '성별·머리색과 옷을 골라 보세요. 누르면 바로 적용되고 모두에게 보여요.' }),
+    ...(tabBar ? [tabBar] : []),
+    intro,
     body,
     el('div', { class: 'modal-actions' }, [closeBtn]),
   ]);
@@ -63,6 +76,16 @@ export function openAppearanceModal(
   const section = (title: string): HTMLElement => el('p', { class: 'look-label', text: title });
 
   function render(focus: string): void {
+    disposeCollection?.();
+    disposeCollection = null;
+    for (const b of topTabs) b.setAttribute('aria-selected', String(b.dataset.top === tab));
+    intro.hidden = tab === 'collection';
+    if (tab === 'collection' && collection) {
+      const wrap = el('div', { class: 'look-col tc-wrap' });
+      body.replaceChildren(wrap);
+      disposeCollection = mountCollection(wrap, collection.hooks);
+      return;
+    }
     // 1) 큰 미리보기 + 성별
     const kindBtns = CHARACTER_KINDS.map((k) => {
       const b = el('button', {
@@ -154,6 +177,7 @@ export function openAppearanceModal(
     close() {
       if (closed) return;
       closed = true;
+      disposeCollection?.();
       window.removeEventListener('keydown', onKey, true);
       backdrop.remove();
       modalClosed();

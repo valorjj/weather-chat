@@ -11,6 +11,7 @@ import { setupMusic } from './ui/music';
 import './style.css';
 import './ui/cursor.css';
 import './ui/usedToast.css';
+import './ui/collection.css';
 
 // 초대 링크(/?invite=토큰)는 가장 먼저 주소창에서 지운다(토큰은 메모리에만, ADR-160)
 captureInviteFromUrl();

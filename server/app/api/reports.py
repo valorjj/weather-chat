@@ -32,6 +32,7 @@ class ReportResponse(BaseModel):
     report_id: int
     result: WeatherReportHarnessOutput
     is_fallback: bool
+    reward: dict | None = None  # 보상 소품(ADR-167). 열쇠가 없거나 정상 접수가 아니면 None
 
 
 def _session_id(request: Request) -> str:
@@ -123,7 +124,9 @@ async def post_report(body: ReportRequest, request: Request):
         place_id=place.id,
     )
 
+    reward = None
     if not harness.is_fallback and not out.safety_flag:
+        reward = await s.collection.reward(request, now, s.kma_for(region), out.weather_mood)
         await s.store.record_props(session_id, list(out.gear_props), now, region)
         await s.store.record_keywords(report_id, list(out.keywords), now, region)
         await s.store.record_mood(report_id, out.weather_mood, now, region)
@@ -154,4 +157,6 @@ async def post_report(body: ReportRequest, request: Request):
         except Exception:
             logger.exception("report_added 브로드캐스트 실패")
 
-    return ReportResponse(report_id=report_id, result=out, is_fallback=harness.is_fallback)
+    return ReportResponse(
+        report_id=report_id, result=out, is_fallback=harness.is_fallback, reward=reward
+    )

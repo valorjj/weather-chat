@@ -39,6 +39,9 @@ import { forgetSessionNickname, planStart, rememberNickname, stripTag } from '..
 import { getSessionId } from '../net/session';
 import { AppearanceSender } from '../net/appearanceSender';
 import { loadOutfit, saveOutfit } from '../net/outfit';
+import { loadCarried, peekCollectionKey, saveCarried } from '../net/collectionKey';
+import { placeholderPixels, trinketPosition, trinketTexKey, trinketUrl, TRINKET_SIZE, isTrinketKey } from '../game/trinkets';
+import type { CollectionHooks, GiftHooks } from '../ui/collectionView';
 import { RoomSocket } from '../net/ws';
 import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, PostReportResponse, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
@@ -97,6 +100,8 @@ interface Entity {
   /** 꾸미기 옷차림(ADR-073)과 그 레이어 스프라이트(아래 → 위). 텍스처가 아직 없는 옷은 layers에 없다 */
   outfit: Outfit;
   layers: { part: WardrobePart; key: string; sprite: Phaser.GameObjects.Sprite }[];
+  /** 들고 다니는 소품(ADR-167): 서버가 소유를 확인한 key. 그림은 머리 옆에서 둥둥 */
+  trinket?: { key: string; sprite: Phaser.GameObjects.Image | null };
   /** 움츠림으로 아래로 내려 그린 px(0이면 보통). 체감 차이 연출(ADR-131) */
   hunch?: number;
 }
@@ -168,6 +173,10 @@ export class PlazaScene extends Phaser.Scene {
   private regionLabel = '';
   /** 내 옷차림(꾸미기 창에서 고르는 즉시 반영, localStorage에 기억). 서버가 outfit을 돌려주면 그 값을 따른다 (ADR-073) */
   private myOutfit: Outfit = { ...NO_OUTFIT };
+  /** 들고 다니는 소품(localStorage에 기억). 서버가 소유를 확인해 돌려주는 값을 따른다 */
+  private carried: string | null = loadCarried();
+  private trinketSender = new AppearanceSender<{ key: string | null }>((v) =>
+    this.socket?.send({ type: 'trinket', trinket: v.key, ...(v.key ? { collection_key: peekCollectionKey() ?? undefined } : {}) }));
   private appearanceSender = new AppearanceSender<AppearanceState>((s) =>
     this.socket?.send({ type: 'appearance', kind: s.kind, color: s.color, outfit: s.outfit }));
   /** 옷 레이어 텍스처 지연 로드: 로드 실패한 키는 다시 시도하지 않고 레이어 없이 그린다 */
@@ -222,7 +231,7 @@ export class PlazaScene extends Phaser.Scene {
     this.northSeats = northSeatTiles(objs, TILE_SIZE);
     this.createAnimations();
     this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedTex.add(f.key); this.loadingTex.delete(f.key); });
-    this.load.on('complete', () => { this.loadingTex.clear(); this.entities.forEach((e) => this.rebuildLayers(e)); });
+    this.load.on('complete', () => { this.loadingTex.clear(); this.entities.forEach((e) => { this.rebuildLayers(e); this.syncTrinketSprite(e); }); });
     this.features = parseMapFeatures(objs); // 전광판·버스·택시·횡단보도 위치는 맵에서 (ADR-088). 없으면 그 기능은 꺼진다
     if (this.features.billboard) this.createBillboard(this.features.billboard);
     if (this.features.placeSign) {
@@ -718,7 +727,7 @@ export class PlazaScene extends Phaser.Scene {
     this.joinModal?.setBusy(true, '연결 중…');
     let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
     this.myOutfit = loadOutfit(character);
-    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor(), outfit: this.myOutfit, placeId: this.invite ? undefined : this.place?.id, invite: this.invite?.token, hostKey: this.invite?.hostKey });
+    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor(), outfit: this.myOutfit, placeId: this.invite ? undefined : this.place?.id, invite: this.invite?.token, hostKey: this.invite?.hostKey, trinket: this.invite ? null : this.carried, collectionKey: this.carried ? peekCollectionKey() : null });
     this.socket = socket;
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
@@ -734,6 +743,7 @@ export class PlazaScene extends Phaser.Scene {
         this.onInviteRejected(wasIn && m.code === 'invite_not_found' ? '방이 닫혔어요. 서버가 다시 시작됐을 수 있어요.' : rejected, wasIn);
         return;
       }
+      if (m.code === 'trinket_not_owned') { this.setCarried(null, false); showToast('가지고 있지 않은 소품이에요.'); return; }
       const hostError = hostCommandErrorText(m.code);
       if (hostError) { showToast(hostError); return; }
       if (!this.welcomed && m.code === 'room_full') { // 입장 전·장소 옮기는 중에 가득 찬 곳: 막다른 배너 대신 다른 장소를 고르게 한다
@@ -776,6 +786,7 @@ export class PlazaScene extends Phaser.Scene {
     socket.on('player_updated', (m) => this.upsertPlayer(m.player));
     socket.on('player_sat', (m) => this.onPlayerSat(m));
     socket.on('sit_rejected', () => { const me = this.entities.get(this.myId); if (me?.sitting) this.standUp(me); });
+    socket.on('trinket_rejected', () => showToast('소품은 잠시 뒤에 다시 바꿀 수 있어요.'));
     socket.on('appearance_rejected', () => showToast('외형은 잠시 뒤에 다시 바꿀 수 있어요.'));
     socket.on('player_left', (m) => { this.removeEntity(m.session_id); this.refreshNudge(); });
     socket.on('player_moved', (m) => this.onPlayerMoved(m));
@@ -1018,7 +1029,7 @@ export class PlazaScene extends Phaser.Scene {
   private openReport(prefill = ''): void {
     if (!this.welcomed || isModalOpen()) return;
     this.releaseKeys();
-    openReportModal(this.nickname, undefined, prefill, (res) => this.onReported(res));
+    openReportModal(this.nickname, undefined, prefill, (res) => this.onReported(res), this.giftHooks());
   }
 
   // ---------------------------------------------------------------- 캐릭터
@@ -1056,6 +1067,7 @@ export class PlazaScene extends Phaser.Scene {
       const o = locked ? existing.outfit : incoming ?? sanitizeOutfit(existing.outfit, k);
       // 외형만 바뀐 알림(player_updated)은 이동 중인 위치·방향을 건드리지 않는다
       if (existing.kind !== k || existing.variant !== v || !sameOutfit(existing.outfit, o)) this.applyAppearance(existing, k, v, o);
+      this.applyIncomingTrinket(existing, p, isMe);
       return;
     }
     const pos = feet({ x: p.x, y: p.y });
@@ -1065,6 +1077,7 @@ export class PlazaScene extends Phaser.Scene {
     this.entities.set(p.session_id, ent);
     if (p.sitting) this.sitDown(ent);
     this.rebuildLayers(ent);
+    this.applyIncomingTrinket(ent, p, isMe);
     this.labels.add(p.session_id, p.nickname, isMe);
     this.nicks.set(p.session_id, p.nickname);
   }
@@ -1128,6 +1141,8 @@ export class PlazaScene extends Phaser.Scene {
 
   private destroyEntity(e: Entity): void {
     this.tweens.killTweensOf(e.sprite);
+    e.trinket?.sprite?.destroy();
+    e.trinket = undefined;
     e.layers.forEach((l) => l.sprite.destroy());
     e.layers = [];
     e.sprite.destroy();
@@ -1139,7 +1154,7 @@ export class PlazaScene extends Phaser.Scene {
     return recommendedKeys({ precip: this.weather.precip, kma: b?.kma, moodCounts: b?.mood_counts, dominantMood: b?.dominant_mood });
   }
 
-  private openAppearance(): void {
+  private openAppearance(startTab: 'look' | 'collection' = 'look'): void {
     if (!this.welcomed || this.role === null || isModalOpen() || this.room) return; // 초대 방은 서버가 정장을 강제한다
     this.releaseKeys();
     const me = this.entities.get(this.myId);
@@ -1151,7 +1166,75 @@ export class PlazaScene extends Phaser.Scene {
       },
       this.recommended(),
       (s) => this.applyMyLook(s),
+      { hooks: this.collectionHooks(), startTab },
     );
+  }
+
+  // ---------------------------------------------------------------- 보상 소품·수집첩 (ADR-167)
+
+  /** 초대 방(익명)에서는 소품이 보이지 않으므로 들고 다니기 자체를 막는다(서버도 비운다) */
+  private collectionHooks(): CollectionHooks {
+    return { canCarry: () => !this.room, carried: () => this.carried, setCarried: (k) => this.setCarried(k, true) };
+  }
+
+  private giftHooks(): GiftHooks {
+    return {
+      canCarry: () => !this.room,
+      isCarried: (k) => this.carried === k,
+      carry: (k) => this.setCarried(k, true),
+      openCollection: () => this.openAppearance('collection'), // 제보 창은 보여 주던 쪽에서 먼저 닫는다
+    };
+  }
+
+  /** 들고 다닐 소품 정하기: 기억하고 내 화면에 먼저 보인 뒤 서버에 보낸다(서버가 소유를 확인해 모두에게 방송) */
+  private setCarried(key: string | null, send: boolean): void {
+    this.carried = key;
+    saveCarried(key);
+    this.socket?.setTrinket(key, key ? peekCollectionKey() : null);
+    const me = this.entities.get(this.myId);
+    if (me) this.setEntityTrinket(me, key);
+    if (send) this.trinketSender.push({ key });
+  }
+
+  /** 서버가 보낸 player 의 소품을 따른다. 내 것은 보낼 값이 대기 중이면 되돌리지 않고, 서버가 비웠으면(소유 없음·초대 방) 기억도 비운다 */
+  private applyIncomingTrinket(e: Entity, p: Player, isMe: boolean): void {
+    if (p.trinket === undefined) return; // 구버전 서버
+    const key = isTrinketKey(p.trinket) ? p.trinket : null;
+    if (isMe) {
+      if (this.trinketSender.busy) return;
+      if (key !== this.carried && !this.room) { this.carried = key; saveCarried(key); }
+    }
+    this.setEntityTrinket(e, key);
+  }
+
+  private setEntityTrinket(e: Entity, key: string | null): void {
+    if ((e.trinket?.key ?? null) === key) return;
+    e.trinket?.sprite?.destroy();
+    e.trinket = key ? { key, sprite: null } : undefined;
+    this.syncTrinketSprite(e);
+  }
+
+  /** 텍스처가 준비돼 있으면 스프라이트를 만든다. 없으면 불러오고, 본 그림 파일이 없으면 코드로 그린 임시 그림을 쓴다 */
+  private syncTrinketSprite(e: Entity): void {
+    const t = e.trinket;
+    if (!t || t.sprite) return;
+    const tex = trinketTexKey(t.key);
+    if (!this.textures.exists(tex)) {
+      if (this.failedTex.has(tex)) this.makePlaceholderTexture(t.key, tex);
+      else {
+        if (!this.loadingTex.has(tex)) { this.loadingTex.add(tex); this.load.image(tex, trinketUrl(t.key)); if (!this.load.isLoading()) this.load.start(); }
+        return;
+      }
+    }
+    t.sprite = this.add.image(e.sprite.x, e.sprite.y, tex).setOrigin(0.5, 0.5);
+  }
+
+  private makePlaceholderTexture(key: string, tex: string): void {
+    const c = this.textures.createCanvas(tex, TRINKET_SIZE, TRINKET_SIZE);
+    if (!c) return;
+    const ctx = c.getContext();
+    placeholderPixels(key).forEach((row, y) => row.forEach((color, x) => { if (color) { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); } }));
+    c.refresh();
   }
 
   /** 꾸미기 창에서 고른 즉시: 기억하고, 내 화면에 먼저 적용하고, 서버에는 간격을 두어 보낸다(서버 outfit 지원 전에도 내 화면은 바뀐다) */
@@ -1451,7 +1534,13 @@ export class PlazaScene extends Phaser.Scene {
       this.syncLayers(e);
       // 모자는 머리 위로 0~3px 솟는다(모자마다 다름, HAT_RISE_BY_KEY): 이름표·말풍선이 모자에 닿지 않게 올린다
       const hatRise = e.layers.some((l) => l.part === 'hat') ? hatRisePx(e.outfit.hat) : 0;
-      this.labels.setPosition(e.id, e.sprite.x, e.sprite.y - (CHARACTER.frameHeight - this.headTopOf(e)) - 2 - hatRise);
+      const headTopY = e.sprite.y - (CHARACTER.frameHeight - this.headTopOf(e));
+      this.labels.setPosition(e.id, e.sprite.x, headTopY - 2 - hatRise);
+      const ts = e.trinket?.sprite;
+      if (ts) { // 머리 옆 어깨 높이에서 천천히 둥둥. 걷기·앉기·뒷모습 모두 같은 규칙(이름표·말풍선은 머리 위라 가리지 않는다)
+        const pos = trinketPosition(e.sprite.x, headTopY, time, prefersReducedMotion());
+        ts.setPosition(pos.x, pos.y).setDepth(e.sprite.depth + 0.5);
+      }
     }
   }
 }

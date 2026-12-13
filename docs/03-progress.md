@@ -870,3 +870,24 @@
 - **변경 파일:** 새로 `client/src/ui/{shareCard.ts,shareCard.css,shareCardModel.ts,shareCardModel.test.ts}`. 수정 `client/src/scenes/PlazaScene.ts`(버튼·`openCard`), `ui/aloneNudge.{css,ts}`, `ui/hudOverlap.test.ts`, `docs/04-decisions.md`(ADR-166).
 - **검증:** `tsc --noEmit` 깨끗, vitest 58파일 793개 통과(기존 779 + 14). 화면(로컬 8118·vite 5212, 끝나고 종료): 데스크톱 1280·375·360px 버튼 위치, 낮·밤 카드, 탭 둘(옆사람·봇이 채팅 중)에서 찍은 카드에 닉네임·말풍선 없음, 동대문역사문화공원역(가장 긴 이름, 10자)+제보 없음 띠, 휴대폰 3배 캔버스 결과 동일 품질, 초대 방에서 버튼 숨김, 링크 복사 값 `http://localhost:5212/?p=stn-dongdaemun-history-culture-park`, Web Share 스텁으로 파일(PNG 85KB)·글 확인.
 - **남은 이슈:** (1) 실제 휴대폰 공유 시트(카카오톡 등)는 시뮬레이션 못 함(스텁만) — 배포 뒤 실기기 확인 필요. (2) 전광판은 캔버스라 카드에 들어가지만, DOM 으로 얹는 전광판 라벨(`BillboardLabels`)은 빠진다. (3) 카드는 `client/dist`에 아직 빌드 안 됨. (4) 공유 파일 이름·글 문구는 잠정안. (5) 사용자가 '이 방 링크'가 아닌 공개 장소 링크를 공유하므로 링크를 열면 닉네임 입장 흐름으로 간다.
+
+## (2026-12-14) T79 제보 보상 소품 화풍 시안 (ADR-165 C, 시안만·게임 미반영·커밋 안 함)
+
+- **완료:** 샘플 6종(붕어빵·귤·눈사람·노란 우비·커피·네잎클로버) x 3안(A 기존 날씨 소품 화풍 / B 둥근 파스텔 치비풍 / C 평면 스티커풍). 안마다 한 장(96x64, 3x2)에 6종을 모아 생성해 호출당 5회. 16x16 투명 PNG 로 다듬고 비교 시트(1x·4x, 캐릭터 옆 머리 높이 낮·밤 미리보기)와 README 작성.
+- **변경 파일:** 새로 `tools/build_trinkets_pixellab.py`(CAP 25 누적 가드), `tools/build_trinkets_candidates.py`, `tools/third_party/trinkets_candidates/`(`compare_sheet.png`, `README.md`, `a|b|c/*.png`, `raw_*`, `params.json`, `style_ref_a.png`). `client/`·`server/`·`docs/04-decisions.md` 는 건드리지 않음.
+- **검증:** PixelLab 잔액 731 → 706(5호출 x 5 = 25, CAP 25 도달). B·C 첫 시도는 그림이 커서 "13px" 로 재요청한 try2 채택. 최종 PNG 는 모두 16x16 알파 0/255. 눈으로 비교 시트 확인.
+- **남은 이슈:** (1) 화풍은 사용자가 고른 뒤 본 제작(24종, 약 20회 + 재시도). (2) B 의 붕어빵·우비는 원본이 20px 라 면적 평균 축소를 거쳤다(본 제작에선 "약 12px" 요청 권장). (3) 호출 예산을 다 써서 추가 재생성은 불가(상한 올려야 함).
+
+## (2026-12-14) T81 보상 소품 24종 본 제작 (ADR-165 C-4·C-8, A안, 미배포·커밋 안 함)
+
+- **완료:** A안(기존 날씨 소품풍) 24종 16x16 PNG. 샘플 6종은 T79 `raw_a_try1.png` 재사용, 나머지 18종은 3묶음(호출당 6종, 스타일 이미지 = `raw_a_try1.png`)을 PixelLab Pro Flash 로 생성. 칸 잘라 16x16·알파 0/255·아래 기준선(16행 끝)에 맞춤. 시트(24칸 1x·4x, 낮·밤 캐릭터 옆 2x) 작성.
+- **변경 파일:** 새로 `tools/build_trinkets.py`(gen/build, 결정적 빌드), `tools/third_party/trinkets/`(`raw_b0~2_try1.png`, `params.json`, `sheet.png`), `client/public/assets/trinkets/<key>.png` 24장. 수정 `client/public/assets/CREDITS.md`, `docs/06-assets-2d.md`.
+- **검증:** PixelLab 잔액 706 → 691(3호출 x 5 = 15, CAP 50 중 15, 재시도 없음). 24장 모두 16x16·알파 {0,255}·아래 끝 16행 확인, 빌드 2회 재실행해도 동일. 눈으로 확인: 24종 서로 구별되고 무게중심 비슷, 글자·브랜드 없음.
+- **남은 이슈:** (1) 손난로(빨간 파우치)는 과자 봉지처럼 보일 수 있음 — 마음에 안 들면 묶음 0 재생성(`gen 0 <시드>` 후 params.json `use` 지정). (2) 투명 우산은 흰 우산처럼 보임(식별 가능). (3) 게임 쪽 연결(키 목록·표시)은 T80 범위.
+
+## (2026-12-14) T80 제보 보상 소품·수집첩 서버+화면 (ADR-165 C, ADR-167, 미배포·커밋 안 함)
+
+- **완료:** 서버(카탈로그 24종·가중치·일일/IP 상한·열쇠 해시 저장·내 코드·코드 입력 제한·WS 들고 다니기 소유 확인·초대 방 비움·DB 추가형 테이블). 화면(선물 상자 연출, 꾸미기 창 '수집첩' 탭: 쪽 넘김 24칸·실루엣·n/전체·들고 다니기/내려놓기·내 코드 가림/보기/복사/새 코드 받기·코드 입력, 머리 옆 둥둥 소품, 없는 그림은 코드 임시 도트). C-9(72종 대비 쪽 넘김·하드코딩 제거)·C-10(내 코드) 반영.
+- **변경 파일:** 서버 `app/trinkets.py`, `app/api/collection.py`, `app/store/collection_repo.py`(새) · `app/api/reports.py`, `app/config.py`, `app/main.py`, `app/room/{ws,manager,hub}.py`, `app/store/__init__.py` · 테스트 `tests/api/test_collection.py`, `tests/room/test_trinket_ws.py`(새), `tests/room/test_ws.py`. 클라이언트 `game/trinkets.ts`, `net/collection{,Key}.ts`, `ui/collection{Model,View}.ts`, `ui/collection.css`, 테스트 2개(새) · `net/{api,ws}.ts`, `protocol/*`, `scenes/PlazaScene.ts`, `ui/{appearanceModal,reportModal}.ts`, `main.ts`, `net/net.test.ts`. 문서 02·03·04.
+- **검증:** `uv run pytest -q` 851 passed, ruff 깨끗. `tsc --noEmit` 깨끗, vitest 816 passed. 화면(로컬 8119·vite 5213, 끝나고 종료; 데스크톱 800x600 창·375px): 제보→상자 흔들림→열기(NEW!)→들고 다니기→다른 탭에서 둥둥 확인→수집첩 탭(실루엣·1/24·쪽 넘김은 fetch 가로채기로 더미 48개 넣어 1/3~3/3 확인)→같은 열쇠로 4번째 제보 문구→내 코드 가림/보기→다른 출처(`[::1]:5213`, 저장소 분리)에서 코드 입력으로 3/24 이어받기→초대 방 입장. 스크린샷(캡처 도구 결과 파일): `~/.claude/projects/<프로젝트>/cb343ef3-5922-48ec-a2e5-392c6d854661/tool-results/mcp-Claude_Browser-blob-1797177663113-kxouty.jpg`(제보 직후), `...blob-1797177884997-lx2xda.jpg`(열린 상자 NEW), `...blob-1797177906147-1674ff.jpg`(4번째 문구), `...blob-1797177759930-cxrtwz.jpg`(머리 옆 소품), `...blob-1797177899914-1rxv4v.jpg`(다른 탭에서 보임), `...blob-1797177744981-1u0s4e.jpg`(수집첩 1/72·쪽 넘김), `...blob-1797177951583-yl046q.jpg`(375px 수집첩+내 코드).
+- **남은 이슈:** (1) 초대 방 화면은 입장까지만 눈으로 확인(내 캐릭터가 안내 문구에 가려 소품 없음은 서버 테스트로 확인). (2) Phaser 쪽 임시 도트 폴백(그림 파일 없을 때)은 화면 미확인, DOM 쪽만 확인(24종 그림이 이미 있어서). (3) 새 코드 받기·복사 버튼은 모델/서버 테스트만, 눈으로는 가림·보기까지. (4) 가장 긴 이름(7자)은 CSS 2줄 고정칸으로 처리, 3줄 넘는 이름은 잘림. (5) 사이드: `tools/` 변경은 다른 세션(T79/T81)의 것. (6) 운영 배포 시 옛 DB에 테이블이 추가형으로 생성됨(별도 마이그레이션 불필요).

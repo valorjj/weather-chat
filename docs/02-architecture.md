@@ -475,3 +475,13 @@ weather-chat/
 ### office_floor 템플릿 (T74, ADR-155~157)
 
 초대 방 전용 맵 `maps/office_floor_v0.json`(30x20, 타일셋 `office_tiles`, decor `office_*`). 맵 오브젝트 `window`(통창)가 비·눈·밤 톤 영역(이름판·전광판 슬롯 제외)이 된다. 앉는 decor `office_seat`·`office_meet`(뒷모습, 북쪽)·`office_sofa`(정면). 뒷모습 에셋 키 `characters/{kind}_{v}_sit_n`, 옷 `wardrobe/<part>/<key>_<kind>_sit_n`, 여자 정장 `top_suit_f`.
+
+## 제보 보상 소품·수집첩 (T80, ADR-167)
+
+- `POST /api/reports` 요청 헤더 `X-Collection-Key`(선택, base64url 43~64자). 응답에 `reward`(없으면 null): `{status:"granted", trinket:{key,name,desc,group}, is_new, granted_today, daily_limit, owned_count, total}` 또는 `{status:"daily_done", message, granted_today, daily_limit, owned_count, total}`. 폴백·안전 플래그 제보는 null.
+- `GET /api/collection`(헤더 열쇠 선택): `{catalog:[{key,name,desc,group}], owned:{key:{count,first_at}}, owned_count, total, granted_today, daily_limit}`. 모르는 열쇠·없음은 빈 수집첩(만들지 않음). 형식이 틀린 열쇠는 422.
+- `GET /api/collection/code` → `{code}`(수집첩이 없으면 404, 열쇠 없으면 422). `POST /api/collection/code/new` → 새 `{code}`, 옛 코드는 즉시 무효(429 한도 있음).
+- `POST /api/collection/redeem {code, key}` → `{ok:true}` / 404 invalid_code / 409 key_in_use / 422 / 429 too_many_attempts(+`Retry-After`).
+- WS 클라이언트→서버: `join` 에 선택 `trinket`·`collection_key`, `{type:"trinket", trinket:key|null, collection_key}`. 서버→클라이언트: `Player.trinket: string|null`(welcome.players·player_joined·player_updated), `error trinket_not_owned`, `trinket_rejected {reason:"rate_limited"}`. 초대 방은 항상 null.
+- SQLite(제보 DB 파일 공유): `trinket_collections(id,created_at)`, `trinket_keys(key_hash PK,collection_id,created_at)`, `trinket_items(collection_id,trinket_key,count,first_at)`, `trinket_grants(collection_id,ip_hash,day,trinket_key,created_at)`, `trinket_transfers(collection_id PK,ver,code_hash)`.
+- 설정: `TRINKET_DAILY_LIMIT=3`, `TRINKET_DAILY_LIMIT_PER_IP=9`, `TRINKET_REDEEM_FAILS_PER_IP=5`, `TRINKET_REDEEM_FAILS_GLOBAL=100`, `TRINKET_TRANSFER_MAKES_PER_IP_HOUR=10`.

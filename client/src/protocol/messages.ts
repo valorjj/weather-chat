@@ -3,10 +3,11 @@ import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Outfit, Player, Rece
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
-  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number; outfit?: Outfit; place_id?: string; invite?: string; host_key?: string }
+  | { type: 'join'; session_id: string; nickname: string; character: CharacterKind; color?: number; outfit?: Outfit; place_id?: string; invite?: string; host_key?: string; trinket?: string; collection_key?: string }
   | { type: 'move'; x: number; y: number; epoch?: number }
   | { type: 'chat'; text: string }
   | { type: 'appearance'; kind: CharacterKind; color: number; outfit?: Outfit }
+  | { type: 'trinket'; trinket: string | null; collection_key?: string } // 들고 다니는 소품 고르기/비우기(ADR-167). 고를 때만 열쇠로 서버가 소유를 확인
   | { type: 'sit'; sitting: boolean }
   | { type: 'promote' }
   | { type: 'kick'; session_id: string } // 초대 방 방장 전용(ADR-152)
@@ -18,7 +19,8 @@ export type ErrorCode =
   | 'invalid_nickname' | 'invalid_place' | 'room_full' | 'replaced'
   // 초대 방(ADR-152): 입장 거절 사유와 방장 명령 오류
   | 'invite_not_found' | 'invite_expired' | 'invite_closed' | 'invite_kicked' | 'invite_full'
-  | 'not_host' | 'invalid_target' | 'too_many_kicked';
+  | 'not_host' | 'invalid_target' | 'too_many_kicked'
+  | 'trinket_not_owned';
 
 export type ServerMessage =
   | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[]; place?: WelcomePlace; invite?: WelcomeInvite }
@@ -32,6 +34,7 @@ export type ServerMessage =
   | { type: 'player_sat'; session_id: string; sitting: boolean; x: number; y: number; dir: Dir }
   | { type: 'sit_rejected'; reason: 'no_bench' | 'taken' }
   | { type: 'appearance_rejected'; reason: 'rate_limited' }
+  | { type: 'trinket_rejected'; reason: 'rate_limited' }
   | { type: 'capacity'; player_count: number; capacity: number; seat_available: boolean }
   | { type: 'promoted'; you: You; player: Player }
   | { type: 'promote_rejected'; reason: 'full' | 'not_spectator' }

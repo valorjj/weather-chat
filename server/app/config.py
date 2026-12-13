@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     INVITE_MAX_BANNED: int = 100  # 방당 내보내기 차단 목록 상한
     PLACES_SUMMARY_CACHE_SECONDS: int = 30  # GET /api/places/summary 캐시
     DIARY_CACHE_SECONDS: int = 45  # GET /api/diary 지역별 캐시(ADR-131)
+    # 제보 보상 소품·수집첩 (ADR-167)
+    TRINKET_DAILY_LIMIT: int = 3  # 수집첩(열쇠) 기준 하루(KST) 지급 상한
+    TRINKET_DAILY_LIMIT_PER_IP: int = 9  # 접속(IP 해시) 기준 하루 상한(회사·집 공유 IP를 감안)
+    TRINKET_REDEEM_FAILS_PER_IP: int = 5  # 접속당 틀린 코드 시도 상한(10분)
+    TRINKET_REDEEM_FAILS_GLOBAL: int = 100  # 전체 틀린 코드 시도 상한(1시간): 분산 추측 방어
+    TRINKET_TRANSFER_MAKES_PER_IP_HOUR: int = 10  # '새 코드 받기' 상한
     PROP_WINDOW_MINUTES: int = 60
     PROP_MIN_DISTINCT_REPORTERS: int = 2
     REPORT_COOLDOWN_SECONDS: int = 300

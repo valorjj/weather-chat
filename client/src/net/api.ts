@@ -2,6 +2,7 @@ import type {
   BoardResponse, CooldownResponse, DiaryResponse, KmaForecast, PostReportRequest, PostReportResponse,
 } from '../protocol';
 import { getCurrentPlace, type PlacesSummary, type PlacesTable } from './places';
+import { ensureCollectionKey } from './collectionKey';
 import { getSessionId } from './session';
 
 export class ApiError extends Error {
@@ -30,7 +31,8 @@ export function postReport(req: PostReportRequest, fetchImpl?: typeof fetch): Pr
   const body = req.place_id || !place ? req : { ...req, place_id: place };
   return request<PostReportResponse>(
     '/api/reports',
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    // 수집첩 열쇠(ADR-167): 정상 접수된 제보에 보상 소품을 얹어 주는 데 쓴다
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Collection-Key': ensureCollectionKey() }, body: JSON.stringify(body) },
     fetchImpl,
   );
 }

@@ -56,6 +56,18 @@ describe('api', () => {
 describe('RoomSocket', () => {
   vi.stubGlobal('WebSocket', FakeWS);
 
+  it('join 에 소품은 열쇠와 함께일 때만 싣는다(ADR-167)', () => {
+    const mk = (extra: object) => {
+      const sock = new FakeWS();
+      const rs = new RoomSocket({ sessionId: 'sid', nickname: 'n', character: 'm', url: 'ws://x', createSocket: () => sock as unknown as WebSocket, ...extra });
+      rs.connect(); sock.onopen?.();
+      return JSON.parse(sock.sent[0]!);
+    };
+    expect(mk({ trinket: 'coffee', collectionKey: 'k'.repeat(43) })).toMatchObject({ trinket: 'coffee', collection_key: 'k'.repeat(43) });
+    expect(mk({ trinket: 'coffee' })).not.toHaveProperty('trinket');
+    expect(mk({ trinket: null, collectionKey: 'k' })).not.toHaveProperty('trinket');
+  });
+
   it('sends join on open and dispatches by type', () => {
     const sock = new FakeWS();
     const rs = new RoomSocket({ sessionId: 'sid', nickname: 'nick', character: 'f', url: 'ws://x', createSocket: () => sock as unknown as WebSocket });

@@ -63,6 +63,8 @@ async def room_ws(ws: WebSocket) -> None:
                 await room.appearance(
                     member, msg.get("kind"), msg.get("color"), msg.get("outfit", _UNSET)
                 )
+            elif kind == "trinket":
+                await _handle_trinket(ws, room, member, msg)
             elif kind == "sit":
                 await room.sit(member, msg.get("sitting", True) is True)
             elif kind == "promote":
@@ -86,6 +88,23 @@ async def room_ws(ws: WebSocket) -> None:
         if isinstance(member, Member):
             # 연결 취소(서버 종료 등) 중에도 정리·퇴장 알림이 끝까지 실행되도록 보호
             await asyncio.shield(hub.disconnect(member))
+
+
+async def _verified_trinket(ws: WebSocket, msg: dict) -> tuple[bool, str | None]:
+    """(통과 여부, 소품 key). 비우기(None)는 열쇠 없이 통과, 고르기는 서버가 소유를 확인한다."""
+    trinket = msg.get("trinket")
+    if trinket is None:
+        return True, None
+    ok = await ws.app.state.collection.owns(msg.get("collection_key"), trinket)
+    return ok, trinket if ok else None
+
+
+async def _handle_trinket(ws: WebSocket, room, member: Member, msg: dict) -> None:
+    ok, trinket = await _verified_trinket(ws, msg)
+    if not ok:  # 안 가진 소품·모르는 소품·열쇠 오류: 상태를 바꾸지 않는다
+        await room.send_error(member, "trinket_not_owned", "가지고 있지 않은 소품이에요")
+        return
+    await room.set_trinket(member, trinket)
 
 
 _REJECTED = object()  # room_full 로 종료해야 할 때의 표식
@@ -135,6 +154,7 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
     if place is None:  # 장소 없음은 강남(구버전 호환). 모르는 값은 재시도 가능한 오류
         await ws.send_json(_error("invalid_place", "알 수 없는 장소입니다"))
         return None
+    _, trinket = await _verified_trinket(ws, msg)  # 입장 때 틀린 소품은 그냥 빈손
     member = await hub.join(
         ws,
         place,
@@ -145,6 +165,7 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
         msg.get("outfit"),
         invite=invite,
         is_host=is_host,
+        trinket=trinket,
     )
     if member is None:
         await ws.close()

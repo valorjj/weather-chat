@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.aggregator import build_board_snapshot
-from app.api import board, diary, feedback, health, invite, kma, places, reports
+from app.api import board, collection, diary, feedback, health, invite, kma, places, reports
 from app.config import Settings
 from app.harness.providers import build_provider
 from app.invite import InviteRegistry
@@ -21,7 +21,7 @@ from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.hub import INVITE_TEMPLATE, RoomHub, load_template_maps
 from app.static import mount_client
-from app.store import FeedbackRepo, SqliteReportRepo, build_realtime_store
+from app.store import CollectionRepo, FeedbackRepo, SqliteReportRepo, build_realtime_store
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +99,7 @@ def create_app(
     async def lifespan(app: FastAPI):
         app.state.repo = SqliteReportRepo(settings.SQLITE_PATH)
         app.state.feedback_repo = FeedbackRepo(settings.SQLITE_PATH)
+        app.state.collection_repo = CollectionRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
         tag_secret = load_or_create_secret(
@@ -106,6 +107,9 @@ def create_app(
         )
         app.state.tagger = NicknameTagger(tag_secret)
         app.state.feedback = feedback.FeedbackGuard(settings, tag_secret)
+        app.state.collection = collection.CollectionService(
+            settings, app.state.collection_repo, tag_secret
+        )
         # 규칙 위반 맵은 여기서 시작 실패
         keys = {(p.template, p.variant) for p in all_places()} | {(INVITE_TEMPLATE, 0)}
         tilemaps = load_template_maps(keys, settings)
@@ -196,6 +200,7 @@ def create_app(
             if closer is not None:
                 await closer()
             app.state.feedback_repo.close()
+            app.state.collection_repo.close()
             app.state.repo.close()
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
@@ -226,6 +231,7 @@ def create_app(
     app.include_router(places.router)
     app.include_router(invite.router)
     app.include_router(diary.router)
+    app.include_router(collection.router)
     app.include_router(kma.router)
     app.include_router(room_ws.router)
     mount_client(app, settings.CLIENT_DIST_PATH)  # 마지막: API·WS 라우트가 우선

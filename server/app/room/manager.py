@@ -77,6 +77,8 @@ class Member:
     last_appearance_ms: float | None = None
     place_id: str = ""  # RoomHub 가 채운다(퇴장 때 어느 방인지 찾는 용도)
     is_host: bool = False  # 초대 방 방장(host_key 로 증명한 연결만, ADR-151)
+    trinket: str | None = None  # 들고 다니는 소품 key(서버가 소유를 확인한 값만, ADR-167)
+    last_trinket_ms: float | None = None
 
     def player_dict(self) -> dict:
         return {
@@ -89,6 +91,7 @@ class Member:
             "color": self.color,
             "sitting": self.sitting,
             "outfit": dict(self.outfit),
+            "trinket": self.trinket,
         }
 
     def you(self) -> dict:
@@ -260,6 +263,7 @@ class RoomManager:
         color: int | None = None,
         outfit: object = None,
         is_host: bool = False,
+        trinket: str | None = None,
     ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
@@ -288,6 +292,8 @@ class RoomManager:
                 )
                 member.is_host = is_host
                 member.outfit = dict(old.outfit)  # 재접속: 서버가 가진 현재 옷차림 유지
+                member.trinket = None if self.is_invite else (trinket or old.trinket)
+                member.last_trinket_ms = old.last_trinket_ms
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 # move_epoch 는 새 연결이라 0 (welcome 에서 클라이언트도 0 으로 맞춘다)
                 member.last_appearance_ms = old.last_appearance_ms
@@ -321,6 +327,7 @@ class RoomManager:
             )
             member.is_host = is_host
             member.outfit = self._outfit_for(outfit, member.character)
+            member.trinket = None if self.is_invite else trinket  # 초대 방은 익명: 소품도 비움
             if role == "player":
                 member.x, member.y = self._spawn_tile()
             self._members[session_id] = member
@@ -541,6 +548,25 @@ class RoomManager:
             msg = {"type": "player_updated", "player": member.player_dict()}
             if member.role == "player":
                 await self._send_all_locked(msg)  # 관람자는 화면에 그려지지 않으므로 본인에게만
+            else:
+                await self._deliver(member, msg)
+
+    async def set_trinket(self, member: Member, trinket: str | None) -> None:
+        """들고 다니는 소품 변경(ADR-167). 소유 확인은 호출자(ws)가 끝낸 값만 온다.
+        초대 방(익명)은 항상 비운다. 너무 잦으면 거절."""
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            now = self._clock_ms()
+            last = member.last_trinket_ms
+            if last is not None and now - last < self.appearance_min_interval_ms:
+                await self._deliver(member, {"type": "trinket_rejected", "reason": "rate_limited"})
+                return
+            member.last_trinket_ms = now
+            member.trinket = None if self.is_invite else trinket
+            msg = {"type": "player_updated", "player": member.player_dict()}
+            if member.role == "player":
+                await self._send_all_locked(msg)
             else:
                 await self._deliver(member, msg)
 
