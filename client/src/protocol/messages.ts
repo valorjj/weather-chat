@@ -1,5 +1,5 @@
 /** docs/02-architecture.md §5.3. `type` 구별 유니온. */
-import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, Outfit, Player, RecentReport, WelcomeInvite, WelcomePlace, You } from './types';
+import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, NoteInfo, Outfit, Player, RecentReport, WelcomeInvite, WelcomePlace, You } from './types';
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
@@ -9,6 +9,10 @@ export type ClientMessage =
   | { type: 'appearance'; kind: CharacterKind; color: number; outfit?: Outfit }
   | { type: 'trinket'; trinket: string | null; collection_key?: string } // 들고 다니는 소품 고르기/비우기(ADR-167). 고를 때만 열쇠로 서버가 소유를 확인
   | { type: 'sit'; sitting: boolean }
+  // 쪽지(ADR-168). 사람 식별은 collection_key(서버엔 해시로만), 칸은 서버가 아는 내 위치
+  | { type: 'note_add'; text: string; collection_key: string }
+  | { type: 'note_like'; id: number; collection_key: string } // 공감 켜기/끄기
+  | { type: 'note_report'; id: number; collection_key: string }
   | { type: 'promote' }
   | { type: 'kick'; session_id: string } // 초대 방 방장 전용(ADR-152)
   | { type: 'close_room' };
@@ -22,8 +26,12 @@ export type ErrorCode =
   | 'not_host' | 'invalid_target' | 'too_many_kicked'
   | 'trinket_not_owned';
 
+export type NoteRejectReason =
+  | 'unavailable' | 'spectator' | 'key_required' | 'rate_limited' | 'invalid' | 'banned'
+  | 'bad_tile' | 'tile_taken' | 'daily_limit' | 'not_found' | 'own_note' | 'limit' | 'error';
+
 export type ServerMessage =
-  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[]; place?: WelcomePlace; invite?: WelcomeInvite }
+  | { type: 'welcome'; you: You; players: Player[]; board: BoardSnapshot; capacity: number; player_count: number; recent_chat?: ChatEntry[]; notes?: NoteInfo[]; place?: WelcomePlace; invite?: WelcomeInvite }
   | { type: 'player_joined'; player: Player }
   | { type: 'player_left'; session_id: string }
   | { type: 'player_moved'; session_id: string; x: number; y: number; dir: Dir }
@@ -35,6 +43,12 @@ export type ServerMessage =
   | { type: 'sit_rejected'; reason: 'no_bench' | 'taken' }
   | { type: 'appearance_rejected'; reason: 'rate_limited' }
   | { type: 'trinket_rejected'; reason: 'rate_limited' }
+  | { type: 'note_added'; note: NoteInfo }
+  | { type: 'note_updated'; id: number; likes: number; liked?: boolean } // liked 는 요청한 사람에게만
+  | { type: 'note_removed'; id: number; reason: 'pushed' | 'hidden' | 'expired' }
+  | { type: 'note_rejected'; reason: NoteRejectReason; id?: number }
+  | { type: 'note_reported'; id: number }
+  | { type: 'note_news'; count: number } // 입장 직후: 내 쪽지에 지난번 이후 늘어난 공감 수
   | { type: 'capacity'; player_count: number; capacity: number; seat_available: boolean }
   | { type: 'promoted'; you: You; player: Player }
   | { type: 'promote_rejected'; reason: 'full' | 'not_spectator' }

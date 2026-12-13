@@ -246,6 +246,10 @@ class Hasher:
         ).digest()
         return code_from_digest(d)
 
+    def note(self, key: str) -> str:
+        """쪽지용 '사람' 식별자: 열쇠에서 파생하되 수집첩과 연결되지 않는 별도 해시."""
+        return self._h(b"note:", key)
+
     def ip(self, ip: str) -> str:
         return self._h(b"ip:", ip.strip())[:24]
 

@@ -39,11 +39,14 @@ import { forgetSessionNickname, planStart, rememberNickname, stripTag } from '..
 import { getSessionId } from '../net/session';
 import { AppearanceSender } from '../net/appearanceSender';
 import { loadOutfit, saveOutfit } from '../net/outfit';
-import { loadCarried, peekCollectionKey, saveCarried } from '../net/collectionKey';
+import { ensureCollectionKey, loadCarried, peekCollectionKey, saveCarried } from '../net/collectionKey';
+import { CARD_CLOSED, NoteBoard, cardDismiss, cardOnRemoved, cardOnTile, cardPin, newsText, rejectText as noteRejectText, writeBlock, type CardState } from '../game/notes';
+import { NoteCard, openComposer, type Composer } from '../ui/noteView';
+import { NotesLayer } from './notesLayer';
 import { placeholderPixels, trinketPosition, trinketTexKey, trinketUrl, TRINKET_SIZE, TRINKET_DISPLAY_PX, isTrinketKey } from '../game/trinkets';
 import type { CollectionHooks, GiftHooks } from '../ui/collectionView';
 import { RoomSocket } from '../net/ws';
-import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, PostReportResponse, Role, ServerMessageOf } from '../protocol';
+import type { BoardResponse, BoardSnapshot, Dir, NoteInfo as NoteInfoLike, NoteRejectReason, Outfit, Player, PostReportResponse, Role, ServerMessageOf } from '../protocol';
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { setupPlaceButton } from '../ui/placeButton';
@@ -143,6 +146,15 @@ export class PlazaScene extends Phaser.Scene {
   private labels!: EntityLabels;
   private panel!: BoardPanel;
   private chatBar!: ChatBar;
+  // 쪽지(ADR-168): 목록·바닥 그림·펼친 창. 초대 방에서는 서버가 아무것도 보내지 않고 화면도 열지 않는다
+  private noteBoard = new NoteBoard();
+  private noteLayer!: NotesLayer;
+  private noteCard!: NoteCard;
+  private noteCardState: CardState = CARD_CLOSED;
+  private noteComposer: Composer | null = null;
+  private noteComposerTimer: number | undefined;
+  private noteSig = ''; // 내 칸·쪽지 목록이 바뀌었을 때만 펼친 창 상태를 다시 계산한다
+  private noteVersion = 0;
   private chatLog!: ChatLog;
   private banner!: Banner;
   private joinModal: JoinModal | null = null;
@@ -272,7 +284,13 @@ export class PlazaScene extends Phaser.Scene {
     this.panel = new BoardPanel(() => this.openForecast(), () => this.openPlaceSwitch());
     this.chatLog = new ChatLog((sid) => { this.labels.highlight(sid); });
     this.banner = new Banner();
-    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance(), (t) => this.openReport(t));
+    this.chatBar = new ChatBar((t) => this.socket?.send({ type: 'chat', text: t }), () => this.openReport(), () => this.openAppearance(), (t) => this.openReport(t), () => this.openNote());
+    this.noteLayer = new NotesLayer(this);
+    this.noteCard = new NoteCard({
+      onLike: (id) => this.sendNoteAction('note_like', id),
+      onReport: (id) => this.sendNoteAction('note_report', id),
+      onDismiss: () => { this.noteCardState = cardDismiss(this.noteCardState, this.noteUnderMe()?.id ?? null); this.renderNoteCard(); },
+    });
     this.panel.setStatus('입장 전');
 
     // 캔버스가 CSS로 줄어들면(ADR-034) 탭 좌표 변환 배율을 다시 계산한다
@@ -283,7 +301,7 @@ export class PlazaScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      this.input.setDefaultCursor(this.onBillboard(p) || this.animals.hitCat(p.worldX, p.worldY) ? 'var(--cur-hand)' : '');
+      this.input.setDefaultCursor(this.onBillboard(p) || this.animals.hitCat(p.worldX, p.worldY) || this.noteBoard.at(Math.floor(p.worldX / TILE_SIZE), Math.floor(p.worldY / TILE_SIZE)) ? 'var(--cur-hand)' : '');
     });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -604,6 +622,7 @@ export class PlazaScene extends Phaser.Scene {
     this.placeBtn.setVisible(false);
     this.cardBtn.setVisible(false);
     this.nudge.hide();
+    this.resetNotes();
   }
 
   // ---------------------------------------------------------------- 초대 방 (T75)
@@ -727,7 +746,7 @@ export class PlazaScene extends Phaser.Scene {
     this.joinModal?.setBusy(true, '연결 중…');
     let settled = false; // welcome 또는 join 오류를 받은 뒤의 종료 이벤트는 무시
     this.myOutfit = loadOutfit(character);
-    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor(), outfit: this.myOutfit, placeId: this.invite ? undefined : this.place?.id, invite: this.invite?.token, hostKey: this.invite?.hostKey, trinket: this.invite ? null : this.carried, collectionKey: this.carried ? peekCollectionKey() : null });
+    const socket = new RoomSocket({ sessionId: this.myId, nickname, character, color: loadCharacterColor(), outfit: this.myOutfit, placeId: this.invite ? undefined : this.place?.id, invite: this.invite?.token, hostKey: this.invite?.hostKey, trinket: this.invite ? null : this.carried, collectionKey: this.invite ? null : peekCollectionKey() });
     this.socket = socket;
 
     socket.on('welcome', (m) => { settled = true; this.onWelcome(m); });
@@ -805,6 +824,12 @@ export class PlazaScene extends Phaser.Scene {
       this.chatLog.add(reportNotice(m.report.nickname, MOOD_LABEL[m.report.weather_mood] ?? '', m.report.summary_line, Date.now()));
     });
     socket.on('board_updated', (m) => this.applyBoard(m.board));
+    socket.on('note_added', (m) => this.onNoteAdded(m.note));
+    socket.on('note_updated', (m) => this.onNoteUpdated(m.id, m.likes, m.liked));
+    socket.on('note_removed', (m) => this.onNoteRemoved(m.id));
+    socket.on('note_rejected', (m) => this.onNoteRejected(m.reason, m.id));
+    socket.on('note_reported', (m) => { this.noteCard.markReported(m.id); showToast('신고했어요. 여러 사람이 신고하면 쪽지가 숨겨져요', 3500); });
+    socket.on('note_news', (m) => showToast(newsText(m.count), 6000));
     socket.on('invite_expiring', (m) => {
       const text = expiringNotice(m.seconds_left);
       this.inviteHud.setWarning(text);
@@ -874,6 +899,7 @@ export class PlazaScene extends Phaser.Scene {
     this.chatLog.reset(historyToLines(m.recent_chat, Date.now()));
     this.chatLog.show(true);
     m.players.forEach((p) => this.upsertPlayer(p));
+    this.resetNotes(m.notes);
     this.applyBoard(m.board);
     if (this.usedEntryPending) this.showUsedRecap();
     this.panel.setStatus('연결됨');
@@ -1021,6 +1047,103 @@ export class PlazaScene extends Phaser.Scene {
   }
 
   /** 지역 날씨 공유 카드(ADR-165). 초대 방은 버튼도 숨기지만 여기서도 막는다 */
+  // ---------------------------------------------------------------- 쪽지 (ADR-168)
+
+  private noteUnderMe() {
+    const me = this.entities.get(this.myId);
+    return me && this.welcomed && !this.room ? this.noteBoard.at(me.tile.x, me.tile.y) : undefined;
+  }
+
+  /** 입장·장소 이동·초대 방 전환 때 목록과 창을 비운다(목록이 있으면 새로 그린다) */
+  private resetNotes(list?: readonly NoteInfoLike[]): void {
+    this.noteLayer?.clear();
+    this.noteBoard.reset(list);
+    this.noteBoard.all().forEach((n) => this.noteLayer.set(n));
+    this.noteCardState = CARD_CLOSED;
+    this.noteVersion++;
+    this.noteComposer?.close();
+    this.noteComposer = null;
+    window.clearTimeout(this.noteComposerTimer);
+    this.renderNoteCard();
+  }
+
+  /** 걷거나 쪽지가 바뀌면 '내가 선 칸의 쪽지'에 맞춰 펼친 창을 연다/닫는다 */
+  private syncNoteCard(): void {
+    const me = this.entities.get(this.myId);
+    const sig = `${me?.tile.x},${me?.tile.y},${this.noteVersion},${this.welcomed}`;
+    if (sig === this.noteSig) return;
+    this.noteSig = sig;
+    const next = cardOnTile(this.noteCardState, this.noteUnderMe()?.id ?? null);
+    if (next !== this.noteCardState) { this.noteCardState = next; this.renderNoteCard(); }
+  }
+
+  private renderNoteCard(): void {
+    const n = this.noteCardState.id === null ? undefined : this.noteBoard.get(this.noteCardState.id);
+    if (n) this.noteCard.show(n); else this.noteCard.hide();
+  }
+
+  /** 채팅줄의 '쪽지' 버튼: 지금 선 자리에 놓을 수 있는지 먼저 보고 쓰기 창을 연다 */
+  private openNote(): void {
+    if (isModalOpen()) return;
+    const me = this.entities.get(this.myId);
+    const why = writeBlock({
+      welcomed: this.welcomed, role: this.role, invite: !!this.room, sitting: !!me?.sitting, tile: me?.tile ?? null,
+      blocked: (x, y) => this.grid.blocked(x, y), canSit: (x, y) => canSitAt(this.benches, x, y), noteAt: (x, y) => this.noteBoard.at(x, y),
+    });
+    if (why) { showToast(why); return; }
+    this.releaseKeys();
+    this.noteComposer = openComposer((text) => this.sendNote(text));
+  }
+
+  private sendNote(text: string): void {
+    const c = this.noteComposer;
+    if (!c) return;
+    if (!this.socket?.send({ type: 'note_add', text, collection_key: ensureCollectionKey() })) { c.setError('연결이 끊겨 있어요. 잠시 뒤 다시 해 주세요'); return; }
+    c.setBusy(true);
+    window.clearTimeout(this.noteComposerTimer);
+    this.noteComposerTimer = window.setTimeout(() => this.noteComposer?.setError('응답이 없어요. 잠시 뒤 다시 해 주세요'), 6000);
+  }
+
+  private sendNoteAction(type: 'note_like' | 'note_report', id: number): void {
+    if (!this.socket?.send({ type, id, collection_key: ensureCollectionKey() })) { this.noteCard.settle(); showToast('연결이 끊겨 있어요'); }
+  }
+
+  private onNoteAdded(n: NoteInfoLike): void {
+    this.noteBoard.upsert(n);
+    this.noteLayer.set(n);
+    this.noteVersion++;
+    if (n.mine && this.noteComposer) { // 방금 내가 놓았다: 쓰기 창을 닫고, 내가 선 칸이라 창이 저절로 뜨지 않게 한다
+      window.clearTimeout(this.noteComposerTimer);
+      this.noteComposer.close();
+      this.noteComposer = null;
+      this.noteCardState = { id: null, pinned: false, dismissed: n.id };
+      showToast('쪽지를 놓았어요. 24시간 뒤에 사라져요', 3500);
+    }
+  }
+
+  private onNoteUpdated(id: number, likes: number, liked?: boolean): void {
+    const n = this.noteBoard.setLikes(id, likes, liked);
+    if (!n) return;
+    this.noteLayer.set(n);
+    if (this.noteCardState.id === id) this.noteCard.show(n);
+  }
+
+  private onNoteRemoved(id: number): void {
+    this.noteBoard.remove(id);
+    this.noteLayer.remove(id);
+    this.noteVersion++;
+    this.noteCardState = cardOnRemoved(this.noteCardState, id);
+    this.renderNoteCard();
+  }
+
+  private onNoteRejected(reason: NoteRejectReason, id?: number): void {
+    const text = noteRejectText(reason);
+    if (this.noteComposer) { window.clearTimeout(this.noteComposerTimer); this.noteComposer.setError(text); return; }
+    this.noteCard.settle();
+    if (id !== undefined && reason === 'not_found') this.onNoteRemoved(id); // 그새 사라진 쪽지
+    showToast(text);
+  }
+
   private openCard(): void {
     if (!this.welcomed || !this.place || this.room || isModalOpen()) return;
     void openShareCard({ game: this.game, place: this.place, regionLabel: this.regionLabel, board: this.lastBoard, onOpen: () => this.releaseKeys() });
@@ -1190,7 +1313,7 @@ export class PlazaScene extends Phaser.Scene {
   private setCarried(key: string | null, send: boolean): void {
     this.carried = key;
     saveCarried(key);
-    this.socket?.setTrinket(key, key ? peekCollectionKey() : null);
+    this.socket?.setTrinket(key, this.room ? null : peekCollectionKey());
     const me = this.entities.get(this.myId);
     if (me) this.setEntityTrinket(me, key);
     if (send) this.trinketSender.push({ key });
@@ -1418,6 +1541,8 @@ export class PlazaScene extends Phaser.Scene {
     const me = this.entities.get(this.myId);
     if (me && tile.x === me.tile.x && tile.y === me.tile.y) { this.openAppearance(); return; } // 내 캐릭터를 누르면 꾸미기
     if (this.room?.isHost && this.askKickAt(tile)) return; // 방장: 다른 캐릭터를 누르면 내보내기 확인
+    const tapped = this.room ? undefined : this.noteBoard.at(tile.x, tile.y);
+    if (tapped) { this.noteCardState = cardPin(this.noteCardState, tapped.id); this.renderNoteCard(); } // 쪽지를 누르면 펼친다(걷기는 그대로 이어진다)
     if (this.role !== 'player' || !me) return;
     this.pendingSeat = null;
     const bench = this.benches.find((b) => b.x === tile.x && b.y === tile.y);
@@ -1513,6 +1638,7 @@ export class PlazaScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.stepLocal(time);
+    this.syncNoteCard();
     this.fx.update(time, delta);
     this.updateGapFx(time);
     this.animals.update(this.time.now, delta);

@@ -24,7 +24,8 @@ export interface RoomSocketOptions {
   invite?: string | null;
   /** 방장 증명 키. 방을 만든 브라우저에서만 있다 */
   hostKey?: string | null;
-  /** 들고 다니는 소품(ADR-167). 서버가 collectionKey 로 소유를 확인한다. 초대 방에서는 서버가 비운다 */
+  /** 들고 다니는 소품(ADR-167). 서버가 collectionKey 로 소유를 확인한다. 초대 방에서는 서버가 비운다.
+   *  collectionKey 는 소품이 없어도 보낸다(내 쪽지·공감 소식을 알아보는 용도, ADR-168) */
   trinket?: string | null;
   collectionKey?: string | null;
   url?: string;
@@ -50,7 +51,7 @@ export class RoomSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.attempts = 0;
-      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}), ...(this.opts.outfit ? { outfit: this.opts.outfit } : {}), ...(this.opts.placeId ? { place_id: this.opts.placeId } : {}), ...(this.opts.trinket && this.opts.collectionKey ? { trinket: this.opts.trinket, collection_key: this.opts.collectionKey } : {}), ...(this.opts.invite ? { invite: this.opts.invite, ...(this.opts.hostKey ? { host_key: this.opts.hostKey } : {}) } : {}) });
+      this.send({ type: 'join', session_id: this.opts.sessionId, nickname: this.opts.nickname, character: this.opts.character, ...(this.opts.color != null ? { color: this.opts.color } : {}), ...(this.opts.outfit ? { outfit: this.opts.outfit } : {}), ...(this.opts.placeId ? { place_id: this.opts.placeId } : {}), ...(this.opts.collectionKey ? { collection_key: this.opts.collectionKey, ...(this.opts.trinket ? { trinket: this.opts.trinket } : {}) } : {}), ...(this.opts.invite ? { invite: this.opts.invite, ...(this.opts.hostKey ? { host_key: this.opts.hostKey } : {}) } : {}) });
       this.openListeners.forEach((fn) => fn());
     };
     ws.onmessage = (ev) => {

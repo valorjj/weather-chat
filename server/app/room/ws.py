@@ -65,6 +65,8 @@ async def room_ws(ws: WebSocket) -> None:
                 )
             elif kind == "trinket":
                 await _handle_trinket(ws, room, member, msg)
+            elif kind in _NOTE_KINDS:
+                await _handle_note(ws, room, member, kind, msg)
             elif kind == "sit":
                 await room.sit(member, msg.get("sitting", True) is True)
             elif kind == "promote":
@@ -105,6 +107,24 @@ async def _handle_trinket(ws: WebSocket, room, member: Member, msg: dict) -> Non
         await room.send_error(member, "trinket_not_owned", "가지고 있지 않은 소품이에요")
         return
     await room.set_trinket(member, trinket)
+
+
+_NOTE_KINDS = frozenset({"note_add", "note_like", "note_report"})
+
+
+def _client_ip(ws: WebSocket) -> str:
+    return ws.headers.get("cf-connecting-ip") or (ws.client.host if ws.client else "")
+
+
+async def _handle_note(ws: WebSocket, room, member: Member, kind: str, msg: dict) -> None:
+    """쪽지 메시지(ADR-168). 사람 식별은 메시지의 collection_key, 칸은 서버가 아는 위치를 쓴다."""
+    key, ip = msg.get("collection_key"), _client_ip(ws)
+    if kind == "note_add":
+        await room.note_add(member, msg.get("text"), key, ip)
+    elif kind == "note_like":
+        await room.note_like(member, msg.get("id"), key, ip)
+    else:
+        await room.note_report(member, msg.get("id"), key, ip)
 
 
 _REJECTED = object()  # room_full 로 종료해야 할 때의 표식
@@ -155,6 +175,7 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
         await ws.send_json(_error("invalid_place", "알 수 없는 장소입니다"))
         return None
     _, trinket = await _verified_trinket(ws, msg)  # 입장 때 틀린 소품은 그냥 빈손
+    note_who = ws.app.state.notes.who(msg.get("collection_key"))  # 내 쪽지 표시·공감 소식용
     member = await hub.join(
         ws,
         place,
@@ -166,6 +187,7 @@ async def _handle_join(ws: WebSocket, hub: RoomHub, msg: dict):
         invite=invite,
         is_host=is_host,
         trinket=trinket,
+        note_who=note_who,
     )
     if member is None:
         await ws.close()

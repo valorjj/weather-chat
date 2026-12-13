@@ -485,3 +485,14 @@ weather-chat/
 - WS 클라이언트→서버: `join` 에 선택 `trinket`·`collection_key`, `{type:"trinket", trinket:key|null, collection_key}`. 서버→클라이언트: `Player.trinket: string|null`(welcome.players·player_joined·player_updated), `error trinket_not_owned`, `trinket_rejected {reason:"rate_limited"}`. 초대 방은 항상 null.
 - SQLite(제보 DB 파일 공유): `trinket_collections(id,created_at)`, `trinket_keys(key_hash PK,collection_id,created_at)`, `trinket_items(collection_id,trinket_key,count,first_at)`, `trinket_grants(collection_id,ip_hash,day,trinket_key,created_at)`, `trinket_transfers(collection_id PK,ver,code_hash)`.
 - 설정: `TRINKET_DAILY_LIMIT=3`, `TRINKET_DAILY_LIMIT_PER_IP=9`, `TRINKET_REDEEM_FAILS_PER_IP=5`, `TRINKET_REDEEM_FAILS_GLOBAL=100`, `TRINKET_TRANSFER_MAKES_PER_IP_HOUR=10`.
+
+## 쪽지 (T83, ADR-168)
+
+- **WS 클라이언트→서버:** `{type:"note_add", text, collection_key}`(서버가 아는 내 x,y 에 놓음. 클라이언트 좌표는 무시), `{type:"note_like", id, collection_key}`(토글), `{type:"note_report", id, collection_key}`. 열쇠는 수집첩 열쇠(`valid_key`), join 에도 `collection_key` 를 보내 접속 때 `note_who` 를 정한다.
+- **서버→클라이언트:** welcome `notes?:[NoteInfo]`(비어 있으면 키 자체를 안 보냄), `note_added{note}`, `note_updated{id,likes,liked?}`(`liked` 는 요청한 사람에게만), `note_removed{id,reason:pushed|hidden|expired}`, `note_rejected{reason,id?}`, `note_reported{id}`, `note_news{count}`(작성자가 돌아왔을 때, count>0 일 때만). `NoteInfo{id,x,y,text,likes,mine,liked,created_at}`(작성자 정보 없음, `mine` 은 접속자별로 계산).
+- **거절 이유:** unavailable(초대 방·서비스 없음), spectator, key_required, rate_limited(연결당 1초), invalid, banned, bad_tile(벽·밖·앉는 자리), tile_taken, daily_limit, not_found, own_note, limit, error.
+- **규칙:** 글 40자(공백 정리 뒤)·금칙어 `is_allowed`(원문)·개인정보 `mask_pii`. 하루(KST) 3장은 열쇠 해시·IP 해시 각각(IP 는 9장) 센다. 한 장소 12장, 넘으면 가장 오래된 것부터 밀려남. 24시간 뒤 만료(서버 60초마다 청소). 공감은 사람당 1번(다시 누르면 취소), 내 쪽지는 공감·신고 불가. 신고는 서로 다른 열쇠 3명 AND 서로 다른 IP 2곳이 되면 숨김. 공감 하루 100(IP 300), 신고 하루 10(IP 30).
+- **초대 방(`invite:`):** 모든 note_* 를 `unavailable` 로 거절하고 welcome 에도 싣지 않는다.
+- **SQLite(제보 DB 공유):** `notes(id,place_id,x,y,text,author_hash,ip_hash,created_at,expires_at,hidden,likes_seen)`, `note_likes(note_id,who_hash,ip_hash,created_at)`, `note_reports(...)`, `note_posts(day,who_hash|ip_hash,n)`, `note_actions(day,kind,hash,n)`. 하루 한도는 별도 표라 쪽지가 지워져도 되살아나지 않는다. 해시는 `Hasher.note(key)`(수집첩 열쇠와 분리된 영역)·`Hasher.ip`.
+- **설정:** `NOTE_TTL_SECONDS=86400`, `NOTE_PLACE_MAX=12`, `NOTE_DAILY_LIMIT=3`, `NOTE_DAILY_LIMIT_PER_IP=9`, `NOTE_REPORT_HIDE_COUNT=3`, `NOTE_LIKES_PER_DAY=100`(`_IP` 300), `NOTE_REPORTS_PER_DAY=10`(`_IP` 30), `NOTE_ACTION_MIN_INTERVAL_MS=1000`, `NOTE_SWEEP_SECONDS=60`.
+- **클라이언트:** `game/notes.ts`(모델·문구, DOM 없음), `game/notePixels.ts`(16x16 쪽지·12x12 도장·♥·숫자 도트, 코드로 그림), `scenes/notesLayer.ts`(Phaser 이미지), `ui/noteView.ts`(쓰기 창 `openComposer`·펼친 쪽지 `NoteCard`), 입장 버튼은 채팅줄 왼쪽 `#note-btn`.

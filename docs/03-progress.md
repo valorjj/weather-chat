@@ -898,3 +898,10 @@
 - **변경 파일:** `tools/build_trinkets.py`, `tools/third_party/trinkets/`(`raw_b3~12_try1.png`, `params.json`, `sheet_p1~p3.png`, `sheet_redraw.png`, `catalog_extra.md`; 옛 `sheet.png` 삭제), `client/public/assets/trinkets/` 새 48장 + 수정 2장(hand_warmer·clear_umbrella), `client/public/assets/CREDITS.md`, `docs/06-assets-2d.md`.
 - **검증:** PixelLab 잔액 691 → 641(이번 작업분 10호출 x 5 = 50, CAP 60). 72장 모두 16x16·알파 {0,255}·아래 끝 16행, 빌드 재실행 동일. 눈으로 시트 확인.
 - **남은 이슈:** (1) music_box 는 발레리나 오르골이 작아 약간 육각 등불처럼 보일 수 있음, dice 는 빨간 주사위 채택. (2) 서버 `trinkets.py`·수집첩 카탈로그에 48종 키·설명 추가 필요(메인/T80). (3) 일부 시안(kimbap·tteokbokki)은 16x16 에서 모양은 읽히나 재료 구분은 약함.
+
+## (2026-12-14) T83 쪽지 — 남의 흔적 (ADR-165 A, ADR-168, 미배포·커밋 안 함)
+
+- **완료:** 서버(쪽지 DB 5표·서비스·WS note_add/like/report·방송·청소 루프·초대 방 거절·하루 3장 열쇠+IP·12장 밀어내기·24시간 만료·공감 토글·신고 3명+IP 2곳 숨김·돌아온 작성자 알림) + 화면(채팅줄 쪽지 버튼·쓰기 창 40자 카운터·맵 위 접힌 쪽지·♥n 라벨·펼친 쪽지 카드·도장 버튼·신고 2번 눌러 확인·Esc/바깥 닫기).
+- **변경 파일:** 서버 `app/config.py`, `app/trinkets.py`, `app/notes.py`(새), `app/store/notes_repo.py`(새), `app/store/__init__.py`, `app/room/{manager,hub,ws}.py`, `app/main.py`, `tests/room/test_notes.py`(새 31개). 클라이언트 `protocol/{types,messages}.ts`, `net/ws.ts`·`net.test.ts`, `game/{notes,notePixels}.ts`·`notes.test.ts`(새), `scenes/{notesLayer.ts(새),PlazaScene.ts}`, `ui/{notePaint,noteView}.ts`·`noteView.css`(새), `ui/chatBar.ts`, `index.html`. 문서 02·03·04.
+- **검증:** `uv run pytest -q` 851 → 882 passed, ruff 깨끗. `tsc --noEmit` 깨끗, vitest 816 → 835 passed. 화면(로컬 8120·vite 5214, 끝나고 종료): 40자 쪽지(가장 넓은 값) 쓰기·카드 2줄·도장 토글·다른 탭 실시간 표시·♥ 라벨·돌아온 작성자 "내 쪽지에 1명이 공감했어요"·4번째 쓰기 "오늘 쪽지는 3장을 다 썼어요"·같은 자리 거절·봇 3명(IP 다르게)이 신고해 숨김(DB hidden=1, 화면에서 사라짐)·초대 방에서 버튼 없음·375px 쓰기 창/카드(40자). 375px 에서 쓰기 창 제목 아이콘이 늘어나는 버그를 찾아 고침.
+- **남은 이슈:** (1) 초대 방은 입장 화면 확인 + 서버 테스트(버튼은 CSS 숨김). (2) 클라이언트 `canSitAt` 은 벤치만 알아 앉는 자리 판정은 서버 `bad_tile` 에 의존. (3) 데스크톱 펼친 쪽지가 서 있는 캐릭터를 가릴 수 있음(아래쪽 쪽지는 위로 띄움). (4) 휴대폰 40자 입력줄은 한 줄이라 안에서 스크롤됨. (5) `client/dist` 미빌드.

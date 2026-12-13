@@ -1,0 +1,45 @@
+/* 쪽지 (ADR-165 A, ADR-168): 채팅줄의 쪽지 버튼, 쓰기 창, 맵 위 펼친 쪽지 */
+
+/* 입력줄 왼쪽의 쪽지 버튼. 초대 방(익명방)에서는 숨긴다. 휴대폰은 글자 없이 아이콘만(44px) */
+.px-btn.px-note { flex: none; min-height: 40px; padding: 4px 10px; gap: 6px; font-size: 13px; --px-bg: #7a5a2a; --px-hi: #b88a46; --px-lo: #3d2a10; }
+.px-note .note-px { display: block; }
+body.in-invite #note-btn { display: none !important; }
+@media (max-width: 959px) {
+  .px-btn.px-note { min-height: 44px; min-width: 44px; padding: 4px 6px; }
+  .px-note .px-label { display: none; }
+}
+
+.modal.m-note { --sec: #ffd9a6; --sec-fg: #3a2400; width: min(380px, calc(100vw - 16px)); box-sizing: border-box; }
+.modal.m-note h2 .note-px { flex: none; }
+.modal.m-note .counter.over { color: var(--danger, #ff8a80); }
+
+/* 펼친 쪽지: 종이 모양 비모달 창. 데스크톱은 맵 아래 가운데(채팅 기록·제보 버튼 사이), 휴대폰은 아래쪽 왼쪽부터 제보 버튼 앞까지 */
+.note-card { position: absolute; z-index: 6; left: 55%; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: 300px; max-width: calc(100% - 24px); padding: 12px 12px 10px; background: #f5efe0; color: #3a2f26; box-shadow: 0 0 0 3px #4a3f36, 0 8px 0 3px rgba(0, 0, 0, 0.3), inset 0 0 0 2px #fffaf0; }
+.note-card[hidden] { display: none; }
+/* 쪽지가 맵 아래쪽 절반에 있으면 창을 위쪽에 띄워 그 쪽지와 걷는 사람을 가리지 않는다 */
+.note-card.top { bottom: auto; top: 12px; }
+.note-card.mine { background: #ffd9a6; box-shadow: 0 0 0 3px #5a3a2a, 0 8px 0 3px rgba(0, 0, 0, 0.3), inset 0 0 0 2px #fff0d6; }
+.nc-text { margin: 0; min-height: 3em; font-size: 15px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; word-break: keep-all; white-space: pre-wrap; }
+.nc-meta { margin: 0; font: 11px/1.3 var(--pixel-font); color: #7a6c5c; -webkit-font-smoothing: none; }
+.nc-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.px-btn.nc-stamp { --px-bg: #e0524f; --px-hi: #ff9a94; --px-lo: #8f2626; --px-fg: #fff; flex: none; min-height: 36px; padding: 4px 10px; gap: 6px; font-size: 13px; }
+.px-btn.nc-stamp.on { --px-bg: #a63d4a; --px-hi: #d47685; --px-lo: #5c1f29; }
+.nc-stamp:disabled { opacity: 0.6; }
+.nc-stamp .note-px { display: block; }
+.nc-likes-wrap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 13px var(--pixel-font); color: #a63d4a; -webkit-font-smoothing: none; }
+.nc-report { margin-left: auto; min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: #7a6c5c; font: 12px var(--pixel-font); text-decoration: underline; cursor: pointer; touch-action: manipulation; white-space: nowrap; -webkit-font-smoothing: none; }
+.nc-report[hidden] { display: none; }
+.nc-report.armed { color: #c0392b; font-weight: 700; }
+.nc-report:disabled { text-decoration: none; cursor: default; }
+.nc-close { flex: none; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: #4a3f36; font: 16px var(--pixel-font); cursor: pointer; touch-action: manipulation; }
+.nc-report:focus-visible, .nc-close:focus-visible { outline: 2px solid #c0392b; outline-offset: 1px; }
+.note-px { image-rendering: pixelated; }
+@media (max-width: 959px) {
+  .note-card { left: 6px; right: 56px; bottom: 6px; width: auto; max-width: none; transform: none; z-index: 7; gap: 4px; padding: 8px 10px 6px; }
+  .note-card.top { bottom: auto; top: 6px; }
+  .nc-text { min-height: 0; font-size: 14px; line-height: 1.4; }
+  .nc-report { margin-left: 0; }
+  .nc-stamp, .nc-report, .nc-close { min-height: 44px; }
+  .nc-close { width: 44px; margin-left: auto; }
+}
+@media (pointer: coarse) { .nc-stamp { min-height: 44px; } }

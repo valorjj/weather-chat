@@ -66,6 +66,8 @@ describe('RoomSocket', () => {
     expect(mk({ trinket: 'coffee', collectionKey: 'k'.repeat(43) })).toMatchObject({ trinket: 'coffee', collection_key: 'k'.repeat(43) });
     expect(mk({ trinket: 'coffee' })).not.toHaveProperty('trinket');
     expect(mk({ trinket: null, collectionKey: 'k' })).not.toHaveProperty('trinket');
+    expect(mk({ trinket: null, collectionKey: 'k'.repeat(43) })).toMatchObject({ collection_key: 'k'.repeat(43) }); // 쪽지: 소품 없이도 열쇠는 보낸다
+    expect(mk({})).not.toHaveProperty('collection_key');
   });
 
   it('sends join on open and dispatches by type', () => {

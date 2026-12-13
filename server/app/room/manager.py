@@ -12,10 +12,14 @@ from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
+from app.notes import clean_text
 from app.room.tilemap import Tilemap
 from app.room.wardrobe import Outfit, empty_outfit, normalize_outfit
+
+if TYPE_CHECKING:
+    from app.notes import NoteService
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +83,8 @@ class Member:
     is_host: bool = False  # 초대 방 방장(host_key 로 증명한 연결만, ADR-151)
     trinket: str | None = None  # 들고 다니는 소품 key(서버가 소유를 확인한 값만, ADR-167)
     last_trinket_ms: float | None = None
+    note_who: str | None = None  # 쪽지용 익명 식별자(열쇠 파생 해시, ADR-168). 방 안에서만 쓴다
+    last_note_ms: float | None = None
 
     def player_dict(self) -> dict:
         return {
@@ -135,7 +141,9 @@ class RoomManager:
         outfit_override: Callable[[str], Outfit] | None = None,
         full_code: str = "room_full",
         invite_meta: dict | None = None,
+        notes: "NoteService | None" = None,
     ) -> None:
+        self._notes = notes  # 쪽지(ADR-168). 초대 방에서는 쓰지 않는다
         # 초대 방(ADR-151): 옷 강제·정원 초과 코드·welcome 에 실을 만료 정보. 일반 방은 모두 기본값
         self._outfit_override = outfit_override
         self._full_code = full_code
@@ -204,16 +212,20 @@ class RoomManager:
         except Exception:
             return False
 
-    async def _send_all_locked(self, message: dict, *, exclude: Member | None = None) -> None:
-        """모든 연결에 전송. 실패한 연결은 정리하고 그 영향(player_left 등)을 이어서 알린다."""
-        queue: deque[dict] = deque([message])
+    async def _send_all_locked(
+        self, message: "dict | Callable[[Member], dict]", *, exclude: Member | None = None
+    ) -> None:
+        """모든 연결에 전송(메시지가 함수면 연결마다 만든다). 실패한 연결은 정리하고
+        그 영향(player_left 등)을 이어서 알린다."""
+        queue: deque = deque([message])
         excludes = {id(exclude)} if exclude else set()
         while queue:
             msg = queue.popleft()
             dead = [
                 m
                 for m in list(self._members.values())
-                if id(m) not in excludes and not await self._deliver(m, msg)
+                if id(m) not in excludes
+                and not await self._deliver(m, msg(m) if callable(msg) else msg)
             ]
             excludes = set()
             for m in dead:
@@ -264,6 +276,7 @@ class RoomManager:
         outfit: object = None,
         is_host: bool = False,
         trinket: str | None = None,
+        note_who: str | None = None,
     ) -> Member | None:
         """입장 처리. 정원이 모두 찼으면 room_full 을 보내고 None 을 돌려준다(호출자가 종료)."""
         board = await self._board_provider()
@@ -297,13 +310,15 @@ class RoomManager:
                 member.last_move_ms, member.last_chat_ms = old.last_move_ms, old.last_chat_ms
                 # move_epoch 는 새 연결이라 0 (welcome 에서 클라이언트도 0 으로 맞춘다)
                 member.last_appearance_ms = old.last_appearance_ms
+                member.note_who = None if self.is_invite else note_who or old.note_who
+                member.last_note_ms = old.last_note_ms
                 await self._deliver(old, _error("replaced", "다른 연결로 대체되었습니다"))
                 try:
                     await old.ws.close()
                 except Exception:
                     pass
                 self._members[session_id] = member
-                await self._deliver(member, self._welcome(member, board))
+                await self._send_welcome_locked(member, board)
                 return member
 
             if self.player_count < self.capacity:
@@ -330,8 +345,9 @@ class RoomManager:
             member.trinket = None if self.is_invite else trinket  # 초대 방은 익명: 소품도 비움
             if role == "player":
                 member.x, member.y = self._spawn_tile()
+            member.note_who = None if self.is_invite else note_who
             self._members[session_id] = member
-            await self._deliver(member, self._welcome(member, board))
+            await self._send_welcome_locked(member, board)
             if role == "player":
                 await self._send_all_locked(
                     {"type": "player_joined", "player": member.player_dict()}, exclude=member
@@ -345,8 +361,26 @@ class RoomManager:
             return self._outfit_override(character)
         return normalize_outfit(outfit, character)
 
-    def _welcome(self, member: Member, board: dict) -> dict:
+    async def _send_welcome_locked(self, member: Member, board: dict) -> None:
+        """welcome(+이 장소의 쪽지). 쪽지 조회가 실패해도 입장은 된다. 공감 소식은 따로 보낸다."""
+        notes: list[dict] = []
+        news = 0
+        svc = self._notes
+        if svc is not None and not self.is_invite and self.place:
+            try:
+                notes = await svc.list_for(self.place["id"], member.note_who)
+                if member.note_who:
+                    news = await svc.news(member.note_who)
+            except Exception:
+                logger.exception("쪽지 불러오기 실패")
+        await self._deliver(member, self._welcome(member, board, notes))
+        if news > 0:
+            await self._deliver(member, {"type": "note_news", "count": news})
+
+    def _welcome(self, member: Member, board: dict, notes: list[dict] | None = None) -> dict:
         extra = {"place": self.place} if self.place else {}
+        if notes:  # 비어 있으면 키를 싣지 않는다(클라이언트는 없음 = 빈 목록)
+            extra["notes"] = notes
         if self.invite_meta is not None:
             extra["invite"] = {**self.invite_meta, "is_host": member.is_host}
         return {
@@ -570,6 +604,142 @@ class RoomManager:
             else:
                 await self._deliver(member, msg)
 
+    # ---- 쪽지 (ADR-168) ----
+    def _note_gate(self, member: Member, raw_key: object) -> tuple[str | None, str | None]:
+        """쪽지 요청 공통 검사(락 안). (사람 식별자, 거절 사유). 간격 제한도 여기서 센다."""
+        svc = self._notes
+        if svc is None or self.is_invite or not self.place:
+            return None, "unavailable"  # 초대 방은 쓰지도 보이지도 않는다
+        if member.role != "player":
+            return None, "spectator"
+        who = svc.who(raw_key)
+        if who is None:
+            return None, "key_required"
+        now = self._clock_ms()
+        last = member.last_note_ms
+        if last is not None and now - last < svc.settings.NOTE_ACTION_MIN_INTERVAL_MS:
+            return None, "rate_limited"
+        member.last_note_ms = now
+        member.note_who = who
+        return who, None
+
+    async def _note_reject(self, member: Member, reason: str, note_id: int | None = None) -> None:
+        msg: dict = {"type": "note_rejected", "reason": reason}
+        if note_id is not None:
+            msg["id"] = note_id
+        await self._deliver(member, msg)
+
+    async def note_add(self, member: Member, text: object, raw_key: object, raw_ip: str) -> None:
+        """지금 선 칸에 쪽지를 놓는다. 칸·시각은 서버가 가진 값만 쓴다(클라이언트 좌표 불신)."""
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            who, reason = self._note_gate(member, raw_key)
+            if reason is None:
+                cleaned, reason = clean_text(text)
+            if reason is None:
+                x, y = member.x, member.y
+                tm = self.tilemap
+                if member.sitting or not tm.is_walkable(x, y) or tm.can_sit_at(x, y):
+                    reason = "bad_tile"
+            if reason is not None:
+                await self._note_reject(member, reason)
+                return
+            svc = self._notes
+            assert svc is not None and who is not None and cleaned is not None
+            try:
+                res = await svc.add(self.place["id"], x, y, cleaned, who, svc.ip(raw_ip))
+            except Exception:
+                logger.exception("쪽지 저장 실패")
+                await self._note_reject(member, "error")
+                return
+            if res["status"] != "ok":
+                await self._note_reject(member, res["status"])
+                return
+            note = res["note"]
+            await self._send_all_locked(
+                lambda m: {
+                    "type": "note_added",
+                    "note": {**note, "mine": m.note_who == who, "liked": False},
+                }
+            )
+            for nid in res["evicted"]:
+                await self._send_all_locked({"type": "note_removed", "id": nid, "reason": "pushed"})
+
+    async def note_like(
+        self, member: Member, note_id: object, raw_key: object, raw_ip: str
+    ) -> None:
+        """공감 켜기/끄기(사람당 1회). 요청자에게는 내 공감 상태(liked)를 같이 보낸다."""
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            who, reason = self._note_gate(member, raw_key)
+            if reason is None and not _is_id(note_id):
+                reason = "not_found"
+            if reason is not None:
+                await self._note_reject(member, reason, note_id if _is_id(note_id) else None)
+                return
+            svc = self._notes
+            assert svc is not None and who is not None
+            try:
+                res = await svc.like(self.place["id"], note_id, who, svc.ip(raw_ip))
+            except Exception:
+                logger.exception("쪽지 공감 실패")
+                await self._note_reject(member, "error", note_id)
+                return
+            if res["status"] not in ("liked", "unliked"):
+                await self._note_reject(member, res["status"], note_id)
+                return
+            liked = res["status"] == "liked"
+            if any(m.note_who == res["author"] for m in self._members.values()):
+                await svc.repo.mark_seen(
+                    note_id
+                )  # 쓴 사람이 지금 보고 있으면 '다음에 오면' 알림에서 뺀다
+            await self._send_all_locked(
+                lambda m: {
+                    "type": "note_updated",
+                    "id": note_id,
+                    "likes": res["likes"],
+                    **({"liked": liked} if m is member else {}),
+                }
+            )
+
+    async def note_report(
+        self, member: Member, note_id: object, raw_key: object, raw_ip: str
+    ) -> None:
+        """신고. 서로 다른 사람 3명이면 숨김(모두에게 note_removed). 중복 신고는 세지 않는다."""
+        async with self._lock:
+            if self._members.get(member.session_id) is not member:
+                return
+            who, reason = self._note_gate(member, raw_key)
+            if reason is None and not _is_id(note_id):
+                reason = "not_found"
+            if reason is not None:
+                await self._note_reject(member, reason, note_id if _is_id(note_id) else None)
+                return
+            svc = self._notes
+            assert svc is not None and who is not None
+            try:
+                res = await svc.report(self.place["id"], note_id, who, svc.ip(raw_ip))
+            except Exception:
+                logger.exception("쪽지 신고 실패")
+                await self._note_reject(member, "error", note_id)
+                return
+            if res["status"] not in ("reported", "duplicate"):
+                await self._note_reject(member, res["status"], note_id)
+                return
+            await self._deliver(member, {"type": "note_reported", "id": note_id})
+            if res.get("hidden"):
+                await self._send_all_locked(
+                    {"type": "note_removed", "id": note_id, "reason": "hidden"}
+                )
+
+    async def notes_removed(self, ids: list[int], reason: str) -> None:
+        """주기 정리가 만료시킨 쪽지를 방 사람들에게 알린다."""
+        async with self._lock:
+            for nid in ids:
+                await self._send_all_locked({"type": "note_removed", "id": nid, "reason": reason})
+
     async def promote(self, member: Member) -> None:
         async with self._lock:
             if self._members.get(member.session_id) is not member:
@@ -622,6 +792,10 @@ class RoomManager:
                 return False
             await self._send_all_locked({"type": "board_updated", "board": board})
             return True
+
+
+def _is_id(v: object) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and 0 < v < 2**53
 
 
 def _error(code: str, message: str) -> dict:

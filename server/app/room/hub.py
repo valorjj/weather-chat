@@ -18,6 +18,7 @@ from app.room.wardrobe import office_suit_outfit
 
 if TYPE_CHECKING:
     from app.invite import InviteRoom
+    from app.notes import NoteService
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,9 @@ class RoomHub:
         now_s: Callable[[], float] = time.monotonic,
         pinned: frozenset[str] = frozenset({DEFAULT_PLACE_ID}),
         on_activity: Callable[[str], object] | None = None,
+        notes: "NoteService | None" = None,
     ) -> None:
+        self._notes = notes
         self._on_activity = on_activity  # 사람이 있는 지역 알림(기상청 touch)
         self._tilemaps = tilemaps
         self._settings = settings
@@ -147,6 +150,7 @@ class RoomHub:
                 outfit_override=office_suit_outfit if invite else None,
                 full_code="invite_full" if invite else "room_full",
                 invite_meta=invite_meta if invite else None,
+                notes=self._notes,
             )
             self.rooms[place.id] = room
         self._empty_since.pop(place.id, None)
@@ -185,6 +189,7 @@ class RoomHub:
         invite: "InviteRoom | None" = None,
         is_host: bool = False,
         trinket: str | None = None,
+        note_who: str | None = None,
     ) -> Member | None:
         """입장. 정원·접속 상한 초과면 오류를 보내고 None(호출자가 연결 종료)."""
         if session_id not in self._session_place and self.total_members() >= self.total_cap:
@@ -209,7 +214,7 @@ class RoomHub:
         self._touch(place.region)
         gen = self._region_gen.get(place.region, 0)
         member = await room.join(
-            ws, session_id, nickname, character, color, outfit, is_host, trinket
+            ws, session_id, nickname, character, color, outfit, is_host, trinket, note_who
         )
         if member is None:
             self._mark_if_empty(place.id)
@@ -281,6 +286,21 @@ class RoomHub:
         if self._session_place.get(session_id) == place_id:
             del self._session_place[session_id]
         return True
+
+    # ---- 쪽지 정리 (ADR-168) ----
+    async def sweep_notes(self) -> int:
+        """만료된 쪽지를 지우고 그 장소 방에 알린다. 지운(화면에 있던) 쪽지 수."""
+        if self._notes is None:
+            return 0
+        gone = await self._notes.purge()
+        by_place: dict[str, list[int]] = {}
+        for pid, nid in gone:
+            by_place.setdefault(pid, []).append(nid)
+        for pid, ids in by_place.items():
+            room = self.rooms.get(pid)
+            if room is not None:
+                await room.notes_removed(ids, "expired")
+        return len(gone)
 
     # ---- 방송 ----
     async def broadcast_region(self, region: str, message: dict) -> None:

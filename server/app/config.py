@@ -44,6 +44,18 @@ class Settings(BaseSettings):
     TRINKET_REDEEM_FAILS_PER_IP: int = 5  # 접속당 틀린 코드 시도 상한(10분)
     TRINKET_REDEEM_FAILS_GLOBAL: int = 100  # 전체 틀린 코드 시도 상한(1시간): 분산 추측 방어
     TRINKET_TRANSFER_MAKES_PER_IP_HOUR: int = 10  # '새 코드 받기' 상한
+    # 쪽지 (ADR-168)
+    NOTE_TTL_SECONDS: int = 86400  # 24시간 뒤 사라짐
+    NOTE_PLACE_MAX: int = 12  # 장소당 최대 장수(넘치면 가장 오래된 것부터 밀려남)
+    NOTE_DAILY_LIMIT: int = 3  # 열쇠 기준 하루(KST) 쓰기 상한
+    NOTE_DAILY_LIMIT_PER_IP: int = 9  # 접속(IP 해시) 기준 하루 쓰기 상한
+    NOTE_REPORT_HIDE_COUNT: int = 3  # 서로 다른 사람의 신고가 이만큼이면 숨김
+    NOTE_LIKES_PER_DAY: int = 100  # 열쇠 기준 하루 공감(취소 포함) 상한
+    NOTE_LIKES_PER_DAY_IP: int = 300
+    NOTE_REPORTS_PER_DAY: int = 10
+    NOTE_REPORTS_PER_DAY_IP: int = 30
+    NOTE_ACTION_MIN_INTERVAL_MS: int = 1000  # 한 연결의 쪽지 요청 최소 간격
+    NOTE_SWEEP_SECONDS: int = 60  # 만료 정리 주기(0이면 끔)
     PROP_WINDOW_MINUTES: int = 60
     PROP_MIN_DISTINCT_REPORTERS: int = 2
     REPORT_COOLDOWN_SECONDS: int = 300

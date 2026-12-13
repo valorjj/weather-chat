@@ -154,6 +154,18 @@ export interface Outfit {
   bag: string | null;
 }
 
+/** 바닥에 놓인 쪽지(ADR-168). 쓴 사람 정보는 없다(mine 은 '내가 쓴 것인가'뿐) */
+export interface NoteInfo {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+  likes: number;
+  mine: boolean;
+  liked: boolean;
+  created_at: number; // 서버 시각(초)
+}
+
 export interface Player {
   session_id: string;
   nickname: string;

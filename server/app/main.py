@@ -16,12 +16,19 @@ from app.invite import InviteRegistry
 from app.kma import build_kma_hub
 from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
+from app.notes import NoteService
 from app.regions import DEFAULT_PLACE_ID, all_places, get_place
 from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.hub import INVITE_TEMPLATE, RoomHub, load_template_maps
 from app.static import mount_client
-from app.store import CollectionRepo, FeedbackRepo, SqliteReportRepo, build_realtime_store
+from app.store import (
+    CollectionRepo,
+    FeedbackRepo,
+    NotesRepo,
+    SqliteReportRepo,
+    build_realtime_store,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +41,16 @@ async def _board_refresh_loop(hub: RoomHub, interval: float) -> None:
             hub.reap()
         except Exception:
             logger.exception("현황판 주기 갱신 실패")
+
+
+async def _note_sweep_loop(hub: RoomHub, interval: float) -> None:
+    """만료된 쪽지 정리·알림(ADR-168)."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await hub.sweep_notes()
+        except Exception:
+            logger.exception("쪽지 주기 정리 실패")
 
 
 async def _invite_sweep_loop(registry: InviteRegistry, interval: float) -> None:
@@ -100,6 +117,7 @@ def create_app(
         app.state.repo = SqliteReportRepo(settings.SQLITE_PATH)
         app.state.feedback_repo = FeedbackRepo(settings.SQLITE_PATH)
         app.state.collection_repo = CollectionRepo(settings.SQLITE_PATH)
+        app.state.notes_repo = NotesRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
         tag_secret = load_or_create_secret(
@@ -109,6 +127,9 @@ def create_app(
         app.state.feedback = feedback.FeedbackGuard(settings, tag_secret)
         app.state.collection = collection.CollectionService(
             settings, app.state.collection_repo, tag_secret
+        )
+        app.state.notes = NoteService(
+            settings, app.state.notes_repo, tag_secret, lambda: app.state.clock()
         )
         # 규칙 위반 맵은 여기서 시작 실패
         keys = {(p.template, p.variant) for p in all_places()} | {(INVITE_TEMPLATE, 0)}
@@ -157,12 +178,16 @@ def create_app(
             clock_ms=room_clock_ms,
             seed=room_seed,
             on_activity=app.state.touch_region,
+            notes=app.state.notes,
         )
         app.state.hub = hub
         app.state.room = hub.room_for(get_place(DEFAULT_PLACE_ID))  # 강남 광장(항상 유지)
         if isinstance(app.state.broadcaster, NullBroadcaster):  # 테스트가 주입한 것은 유지
             app.state.broadcaster = hub
         app.state.invites = InviteRegistry(settings, hub, clock=lambda: app.state.clock())
+        note_task = None
+        if settings.NOTE_SWEEP_SECONDS > 0:
+            note_task = asyncio.create_task(_note_sweep_loop(hub, settings.NOTE_SWEEP_SECONDS))
         invite_task = None
         if settings.INVITE_SWEEP_SECONDS > 0:
             invite_task = asyncio.create_task(
@@ -181,6 +206,10 @@ def create_app(
         try:
             yield
         finally:
+            if note_task is not None:
+                note_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await note_task
             if invite_task is not None:
                 invite_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -201,6 +230,7 @@ def create_app(
                 await closer()
             app.state.feedback_repo.close()
             app.state.collection_repo.close()
+            app.state.notes_repo.close()
             app.state.repo.close()
 
     app = FastAPI(title="weather-chat", lifespan=lifespan)
