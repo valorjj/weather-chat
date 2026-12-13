@@ -30,7 +30,7 @@ export function setupAloneNudge(onGo: (t: Together) => void, onDismiss: (t: Toge
       if (same && !root.hidden) return;
       const title = placeTitle(t.place);
       name.textContent = title;
-      b.textContent = `${t.count}명 있어요 · 가기`;
+      b.replaceChildren(`${t.count}명`, el('span', { class: 'nt-pre', text: ' 있어요' }), ' · 가기'); // 모바일은 카드 버튼에 자리를 내줘 '있어요'를 뺀다
       go.setAttribute('aria-label', `지금 ${title}에 ${t.count}명 있어요. 누르면 그곳으로 가요`);
       root.hidden = false;
     },

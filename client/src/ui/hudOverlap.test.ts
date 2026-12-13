@@ -28,6 +28,7 @@ const buttons: Record<string, R> = {
   music: mobileButton(read('./music.css'), '.px-btn.px-music'),
   place: mobileButton(read('./placeButton.css'), '.px-btn.px-place'),
   feedback: mobileButton(read('./feedbackButton.css'), '.px-btn.px-feedback'),
+  card: mobileButton(read('./shareCard.css'), '.px-btn.px-card'),
 };
 const HUD_H = Number(/--hud-h:\s*(\d+)px/.exec(style)?.[1]);
 

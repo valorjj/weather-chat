@@ -1,0 +1,15 @@
+/* 카드 버튼(T78, ADR-165): 건의함 버튼 아래 같은 줄 스타일(휴대폰은 맵 위 띠, 아이콘만). 초대 방(익명방)에서는 숨긴다 */
+.px-btn.px-card { position: absolute; z-index: 4; left: 10px; top: 178px; min-height: 32px; padding: 4px 10px; gap: 6px; font-size: 12px; --px-bg: #8a3f5a; --px-hi: #bd7390; --px-lo: #4a1f30; }
+.px-btn.px-card[hidden] { display: none; }
+.px-card svg { width: 26px; height: 22px; }
+body.in-invite .px-btn.px-card { display: none !important; }
+@media (max-width: 959px) {
+  .px-btn.px-card { left: 206px; top: -46px; min-height: 44px; min-width: 44px; padding: 6px; }
+  .px-card .px-label { display: none; }
+}
+/* 미리보기 창 */
+.modal.m-card { --sec: #ff9fbd; --sec-fg: #3a1020; width: min(520px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+.card-img { display: block; width: 100%; height: auto; image-rendering: pixelated; background: var(--fc-slot); box-shadow: 0 0 0 2px var(--fc-edge); -webkit-touch-callout: default; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal .card-actions .px-btn { flex: 1 1 auto; margin: 0; min-height: 44px; font-size: 13px; }
+.card-status { min-height: 18px; margin: 0; font-family: var(--pixel-font); font-size: 12px; line-height: 1.5; color: var(--fc-amber); overflow-wrap: anywhere; -webkit-font-smoothing: none; }

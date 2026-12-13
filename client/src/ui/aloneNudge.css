@@ -9,7 +9,7 @@
 .alone-nudge button:focus-visible { outline: 2px solid var(--fc-amber); outline-offset: -3px; }
 @media (max-width: 959px) {
   /* 띠(높이 48px) 안, 장소 버튼(left 156 + 44) 오른쪽 */
-  .alone-nudge { left: 206px; right: 6px; top: -46px; height: 44px; max-width: none; transform: none; }
+  .alone-nudge { left: 256px; right: 6px; top: -46px; height: 44px; max-width: none; transform: none; }
   .alone-nudge .nt-pre { display: none; }
   .alone-nudge .nt-go { padding: 3px 2px 3px 6px; font-size: 11px; line-height: 1.25; }
   .alone-nudge .nt-a, .alone-nudge .nt-b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

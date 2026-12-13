@@ -44,6 +44,7 @@ import type { BoardResponse, BoardSnapshot, Dir, Outfit, Player, PostReportRespo
 import { Banner } from '../ui/banner';
 import { BoardPanel } from '../ui/boardPanel';
 import { setupPlaceButton } from '../ui/placeButton';
+import { openShareCard, setupCardButton } from '../ui/shareCard';
 import { ChatBar } from '../ui/chatBar';
 import { ChatLog } from '../ui/chatLog';
 import { chatLine, historyToLines, joinNotice, reportNotice } from '../ui/chatLogModel';
@@ -145,6 +146,7 @@ export class PlazaScene extends Phaser.Scene {
   /** 지금 들어가 있거나 들어가려는 장소 (ADR-085). 아직 안 골랐으면 null */
   private place: PlaceInfo | null = null;
   private placeBtn = setupPlaceButton(() => this.openPlaceSwitch()); // 맵 위 장소 버튼 (ADR-108)
+  private cardBtn = setupCardButton(() => this.openCard()); // 맵 위 '카드로 보내기' 버튼 (T78, ADR-165). 초대 방에서는 CSS 가 숨긴다
   /** 혼자일 때 안내 띠(ADR-131). 닫은 장소는 이번 접속 동안 다시 띄우지 않는다 */
   private nudge = setupAloneNudge((t) => this.goTogether(t), (t) => this.nudgeDismissed.add(t.place.id));
   private nudgeDismissed = new Set<string>();
@@ -591,6 +593,7 @@ export class PlazaScene extends Phaser.Scene {
     this.banner.hide();
     this.panel.showPlaceChange(false);
     this.placeBtn.setVisible(false);
+    this.cardBtn.setVisible(false);
     this.nudge.hide();
   }
 
@@ -851,6 +854,7 @@ export class PlazaScene extends Phaser.Scene {
     this.events.emit('place-changed', this.place); // 장소 이름판(R7)이 듣는다
     this.panel.showPlaceChange(true);
     this.placeBtn.setVisible(true);
+    this.cardBtn.setVisible(true);
     this.nickname = m.you.nickname;
     rememberNickname(m.you.nickname);
     this.myId = m.you.session_id;
@@ -1003,6 +1007,12 @@ export class PlazaScene extends Phaser.Scene {
   private openForecast(): void {
     if (isModalOpen()) return;
     openForecastWindow({ onOpen: () => this.releaseKeys(), onGoBoard: () => this.panel.focusKma() });
+  }
+
+  /** 지역 날씨 공유 카드(ADR-165). 초대 방은 버튼도 숨기지만 여기서도 막는다 */
+  private openCard(): void {
+    if (!this.welcomed || !this.place || this.room || isModalOpen()) return;
+    void openShareCard({ game: this.game, place: this.place, regionLabel: this.regionLabel, board: this.lastBoard, onOpen: () => this.releaseKeys() });
   }
 
   private openReport(prefill = ''): void {
