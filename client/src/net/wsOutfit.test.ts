@@ -11,7 +11,7 @@ class FakeWS {
   send(s: string) { this.sent.push(s); }
   close() { this.onclose?.(); }
 }
-const outfit = { top: 'top_padding', bottom: null, hat: 'hat_beanie', bag: null };
+const outfit = { top: 'top_padding', bottom: null, hat: 'hat_beanie', face: null, bag: null };
 
 describe('RoomSocket outfit (ADR-073, 서버 지원은 다음 단계)', () => {
   vi.stubGlobal('WebSocket', FakeWS);

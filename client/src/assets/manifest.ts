@@ -200,8 +200,9 @@ export function characterFrame(dir: Direction, column: number): number {
 }
 
 /** 꾸미기 옷 레이어 에셋(ADR-073, docs/06 wardrobe 키 규칙): `wardrobe/{부위}/{키}_{m|f}.png`(캐릭터 시트와 같은 규격) + `_sit.png`(16x32 1장) */
-export type WardrobePart = 'top' | 'bottom' | 'hat' | 'bag';
-export const WARDROBE_PARTS: readonly WardrobePart[] = ['top', 'bottom', 'hat', 'bag'];
+export type WardrobePart = 'top' | 'bottom' | 'hat' | 'face' | 'bag';
+/** 꾸미기 창 탭 순서. 'face'는 안경(T84, ADR-170) */
+export const WARDROBE_PARTS: readonly WardrobePart[] = ['top', 'bottom', 'hat', 'face', 'bag'];
 
 export function wardrobeKey(key: string, kind: CharacterKind): string {
   return `wardrobe_${key}_${kind}`;

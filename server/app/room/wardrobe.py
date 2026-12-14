@@ -7,7 +7,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-PARTS: tuple[str, ...] = ("top", "bottom", "hat", "bag")
+PARTS: tuple[str, ...] = ("top", "bottom", "hat", "face", "bag")
 
 # 옷 키 → (부위, 입을 수 있는 성별). 에셋 파일이 실제로 있는 옷만 둔다.
 WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
@@ -32,6 +32,11 @@ WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
     "hat_trapper": ("hat", frozenset({"m", "f"})),
     "hat_santa": ("hat", frozenset({"m", "f"})),
     "hat_reindeer": ("hat", frozenset({"m", "f"})),
+    # 안경(T84, ADR-170): 에셋 폴더는 wardrobe/face/
+    "glasses_round": ("face", frozenset({"m", "f"})),
+    "glasses_horn": ("face", frozenset({"m", "f"})),
+    "glasses_sun": ("face", frozenset({"m", "f"})),
+    "glasses_heart": ("face", frozenset({"m", "f"})),
     "bag_backpack": ("bag", frozenset({"m", "f"})),
     "bag_cross": ("bag", frozenset({"m", "f"})),
     "bag_tote": ("bag", frozenset({"m", "f"})),

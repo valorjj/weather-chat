@@ -22,13 +22,13 @@ describe('옷 목록', () => {
   it('키가 유일하고 부위는 키 접두사와 맞다', () => {
     const keys = WARDROBE_ITEMS.map((i) => i.key);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const i of WARDROBE_ITEMS) expect(i.key.startsWith(`${i.part}_`)).toBe(true);
+    for (const i of WARDROBE_ITEMS) expect(i.key.startsWith(`${i.part === 'face' ? 'glasses' : i.part}_`)).toBe(true); // 안경(face)만 키 접두사가 glasses_
     expect(WARDROBE_ITEMS.map((i) => i.part).every((p) => WARDROBE_PARTS.includes(p))).toBe(true);
   });
 
-  it('09-wardrobe 목록 전체 개수: 상의 8·하의 4·모자 8·가방 5 (기본·없음 제외, 겨울 한정 3종 포함)', () => {
+  it('09-wardrobe 목록 전체 개수: 상의 8·하의 4·모자 8·안경 4·가방 5 (기본·없음 제외, 겨울 한정 3종 포함)', () => {
     const n = (p: string) => WARDROBE_ITEMS.filter((i) => i.part === p).length;
-    expect([n('top'), n('bottom'), n('hat'), n('bag')]).toEqual([8, 4, 8, 5]);
+    expect([n('top'), n('bottom'), n('hat'), n('face'), n('bag')]).toEqual([8, 4, 8, 4, 5]);
   });
 
   it('에셋 있는 옷만 거른다 — T48 후 목록의 옷이 모두 있음', () => {
@@ -38,6 +38,8 @@ describe('옷 목록', () => {
     expect(keys('bottom', 'm')).toEqual(['bottom_slacks', 'bottom_jogger', 'bottom_shorts']);
     expect(keys('bottom', 'f')).toEqual(['bottom_slacks', 'bottom_jogger', 'bottom_skirt']);
     expect(keys('hat', 'f')).toEqual(['hat_cap', 'hat_beanie', 'hat_bucket', 'hat_earmuff', 'hat_fedora', 'hat_trapper']);
+    expect(keys('face', 'm')).toEqual(['glasses_round', 'glasses_horn', 'glasses_sun', 'glasses_heart']);
+    expect(keys('face', 'f')).toEqual(['glasses_round', 'glasses_horn', 'glasses_sun', 'glasses_heart']); // 남녀 공용
     expect(keys('bag', 'm')).toEqual(['bag_backpack', 'bag_cross', 'bag_tote', 'bag_briefcase', 'bag_shopping']);
   });
 
@@ -54,12 +56,12 @@ describe('옷 목록', () => {
 });
 
 describe('sanitizeOutfit', () => {
-  const padding = { ...NO_OUTFIT, top: 'top_padding', bottom: 'bottom_shorts', hat: 'hat_beanie', bag: 'bag_briefcase' };
+  const padding = { ...NO_OUTFIT, top: 'top_padding', bottom: 'bottom_shorts', hat: 'hat_beanie', face: null, bag: 'bag_briefcase' };
   it('남자는 그대로 유지', () => {
     expect(sanitizeOutfit(padding, 'm')).toEqual(padding);
   });
   it('성별을 바꾸면 그 성별에 없는 옷은 기본/없음으로 되돌린다', () => {
-    expect(sanitizeOutfit(padding, 'f')).toEqual({ top: 'top_padding', bottom: null, hat: 'hat_beanie', bag: 'bag_briefcase' });
+    expect(sanitizeOutfit(padding, 'f')).toEqual({ top: 'top_padding', bottom: null, hat: 'hat_beanie', face: null, bag: 'bag_briefcase' });
   });
   it('알 수 없는 키·엉뚱한 부위·자료형은 null', () => {
     expect(sanitizeOutfit({ top: 'nope', bottom: 'top_padding', hat: 3, bag: {} }, 'm')).toEqual(NO_OUTFIT);
@@ -77,10 +79,10 @@ describe('sanitizeOutfit', () => {
 });
 
 describe('레이어 순서', () => {
-  it('아래 → 위: 하의 → 상의 → 가방 → 모자', () => {
-    expect(LAYER_ORDER).toEqual(['bottom', 'top', 'bag', 'hat']);
-    const all = { top: 'top_padding', bottom: 'bottom_jogger', hat: 'hat_beanie', bag: 'bag_briefcase' };
-    expect(layerParts(all).map((l) => l.part)).toEqual(['bottom', 'top', 'bag', 'hat']);
+  it('아래 → 위: 하의 → 상의 → 가방 → 안경 → 모자', () => {
+    expect(LAYER_ORDER).toEqual(['bottom', 'top', 'bag', 'face', 'hat']);
+    const all = { top: 'top_padding', bottom: 'bottom_jogger', hat: 'hat_beanie', face: 'glasses_round', bag: 'bag_briefcase' };
+    expect(layerParts(all).map((l) => l.part)).toEqual(['bottom', 'top', 'bag', 'face', 'hat']);
     expect(layerParts({ ...NO_OUTFIT, hat: 'hat_beanie', top: 'top_padding' }).map((l) => l.key)).toEqual(['top_padding', 'hat_beanie']);
     expect(layerParts(NO_OUTFIT)).toEqual([]);
   });
@@ -102,8 +104,8 @@ describe('오늘 추천 (docs/09 5절 ④)', () => {
     expect(rec(5.1)).toEqual([]);
     expect(rec(24.9)).toEqual([]);
   });
-  it('체감 25° 이상: 반팔·반바지·치마·야구모자 (경계 25 포함)', () => {
-    expect(rec(25)).toEqual(['bottom_shorts', 'bottom_skirt', 'hat_cap', 'top_tshirt']);
+  it('체감 25° 이상: 반팔·반바지·치마·야구모자·선글라스 (경계 25 포함)', () => {
+    expect(rec(25)).toEqual(['bottom_shorts', 'bottom_skirt', 'glasses_sun', 'hat_cap', 'top_tshirt']);
   });
   it('비·굵은 비: 버킷햇·후드티, 눈은 해당 없음', () => {
     expect(rec(15, { precip: 'rain' })).toEqual(['hat_bucket', 'top_hoodie']);
@@ -112,7 +114,7 @@ describe('오늘 추천 (docs/09 5절 ④)', () => {
     expect(rec(0, { precip: 'rain' })).toEqual(['hat_beanie', 'hat_bucket', 'top_coat', 'top_hoodie']); // 겹치면 합친다
   });
   it('제보 HOT 다수면 더위 추천 (체감 데이터가 없어도)', () => {
-    expect(rec(null, { moodCounts: { HOT: 3 } })).toEqual(['bottom_shorts', 'bottom_skirt', 'hat_cap', 'top_tshirt']);
+    expect(rec(null, { moodCounts: { HOT: 3 } })).toEqual(['bottom_shorts', 'bottom_skirt', 'glasses_sun', 'hat_cap', 'top_tshirt']);
     expect(rec(null, { moodCounts: { HOT: 1 } })).toEqual([]); // 표본 부족
     expect(rec(null, { moodCounts: { HOT: 2, MILD_OK: 3 } })).toEqual([]); // 최다가 아님
   });
@@ -124,7 +126,7 @@ describe('오늘 추천 (docs/09 5절 ④)', () => {
   });
   it('추천 키는 모두 옷 목록에 있다', () => {
     const all = recommendedKeys({ kma: kma(-20), precip: 'rain', moodCounts: { HOT: 5 } });
-    for (const k of ['top_padding', 'hat_trapper', 'hat_earmuff', 'top_coat', 'hat_beanie', 'top_hoodie', 'hat_bucket', 'top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap']) {
+    for (const k of ['top_padding', 'hat_trapper', 'hat_earmuff', 'top_coat', 'hat_beanie', 'top_hoodie', 'hat_bucket', 'top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap', 'glasses_sun']) {
       expect(WARDROBE_ITEMS.some((i) => i.key === k), k).toBe(true);
     }
     expect(all.size).toBeGreaterThan(0);
@@ -188,5 +190,35 @@ describe('겨울 한정 옷 기간 판정 (T62, KST 12/1~1/15)', () => {
     const all = new Set<string>();
     for (const feels of [-20, 0, 30]) recommendedKeys({ kma: kma(feels), precip: 'rain' }).forEach((k) => all.add(k));
     for (const key of SEASONAL) expect(all.has(key)).toBe(false);
+  });
+});
+
+describe('안경 (T84, ADR-169·170)', () => {
+  const GLASSES = ['glasses_round', 'glasses_horn', 'glasses_sun', 'glasses_heart'];
+  it('안경 4종이 face 칸에 있고 남녀 에셋이 모두 있다', () => {
+    for (const k of GLASSES) {
+      expect(WARDROBE_ITEMS.find((i) => i.key === k)?.part, k).toBe('face');
+      expect(LAYER_ASSETS[k], k).toEqual(['m', 'f']);
+    }
+  });
+  it('옛 저장값·옛 서버 값(face 없음)은 face=null로 채운다', () => {
+    expect(sanitizeOutfit({ top: 'top_padding', bottom: null, hat: 'hat_beanie', bag: null }, 'm')).toEqual({ ...NO_OUTFIT, top: 'top_padding', hat: 'hat_beanie' });
+    expect(sanitizeOutfit({ face: 'glasses_sun' }, 'f')).toEqual({ ...NO_OUTFIT, face: 'glasses_sun' });
+  });
+  it('face 칸에 다른 부위 옷, 다른 부위 칸에 안경은 거른다', () => {
+    expect(sanitizeOutfit({ face: 'hat_cap', hat: 'glasses_round' }, 'm')).toEqual(NO_OUTFIT);
+    expect(sameOutfit({ ...NO_OUTFIT, face: 'glasses_sun' }, NO_OUTFIT)).toBe(false);
+  });
+  it('안경은 상의·가방 위, 모자 아래에 그린다', () => {
+    const worn = { ...NO_OUTFIT, top: 'top_coat', face: 'glasses_horn', hat: 'hat_trapper', bag: 'bag_tote' };
+    expect(layerParts(worn).map((l) => l.key)).toEqual(['top_coat', 'bag_tote', 'glasses_horn', 'hat_trapper']);
+  });
+  it('선글라스만 더운 날 추천, 나머지는 추천 안 함', () => {
+    const hot = recommendedKeys({ kma: kma(30) });
+    expect(hot.has('glasses_sun')).toBe(true);
+    for (const k of ['glasses_round', 'glasses_horn', 'glasses_heart']) expect(hot.has(k), k).toBe(false);
+    const all = new Set<string>();
+    for (const feels of [-20, 0, 30]) recommendedKeys({ kma: kma(feels), precip: 'rain' }).forEach((k) => all.add(k));
+    expect(['glasses_round', 'glasses_horn', 'glasses_heart'].some((k) => all.has(k))).toBe(false);
   });
 });

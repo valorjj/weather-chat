@@ -9,7 +9,8 @@ from tests.room.conftest import new_sid
 
 GANGNAM, JONGNO = "gu-gangnam", "gu-jongno"
 FULL = {
-    "top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_beanie", "bag": "bag_briefcase",
+    "top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_beanie",
+    "face": "glasses_horn", "bag": "bag_briefcase",
 }  # fmt: skip
 NONE = {p: None for p in PARTS}
 ASSET_DIR = Path(__file__).resolve().parents[3] / "client" / "public" / "assets" / "wardrobe"
@@ -103,7 +104,7 @@ def test_appearance_unknown_key_normalized_not_rejected(client, clock):
         }
     )
     m = a.receive_json()
-    assert m["player"]["outfit"] == {"top": "top_padding", "bottom": None, "hat": None, "bag": None}
+    assert m["player"]["outfit"] == {**NONE, "top": "top_padding"}
     _close(cm)
 
 
@@ -252,12 +253,15 @@ def test_seasonal_boundaries_kst():
 
 
 def test_normalize_outfit_drops_winter_items_out_of_season_only():
-    winter = {"top": "top_knit", "bottom": "bottom_slacks", "hat": "hat_santa", "bag": "bag_tote"}
+    winter = {
+        "top": "top_knit", "bottom": "bottom_slacks", "hat": "hat_santa",
+        "face": "glasses_sun", "bag": "bag_tote",
+    }  # fmt: skip
     assert normalize_outfit(winter, "m", _kst(2026, 12, 15)) == winter
     assert normalize_outfit(winter, "f", _kst(2027, 1, 15, 23, 59)) == winter
     out = normalize_outfit(winter, "m", _kst(2027, 1, 16))
     # 그 칸만 기본으로
-    assert out == {"top": None, "bottom": "bottom_slacks", "hat": None, "bag": "bag_tote"}
+    assert out == {**winter, "top": None, "hat": None}  # 한정 아닌 안경은 그대로
     assert normalize_outfit({"hat": "hat_reindeer"}, "f", _kst(2026, 11, 30, 23, 59))["hat"] is None
 
 
@@ -271,3 +275,20 @@ def test_join_out_of_season_winter_outfit_becomes_default(client, monkeypatch):
     cm, _, w, sid = _join(client, "a", character="m", outfit=worn)
     assert _mine(w, sid)["outfit"] == {**NONE, "bag": "bag_tote"}
     _close(cm)
+
+
+# ---------------------------------------------------------------- 안경(face, T84)
+def test_glasses_face_part_normalize():
+    assert "face" in PARTS
+    assert normalize_outfit({"face": "glasses_sun"}, "m")["face"] == "glasses_sun"
+    assert normalize_outfit({"face": "glasses_heart"}, "f")["face"] == "glasses_heart"  # 남녀 공용
+    assert normalize_outfit({"face": "hat_cap"}, "m")["face"] is None  # 다른 부위 키
+    assert normalize_outfit({"hat": "glasses_round"}, "m")["hat"] is None
+    assert normalize_outfit({"face": "glasses_nope"}, "m")["face"] is None
+    assert normalize_outfit({"face": 3}, "m")["face"] is None
+
+
+def test_old_client_outfit_without_face_is_compatible():
+    # face 없는 옛 클라이언트
+    old = {"top": "top_padding", "bottom": None, "hat": "hat_beanie", "bag": None}
+    assert normalize_outfit(old, "m") == {**NONE, "top": "top_padding", "hat": "hat_beanie"}

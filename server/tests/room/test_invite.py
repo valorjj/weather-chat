@@ -230,7 +230,9 @@ def test_suit_enforced_on_join(ic):
     hoodie = {"top": "top_hoodie", "bottom": "bottom_jogger", "hat": "hat_cap", "bag": "bag_tote"}
     cm, ws, w, sid = ij(ic, inv, outfit=hoodie, character="m")
     me = next(p for p in w["players"] if p["session_id"] == sid)
-    assert me["outfit"] == {"top": "top_suit", "bottom": "bottom_slacks", "hat": None, "bag": None}
+    assert me["outfit"] == {
+        "top": "top_suit", "bottom": "bottom_slacks", "hat": None, "face": None, "bag": None,
+    }  # fmt: skip
     bye(cm)
 
 
@@ -260,6 +262,7 @@ def test_office_suit_definition_uses_only_existing_items():
         "top": "top_suit",
         "bottom": "bottom_slacks",
         "hat": None,
+        "face": None,
         "bag": None,
     }
     assert office_suit_outfit("f") == office_suit_outfit("m")  # T74: 여자용 top_suit 가 생겼다

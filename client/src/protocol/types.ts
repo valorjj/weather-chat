@@ -151,6 +151,8 @@ export interface Outfit {
   top: string | null;
   bottom: string | null;
   hat: string | null;
+  /** 안경(T84). 구버전 서버·저장값에는 없을 수 있다 — sanitizeOutfit이 null로 채운다 */
+  face: string | null;
   bag: string | null;
 }
 

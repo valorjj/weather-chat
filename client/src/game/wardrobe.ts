@@ -46,6 +46,11 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
   item('hat', 'hat_earmuff', '귀마개', 'both', ['cold']),
   item('hat', 'hat_fedora', '중절모', 'both', ['mild']),
   item('hat', 'hat_trapper', '방한 털모자', 'both', ['freezing']),
+  // 안경(T84, ADR-169·170): 코드로 그린 도트, 남녀 공용. 선글라스만 더운 날 추천(맑음 정보는 광장 날씨 판단에 없어 '더움'만 쓴다)
+  item('face', 'glasses_round', '둥근 안경', 'both', ['mild']),
+  item('face', 'glasses_horn', '뿔테 안경', 'both', ['mild']),
+  item('face', 'glasses_sun', '선글라스', 'both', ['hot']),
+  item('face', 'glasses_heart', '하트 선글라스', 'both', []),
   item('bag', 'bag_backpack', '백팩', 'both', []),
   item('bag', 'bag_cross', '크로스백', 'both', []),
   item('bag', 'bag_tote', '에코백', 'both', []),
@@ -79,6 +84,10 @@ export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = 
   hat_trapper: ['m', 'f'],
   hat_santa: ['m', 'f'],
   hat_reindeer: ['m', 'f'],
+  glasses_round: ['m', 'f'],
+  glasses_horn: ['m', 'f'],
+  glasses_sun: ['m', 'f'],
+  glasses_heart: ['m', 'f'],
   bag_backpack: ['m', 'f'],
   bag_cross: ['m', 'f'],
   bag_tote: ['m', 'f'],
@@ -87,11 +96,11 @@ export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = 
 };
 
 /** 기본(상의·하의)·없음(모자·가방) 칸의 한글 이름 */
-export const DEFAULT_NAME: Record<WardrobePart, string> = { top: '기본', bottom: '기본', hat: '없음', bag: '없음' };
-export const PART_NAME: Record<WardrobePart, string> = { top: '상의', bottom: '하의', hat: '모자', bag: '가방' };
+export const DEFAULT_NAME: Record<WardrobePart, string> = { top: '기본', bottom: '기본', hat: '없음', face: '없음', bag: '없음' };
+export const PART_NAME: Record<WardrobePart, string> = { top: '상의', bottom: '하의', hat: '모자', face: '안경', bag: '가방' };
 
-/** 겹쳐 그리는 순서(아래 → 위): 몸 → 하의 → 상의 → 가방 → 모자 (docs/09 3절) */
-export const LAYER_ORDER: readonly WardrobePart[] = ['bottom', 'top', 'bag', 'hat'];
+/** 겹쳐 그리는 순서(아래 → 위): 몸 → 하의 → 상의 → 가방 → 안경 → 모자 (docs/09 3절). 안경은 앞머리·상의 위, 모자 아래 */
+export const LAYER_ORDER: readonly WardrobePart[] = ['bottom', 'top', 'bag', 'face', 'hat'];
 
 /**
  * 모자가 머리 꼭대기보다 위로 솟는 높이(px). 이름표·말풍선 위치 보정용 — 새 모자를 만들면 다시 잰다.
@@ -139,7 +148,7 @@ export function seasonNow(): Date {
   return new Date();
 }
 
-export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, bag: null };
+export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, face: null, bag: null };
 
 const BY_KEY = new Map(WARDROBE_ITEMS.map((i) => [i.key, i]));
 
@@ -187,7 +196,7 @@ export const TEMP_HOT = 25;
 const REC_FREEZING = ['top_padding', 'hat_trapper', 'hat_earmuff', 'hat_beanie'];
 const REC_COLD = ['top_coat', 'hat_beanie', 'top_hoodie'];
 const REC_RAIN = ['hat_bucket', 'top_hoodie'];
-const REC_HOT = ['top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap'];
+const REC_HOT = ['top_tshirt', 'bottom_shorts', 'bottom_skirt', 'hat_cap', 'glasses_sun'];
 
 export interface RecommendInput {
   /** 광장 날씨 판단(decideWeather)의 강수. 비·굵은 비만 쓴다 */
@@ -217,7 +226,7 @@ export function reportsSayHot(counts: RecommendInput['moodCounts'], dominant?: W
  * - 체감 -10 이하 → 롱패딩·방한 털모자·귀마개
  * - 체감 -10 초과 ~ 5 이하 → 롱코트·비니·후드티
  * - 비·굵은 비 → 버킷햇·후드티
- * - 체감 25 이상 또는 제보 HOT 다수 → 반팔·반바지·치마·야구모자
+ * - 체감 25 이상 또는 제보 HOT 다수 → 반팔·반바지·치마·야구모자·선글라스
  * - 그 외·데이터 없음 → 빈 집합(표시 없음)
  * 에셋이 없는 옷은 꾸미기 창 목록에 없으므로 배지도 자연히 안 보인다.
  */

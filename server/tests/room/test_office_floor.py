@@ -120,5 +120,6 @@ def test_office_suit_is_navy_suit_for_both_sexes():
             "top": "top_suit",
             "bottom": "bottom_slacks",
             "hat": None,
+            "face": None,
             "bag": None,
         }
