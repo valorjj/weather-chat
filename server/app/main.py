@@ -32,6 +32,29 @@ from app.store import (
 
 logger = logging.getLogger(__name__)
 
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"
+
+
+def _setup_log_timestamps() -> None:
+    """모든 로그 줄 앞에 시각(서버 현지 시각)을 붙인다.
+
+    uvicorn 핸들러는 형식만 바꾸고, 핸들러가 없는 앱 로거(app.*)는 루트에
+    stderr 핸들러를 하나 단다. 여러 번 불러도 한 번만 붙는다.
+    """
+    fmt = logging.Formatter(LOG_FORMAT, LOG_DATEFMT)
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        for h in logging.getLogger(name).handlers:
+            h.setFormatter(fmt)
+    root = logging.getLogger()
+    if not any(getattr(h, "_wc_ts", False) for h in root.handlers):
+        h = logging.StreamHandler()
+        h.setFormatter(fmt)
+        h._wc_ts = True  # type: ignore[attr-defined]
+        root.addHandler(h)
+        if root.level > logging.INFO or root.level == logging.NOTSET:
+            root.setLevel(logging.INFO)
+
 
 async def _board_refresh_loop(hub: RoomHub, interval: float) -> None:
     while True:
@@ -108,6 +131,7 @@ def create_app(
 ) -> FastAPI:
     """room_clock_ms·room_seed 는 테스트용 주입값. BOARD_REFRESH_SECONDS=0 이면 주기 작업을 끈다."""
     settings = settings or Settings()
+    _setup_log_timestamps()
     access_log = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, _RedactInviteToken) for f in access_log.filters):
         access_log.addFilter(_RedactInviteToken())
