@@ -1,0 +1,38 @@
+{
+ "task": "T85",
+ "budget_max": 180,
+ "balance_start": 641,
+ "balance_end": 541,
+ "charged_total": 100,
+ "calls": [
+  {
+   "style": "hair_buzz",
+   "count": 2
+  },
+  {
+   "style": "hair_side",
+   "count": 2
+  },
+  {
+   "style": "hair_curly",
+   "count": 1
+  },
+  {
+   "style": "hair_pony",
+   "count": 2
+  },
+  {
+   "style": "hair_long",
+   "count": 1
+  },
+  {
+   "style": "hair_bun",
+   "count": 1
+  },
+  {
+   "style": "hair_hippie",
+   "count": 1
+  }
+ ],
+ "note": "호출 10회 x 10 = 100크레딧(호출 전후 GET /v2/balance 실측, 스타일별 params.json에도 기록). 재시도 3회(buzz·side·pony, 스타일당 최대 1회). 채택: 재시도 결과 3개(use_retry 표시) + 첫 결과 4개."
+}

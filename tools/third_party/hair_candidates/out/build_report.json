@@ -1,0 +1,79 @@
+{
+ "hair_buzz": {
+  "edit_px_outside_window": 0,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 0,
+   "west": 0,
+   "east": 0,
+   "north": 0,
+   "sit": 0
+  }
+ },
+ "hair_side": {
+  "edit_px_outside_window": 0,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 0,
+   "west": 0,
+   "east": 0,
+   "north": 0,
+   "sit": 0
+  }
+ },
+ "hair_curly": {
+  "edit_px_outside_window": 0,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 2,
+   "west": 2,
+   "east": 2,
+   "north": 1,
+   "sit": 1
+  }
+ },
+ "hair_pony": {
+  "edit_px_outside_window": 20,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 2,
+   "west": 0,
+   "east": 0,
+   "north": 0,
+   "sit": 2
+  }
+ },
+ "hair_long": {
+  "edit_px_outside_window": 0,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 0,
+   "west": 0,
+   "east": 0,
+   "north": 0,
+   "sit": 0
+  }
+ },
+ "hair_bun": {
+  "edit_px_outside_window": 0,
+  "shift_clipped_px": 8,
+  "rise": {
+   "south": 3,
+   "west": 2,
+   "east": 2,
+   "north": 1,
+   "sit": 3
+  }
+ },
+ "hair_hippie": {
+  "edit_px_outside_window": 12,
+  "shift_clipped_px": 0,
+  "rise": {
+   "south": 0,
+   "west": 1,
+   "east": 1,
+   "north": 0,
+   "sit": 0
+  }
+ }
+}
