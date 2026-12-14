@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, characterSitBackKey, characterSitBackUrl, TILESETS, decorKey, decorUrl, familyOfPlace, isCharacterKind, isDecorName, isGroundDecor, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, type TemplateFamily, wardrobeKey, wardrobeSitKey, wardrobeSitBackKey, wardrobeUrl, CHARACTER_VARIANTS, OFFICE_SUIT_LAYERS, type CharacterKind, type Direction, type WardrobePart,
+  CHARACTER, CHARACTER_KINDS, DEFAULT_CHARACTER_KIND, MAP, MAP_COLS, MAP_ROWS, TILE_SIZE, characterFrame, characterKey, characterSitKey, characterSitBackKey, characterSitBackUrl, characterSitUrl, characterUrl, TILESETS, decorKey, decorUrl, familyOfPlace, isCharacterKind, isDecorName, isGroundDecor, mapKeyOfPlace, mapUrlOfPlace, variantDecorNames, type TemplateFamily, wardrobeKey, wardrobeSitKey, wardrobeSitBackKey, wardrobeUrl, CHARACTER_VARIANTS, OFFICE_SUIT_LAYERS, type CharacterKind, type Direction, type WardrobePart,
 } from '../assets/manifest';
 import { characterVariant, playerVariant } from '../game/characterVariant';
 import { MoveSync } from '../game/moveSync';
@@ -11,7 +11,7 @@ import { findPath, type Grid, type Tile } from '../game/pathfind';
 import { BillboardLabels } from '../ui/billboardLabels';
 import { BILLBOARD_H, BILLBOARD_W, billboardFrame, renderBillboard, type BillboardFrame } from '../game/billboard';
 import { decideWeather, sameWeather, NO_WEATHER, type WeatherDecision } from '../game/weather';
-import { NO_OUTFIT, hatRisePx, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
+import { NO_OUTFIT, hairBodyId, headRisePx, layerParts, recommendedKeys, sameOutfit, sanitizeOutfit } from '../game/wardrobe';
 import { WeatherFx, prefersReducedMotion } from '../game/weatherFx';
 import { GapFx, type GapActor } from '../game/gapFx';
 import { NO_GAP_FX, gapDemoFromQuery, gapFxPlan, gapView, type GapFxPlan } from '../game/gapView';
@@ -83,8 +83,8 @@ function safeLocal(): Storage | undefined {
   try { return globalThis.localStorage; } catch { return undefined; }
 }
 
-/** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다 */
-const walkKey = (kind: CharacterKind, variant: number, dir: Direction): string => `walk_${kind}_${variant}_${dir}`;
+/** 걷기 애니메이션 키: 변형(시트)마다 따로 만든다. hair = 헤어스타일 몸 id(T86, 없으면 기본 머리) */
+const walkKey = (kind: CharacterKind, variant: number, dir: Direction, hair?: string | null): string => (hair ? `walk_${hair}_${kind}_${variant}_${dir}` : `walk_${kind}_${variant}_${dir}`);
 
 interface Entity {
   id: string;
@@ -243,7 +243,7 @@ export class PlazaScene extends Phaser.Scene {
     this.northSeats = northSeatTiles(objs, TILE_SIZE);
     this.createAnimations();
     this.load.on('loaderror', (f: Phaser.Loader.File) => { this.failedTex.add(f.key); this.loadingTex.delete(f.key); });
-    this.load.on('complete', () => { this.loadingTex.clear(); this.entities.forEach((e) => { this.rebuildLayers(e); this.syncTrinketSprite(e); }); });
+    this.load.on('complete', () => { this.loadingTex.clear(); this.entities.forEach((e) => { this.rebuildLayers(e); this.applyBody(e); this.syncTrinketSprite(e); }); });
     this.features = parseMapFeatures(objs); // 전광판·버스·택시·횡단보도 위치는 맵에서 (ADR-088). 없으면 그 기능은 꺼진다
     if (this.features.billboard) this.createBillboard(this.features.billboard);
     if (this.features.placeSign) {
@@ -1158,20 +1158,55 @@ export class PlazaScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 캐릭터
 
   private createAnimations(): void {
-    for (const kind of CHARACTER_KINDS) {
-      for (let v = 0; v < CHARACTER.variants; v++) {
-        for (const dir of CHARACTER.directions) {
-          const key = walkKey(kind, v, dir);
-          if (this.anims.exists(key)) continue;
-          this.anims.create({
-            key,
-            frames: CHARACTER.walkColumns.map((c) => ({ key: characterKey(kind, v), frame: characterFrame(dir, c) })),
-            frameRate: CHARACTER.walkFrameRate,
-            repeat: -1,
-          });
-        }
-      }
+    for (const kind of CHARACTER_KINDS) for (let v = 0; v < CHARACTER.variants; v++) this.defineWalk(kind, v);
+  }
+
+  /** 몸 시트 하나(기본 머리 또는 헤어스타일 hair)의 4방향 걷기 애니메이션을 만든다(이미 있으면 건너뜀) */
+  private defineWalk(kind: CharacterKind, v: number, hair?: string | null): void {
+    for (const dir of CHARACTER.directions) {
+      const key = walkKey(kind, v, dir, hair);
+      if (this.anims.exists(key)) continue;
+      this.anims.create({
+        key,
+        frames: CHARACTER.walkColumns.map((c) => ({ key: characterKey(kind, v, hair), frame: characterFrame(dir, c) })),
+        frameRate: CHARACTER.walkFrameRate,
+        repeat: -1,
+      });
     }
+  }
+
+  /**
+   * 지금 이 사람이 쓸 헤어스타일 몸 id(T86, ADR-171). 기본 머리면 null. 스타일 시트(걷기·앉기·뒷앉기 3장)가 아직 없으면 불러오고 그동안은 null(기본 머리)이다.
+   * 모자 레이어가 실제로 그려질 때만 '모자용' 변형(포니·똥머리 매듭 없음)을 고른다 — 모자와 몸이 같은 순간에 바뀐다.
+   */
+  private bodyId(e: Entity): string | null {
+    const hatShown = e.layers.some((l) => l.part === 'hat');
+    const id = hairBodyId({ hair: e.outfit.hair, hat: hatShown ? e.outfit.hat : null });
+    if (!id) return null;
+    const keys = [characterKey(e.kind, e.variant, id), characterSitKey(e.kind, e.variant, id), characterSitBackKey(e.kind, e.variant, id)];
+    if (keys.some((k) => this.failedTex.has(k))) return null; // 로드 실패: 기본 머리로 그린다
+    if (keys.every((k) => this.textures.exists(k))) { this.defineWalk(e.kind, e.variant, id); return id; }
+    const sheet = keys[0];
+    if (!this.loadingTex.has(sheet)) {
+      this.loadingTex.add(sheet);
+      this.load.spritesheet(sheet, characterUrl(e.kind, e.variant, id), { frameWidth: CHARACTER.frameWidth, frameHeight: CHARACTER.frameHeight });
+      this.load.image(keys[1], characterSitUrl(e.kind, e.variant, id));
+      this.load.image(keys[2], characterSitBackUrl(e.kind, e.variant, id));
+      if (!this.load.isLoading()) this.load.start();
+    }
+    return null;
+  }
+
+  /** 몸 스프라이트의 텍스처를 지금 상태(앉기·걷기·대기)와 헤어스타일에 맞춘다 */
+  private applyBody(e: Entity): void {
+    const hair = this.bodyId(e);
+    if (e.sitting) e.sprite.setTexture(e.sitBack && this.textures.exists(characterSitBackKey(e.kind, e.variant, hair)) ? characterSitBackKey(e.kind, e.variant, hair) : characterSitKey(e.kind, e.variant, hair));
+    else if (e.movingUntil) e.sprite.anims.play(walkKey(e.kind, e.variant, e.dir as Direction, hair), true);
+    else {
+      e.sprite.anims.stop();
+      e.sprite.setTexture(characterKey(e.kind, e.variant, hair), characterFrame(e.dir, CHARACTER.idleColumn));
+    }
+    this.syncLayers(e);
   }
 
   private upsertPlayer(p: Player): void {
@@ -1200,6 +1235,7 @@ export class PlazaScene extends Phaser.Scene {
     this.entities.set(p.session_id, ent);
     if (p.sitting) this.sitDown(ent);
     this.rebuildLayers(ent);
+    this.applyBody(ent);
     this.applyIncomingTrinket(ent, p, isMe);
     this.labels.add(p.session_id, p.nickname, isMe);
     this.nicks.set(p.session_id, p.nickname);
@@ -1210,13 +1246,8 @@ export class PlazaScene extends Phaser.Scene {
     e.kind = kind;
     e.variant = variant;
     e.outfit = outfit;
-    if (e.sitting) e.sprite.setTexture(e.sitBack ? characterSitBackKey(kind, variant) : characterSitKey(kind, variant));
-    else if (e.movingUntil) e.sprite.anims.play(walkKey(kind, variant, e.dir as Direction), true);
-    else {
-      e.sprite.anims.stop();
-      e.sprite.setTexture(characterKey(kind, variant), characterFrame(e.dir, CHARACTER.idleColumn));
-    }
-    this.rebuildLayers(e);
+    this.rebuildLayers(e); // 먼저: 모자가 실제로 그려지는지가 몸 시트(모자용 변형)를 고르는 데 쓰인다
+    this.applyBody(e);
   }
 
   // ---------------------------------------------------------------- 옷 레이어 (ADR-073)
@@ -1377,8 +1408,9 @@ export class PlazaScene extends Phaser.Scene {
     this.tweens.killTweensOf(e.sprite);
     const pos = feet(e.tile);
     e.sprite.anims.stop();
-    e.sitBack = isNorthSeat(this.northSeats, e.tile.x, e.tile.y) && this.textures.exists(characterSitBackKey(e.kind, e.variant)); // 사무실 책상·회의 테이블은 모니터를 보고 앉는 뒷모습(ADR-154)
-    e.sprite.setTexture(e.sitBack ? characterSitBackKey(e.kind, e.variant) : characterSitKey(e.kind, e.variant));
+    const hair = this.bodyId(e);
+    e.sitBack = isNorthSeat(this.northSeats, e.tile.x, e.tile.y) && this.textures.exists(characterSitBackKey(e.kind, e.variant, hair)); // 사무실 책상·회의 테이블은 모니터를 보고 앉는 뒷모습(ADR-154)
+    e.sprite.setTexture(e.sitBack ? characterSitBackKey(e.kind, e.variant, hair) : characterSitKey(e.kind, e.variant, hair));
     e.sprite.setPosition(pos.x, pos.y - SEAT_RISE_PX);
     e.sitting = true;
     e.dir = e.sitBack ? 'up' : 'down';
@@ -1391,7 +1423,7 @@ export class PlazaScene extends Phaser.Scene {
     e.sitting = false;
     e.sitBack = false;
     const pos = feet(e.tile);
-    e.sprite.setTexture(characterKey(e.kind, e.variant), characterFrame(e.dir, CHARACTER.idleColumn));
+    e.sprite.setTexture(characterKey(e.kind, e.variant, this.bodyId(e)), characterFrame(e.dir, CHARACTER.idleColumn));
     e.sprite.setPosition(pos.x, pos.y);
   }
 
@@ -1444,7 +1476,7 @@ export class PlazaScene extends Phaser.Scene {
     e.tile = { ...tile };
     e.dir = dir;
     e.movingUntil = this.time.now + STEP_MS;
-    e.sprite.anims.play(walkKey(e.kind, e.variant, dir as Direction), true);
+    e.sprite.anims.play(walkKey(e.kind, e.variant, dir as Direction, this.bodyId(e)), true);
     this.tweens.add({ targets: e.sprite, x: pos.x, y: pos.y, duration: STEP_MS, ease: 'Linear' });
   }
 
@@ -1658,8 +1690,8 @@ export class PlazaScene extends Phaser.Scene {
         e.sprite.setFrame(characterFrame(e.dir, CHARACTER.idleColumn));
       }
       this.syncLayers(e);
-      // 모자는 머리 위로 0~3px 솟는다(모자마다 다름, HAT_RISE_BY_KEY): 이름표·말풍선이 모자에 닿지 않게 올린다
-      const hatRise = e.layers.some((l) => l.part === 'hat') ? hatRisePx(e.outfit.hat) : 0;
+      // 모자·곱슬/똥머리 같은 헤어스타일은 머리 위로 0~4px 솟는다(HAT_RISE_BY_KEY·HAIR_RISE_BY_KEY, 큰 쪽): 이름표·말풍선이 닿지 않게 올린다
+      const hatRise = headRisePx({ hair: e.outfit.hair, hat: e.layers.some((l) => l.part === 'hat') ? e.outfit.hat : null });
       const headTopY = e.sprite.y - (CHARACTER.frameHeight - this.headTopOf(e));
       this.labels.setPosition(e.id, e.sprite.x, headTopY - 2 - hatRise);
       const ts = e.trinket?.sprite;

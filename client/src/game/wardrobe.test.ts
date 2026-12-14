@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WARDROBE_PARTS } from '../assets/manifest';
 import type { KmaSnapshot } from '../protocol';
 import {
-  HAT_RISE_BY_KEY, HAT_RISE_PX, LAYER_ASSETS, LAYER_ORDER, NO_OUTFIT, WARDROBE_ITEMS, hatRisePx, isSeasonalAvailable, itemsFor, layerParts, recommendedKeys, reportsSayHot, sameOutfit, sanitizeOutfit,
+  HAIR_RISE_BY_KEY, HAT_RISE_BY_KEY, HAT_RISE_PX, LAYER_ASSETS, LAYER_ORDER, NO_OUTFIT, WARDROBE_ITEMS, hairBodyId, hatRisePx, headRisePx, isSeasonalAvailable, itemsFor, layerParts, recommendedKeys, reportsSayHot, sameOutfit, sanitizeOutfit,
 } from './wardrobe';
 
 const kma = (feels: number | null, over: Partial<KmaSnapshot> = {}): KmaSnapshot => ({
@@ -61,10 +61,10 @@ describe('sanitizeOutfit', () => {
     expect(sanitizeOutfit(padding, 'm')).toEqual(padding);
   });
   it('성별을 바꾸면 그 성별에 없는 옷은 기본/없음으로 되돌린다', () => {
-    expect(sanitizeOutfit(padding, 'f')).toEqual({ top: 'top_padding', bottom: null, hat: 'hat_beanie', face: null, bag: 'bag_briefcase' });
+    expect(sanitizeOutfit(padding, 'f')).toEqual({ hair: null, top: 'top_padding', bottom: null, hat: 'hat_beanie', face: null, bag: 'bag_briefcase' });
   });
   it('알 수 없는 키·엉뚱한 부위·자료형은 null', () => {
-    expect(sanitizeOutfit({ top: 'nope', bottom: 'top_padding', hat: 3, bag: {} }, 'm')).toEqual(NO_OUTFIT);
+    expect(sanitizeOutfit({ hair: null, top: 'nope', bottom: 'top_padding', hat: 3, bag: {} }, 'm')).toEqual(NO_OUTFIT);
     expect(sanitizeOutfit(null, 'm')).toEqual(NO_OUTFIT);
     expect(sanitizeOutfit('x', 'm')).toEqual(NO_OUTFIT);
     expect(sanitizeOutfit(undefined, 'f')).toEqual(NO_OUTFIT);
@@ -81,7 +81,7 @@ describe('sanitizeOutfit', () => {
 describe('레이어 순서', () => {
   it('아래 → 위: 하의 → 상의 → 가방 → 안경 → 모자', () => {
     expect(LAYER_ORDER).toEqual(['bottom', 'top', 'bag', 'face', 'hat']);
-    const all = { top: 'top_padding', bottom: 'bottom_jogger', hat: 'hat_beanie', face: 'glasses_round', bag: 'bag_briefcase' };
+    const all = { hair: null, top: 'top_padding', bottom: 'bottom_jogger', hat: 'hat_beanie', face: 'glasses_round', bag: 'bag_briefcase' };
     expect(layerParts(all).map((l) => l.part)).toEqual(['bottom', 'top', 'bag', 'face', 'hat']);
     expect(layerParts({ ...NO_OUTFIT, hat: 'hat_beanie', top: 'top_padding' }).map((l) => l.key)).toEqual(['top_padding', 'hat_beanie']);
     expect(layerParts(NO_OUTFIT)).toEqual([]);
@@ -202,7 +202,7 @@ describe('안경 (T84, ADR-169·170)', () => {
     }
   });
   it('옛 저장값·옛 서버 값(face 없음)은 face=null로 채운다', () => {
-    expect(sanitizeOutfit({ top: 'top_padding', bottom: null, hat: 'hat_beanie', bag: null }, 'm')).toEqual({ ...NO_OUTFIT, top: 'top_padding', hat: 'hat_beanie' });
+    expect(sanitizeOutfit({ hair: null, top: 'top_padding', bottom: null, hat: 'hat_beanie', bag: null }, 'm')).toEqual({ ...NO_OUTFIT, top: 'top_padding', hat: 'hat_beanie' });
     expect(sanitizeOutfit({ face: 'glasses_sun' }, 'f')).toEqual({ ...NO_OUTFIT, face: 'glasses_sun' });
   });
   it('face 칸에 다른 부위 옷, 다른 부위 칸에 안경은 거른다', () => {
@@ -220,5 +220,49 @@ describe('안경 (T84, ADR-169·170)', () => {
     const all = new Set<string>();
     for (const feels of [-20, 0, 30]) recommendedKeys({ kma: kma(feels), precip: 'rain' }).forEach((k) => all.add(k));
     expect(['glasses_round', 'glasses_horn', 'glasses_heart'].some((k) => all.has(k))).toBe(false);
+  });
+});
+
+describe('헤어스타일 (T86, ADR-171)', () => {
+  it('성별에 맞는 스타일만 고를 수 있고 기본 머리는 null', () => {
+    expect(itemsFor('hair', 'm').map((i) => i.key)).toEqual(['hair_buzz', 'hair_side', 'hair_curly']);
+    expect(itemsFor('hair', 'f').map((i) => i.key)).toEqual(['hair_pony', 'hair_long', 'hair_bun', 'hair_hippie']);
+    expect(NO_OUTFIT.hair).toBeNull();
+  });
+
+  it('sanitizeOutfit: 다른 성별·모르는 키·다른 부위 키·hair 없는 옛 값은 기본 머리', () => {
+    expect(sanitizeOutfit({ hair: 'hair_curly' }, 'm').hair).toBe('hair_curly');
+    expect(sanitizeOutfit({ hair: 'hair_curly' }, 'f').hair).toBeNull();
+    expect(sanitizeOutfit({ hair: 'hair_long' }, 'm').hair).toBeNull();
+    expect(sanitizeOutfit({ hair: 'hair_nope' }, 'f').hair).toBeNull();
+    expect(sanitizeOutfit({ hair: 'hat_cap' }, 'f').hair).toBeNull();
+    expect(sanitizeOutfit({ top: 'top_hoodie', bottom: null, hat: null, face: null, bag: null }, 'f')).toEqual({ ...NO_OUTFIT, top: 'top_hoodie' });
+  });
+
+  it('머리는 옷 레이어가 아니다(몸 시트 교체)', () => {
+    expect(LAYER_ORDER).not.toContain('hair');
+    expect(layerParts({ ...NO_OUTFIT, hair: 'hair_long', hat: 'hat_cap' }).map((l) => l.part)).toEqual(['hat']);
+  });
+
+  it('hairBodyId: 포니·똥머리만 모자를 쓰면 모자용 변형, 곱슬·히피 등은 그대로', () => {
+    expect(hairBodyId(NO_OUTFIT)).toBeNull();
+    expect(hairBodyId({ hair: 'hair_bun', hat: null })).toBe('hair_bun');
+    expect(hairBodyId({ hair: 'hair_bun', hat: 'hat_cap' })).toBe('hair_bun_hat');
+    expect(hairBodyId({ hair: 'hair_pony', hat: 'hat_beanie' })).toBe('hair_pony_hat');
+    expect(hairBodyId({ hair: 'hair_hippie', hat: 'hat_cap' })).toBe('hair_hippie');
+    expect(hairBodyId({ hair: 'hair_curly', hat: 'hat_fedora' })).toBe('hair_curly');
+    expect(hairBodyId({ hair: 'hair_bun', hat: 'hat_santa' }, new Date('2026-07-01T12:00:00+09:00'))).toBe('hair_bun'); // 기간 밖 한정 모자는 안 그려지니 변형도 안 쓴다
+  });
+
+  it('headRisePx: 모자와 머리 중 큰 쪽, 모자를 쓰면 지워지는 매듭은 안 센다', () => {
+    expect(headRisePx(NO_OUTFIT)).toBe(0);
+    expect(headRisePx({ hair: 'hair_bun', hat: null })).toBe(3);
+    expect(headRisePx({ hair: 'hair_curly', hat: null })).toBe(2);
+    expect(headRisePx({ hair: 'hair_hippie', hat: null })).toBe(1);
+    expect(headRisePx({ hair: 'hair_long', hat: null })).toBe(0);
+    expect(headRisePx({ hair: null, hat: 'hat_fedora' })).toBe(HAT_RISE_BY_KEY.hat_fedora);
+    expect(headRisePx({ hair: 'hair_bun', hat: 'hat_cap' })).toBe(HAT_RISE_BY_KEY.hat_cap); // 똥머리+모자: 모자만
+    expect(headRisePx({ hair: 'hair_curly', hat: 'hat_cap' })).toBe(2); // 곱슬은 모자 옆·위로 계속 솟음
+    expect(Object.keys(HAIR_RISE_BY_KEY).every((k) => itemsFor('hair', 'm').concat(itemsFor('hair', 'f')).some((i) => i.key === k))).toBe(true);
   });
 });

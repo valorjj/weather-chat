@@ -12,7 +12,8 @@
 앉은 뒷모습 _sit_n: build_office_sit_back.sit_back과 같은 규칙(북쪽 대기 프레임 위쪽 21줄을 6줄 내림).
 출력: tools/third_party/hair_candidates/out/<스타일>/{m|f}_{0..7}.png(112x128)·_sit.png·_sit_n.png (16x32), hair_color_table.json, 확인 시트 preview/*.png
 
-실행: python3 tools/build_hair_candidates.py build      후보 시트 조립 + 색 대응표
+실행: python3 tools/build_hair_candidates.py build      후보 시트 조립 + 색 대응표 (+ 모자용 변형 pony·bun `<스타일>_hat`, T86)
+      python3 tools/build_hair_candidates.py publish    out/의 스타일 폴더를 client/public/assets/characters/로 복사(T86, 게임 에셋)
       python3 tools/build_hair_candidates.py preview    확인 시트
 """
 import json
@@ -250,15 +251,44 @@ def color_table():
     return t
 
 
+# 모자를 쓰면 기본 머리 꼭대기 위로 솟은 매듭을 지운 변형(T86, ADR-169-7 C안, ADR-171): 폴더 이름 = <스타일>_hat
+CLIP_STYLES = ("hair_pony", "hair_bun")
+HAT_SUFFIX = "_hat"
+
+
+def clip_top(cell, top):
+    """cell의 top행 위(0 ~ top-1)를 비운다."""
+    return [[EMPTY] * FW if y < top else list(row) for y, row in enumerate(cell)]
+
+
+def clipped_variant(kind, res):
+    """스타일 결과 res{v: {(방향, 열)|'sit'}} → 기본 몸(변형 0)의 같은 프레임 꼭대기 행 위를 지운 것. 앉은 뒷모습은 res에서 만든 sit_back 기준."""
+    base = body(kind, 0)
+    base_sit_n = [[tuple(p) for p in r] for r in B.read_png(CHARS / f"{kind}_0_sit_n.png")[2]]
+    out = {}
+    for v, cells in res.items():
+        c = {k: clip_top(cells[k], top_row(base[k])) for k in cells if k != "sit"}
+        c["sit"] = clip_top(cells["sit"], top_row(base["sit"]))
+        c["sit_n"] = clip_top(sit_back(cells), top_row(base_sit_n))
+        out[v] = c
+    return out
+
+
+def write_style(folder, kind, res):
+    for v, cells in res.items():
+        B.write_png(OUT / folder / f"{kind}_{v}.png", FW * COLS, FH * len(DIRS), sheet_rows(cells))
+        B.write_png(OUT / folder / f"{kind}_{v}_sit.png", FW, FH, cells["sit"])
+        B.write_png(OUT / folder / f"{kind}_{v}_sit_n.png", FW, FH, cells["sit_n"] if "sit_n" in cells else sit_back(cells))
+
+
 def build():
     report = {}
     for key in H.STYLES:
         kind = H.STYLES[key]["kind"]
         res, stats = build_style(key)
-        for v in range(8):
-            B.write_png(OUT / key / f"{kind}_{v}.png", FW * COLS, FH * len(DIRS), sheet_rows(res[v]))
-            B.write_png(OUT / key / f"{kind}_{v}_sit.png", FW, FH, res[v]["sit"])
-            B.write_png(OUT / key / f"{kind}_{v}_sit_n.png", FW, FH, sit_back(res[v]))
+        write_style(key, kind, res)
+        if key in CLIP_STYLES:
+            write_style(key + HAT_SUFFIX, kind, clipped_variant(kind, res))
         stats["rise"] = rise_of(key, kind, res[0])
         report[key] = stats
         print(key, stats)
@@ -268,7 +298,10 @@ def build():
 
 
 # ---------------------------------------------------------------- 확인 시트(PIL, 결정적)
-from PIL import Image, ImageDraw  # noqa: E402
+try:  # 확인 시트(preview)에만 필요하다. build·publish는 Pillow 없이도 돈다(서버 테스트의 바이트 재현)
+    from PIL import Image, ImageDraw  # noqa: E402
+except ImportError:  # pragma: no cover
+    Image = ImageDraw = None
 
 BG = (190, 190, 190, 255)
 PLAZA_A, PLAZA_B = (178, 174, 166, 255), (170, 166, 158, 255)
@@ -442,9 +475,27 @@ def preview():
     print("확인 시트:", PREVIEW)
 
 
+PUBLISH = CHARS  # 게임 에셋: client/public/assets/characters/<스타일>[_hat]/{m|f}_{v}[_sit|_sit_n].png (T86, ADR-171)
+
+
+def publish():
+    """build 산출물 중 게임이 쓰는 PNG(스타일 폴더 9개)를 characters/ 아래로 복사한다. 색 대응표·리포트는 복사하지 않는다."""
+    import shutil
+    n = 0
+    for folder in sorted(p for p in OUT.iterdir() if p.is_dir()):
+        dest = PUBLISH / folder.name
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in sorted(folder.glob("*.png")):
+            shutil.copyfile(f, dest / f.name)
+            n += 1
+    print(f"게임 에셋 {n}장 → {PUBLISH}")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["build"]:
         build()
+    elif sys.argv[1:] == ["publish"]:
+        publish()
     elif sys.argv[1:] == ["preview"]:
         preview()
     else:

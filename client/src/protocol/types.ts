@@ -148,6 +148,8 @@ export type CharacterKind = 'm' | 'f';
 
 /** 꾸미기 옷차림(ADR-073): 부위별 옷 키. 기본 옷(상의·하의)·없음(모자·가방)은 null. 서버 지원은 다음 단계라 구버전 서버에는 필드가 없다 */
 export interface Outfit {
+  /** 헤어스타일(T86). 구버전 서버·저장값에는 없을 수 있다 — sanitizeOutfit이 null(기본 머리)로 채운다 */
+  hair: string | null;
   top: string | null;
   bottom: string | null;
   hat: string | null;

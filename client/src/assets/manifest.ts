@@ -149,30 +149,37 @@ export function isCharacterKind(v: unknown): v is CharacterKind {
 /** 캐릭터 색 변형 수 (옷·머리 색만 다른 시트 {m,f}_0..N-1.png, ADR-035·041) */
 export const CHARACTER_VARIANTS = 8;
 
-export function characterKey(kind: CharacterKind, variant: number): string {
-  return `character_${kind}_${variant}`;
+/**
+ * 몸 시트 에셋 이름. `hair`는 헤어스타일 몸 id(T86, ADR-171): 없으면(null·undefined) 기본 머리 몸이고,
+ * 있으면 `characters/<hair>/{kind}_{v}*.png` 이다(`hair_buzz`·…·모자용 변형 `hair_pony_hat`·`hair_bun_hat`). 기본 머리 몸은 부팅 때 전부 불러오고
+ * 헤어스타일 몸은 그 스타일을 입은 사람이 나타날 때 지연 로드한다.
+ */
+export function characterKey(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return hair ? `character_${hair}_${kind}_${variant}` : `character_${kind}_${variant}`;
 }
 
-export function characterUrl(kind: CharacterKind, variant: number): string {
-  return `${BASE}/characters/${kind}_${variant}.png`;
+const characterDir = (hair?: string | null): string => (hair ? `${BASE}/characters/${hair}` : `${BASE}/characters`);
+
+export function characterUrl(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return `${characterDir(hair)}/${kind}_${variant}.png`;
 }
 
 /** 벤치에 앉은 자세 프레임(정면 1장, 16x32, 변형마다 {kind}_{v}_sit.png, ADR-048) */
-export function characterSitKey(kind: CharacterKind, variant: number): string {
-  return `character_${kind}_${variant}_sit`;
+export function characterSitKey(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return `${characterKey(kind, variant, hair)}_sit`;
 }
 
-export function characterSitUrl(kind: CharacterKind, variant: number): string {
-  return `${BASE}/characters/${kind}_${variant}_sit.png`;
+export function characterSitUrl(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return `${characterDir(hair)}/${kind}_${variant}_sit.png`;
 }
 
 /** 뒷모습 앉은 자세(위를 보고 앉음, 16x32 1장, T74·ADR-154): 사무실 책상·회의 테이블 앉는 칸에서 쓴다. {kind}_{v}_sit_n.png */
-export function characterSitBackKey(kind: CharacterKind, variant: number): string {
-  return `character_${kind}_${variant}_sit_n`;
+export function characterSitBackKey(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return `${characterKey(kind, variant, hair)}_sit_n`;
 }
 
-export function characterSitBackUrl(kind: CharacterKind, variant: number): string {
-  return `${BASE}/characters/${kind}_${variant}_sit_n.png`;
+export function characterSitBackUrl(kind: CharacterKind, variant: number, hair?: string | null): string {
+  return `${characterDir(hair)}/${kind}_${variant}_sit_n.png`;
 }
 
 /** 캐릭터 시트: 행 = 하·좌·우·상, 열 = 대기·걷기 6프레임 (docs/06 §1, ADR-040). 변형마다 같은 규격의 시트가 하나씩 있다. */
@@ -200,9 +207,9 @@ export function characterFrame(dir: Direction, column: number): number {
 }
 
 /** 꾸미기 옷 레이어 에셋(ADR-073, docs/06 wardrobe 키 규칙): `wardrobe/{부위}/{키}_{m|f}.png`(캐릭터 시트와 같은 규격) + `_sit.png`(16x32 1장) */
-export type WardrobePart = 'top' | 'bottom' | 'hat' | 'face' | 'bag';
-/** 꾸미기 창 탭 순서. 'face'는 안경(T84, ADR-170) */
-export const WARDROBE_PARTS: readonly WardrobePart[] = ['top', 'bottom', 'hat', 'face', 'bag'];
+export type WardrobePart = 'hair' | 'top' | 'bottom' | 'hat' | 'face' | 'bag';
+/** 꾸미기 창 탭 순서. 'face'는 안경(T84, ADR-170), 'hair'는 헤어스타일(T86, ADR-171: 옷 레이어가 아니라 몸 시트를 통째로 바꾼다) */
+export const WARDROBE_PARTS: readonly WardrobePart[] = ['hair', 'top', 'bottom', 'hat', 'face', 'bag'];
 
 export function wardrobeKey(key: string, kind: CharacterKind): string {
   return `wardrobe_${key}_${kind}`;

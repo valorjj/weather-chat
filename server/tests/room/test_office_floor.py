@@ -117,6 +117,7 @@ def test_office_suit_is_navy_suit_for_both_sexes():
     assert WARDROBE_ASSETS["top_suit"][1] == frozenset({"m", "f"})
     for char in ("m", "f"):
         assert office_suit_outfit(char) == {
+            "hair": None,
             "top": "top_suit",
             "bottom": "bottom_slacks",
             "hat": None,

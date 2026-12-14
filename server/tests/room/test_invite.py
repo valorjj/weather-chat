@@ -231,7 +231,8 @@ def test_suit_enforced_on_join(ic):
     cm, ws, w, sid = ij(ic, inv, outfit=hoodie, character="m")
     me = next(p for p in w["players"] if p["session_id"] == sid)
     assert me["outfit"] == {
-        "top": "top_suit", "bottom": "bottom_slacks", "hat": None, "face": None, "bag": None,
+        "hair": None, "top": "top_suit", "bottom": "bottom_slacks",
+        "hat": None, "face": None, "bag": None,
     }  # fmt: skip
     bye(cm)
 
@@ -259,6 +260,7 @@ def test_office_suit_definition_uses_only_existing_items():
             if key is not None:
                 assert key in WARDROBE_ASSETS and char in WARDROBE_ASSETS[key][1]
     assert office_suit_outfit("m") == {
+        "hair": None,
         "top": "top_suit",
         "bottom": "bottom_slacks",
         "hat": None,

@@ -29,6 +29,14 @@ const item = (part: WardrobePart, key: string, name: string, sex: ItemSex, weath
 
 /** 09-wardrobe 2절 목록 전체(기본·없음 제외: 기본 옷·없음은 key=null로 표현한다) */
 export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
+  // 헤어스타일(T86, ADR-169·171): 옷 레이어가 아니라 몸 시트를 통째로 바꾼다(`characters/<키>/`). 기본 머리 = null. 남 3·여 4
+  item('hair', 'hair_buzz', '스포츠머리', 'm', []),
+  item('hair', 'hair_side', '가르마 머리', 'm', []),
+  item('hair', 'hair_curly', '곱슬 펌', 'm', []),
+  item('hair', 'hair_pony', '포니테일', 'f', []),
+  item('hair', 'hair_long', '긴 생머리', 'f', []),
+  item('hair', 'hair_bun', '똥머리', 'f', []),
+  item('hair', 'hair_hippie', '히피펌', 'f', []),
   item('top', 'top_suit', '양복 재킷', 'both', ['mild']), // 여자용(top_suit_f)은 T74: 초대 방 정장을 맞추려 분홍 블레이저를 남색으로 칠해 만들었다(tools/build_office_sit_back.py)
   item('top', 'top_blazer', '블레이저', 'f', ['mild']),
   item('top', 'top_hoodie', '후드티', 'both', ['chilly']),
@@ -64,6 +72,13 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
 
 /** 에셋 파일이 실제로 있는 옷 → 있는 성별. 파일을 추가하면 여기에 한 줄 더한다(폴더와 같은지 wardrobe.test.ts가 검사). */
 export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = {
+  hair_buzz: ['m'],
+  hair_side: ['m'],
+  hair_curly: ['m'],
+  hair_pony: ['f'],
+  hair_long: ['f'],
+  hair_bun: ['f'],
+  hair_hippie: ['f'],
   top_suit: ['m', 'f'],
   top_blazer: ['f'],
   top_hoodie: ['m', 'f'],
@@ -96,10 +111,10 @@ export const LAYER_ASSETS: Readonly<Record<string, readonly CharacterKind[]>> = 
 };
 
 /** 기본(상의·하의)·없음(모자·가방) 칸의 한글 이름 */
-export const DEFAULT_NAME: Record<WardrobePart, string> = { top: '기본', bottom: '기본', hat: '없음', face: '없음', bag: '없음' };
-export const PART_NAME: Record<WardrobePart, string> = { top: '상의', bottom: '하의', hat: '모자', face: '안경', bag: '가방' };
+export const DEFAULT_NAME: Record<WardrobePart, string> = { hair: '기본', top: '기본', bottom: '기본', hat: '없음', face: '없음', bag: '없음' };
+export const PART_NAME: Record<WardrobePart, string> = { hair: '머리', top: '상의', bottom: '하의', hat: '모자', face: '안경', bag: '가방' };
 
-/** 겹쳐 그리는 순서(아래 → 위): 몸 → 하의 → 상의 → 가방 → 안경 → 모자 (docs/09 3절). 안경은 앞머리·상의 위, 모자 아래 */
+/** 겹쳐 그리는 순서(아래 → 위): 몸(헤어스타일은 몸 시트 자체라 레이어가 아니다) → 하의 → 상의 → 가방 → 안경 → 모자 (docs/09 3절). 안경은 앞머리·상의 위, 모자 아래 */
 export const LAYER_ORDER: readonly WardrobePart[] = ['bottom', 'top', 'bag', 'face', 'hat'];
 
 /**
@@ -120,6 +135,31 @@ export const HAT_RISE_BY_KEY: Readonly<Record<string, number>> = {
 export const HAT_RISE_PX = Math.max(...Object.values(HAT_RISE_BY_KEY));
 /** 이 모자가 머리 위로 솟는 높이(px) */
 export const hatRisePx = (key: string | null | undefined): number => (key ? (HAT_RISE_BY_KEY[key] ?? HAT_RISE_PX) : 0);
+
+// ---------------------------------------------------------------- 헤어스타일 (T86, ADR-171)
+
+/** 모자를 쓰면 기본 머리 꼭대기 위로 솟은 매듭을 지운 몸 시트(`<스타일>_hat`)를 쓰는 스타일(ADR-169-7 C안). 그 밖의 스타일은 모자를 그대로 얹는다(A안) */
+export const HAIR_CLIPPED_BY_HAT: ReadonlySet<string> = new Set(['hair_pony', 'hair_bun']);
+/** 헤어스타일이 기본 머리 꼭대기보다 위로 솟는 높이(px, 대기·걷기·앉기 중 최댓값, build_report.json `rise`·실측). 이름표·말풍선 보정용 — 없는 스타일은 0 */
+export const HAIR_RISE_BY_KEY: Readonly<Record<string, number>> = { hair_curly: 2, hair_pony: 2, hair_bun: 3, hair_hippie: 1 };
+
+/** 몸 시트 폴더 이름: 기본 머리 null, 스타일은 키, 모자를 쓴 clipped 스타일은 `<키>_hat` */
+export function hairBodyId(outfit: Pick<Outfit, 'hair' | 'hat'>, now: Date = seasonNow()): string | null {
+  const hair = outfit.hair;
+  if (!hair) return null;
+  const hatOn = !!outfit.hat && isSeasonalAvailable(outfit.hat, now);
+  return hatOn && HAIR_CLIPPED_BY_HAT.has(hair) ? `${hair}_hat` : hair;
+}
+
+/**
+ * 머리·모자가 기본 머리 꼭대기 위로 솟는 높이(px): 이름표·말풍선 보정. 둘 다 기본 머리 꼭대기에서 재므로 더하지 않고 큰 쪽(실측: 곱슬+산타 3·루돌프 4, 똥머리+모자 = 모자).
+ * 모자를 쓰면 지워지는 스타일(포니·똥머리)의 매듭은 세지 않는다.
+ */
+export function headRisePx(outfit: Pick<Outfit, 'hair' | 'hat'>, now: Date = seasonNow()): number {
+  const hat = outfit.hat && isSeasonalAvailable(outfit.hat, now) ? outfit.hat : null;
+  const hair = outfit.hair && !(hat && HAIR_CLIPPED_BY_HAT.has(outfit.hair)) ? (HAIR_RISE_BY_KEY[outfit.hair] ?? 0) : 0;
+  return Math.max(hat ? hatRisePx(hat) : 0, hair);
+}
 
 // ---------------------------------------------------------------- 계절 한정 (ADR-131 4단계, docs/09-wardrobe.md)
 
@@ -148,7 +188,7 @@ export function seasonNow(): Date {
   return new Date();
 }
 
-export const NO_OUTFIT: Outfit = { top: null, bottom: null, hat: null, face: null, bag: null };
+export const NO_OUTFIT: Outfit = { hair: null, top: null, bottom: null, hat: null, face: null, bag: null };
 
 const BY_KEY = new Map(WARDROBE_ITEMS.map((i) => [i.key, i]));
 

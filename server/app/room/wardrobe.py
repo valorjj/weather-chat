@@ -7,10 +7,19 @@
 
 from datetime import datetime, timedelta, timezone
 
-PARTS: tuple[str, ...] = ("top", "bottom", "hat", "face", "bag")
+PARTS: tuple[str, ...] = ("hair", "top", "bottom", "hat", "face", "bag")
 
 # 옷 키 → (부위, 입을 수 있는 성별). 에셋 파일이 실제로 있는 옷만 둔다.
 WARDROBE_ASSETS: dict[str, tuple[str, frozenset[str]]] = {
+    # 헤어스타일(T86, ADR-171): 옷 레이어가 아니라 몸 시트 통째 교체.
+    # 에셋 폴더는 characters/<키>/ (+ 모자용 변형 <키>_hat/). 남 3·여 4
+    "hair_buzz": ("hair", frozenset({"m"})),
+    "hair_side": ("hair", frozenset({"m"})),
+    "hair_curly": ("hair", frozenset({"m"})),
+    "hair_pony": ("hair", frozenset({"f"})),
+    "hair_long": ("hair", frozenset({"f"})),
+    "hair_bun": ("hair", frozenset({"f"})),
+    "hair_hippie": ("hair", frozenset({"f"})),
     # 여자용(top_suit_f)은 T74(ADR-155)가 분홍 블레이저를 남색으로 칠해 만든 정장
     "top_suit": ("top", frozenset({"m", "f"})),
     "top_blazer": ("top", frozenset({"f"})),

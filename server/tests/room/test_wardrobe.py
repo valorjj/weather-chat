@@ -9,11 +9,12 @@ from tests.room.conftest import new_sid
 
 GANGNAM, JONGNO = "gu-gangnam", "gu-jongno"
 FULL = {
-    "top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_beanie",
+    "hair": None, "top": "top_padding", "bottom": "bottom_shorts", "hat": "hat_beanie",
     "face": "glasses_horn", "bag": "bag_briefcase",
 }  # fmt: skip
 NONE = {p: None for p in PARTS}
 ASSET_DIR = Path(__file__).resolve().parents[3] / "client" / "public" / "assets" / "wardrobe"
+CHAR_DIR = ASSET_DIR.parent / "characters"
 
 
 def _join(client, nick, **extra):
@@ -42,6 +43,11 @@ def test_allowlist_matches_client_asset_folder():
             part, sexes = found.setdefault(m["key"], (f.parent.name, set()))
             sexes.add(m["sex"])
     assert found, "에셋 폴더를 찾지 못함"
+    # 헤어스타일(T86)은 characters/<키>/ 몸 시트: 성별은 폴더 안 파일 이름(m_ / f_)
+    for d in CHAR_DIR.iterdir():
+        if d.is_dir() and not d.name.endswith("_hat"):
+            sexes = {f.name[0] for f in d.glob("*.png")}
+            found[d.name] = ("hair", sexes)
     assert {k: (p, frozenset(s)) for k, (p, s) in found.items()} == WARDROBE_ASSETS
 
 
@@ -254,7 +260,7 @@ def test_seasonal_boundaries_kst():
 
 def test_normalize_outfit_drops_winter_items_out_of_season_only():
     winter = {
-        "top": "top_knit", "bottom": "bottom_slacks", "hat": "hat_santa",
+        "hair": None, "top": "top_knit", "bottom": "bottom_slacks", "hat": "hat_santa",
         "face": "glasses_sun", "bag": "bag_tote",
     }  # fmt: skip
     assert normalize_outfit(winter, "m", _kst(2026, 12, 15)) == winter
@@ -292,3 +298,40 @@ def test_old_client_outfit_without_face_is_compatible():
     # face 없는 옛 클라이언트
     old = {"top": "top_padding", "bottom": None, "hat": "hat_beanie", "bag": None}
     assert normalize_outfit(old, "m") == {**NONE, "top": "top_padding", "hat": "hat_beanie"}
+
+
+# ---------------------------------------------------------------- 헤어스타일(hair, T86, ADR-171)
+def test_hair_part_normalize():
+    assert PARTS[0] == "hair"
+    assert normalize_outfit({"hair": "hair_curly"}, "m")["hair"] == "hair_curly"
+    assert normalize_outfit({"hair": "hair_long"}, "f")["hair"] == "hair_long"
+    assert (
+        normalize_outfit({"hair": "hair_long"}, "m")["hair"] is None
+    )  # 성별이 안 맞는 스타일은 기본 머리
+    assert normalize_outfit({"hair": "hair_buzz"}, "f")["hair"] is None
+    assert normalize_outfit({"hair": "hair_nope"}, "f")["hair"] is None
+    assert normalize_outfit({"hair": "hat_cap"}, "m")["hair"] is None  # 다른 부위 키
+    assert normalize_outfit({"hat": "hair_buzz"}, "m")["hat"] is None
+    assert normalize_outfit({"hair": 3}, "m")["hair"] is None
+
+
+def test_old_client_outfit_without_hair_is_compatible():
+    old = {"top": "top_padding", "bottom": None, "hat": "hat_beanie", "face": None, "bag": None}
+    assert normalize_outfit(old, "m") == {**NONE, "top": "top_padding", "hat": "hat_beanie"}
+
+
+def test_hair_is_relayed_and_reset_on_sex_change(client):
+    cm1, a, w1, sid1 = _join(
+        client, "a", character="f", outfit={"hair": "hair_bun", "hat": "hat_cap"}
+    )
+    try:
+        assert _mine(w1, sid1)["outfit"] == {**NONE, "hair": "hair_bun", "hat": "hat_cap"}
+        a.send_json({"type": "appearance", "kind": "m", "color": 1, "outfit": {"hair": "hair_bun"}})
+        assert (
+            a.receive_json()["player"]["outfit"]["hair"] is None
+        )  # 남자로 바꾸면 여자 스타일은 기본
+    finally:
+        _close(cm1)
+    cm2, _, w2, sid2 = _join(client, "b", character="m", outfit={"hair": "hair_side"})
+    assert _mine(w2, sid2)["outfit"]["hair"] == "hair_side"
+    _close(cm2)

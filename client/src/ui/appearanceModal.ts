@@ -57,7 +57,7 @@ export function openAppearanceModal(
 
   const body = el('div', { class: 'look-body' });
   const closeBtn = el('button', { class: 'px-btn', text: '닫기', attrs: { type: 'button' } });
-  const intro = el('p', { class: 'muted', text: '성별·머리색과 옷을 골라 보세요. 누르면 바로 적용되고 모두에게 보여요.' });
+  const intro = el('p', { class: 'muted', text: '성별·머리색, 머리 모양과 옷을 골라 보세요. 누르면 바로 적용되고 모두에게 보여요.' });
   const topTabs = (['look', 'collection'] as const).map((t) => {
     const b = el('button', { class: 'wd-tab', text: t === 'look' ? '모습' : '수집첩', attrs: { type: 'button', role: 'tab', 'data-top': t } });
     b.addEventListener('click', () => { tab = t; render(''); });
@@ -159,8 +159,8 @@ export function openAppearanceModal(
         el('div', { class: 'look-grid', attrs: { role: 'radiogroup', 'aria-label': '머리색 선택' } }, colors),
       ]),
       el('div', { class: 'look-col' }, [
-        section('옷'),
-        el('div', { class: 'wd-tabs', attrs: { role: 'tablist', 'aria-label': '옷 부위' } }, tabs),
+        section('머리 모양·옷'),
+        el('div', { class: 'wd-tabs', attrs: { role: 'tablist', 'aria-label': '머리·옷 부위' } }, tabs),
         el('div', { class: 'wd-grid', attrs: { role: 'radiogroup', 'aria-label': `${PART_NAME[part]} 고르기` } }, itemBtns),
       ]),
     );
