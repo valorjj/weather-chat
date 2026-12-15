@@ -51,7 +51,7 @@ docker compose down       # 컨테이너 삭제(named volume 데이터는 유지
 
 ## 알려진 문제: vLLM `/metrics` 수집이 멈춤 (2026-12-15, T87 실측)
 
-> **갱신(2026-12-15 22:13):** 드라이버 사고(ADR-177) 뒤 Windows 재부팅 후에는 MTU 설정 없이 `/metrics`(약 54KB)가 45ms에 오고 Prometheus `vllm` target UP. 재부팅 전 큰 응답 멈춤은 같은 시점 드라이버·네트워크 이상과 겹쳤을 가능성이 있다. 다시 멈추면 아래 대책을 쓴다. 대시보드 vLLM 지표 이름은 실제 응답(v0.35.0)과 대조해 모두 일치(`inter_token_latency_seconds`·`kv_cache_usage_perc`·`*_total`). 기동 시 KV 캐시는 96블록 x 64 = 6,144토큰(로그: 4,096토큰 요청 기준 동시 1.5배) — 측정 단계에서 동시 8 부하 시 preemption 여부를 볼 것.
+> **갱신(2026-12-15 22:13):** 드라이버 사고(ADR-177) 뒤 Windows 재부팅 후에는 MTU 설정 없이 `/metrics`(약 54KB)가 45ms에 오고 Prometheus `vllm` target UP. 재부팅 전 큰 응답 멈춤은 같은 시점 드라이버·네트워크 이상과 겹쳤을 가능성이 있다. 다시 멈추면 아래 대책을 쓴다. 대시보드 vLLM 지표 이름은 실제 응답(v0.35.0)과 대조해 모두 일치(`inter_token_latency_seconds`·`kv_cache_usage_perc`·`*_total`). 기동 시 KV 캐시는 96블록 x 64 = 6,144토큰(로그: 4,096토큰 요청 기준 동시 1.5배) — 동시 8 부하에서도 prefix caching 공유로 KV 60%·preemption 0 확인(`15-experiments.md` 실험 1).
 
 Mac → Windows(WSL) vLLM 으로 **큰 응답(약 1.2KB 초과)이 오지 않는다**. `/v1/models`(480B)·`/docs`(1KB)·`/health`는 되지만 `/metrics`(약 58KB)·`/openapi.json` 은 헤더(200)만 오고 본문이 멈춘다. Mac 쪽에서 Tailscale 경로로 DF 핑을 보내면 약 1180바이트 payload 까지만 통과(utun MTU 는 1280 이라고 보고하지만 실제 경로는 더 작음) → 경로 MTU 불일치로 큰 TCP 세그먼트가 버려지는 것으로 보인다. 추론 응답(수백 B)은 영향이 작지만 `/metrics` 는 수집할 수 없다.
 
