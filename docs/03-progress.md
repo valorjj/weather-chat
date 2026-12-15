@@ -963,3 +963,10 @@
 - **변경 파일:** `server/scripts/vllm_experiment.py`(새), `docs/15-experiments.md`, `docs/03-progress.md`. (02·04 변동 없음.)
 - **검증:** ruff 통과, dry 모드로 5변형 요청 크기 확인, 실제 vLLM 호출 변형당 3런(폴백 0, preemption 0). 기준선 기대 일치율 96%(29건 세트; 옛 21건 기준 90%와 세트가 다름).
 - **남은 이슈:** 표본이 작아 ±5% 지연 차이 구분 불가. 56건 시나리오 평가셋 미사용. noreg+fs5 조합 미측정. 원시 결과는 스크래치패드 `exp34/`(커밋 대상 아님).
+
+## (2026-12-15) T91 /about '측정하고 실험했어요' 섹션 + 실제 Grafana 스크린샷 5장 (ADR-179, 커밋·빌드·배포 안 함)
+
+- **완료:** 새 섹션 `#h-lab`('몰리거나 고장 나도' 뒤, 차례 링크 포함): 측정 조건 한 줄, 실험 1~4 카드(질문·도트 막대·결론·운영 반영 상태), 모니터링 소개(Prometheus+Grafana, 내부에서만), 모니터 액자 스크린샷 5장(캡션·alt, 클릭 시 새 탭). 실험 3·4는 '운영에는 아직 반영하지 않음'.
+- **변경 파일:** `client/about.html`, `client/src/about/{labData.ts,labView.ts,lab.test.ts}`(새), `about.css`, `main.ts`, `data.test.ts`(금지어 범위에 labData 포함), `client/public/assets/about/vllm-{running-waiting,kv-cache,ttft,prefix-hit,e2e-latency}.png`(새), `docs/04-decisions.md`(ADR-179).
+- **검증:** tsc 깨끗, vitest 전체 통과(막대 값 원문 대조·파일 존재·alt/캡션·금지어). vite 5220에서 데스크톱(1100px)·375px 확인(가로 넘침 없음, 끝나고 서버 종료). 이미지 5장 직접 확대 확인: IP·포트·호스트·계정 없음.
+- **남은 이슈:** 375px 전체 페이지 파일 스크린샷은 헤드리스 Chrome 최소 폭 때문에 우측이 잘려 나옴(기존 섹션도 동일, 실화면은 pane 375px에서 확인). 이미지 무손실 최적화 도구가 없어 원본 그대로(각 12~22KB).
