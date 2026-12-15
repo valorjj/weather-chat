@@ -45,6 +45,8 @@ docker compose down       # 컨테이너 삭제(named volume 데이터는 유지
 | `wc_vllm_inflight` / `wc_vllm_waiting` | - | 처리 중 / 대기 중 요청 수(Gauge) |
 | `wc_vllm_prompt_tokens` / `wc_vllm_completion_tokens` | model | 응답 `usage` 토큰 히스토그램(없으면 건너뜀) |
 
+제보 비동기 처리(ADR-175) 지표: `wc_report_queue_depth`(Gauge, 미처리), `wc_report_queue_wait_seconds`·`wc_report_e2e_seconds`(Histogram, 워커 9109), `wc_report_path_total{path}`(웹 9108: async·inline_busy·inline_no_worker). 하네스·vLLM 지표는 워커 프로세스에서 쌓이므로 Prometheus 가 `weather-chat-worker`(127.0.0.1:9109)도 긁는다(워커 설치·재배포 뒤 Targets 에서 UP 확인).
+
 사용자 글·닉네임·IP·지역은 라벨에 넣지 않는다(테스트가 허용 라벨 집합을 검사). Mock 제공자도 요청 수·전체 지연이 쌓인다(vLLM 전용 지표는 vLLM 제공자일 때만).
 
 ## 알려진 문제: vLLM `/metrics` 수집이 멈춤 (2026-12-15, T87 실측)

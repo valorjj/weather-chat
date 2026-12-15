@@ -7,6 +7,10 @@ scrape_configs:
     # 앱 지표 포트(WC_METRICS_PORT 기본 9108, 호스트 127.0.0.1 전용)
     static_configs:
       - targets: ["host.docker.internal:9108"]
+  - job_name: weather-chat-worker
+    # 제보 워커 지표 포트(WC_WORKER_METRICS_PORT 기본 9109, 호스트 127.0.0.1 전용, ADR-175)
+    static_configs:
+      - targets: ["host.docker.internal:9109"]
   - job_name: vllm
     # gen-targets.sh 가 만드는 파일(저장소에 주소를 남기지 않는다)
     metrics_path: /metrics

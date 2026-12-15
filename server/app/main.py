@@ -19,6 +19,7 @@ from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
 from app.notes import NoteService
 from app.regions import DEFAULT_PLACE_ID, all_places, get_place
+from app.reportjobs import JobQueue, run_event_listener
 from app.room import ws as room_ws
 from app.room.broadcaster import NullBroadcaster
 from app.room.hub import INVITE_TEMPLATE, RoomHub, load_template_maps
@@ -145,6 +146,7 @@ def create_app(
         app.state.notes_repo = NotesRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
+        app.state.jobs = JobQueue(app.state.store.redis, settings)  # 제보 큐(ADR-175)
         stop_metrics = start_metrics_server(settings.METRICS_PORT, settings.METRICS_HOST)
         tag_secret = load_or_create_secret(
             settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH
@@ -229,9 +231,19 @@ def create_app(
             purge_task = asyncio.create_task(
                 _purge_loop(app, settings.REPORT_RETENTION_DAYS, PURGE_INTERVAL_SECONDS)
             )
+
+        async def on_report_event(event: dict) -> None:
+            await reports.handle_result_event(app.state, event)
+
+        events_task = asyncio.create_task(
+            run_event_listener(app.state.store.redis, on_report_event)
+        )
         try:
             yield
         finally:
+            events_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await events_task
             if note_task is not None:
                 note_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

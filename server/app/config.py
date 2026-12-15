@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     VLLM_MAX_QUEUE: int = 16  # 초과 대기는 즉시 폴백
     METRICS_PORT: int = 9108  # Prometheus 지표 전용 포트(공개 8080과 별개, 0 이면 끔, ADR-173)
     METRICS_HOST: str = "127.0.0.1"  # 공개 인터페이스(0.0.0.0·Tailscale IP) 금지
+    WORKER_METRICS_PORT: int = 9109  # 제보 워커 지표 포트(0 이면 끔, ADR-175)
+    REPORT_QUEUE_LIMIT: int = 24  # 미처리(처리 중+대기) 이만큼이면 큐에 안 넣고 웹이 규칙 정리기로
+    REPORT_WORKER_ALIVE_SECONDS: int = 15  # 워커 생존 키 TTL(워커가 이 주기의 1/3마다 갱신)
     ROOM_CAPACITY: int = 20
     SPECTATOR_CAPACITY: int = 100
     TOTAL_CONNECTION_CAP: int = 300  # 전 방 합계 동시 접속 상한(초과 시 server_busy, docs/10 §1.3)

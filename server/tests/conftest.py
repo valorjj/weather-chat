@@ -26,3 +26,4 @@ def _tag_secret(monkeypatch):
 def _no_metrics_port(monkeypatch):
     """테스트가 지표 포트를 열어 개발·운영 서버와 부딪치지 않게 끈다."""
     monkeypatch.setenv("WC_METRICS_PORT", "0")
+    monkeypatch.setenv("WC_WORKER_METRICS_PORT", "0")

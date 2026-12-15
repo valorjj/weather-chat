@@ -36,7 +36,7 @@ echo "==> 서버 의존성 동기화"
 
 mkdir -p "$AGENTS" "$LOGS"
 
-for name in redis app; do
+for name in redis app worker; do
   label="com.weatherchat.$name"
   dest="$AGENTS/$label.plist"
   # 기존 서비스가 있으면 내린 뒤 다시 등록
@@ -51,7 +51,7 @@ done
 
 sleep 4
 echo "==> 상태"
-for name in redis app; do
+for name in redis app worker; do
   state="$(launchctl print "$DOMAIN/com.weatherchat.$name" | awk '/^\tstate =/{print $3}')"
   echo "com.weatherchat.$name: ${state:-unknown}"
 done

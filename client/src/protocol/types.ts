@@ -228,6 +228,22 @@ export interface PostReportResponse {
   reward?: RewardInfo | null;
 }
 
+/** 202: 큐에 접수됨(ADR-174·175). 결과는 WS report_result 또는 폴링으로 온다 */
+export interface PostReportAccepted {
+  job_id: string;
+  /** 미처리 작업 중 내 순번(1 = 다음 차례) */
+  position: number;
+}
+
+/** POST /api/reports 는 201(바로 처리됨) 또는 202(접수됨) */
+export type PostReportOutcome = PostReportResponse | PostReportAccepted;
+
+/** GET /api/reports/jobs/{job_id} */
+export type ReportJobPoll =
+  | { status: 'pending' }
+  | { status: 'failed' }
+  | { status: 'done'; report_id: number; result: WeatherReportHarnessOutput; is_fallback: boolean; reward?: RewardInfo | null };
+
 export interface CooldownResponse {
   detail: 'cooldown';
   retry_after_seconds: number;

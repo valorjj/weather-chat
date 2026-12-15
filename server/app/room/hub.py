@@ -303,6 +303,11 @@ class RoomHub:
         return len(gone)
 
     # ---- 방송 ----
+    async def send_to_session(self, session_id: str, message: dict) -> bool:
+        """어느 방에 있든 그 세션 한 명에게만 보낸다. 접속 중이 아니면 False."""
+        room = self.rooms.get(self._session_place.get(session_id, ""))
+        return room is not None and await room.send_to_session(session_id, message)
+
     async def broadcast_region(self, region: str, message: dict) -> None:
         """그 지역의 살아 있는 모든 방에 보낸다(report_added)."""
         for room in list(self.rooms.values()):

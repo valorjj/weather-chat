@@ -64,6 +64,7 @@ import { showPlacePicker, type PlacePicker } from '../ui/placePicker';
 import { setupAloneNudge } from '../ui/aloneNudge';
 import { aloneNudge, type Together } from '../ui/togetherModel';
 import { CHAT_REJECT_MESSAGE, MOOD_LABEL } from '../ui/labels';
+import { deliverReportResult } from '../net/reportJob';
 import { isReportModalOpen, openReportModal } from '../ui/reportModal';
 import { decideShortcut, moveKeyDir } from '../ui/shortcuts';
 import { openForecastWindow } from '../ui/forecastWindow';
@@ -823,6 +824,7 @@ export class PlazaScene extends Phaser.Scene {
       this.applyBoard(m.board);
       this.chatLog.add(reportNotice(m.report.nickname, MOOD_LABEL[m.report.weather_mood] ?? '', m.report.summary_line, Date.now()));
     });
+    socket.on('report_result', (m) => deliverReportResult(m)); // 내 제보의 비동기 처리 결과(ADR-175)
     socket.on('board_updated', (m) => this.applyBoard(m.board));
     socket.on('note_added', (m) => this.onNoteAdded(m.note));
     socket.on('note_updated', (m) => this.onNoteUpdated(m.id, m.likes, m.liked));

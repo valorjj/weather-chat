@@ -56,6 +56,11 @@ class RedisRealtimeStore:
         self._window = settings.PROP_WINDOW_MINUTES * 60
         self._ttl = self._window + _EXPIRE_MARGIN
 
+    @property
+    def redis(self):
+        """제보 큐·Pub/Sub(ADR-175)이 같은 연결을 쓴다."""
+        return self._r
+
     async def try_acquire_cooldown(self, session_id: str) -> tuple[bool, int]:
         key = f"{PREFIX}cooldown:{session_id}"
         if await self._r.set(key, "1", nx=True, ex=self._cooldown):

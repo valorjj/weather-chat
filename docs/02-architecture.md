@@ -4,7 +4,7 @@
 
 - **Frontend (2D Web Client):** 브라우저 기반 2D 캔버스(Phaser 3, ADR-006; Vite + TypeScript, 바닐라 DOM UI, ADR-015) + 제보 입력창 + 강남구 날씨 현황판 오버레이
 - **Backend (M4 Mac mini):**
-  - REST API: 제보 접수, vLLM 하네스 호출, 현황판 데이터 조회
+  - REST API: 제보 접수, vLLM 하네스 호출(제보 워커 프로세스로 비동기 처리 가능, ADR-174·175), 현황판 데이터 조회
   - WebSocket: 장소별 방(Room, `RoomHub`가 장소 1개당 방 1개 지연 생성, ADR-091; 처음 MVP는 강남구 단일 방) 캐릭터 위치·옷차림(`outfit`), 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
   - Storage: SQLite(제보·하네스 로그) + Redis(60분 키워드/소품 카운터, 방 상태) — ADR-010
 - **Inference Node (Windows 11 + RTX 4060 Ti 8GB):**
@@ -246,7 +246,8 @@ weather-chat/
 | Method / Path | 요청 | 응답 |
 |---|---|---|
 | `GET /api/health` | - | `200 {"status":"ok"\|"degraded","llm_provider":"mock"\|"vllm","llm":"ok"\|"down"\|"mock"}`. `mock`이면 `llm:"mock"`. `vllm`이면 `GET {VLLM_BASE_URL}/models`(타임아웃 2초)로 확인하고 결과를 **30초 캐시**(동시 호출은 락으로 1회만 확인)해 외부 감시가 자주 불러도 vLLM에 부담이 없다. LLM이 죽어도 HTTP는 **200**(`status:"degraded"`, `llm:"down"`) — 외부 감시는 본문 키워드 `"llm":"down"`/`"degraded"`로 구분하고, 앱이 죽으면 응답 자체가 없다. 내부 주소·모델명은 응답·로그에 싣지 않는다 |
-| `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120), "place_id": str(선택, 기본 `gu-gangnam`)}` | `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool}` / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
+| `POST /api/reports` | 헤더 `X-Session-Id`, body `{"nickname": str(1~10), "location_hint": str(0~30, 기본 ""), "text": str(1~120), "place_id": str(선택, 기본 `gu-gangnam`)}` | **`202 {"job_id": str(32), "position": int}`**(큐 접수, 제보 워커가 살아 있을 때, ADR-175) 또는 `201 {"report_id": int, "result": WeatherReportHarnessOutput, "is_fallback": bool, "reward": …}`(웹이 바로 처리: 워커 없음·Redis 오류·큐 24건 이상) / `429 {"detail":"cooldown","retry_after_seconds": int}` (ADR-019) / `422` 입력 오류·금칙어 |
+| `GET /api/reports/jobs/{job_id}` | 헤더 `X-Session-Id` | `200 {"status":"pending"}` / `{"status":"failed"}` / `{"status":"done", "report_id", "result", "is_fallback", "reward"}`. 제보한 본인 세션만 — 다른 세션·없는 번호·보관(10분) 지남은 `404 job_not_found`, Redis 오류는 `503`. WS `report_result` 를 놓쳤을 때의 폴링 경로(ADR-175) |
 | `GET /api/board?region=` | 쿼리 `region`(지역 코드, 생략=`SEOUL_GANGNAM`, 모르는 값 `422 invalid_region`) | `200 BoardSnapshot` + 읽기 전용 `player_count`(**그 지역 모든 방**의 플레이어 수 합계, 관람자 제외)·`capacity`(방 하나의 정원) — 입장 모달 '현관' 표시용(ADR-070). 두 필드는 REST에만 있고 WS의 `board`에는 없다 |
 | `GET /api/places` | - | `200 {regions:[{code, label, group:"seoul"\|"gyeonggi", living_area, center:[위도, 경도]}], places:[{id, kind:"gu"\|"city"\|"station"\|"office", region, label, template?, variant?, sign?, aliases?, lat?, lon?, office_group?}]}` — 장소 고르기(검색·탭)용 정적 목록. 기상청 격자는 싣지 않고, `center`(구청·시청 대략 좌표, ADR-101)는 클라이언트가 일출·일몰 계산에만 쓴다. `Cache-Control: public, max-age=300`. **gzip(R19, ADR-126):** 역 424곳으로 응답이 약 148KB(들여쓰기 없는 JSON)라 `app.main`이 Starlette `GZipMiddleware`(`minimum_size=1000`, `compresslevel=6`, 새 패키지 없음)를 전역으로 켜서 `Accept-Encoding: gzip`이면 약 19.6KB로 보낸다(실측). 이미지·오디오·`text/event-stream`은 Starlette 기본 제외, WebSocket(`/ws/room`)은 `scope.type != http`라 그대로 통과, 정적 파일은 JS·CSS·JSON만 줄고 `Cache-Control`은 유지된다. 클라이언트는 실패하거나 비어 있으면 '강남구 하나'짜리 표로 간주(구버전 서버 호환, ADR-093). **오피스 지구(T65, ADR-140):** `kind:"office"` 16곳만 `lat`·`lon`('내 위치로' 계산용)·`office_group`(`core`·`it`·`media`·`gyeonggi`)을 싣는다(`response_model_exclude_unset`) |
 | `GET /api/places/summary` | - | `200 {generated_at, places:[{id, player_count}], regions:[{code, dominant_mood, player_count}]}` — 입장 화면용. 사람이 있는 장소(인원 많은 순)와, 사람이 있거나 최근 60분 분위기가 있는 지역. **기상청 값은 싣지 않는다**(호출량 보호). `PLACES_SUMMARY_CACHE_SECONDS`(30초) 캐시(ADR-091) |
@@ -274,7 +275,7 @@ weather-chat/
 - **테이블(`server/app/store/feedback_repo.py`, 제보와 같은 SQLite 파일, 별도 연결):** `feedback_posts(id, category, title, body, nickname, is_admin, status, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at, is_secret)`, `feedback_comments(id, post_id, parent_id, body, nickname, is_admin, hidden, deleted, pw_salt, pw_hash, author_hash, created_at, updated_at)`, `feedback_likes(post_id, voter_hash, PK 둘)`. 제보 보관 기간 삭제(ADR-026)는 건의함에 적용하지 않는다.
 - **페이지:** `/board`는 Vite 다중 페이지 `client/board.html`(Phaser 없음, `client/src/board/`). 운영은 `static.py`가 `/about`처럼 `/board`·`/board/`를 no-cache로 연결하고, dev는 vite `page-routes` 미들웨어가 한다. 관리자 키는 `/board#key=<값>` → localStorage(`wc-board-key`) 저장 후 `history.replaceState`로 주소에서 제거, 이후 모든 요청에 `X-Board-Key`를 붙인다(틀린 키는 지움). 모든 사용자 문자열은 `textContent`로만 넣는다.
 
-처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다.
+처리 순서(`POST /api/reports`): 입력 검증 → 금칙어(닉네임·본문·위치 힌트) → 쿨다운 확인·설정 → 하네스 → SQLite 저장 → (폴백·`safety_flag`가 아니면) Redis 집계 → `BoardSnapshot` → `report_added` 브로드캐스트. 422가 나면 쿨다운을 소모하지 않는다. 하네스가 폴백이어도 쿨다운은 소모된다. **ADR-175부터** 쿨다운 뒤 '하네스 → 저장 → 집계 → 방송'은 제보 워커가 살아 있으면 큐(202)로 넘어가 워커가 처리하고, 없으면 지금까지처럼 웹이 직접 처리한다(아래 '제보 비동기 처리').
 
 `BoardSnapshot`:
 ```json
@@ -334,6 +335,7 @@ weather-chat/
 | `promoted` | `you: {...}`, `player: Player` | 관람자 → player 전환 성공(본인). 다른 연결에는 `player_joined` |
 | `promote_rejected` | `reason: "full"\|"not_spectator"` | 본인에게만 |
 | `report_added` | `report: RecentReport`, `board: BoardSnapshot` | 집계 대상 제보가 처리되면 브로드캐스트 (폴백·`safety_flag` 제보는 보내지 않음) |
+| `report_result` | `job_id`, `result`, `is_fallback`, `reward`, `report_id` (정리 실패면 `job_id`, `error:"failed"`) | **제보자 본인 연결에만**(ADR-175). 비동기(202) 제보의 처리 결과 |
 | `board_updated` | `board: BoardSnapshot` | 60초 주기 재계산에서 `active_props`·`top_keywords`·`dominant_mood`가 바뀌었을 때 |
 | `error` | `code`, `message` | `join_required`, `invalid_message`, `invalid_session`, `invalid_nickname`, `room_full`(관람자 정원도 초과 → 전송 후 연결 종료), `replaced`(같은 세션의 새 연결이 들어와 이 연결을 종료) |
 
@@ -361,6 +363,9 @@ weather-chat/
 | `VLLM_TIMEOUT_SECONDS` | `8` | |
 | `VLLM_MAX_CONCURRENCY` | `8` | ADR-036. vLLM 동시 호출 상한(`--max-num-seqs`와 같게) |
 | `VLLM_MAX_QUEUE` | `16` | ADR-036. 슬롯 대기 상한, 초과하면 즉시 폴백(`ProviderBusy`) |
+| `REPORT_QUEUE_LIMIT` | `24` | ADR-175. 제보 큐 미처리(처리 중+대기) 상한. 이상이면 큐에 넣지 않고 웹이 규칙 정리기로 처리 |
+| `REPORT_WORKER_ALIVE_SECONDS` | `15` | ADR-175. 워커 생존 키 TTL(워커가 1/3 주기로 갱신) |
+| `WORKER_METRICS_PORT` | `9109` | ADR-175. 워커 지표 포트(127.0.0.1, 0이면 끔) |
 | `ROOM_CAPACITY` | `20` | ADR-007. **방(장소) 하나**의 정원 |
 | `SPECTATOR_CAPACITY` | `100` | ADR-008 |
 | `TOTAL_CONNECTION_CAP` | `300` | ADR-091. 전 방 합계 동시 접속(플레이어+관람자) 상한. 초과하면 `server_busy` |
@@ -501,3 +506,21 @@ weather-chat/
 
 - 앱: `app/metrics.py`(전용 레지스트리) → 별도 포트 127.0.0.1:9108 `/metrics`. 계측은 `run_harness`(요청 수·전체 지연), `VllmProvider`(HTTP 지연·usage 토큰), `LimitedProvider`(세마포어 대기·처리 중·대기 중). 라벨은 outcome/reason/model/status 만.
 - 수집·시각화: `infra/monitoring/` docker compose(Prometheus 15일 + Grafana, 127.0.0.1 전용). 수집 대상 = 앱 9108 + vLLM `/metrics`(주소는 `server/.env`에서 `gen-targets.sh`가 gitignore 파일로 생성). 자세한 운영 절차는 `docs/14-monitoring.md`.
+
+## 제보 비동기 처리 (T88, ADR-174·175)
+
+```
+브라우저 ─POST /api/reports─▶ 웹(검사·쿨다운·마스킹) ─XADD─▶ Redis Stream wc:jobs:report ─XREADGROUP(동시 8)─▶ 워커(python -m app.worker)
+   ▲ 202 {job_id, position}        │                                                                           │ 하네스(vLLM/Mock) → SQLite 저장 → 보상 → 집계
+   │                              └◀──── Pub/Sub wc:events ◀──── 결과 발행 + wc:job:{id}(TTL 10분) ◀──────────┘ 그다음 XACK+XDEL
+   └◀ WS report_result(제보자만) · report_added(지역 방들) / 놓치면 GET /api/reports/jobs/{id} 폴링
+```
+
+- **경로 선택(웹):** 워커 생존 키 `wc:worker:alive` 없음 또는 Redis 오류 → 기존 동기 경로(201, `inline_no_worker`) / 미처리(`XLEN`) 24건 이상 → 큐에 안 넣고 웹이 `BusyProvider`로 규칙 정리기(201, `inline_busy`, 기존 busy 의미) / 그 외 → 큐(202, `async`).
+- **작업 내용:** 마스킹된 본문·위치, 표시용 닉네임, 장소, 수집첩 열쇠 **해시**·접속 **해시**(원문 아님), 접수 시점의 기상청 스냅샷(JSON), 접수 시각. 마스킹 전 원문은 Redis에 두지 않는다.
+- **처리 본체:** `app/reportflow.py:process_report`(웹 동기 경로와 워커 공용). 하네스 → `insert_report(job_id)`(job_id 유일 → 재처리 때 같은 행) → 보상(`CollectionService.reward(key_hash, who, …)`, request 없이 호출) → Redis 집계. 단계마다 `wc:job:{id}`에 체크포인트(`saved`·`rewarded`·`done`)를 남겨 재처리 때 저장·보상을 반복하지 않는다. 방송은 웹이 한다(워커는 현황판·방이 없음).
+- **워커(`app/worker.py`):** 소비자 그룹 `harness`, 동시 `VLLM_MAX_CONCURRENCY`(8). 시작 시·30초마다 `XAUTOCLAIM`(시작 10초·평소 60초 이상 확인 안 된 것)으로 회수. 작업당 최대 3회 시도(실패하면 1초 쉬고 재시도) 뒤 `failed` 처리(`report_result.error`). 생존 키는 5초마다 갱신(TTL 15초). SIGTERM: 생존 키를 지우고(웹이 직접 처리하게) 진행 중 작업을 마친 뒤 종료(launchd `ExitTimeOut` 30초).
+- **웹 구독:** lifespan 에서 `wc:events` 구독(`reportjobs.run_event_listener`, 끊기면 1→10초 백오프 재연결, 같은 job_id 이벤트는 한 번만 처리). `RoomHub.send_to_session`으로 제보자에게 `report_result`, `announce_report`로 지역 방들에 `report_added`(현황판은 웹이 계산).
+- **SQLite 공유:** 웹과 워커가 같은 파일에 쓰므로 `journal_mode=WAL`·연결 timeout 15초. `reports.job_id`(유일 부분 인덱스) 추가.
+- **지표(ADR-173 확장):** `wc_report_queue_depth`(Gauge)·`wc_report_queue_wait_seconds`·`wc_report_e2e_seconds`(Histogram, 워커 포트 9109)·`wc_report_path_total{path=async|inline_busy|inline_no_worker}`(웹). 하네스 지표(`wc_harness_*`·`wc_vllm_*`)는 이제 워커 프로세스에서 쌓이므로 Prometheus 가 웹 9108 + 워커 9109 를 모두 긁는다(대시보드는 합계).
+- **클라이언트:** `net/reportJob.ts`(WS 결과 + 1.5초 폴링 대기, 202보다 먼저 온 결과는 보관), `ui/reportPendingModel.ts`(문구·창 상태 결정), `reportModal.ts`(접수 창 '접수 완료 · 정리 중' 도트 + 대기 순번 → 같은 창에서 결과 카드·선물 상자, 창을 닫았으면 토스트).

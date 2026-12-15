@@ -381,7 +381,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "wc_vllm_inflight",
+     "expr": "sum(wc_vllm_inflight)",
      "legendFormat": "처리 중"
     },
     {
@@ -390,7 +390,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "wc_vllm_waiting",
+     "expr": "sum(wc_vllm_waiting)",
      "legendFormat": "대기 중"
     }
    ],
@@ -414,7 +414,7 @@
      "mode": "multi"
     }
    },
-   "description": "처리 중 상한 = VLLM_MAX_CONCURRENCY, 대기 상한 = VLLM_MAX_QUEUE"
+   "description": "처리 중 상한 = VLLM_MAX_CONCURRENCY, 대기 상한 = VLLM_MAX_QUEUE (제보 워커가 하네스를 돌리므로 웹+워커 합계)"
   },
   {
    "id": 9,
@@ -1036,6 +1036,182 @@
      "mode": "multi"
     }
    }
+  },
+  {
+   "id": 21,
+   "type": "row",
+   "title": "제보 큐 (ADR-175, 워커 9109)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 58,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "큐 깊이 (미처리 = 대기 + 처리 중)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 59,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(wc_report_queue_depth)",
+     "legendFormat": "미처리"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "spanNulls": true
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "description": "24건 이상이면 웹이 큐에 넣지 않고 규칙 정리기로 처리(역압)"
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "큐 대기·종단 지연 p50/p95",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 59,
+    "w": 10,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(wc_report_queue_wait_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "대기 p50"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(wc_report_queue_wait_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "대기 p95"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(wc_report_e2e_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "종단 p95"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "spanNulls": true
+     },
+     "min": 0,
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "description": "종단 = 큐 접수 ~ 결과 발행(워커 기준)"
+  },
+  {
+   "id": 24,
+   "type": "timeseries",
+   "title": "제보 처리 경로 / 분",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 59,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (path) (rate(wc_report_path_total[$__rate_interval])) * 60",
+     "legendFormat": "{{path}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 15,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "min": 0,
+     "unit": "reqpm"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "description": "async=큐+워커, inline_busy=역압, inline_no_worker=워커 없음·Redis 오류"
   }
  ],
  "templating": {

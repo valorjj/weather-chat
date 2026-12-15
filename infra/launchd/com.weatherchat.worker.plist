@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.weatherchat.worker</string>
+  <!-- 제보 워커(ADR-174·175): Redis Stream 에서 제보를 꺼내 하네스·저장·보상까지 처리한다 -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>__UV__</string>
+    <string>run</string>
+    <string>python</string>
+    <string>-m</string>
+    <string>app.worker</string>
+  </array>
+  <!-- server/ 에서 실행해야 .env 와 상대 경로가 올바로 해석된다 -->
+  <key>WorkingDirectory</key>
+  <string>__REPO__/server</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <!-- SIGTERM 뒤 진행 중 제보를 마칠 시간(vLLM 타임아웃 8초 + 여유) -->
+  <key>ExitTimeOut</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/weather-chat/worker.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/weather-chat/worker.err.log</string>
+</dict>
+</plist>

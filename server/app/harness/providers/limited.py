@@ -54,3 +54,10 @@ class LimitedProvider:
 
     def __getattr__(self, name: str):  # aclose 등은 안쪽 제공자로 전달
         return getattr(self._inner, name)
+
+
+class BusyProvider:
+    """항상 busy. 역압으로 큐에 못 넣는 제보를 규칙 정리기 경로로 보낼 때 쓴다(ADR-175)."""
+
+    async def generate(self, text: str, location_hint: str, **kwargs) -> dict:
+        raise ProviderBusy("제보 큐가 가득 찼습니다")

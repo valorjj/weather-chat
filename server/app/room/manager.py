@@ -403,6 +403,12 @@ class RoomManager:
             if ts >= cutoff
         ]
 
+    async def send_to_session(self, session_id: str, message: dict) -> bool:
+        """그 세션 한 명에게만 보낸다(제보 결과 report_result 등). 방에 없으면 False."""
+        async with self._lock:
+            member = self._members.get(session_id)
+            return member is not None and await self._deliver(member, message)
+
     async def send_error(self, member: Member, code: str, message: str) -> None:
         async with self._lock:
             await self._deliver(member, _error(code, message))

@@ -180,7 +180,7 @@ async def test_cancel_while_waiting_restores_gauges():
 def test_no_personal_labels():
     for metric in metrics.REGISTRY.collect():
         for s in metric.samples:
-            assert set(s.labels) <= {"outcome", "reason", "model", "status", "le"}
+            assert set(s.labels) <= {"outcome", "reason", "model", "status", "path", "le"}
 
 
 def _free_port() -> int:

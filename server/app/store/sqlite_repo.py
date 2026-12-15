@@ -30,8 +30,12 @@ DEFAULT_REGION = "SEOUL_GANGNAM"
 _MIGRATIONS = (
     ("region_code", "TEXT NOT NULL DEFAULT 'SEOUL_GANGNAM'"),
     ("place_id", "TEXT"),
+    ("job_id", "TEXT"),  # 비동기 제보 작업 번호(ADR-175). 재처리 때 중복 저장을 막는다
 )
 _INDEX = "CREATE INDEX IF NOT EXISTS idx_reports_region ON reports(region_code, created_at)"
+_JOB_INDEX = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_reports_job ON reports(job_id) WHERE job_id IS NOT NULL"
+)
 
 
 class SqliteReportRepo:
@@ -40,9 +44,12 @@ class SqliteReportRepo:
         if self._path != ":memory:":
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
         # 단일 연결을 to_thread 로 공유하므로 check_same_thread=False + 락으로 직렬화
-        self._conn = sqlite3.connect(self._path, check_same_thread=False)
+        # 웹과 제보 워커(ADR-175)가 같은 파일에 쓰므로 잠금 대기를 넉넉히 하고 WAL 로 둔다
+        self._conn = sqlite3.connect(self._path, check_same_thread=False, timeout=15)
         self._conn.row_factory = sqlite3.Row
         self._lock = asyncio.Lock()
+        if self._path != ":memory:":
+            self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(_SCHEMA)
         self._migrate()
         self._conn.commit()
@@ -54,6 +61,7 @@ class SqliteReportRepo:
             if col not in have:
                 self._conn.execute(f"ALTER TABLE reports ADD COLUMN {col} {decl}")
         self._conn.execute(_INDEX)
+        self._conn.execute(_JOB_INDEX)
 
     def close(self) -> None:
         self._conn.close()
@@ -72,7 +80,9 @@ class SqliteReportRepo:
         created_at: int,
         region_code: str = DEFAULT_REGION,
         place_id: str | None = None,
+        job_id: str | None = None,
     ) -> int:
+        """저장하고 id 를 돌려준다. job_id 가 이미 저장돼 있으면 새로 넣지 않고 그 id 를 준다."""
         row = (
             session_id,
             nickname,
@@ -85,14 +95,21 @@ class SqliteReportRepo:
             created_at,
             region_code,
             place_id,
+            job_id,
         )
 
         def _do() -> int:
+            if job_id is not None:
+                found = self._conn.execute(
+                    "SELECT id FROM reports WHERE job_id = ?", (job_id,)
+                ).fetchone()
+                if found is not None:
+                    return int(found["id"])
             cur = self._conn.execute(
                 "INSERT INTO reports (session_id, nickname, location_hint_masked, text_masked,"
                 " result_json, weather_mood, is_fallback, safety_flag, created_at,"
-                " region_code, place_id)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                " region_code, place_id, job_id)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 row,
             )
             self._conn.commit()

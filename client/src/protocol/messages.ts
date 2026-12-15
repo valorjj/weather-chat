@@ -1,5 +1,5 @@
 /** docs/02-architecture.md §5.3. `type` 구별 유니온. */
-import type { BoardSnapshot, CharacterKind, ChatEntry, Dir, NoteInfo, Outfit, Player, RecentReport, WelcomeInvite, WelcomePlace, You } from './types';
+import type { BoardSnapshot, RewardInfo, WeatherReportHarnessOutput, CharacterKind, ChatEntry, Dir, NoteInfo, Outfit, Player, RecentReport, WelcomeInvite, WelcomePlace, You } from './types';
 
 // ---- 클라이언트 → 서버
 export type ClientMessage =
@@ -54,6 +54,8 @@ export type ServerMessage =
   | { type: 'promote_rejected'; reason: 'full' | 'not_spectator' }
   | { type: 'report_added'; report: RecentReport; board: BoardSnapshot }
   | { type: 'board_updated'; board: BoardSnapshot }
+  // 내가 보낸 제보의 비동기 처리 결과(ADR-175). 제보자 본인에게만. error 가 있으면 정리 실패
+  | { type: 'report_result'; job_id: string; result?: WeatherReportHarnessOutput; is_fallback?: boolean; reward?: RewardInfo | null; report_id?: number; error?: 'failed' }
   | { type: 'invite_expiring'; expires_at: string; seconds_left: number }
   | { type: 'invite_closed'; reason: 'expired' | 'closed_by_host' }
   | { type: 'error'; code: ErrorCode; message: string };

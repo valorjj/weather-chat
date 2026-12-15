@@ -1,5 +1,5 @@
 import type {
-  BoardResponse, CooldownResponse, DiaryResponse, KmaForecast, PostReportRequest, PostReportResponse,
+  BoardResponse, CooldownResponse, DiaryResponse, KmaForecast, PostReportAccepted, PostReportOutcome, PostReportRequest, ReportJobPoll,
 } from '../protocol';
 import { getCurrentPlace, type PlacesSummary, type PlacesTable } from './places';
 import { ensureCollectionKey } from './collectionKey';
@@ -26,10 +26,20 @@ async function request<T>(path: string, init: RequestInit = {}, fetchImpl: typeo
   return body as T;
 }
 
-export function postReport(req: PostReportRequest, fetchImpl?: typeof fetch): Promise<PostReportResponse> {
+/** 202(큐 접수)인가, 201(바로 처리된 결과)인가 */
+export function isAccepted(r: PostReportOutcome): r is PostReportAccepted {
+  return typeof (r as PostReportAccepted).job_id === 'string';
+}
+
+/** 비동기 제보 결과 폴링(WS 알림을 놓쳤을 때). 본인 세션만 — 아니면 404 */
+export function getReportJob(jobId: string, fetchImpl?: typeof fetch): Promise<ReportJobPoll> {
+  return request<ReportJobPoll>(`/api/reports/jobs/${encodeURIComponent(jobId)}`, {}, fetchImpl);
+}
+
+export function postReport(req: PostReportRequest, fetchImpl?: typeof fetch): Promise<PostReportOutcome> {
   const place = getCurrentPlace()?.place.id; // 지금 있는 장소의 지역으로 집계된다. 아직 모르면 서버 기본(강남)
   const body = req.place_id || !place ? req : { ...req, place_id: place };
-  return request<PostReportResponse>(
+  return request<PostReportOutcome>(
     '/api/reports',
     // 수집첩 열쇠(ADR-167): 정상 접수된 제보에 보상 소품을 얹어 주는 데 쓴다
     { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Collection-Key': ensureCollectionKey() }, body: JSON.stringify(body) },

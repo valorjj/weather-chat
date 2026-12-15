@@ -1216,3 +1216,39 @@
 - **계측 위치:** 요청 수·전체 지연 = `run_harness` 래퍼(Mock·vLLM 공통, 취소돼도 지연 기록, 예외는 그대로 전파) / vLLM HTTP 지연·usage 토큰 = `VllmProvider.generate`(응답 모양이 이상해도 usage 건너뜀) / 세마포어 대기·처리 중·대기 중 = `LimitedProvider`(취소·busy 에도 Gauge 가 새지 않도록 finally).
 - **수집 설정:** `infra/monitoring/`(compose·prometheus.yml·Grafana provisioning·대시보드 JSON). 모두 127.0.0.1 바인딩, mem_limit 384MB, 보관 15일, named volume. vLLM 주소는 저장소에 두지 않고 `gen-targets.sh`가 `server/.env`에서 gitignore 파일(`targets/vllm.json`)로 만든다. Grafana 비밀번호는 gitignore `.env`(스크립트가 생성), 익명 접근 끔.
 - **vLLM 지표 이름:** 서버 vLLM 버전 0.35.0. 실제 `/metrics` 를 받지 못해(문서 14 '알려진 문제') 이름은 v1 계열 기준으로 적었고, 버전별로 다른 것(`inter_token_latency|time_per_output_token`, `kv_cache_usage_perc|gpu_cache_usage_perc`, 카운터 `_total` 유무)은 `__name__` 정규식으로 둘 다 받는다. `/metrics` 수집이 되면 이름을 실제 응답과 대조해 고친다.
+
+## ADR-174: /about 기술 도해 확장 + 제보 비동기 처리 (2026-12-15)
+
+- **배경:** /about에 세마포어·역압·단계적 저하·비동기 처리·Redis pub/sub 같은 기술 내용을 도트 도해로 넣기로 했다(사용자 요청). 조사 결과 제보는 동기(`POST /api/reports`가 vLLM 2~8초를 기다림), Redis pub/sub은 미사용(방송은 단일 프로세스 메모리)이다. 사용자 지시: 비동기가 없으면 설계 후 적용.
+- **174-1 (2026-12-15):** 비동기 방식은 **Redis 큐 + 별도 워커 프로세스**. 웹 서버는 검증·쿨다운 후 즉시 접수만 응답하고, 워커가 Redis Stream에서 꺼내 하네스(vLLM)를 호출하며, 결과는 Redis Pub/Sub으로 웹 서버에 알려 WebSocket으로 전달한다. 상시 프로세스 1개 추가를 감수한다(메모리 상한 관리). 앱 안 메모리 큐 안은 재시작 시 작업 유실·pub/sub 미사용이라 채택하지 않았다.
+- **174-2 (2026-12-15):** /about 도해는 **4종 모두**: ① GPU 매표소(동시 8·대기 16, 인원 슬라이더, 넘치면 규칙 정리기로) ② 3단 안전망 계단(vLLM→규칙 정리기→UNCLEAR 카드, 고장 버튼) ③ 실측 부하 도트 막대 그래프(실측값만) ④ 비동기 전/후 타임라인(Redis Stream·Pub/Sub). 기존 구성도에도 워커 블록과 Stream·Pub/Sub 연결을 추가한다.
+- **174-3 (2026-12-15):** 비동기 중 제보자 화면은 **제보 창 유지 + 접수 표시**. 보내면 창이 '접수 완료 · 정리 중' 도트 애니메이션(대기 순번)으로 바뀌고, 결과가 오면 같은 창에서 결과 카드·선물 상자로 바뀐다. 창을 닫아도 결과는 알림으로 도착한다.
+- **174-4 설계 (아키텍트 결정, 2026-12-15):**
+  - 흐름: `POST /api/reports`는 지금처럼 장소·닉네임·금칙어·쿨다운을 검사한 뒤, **마스킹을 웹에서 먼저 하고** 작업을 Redis Stream(`wc:jobs:report`, 소비자 그룹 `harness`)에 넣고 **202 {job_id, position}**을 돌려준다. Redis에는 마스킹 전 원문을 넣지 않는다. 처리한 항목은 XACK+XDEL, 스트림은 MAXLEN 상한.
+  - 워커(`python -m app.worker`, launchd 상시): XREADGROUP으로 꺼내 기존 하네스(`LimitedProvider` 동시 8, 타임아웃 8초, 규칙 예비·폴백)를 돌리고 **저장·집계·보상까지 마무리**(정확히 한 번)한 뒤, 결과를 `wc:job:{id}`(TTL 10분)에 두고 Redis Pub/Sub(`wc:events`)으로 알린다. 워커가 죽은 동안 남은 미확인 작업은 재시작 시 XAUTOCLAIM으로 다시 처리한다.
+  - 웹: Pub/Sub 구독 → 제보자 세션의 WebSocket에 `report_result`, 지역 방들에 기존 `report_added`. 구독을 놓친 경우를 위해 `GET /api/reports/jobs/{job_id}` 폴링 경로를 둔다(본인 세션만).
+  - 역압: 대기 작업(처리 중 + 대기)이 24건(동시 8 + 대기 16) 이상이면 큐에 넣지 않고 웹에서 즉시 규칙 정리기로 처리(기존 busy 의미 유지).
+  - 단계적 저하: 워커 생존 신호(`wc:worker:alive`, 짧은 TTL)가 없거나 Redis 오류면 웹이 기존 동기 경로로 직접 처리한다. 즉 워커가 없어도 서비스는 지금과 똑같이 동작한다.
+  - 측정: 큐 깊이·대기 시간·종단 지연 지표 추가, 워커는 별도 지표 포트.
+
+## ADR-176: /about '몰리거나 고장 나도' 도해 규칙 (2026-12-15, T89, ADR-174-2 구현)
+
+- **결정:** 도해 4종(GPU 매표소·3단 안전망 계단·실측 막대·비동기 전/후)은 외부 이미지·라이브러리 없이 바닐라 TS + SVG/CSS로 그린다. 구성도와 같은 팔레트·외곽선(`PALETTE`·`OUTLINE` 재사용), 2px 격자·`crispEdges`, 갈무리 폰트. 막대 그래프는 SVG가 아니라 CSS 도트 줄무늬 막대(HTML)로 그려 글자가 모바일에서도 읽히게 한다.
+- **데이터·로직 분리:** 수치·문구는 `resilienceData.ts`, 순수 로직(매표소 배분 `allocate`, 고장 경로 `faultById`, 막대 비율)은 `resilience.ts`, 화면은 `resilienceView.ts`. 배분 규칙: n명 → 창구 min(n,8), 의자 min(max(n-8,0),16), 나머지는 빠른 창구(규칙 정리기). 데이터는 `data.test.ts` 금지어 검사 범위에 포함(숫자는 문자열로 바꿔 포트 패턴 오탐 방지).
+- **사실 기준:** 막대 값은 `docs/03-progress.md` 항목 8(부하 점검) 표의 원본 그대로이고 측정 조건을 한 줄로 단다(지어낸 값 금지, 테스트가 원본 문자열과 대조). 202 응답 시간 같은 비동기 실측값은 아직 없어 넣지 않는다(T88 구현·측정 뒤 추가).
+- **접근성:** `prefers-reduced-motion`이면 사람 흔들림·공 이동·편지 이동·막대 성장 애니메이션을 끄고 최종 상태(✓/✕ 표지·경로 문장)만 보여 준다. 슬라이더·버튼은 네이티브 요소(키보드 가능), 결과는 `aria-live` 문장으로 읽힌다. 375px에서 단일 열.
+- **구성도:** Mac mini 구역에 '워커' 블록, `worker-redis`·`worker-tailscale` 연결 추가, '제보 처리' 시나리오를 비동기 흐름(202 접수 → Stream → 워커 → Pub/Sub → WS)으로 갱신.
+
+## ADR-175: 제보 비동기 처리 구현 규칙 (T88, ADR-174-4, 2026-12-15)
+
+- **채택:** ADR-174-4 설계 그대로. Redis Stream `wc:jobs:report`(그룹 `harness`, MAXLEN ~1000) + 별도 프로세스 `python -m app.worker`(launchd `com.weatherchat.worker`) + Pub/Sub `wc:events`. 새 패키지 없음(redis 클라이언트 기존).
+- **경로:** 워커 생존 키 없음·Redis 오류 → 웹 동기(201, `inline_no_worker`) / 미처리 `REPORT_QUEUE_LIMIT`(24) 이상 → 웹이 `BusyProvider`(항상 `ProviderBusy`)로 규칙 정리기(201, `inline_busy`) / 그 외 202. 클라이언트는 201·202 둘 다 처리한다(옛 서버·워커 부재와 호환).
+- **작업 내용·마스킹:** 웹이 하네스와 같은 `_clean`으로 먼저 마스킹(멱등). 수집첩 열쇠는 **해시**(`key_hash`)·접속은 **해시**(`who`)만 싣는다 — `CollectionService.reward(key_hash, who, …)`·`identify(request)`로 정리해 request 없이 워커가 보상. 기상청 실황은 접수 시점 스냅샷을 JSON으로 싣는다(워커는 KmaHub 를 만들지 않음).
+- **정확히 한 번:** `reports.job_id` 유일 부분 인덱스 + `insert_report(job_id)`가 이미 있으면 그 행을 돌려준다. `wc:job:{id}` Hash(session_id·status·attempts·payload, TTL 10분)에 `saved`→`rewarded`→`done` 체크포인트를 남기고, 재처리는 그 단계부터 이어 간다(저장·보상 반복 없음, 집계는 zadd 라 멱등). 남는 틈: 보상 지급 직후 ~ `rewarded` 기록 사이에 죽으면 보상이 한 번 더 나갈 수 있다(하루 상한이 막음).
+- **실패:** 작업당 3회 시도(워커 안에서 1초 쉬고 재시도) 뒤 `failed` → `report_result.error` + 폴링 `failed`. 5분 쿨다운은 이미 소모된 상태(드문 경우로 두고 클라이언트 안내문만 낸다). 형식이 깨진 작업은 버린다(ACK).
+- **회수:** 시작 시 10초·평소 30초마다 60초 이상 확인 안 된 작업을 `XAUTOCLAIM`. 실측(SIGSTOP 76초)에서 읽기 응답을 잃은 작업이 60초 뒤 회수돼 처리되는 것을 확인.
+- **웹 구독:** lifespan 태스크, 끊기면 백오프 재연결, 최근 512개 job_id 중복 제거. 놓친 이벤트는 폴링이 메운다. `report_result`는 제보자 세션 한 명에게만(`RoomHub.send_to_session`), `report_added`는 기존처럼 지역 방들에 — 현황판 계산은 웹.
+- **SQLite:** 두 프로세스가 같은 파일에 쓰므로 WAL + 연결 timeout 15초(보고·수집첩 저장소).
+- **클라이언트:** 폴링 1.5초, 20초 넘으면 '늦어지는 중' 안내(자리 미리 확보)·계속 5초 간격, 2분에 포기('결과를 받지 못했어요'). 창을 닫았으면 기존 토스트로 결과·선물 이름 안내. 202보다 WS 알림이 먼저 오면 보관했다 전달.
+- **지표:** 라벨은 `path` 하나만 추가(허용 집합 테스트 갱신). 워커 포트 `WC_WORKER_METRICS_PORT`(9109, 127.0.0.1). Prometheus job `weather-chat-worker`, 대시보드 '제보 큐' 행 3패널(큐 깊이·대기/종단 지연·경로).
+- **운영:** `com.weatherchat.worker.plist`(ExitTimeOut 30), install/uninstall/redeploy 반영(미설치 상태에서 redeploy 해도 건너뜀). 이 작업에서는 설치·로드·재시작을 하지 않았다.

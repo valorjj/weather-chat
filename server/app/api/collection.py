@@ -80,9 +80,17 @@ class CollectionService:
             "daily_limit": self.settings.TRINKET_DAILY_LIMIT,
         }
 
-    async def reward(self, request: Request, now: int, region_kma, mood: str) -> dict | None:
-        """정상 접수된 제보 1건의 보상. 열쇠가 없으면 None(구버전). 실패해도 제보는 성공."""
-        key_hash = self.key_hash(request, strict=False)  # 제보는 이미 접수됨
+    def identify(self, request: Request) -> tuple[str | None, str]:
+        """제보 보상용 (열쇠 해시, 접속 해시). 둘 다 해시라 작업 큐에 실어도 원문이 남지 않는다.
+        열쇠가 없거나 형식이 틀리면 열쇠 해시는 None(제보는 이미 접수됐으므로 거절하지 않는다)."""
+        return self.key_hash(request, strict=False), self.who(request)
+
+    async def reward(
+        self, key_hash: str | None, who: str, now: int, region_kma, mood: str
+    ) -> dict | None:
+        """정상 접수된 제보 1건의 보상. 열쇠가 없으면 None(구버전). 실패해도 제보는 성공.
+
+        request 없이 부를 수 있다(워커, ADR-175): key_hash·who 는 `identify` 결과."""
         if key_hash is None:
             return None
         ctx = weather_tags(now, region_kma, mood)
@@ -90,7 +98,7 @@ class CollectionService:
         try:
             res = await self.repo.grant(
                 key_hash,
-                self.who(request),
+                who,
                 kst_day(now),
                 now,
                 s.TRINKET_DAILY_LIMIT,

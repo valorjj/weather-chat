@@ -58,6 +58,30 @@ COMPLETION_TOKENS = Histogram(
     registry=REGISTRY,
 )
 
+# 제보 비동기 처리 (ADR-175). 라벨은 path 하나(async|inline_busy|inline_no_worker)뿐.
+REPORT_PATH = Counter(
+    "wc_report_path_total",
+    "제보 처리 경로 (async: 큐+워커, inline_busy: 역압으로 웹이 규칙 정리기, "
+    "inline_no_worker: 워커 없음·Redis 오류로 웹이 직접 처리)",
+    ["path"],
+    registry=REGISTRY,
+)
+QUEUE_DEPTH = Gauge(
+    "wc_report_queue_depth", "제보 큐 미처리 작업 수(대기 + 처리 중)", registry=REGISTRY
+)
+QUEUE_WAIT_SECONDS = Histogram(
+    "wc_report_queue_wait_seconds",
+    "큐에 들어간 뒤 워커가 처리를 시작하기까지의 대기 시간",
+    buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16),
+    registry=REGISTRY,
+)
+REPORT_E2E_SECONDS = Histogram(
+    "wc_report_e2e_seconds",
+    "비동기 제보의 종단 지연(큐 접수 ~ 결과 발행)",
+    buckets=_LATENCY + (15, 30),
+    registry=REGISTRY,
+)
+
 
 def observe_usage(model: str, usage: object) -> None:
     """usage 가 없거나 모양이 달라도(None·비 dict·음수·비수치) 조용히 건너뛴다."""

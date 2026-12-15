@@ -53,7 +53,7 @@ class CollectionRepo:
         self._path = str(path)
         if self._path != ":memory:":
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self._path, check_same_thread=False)
+        self._conn = sqlite3.connect(self._path, check_same_thread=False, timeout=15)
         self._conn.row_factory = sqlite3.Row
         self._lock = asyncio.Lock()
         self._conn.executescript(_SCHEMA)  # 모두 IF NOT EXISTS: 옛 운영 DB 에 추가형으로 붙는다
