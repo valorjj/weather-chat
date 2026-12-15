@@ -14,6 +14,7 @@ from app.config import Settings
 from app.harness.providers import build_provider
 from app.invite import InviteRegistry
 from app.kma import build_kma_hub
+from app.metrics import start_metrics_server
 from app.moderation.filter import is_allowed
 from app.nickname import NicknameTagger, load_or_create_secret
 from app.notes import NoteService
@@ -144,6 +145,7 @@ def create_app(
         app.state.notes_repo = NotesRepo(settings.SQLITE_PATH)
         app.state.store = build_realtime_store(settings)
         app.state.provider = build_provider(settings)
+        stop_metrics = start_metrics_server(settings.METRICS_PORT, settings.METRICS_HOST)
         tag_secret = load_or_create_secret(
             settings.NICKNAME_TAG_SECRET, settings.NICKNAME_TAG_SECRET_PATH
         )
@@ -249,6 +251,8 @@ def create_app(
             if kma is not None:
                 await kma.aclose()
             await app.state.store.aclose()
+            if stop_metrics is not None:
+                stop_metrics()
             closer = getattr(app.state.provider, "aclose", None)
             if closer is not None:
                 await closer()

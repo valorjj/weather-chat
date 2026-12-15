@@ -496,3 +496,8 @@ weather-chat/
 - **SQLite(제보 DB 공유):** `notes(id,place_id,x,y,text,author_hash,ip_hash,created_at,expires_at,hidden,likes_seen)`, `note_likes(note_id,who_hash,ip_hash,created_at)`, `note_reports(...)`, `note_posts(day,who_hash|ip_hash,n)`, `note_actions(day,kind,hash,n)`. 하루 한도는 별도 표라 쪽지가 지워져도 되살아나지 않는다. 해시는 `Hasher.note(key)`(수집첩 열쇠와 분리된 영역)·`Hasher.ip`.
 - **설정:** `NOTE_TTL_SECONDS=86400`, `NOTE_PLACE_MAX=12`, `NOTE_DAILY_LIMIT=3`, `NOTE_DAILY_LIMIT_PER_IP=9`, `NOTE_REPORT_HIDE_COUNT=3`, `NOTE_LIKES_PER_DAY=100`(`_IP` 300), `NOTE_REPORTS_PER_DAY=10`(`_IP` 30), `NOTE_ACTION_MIN_INTERVAL_MS=1000`, `NOTE_SWEEP_SECONDS=60`.
 - **클라이언트:** `game/notes.ts`(모델·문구, DOM 없음), `game/notePixels.ts`(16x16 쪽지·12x12 도장·♥·숫자 도트, 코드로 그림), `scenes/notesLayer.ts`(Phaser 이미지), `ui/noteView.ts`(쓰기 창 `openComposer`·펼친 쪽지 `NoteCard`), 입장 버튼은 채팅줄 왼쪽 `#note-btn`.
+
+## 측정 구조 (T87, ADR-172·173)
+
+- 앱: `app/metrics.py`(전용 레지스트리) → 별도 포트 127.0.0.1:9108 `/metrics`. 계측은 `run_harness`(요청 수·전체 지연), `VllmProvider`(HTTP 지연·usage 토큰), `LimitedProvider`(세마포어 대기·처리 중·대기 중). 라벨은 outcome/reason/model/status 만.
+- 수집·시각화: `infra/monitoring/` docker compose(Prometheus 15일 + Grafana, 127.0.0.1 전용). 수집 대상 = 앱 9108 + vLLM `/metrics`(주소는 `server/.env`에서 `gen-targets.sh`가 gitignore 파일로 생성). 자세한 운영 절차는 `docs/14-monitoring.md`.

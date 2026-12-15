@@ -1198,3 +1198,21 @@
 - **재생성·테스트:** `tools/build_hair_candidates.py build`(out/ 216장 = 스타일 7 + 모자 변형 2, 각 24장; 결정적) → `publish`(characters/로 복사). 서버 `tests/room/test_hair_assets.py`가 생성 바이트 재현·허용 목록↔폴더 일치(성별 포함)를, 클라이언트 `assets/wardrobeLayers.test.ts`가 폴더 목록·규격(112x128·16x32)을 검사한다. 도구가 Pillow 없이도 build를 돌도록 확인 시트용 PIL import는 선택으로 바꿨다(서버 venv에 Pillow 없음).
 - **추천:** 헤어스타일은 '오늘 추천'에 넣지 않는다(날씨와 무관, 취향).
 
+
+## ADR-172: vLLM 학습 로드맵 — 측정부터 (2026-12-15)
+
+- **배경:** 사이트가 궤도에 올라 도트 작업은 멈추고 vLLM 기술 학습으로 넘어간다(사용자: 상업 목적 없음, 도트 감성 + vLLM 연습이 출발점).
+- **로드맵(대화에서 제안):** ① 측정(요청별 토큰·지연 + vLLM `/metrics`) → ② 평가셋(프로브 21건 → 100~200건, 라벨) → ③ 한 번에 한 변수 실험(prefix caching, 출력 토큰 줄이기, KV fp8, 양자화 비교, n-gram speculative decoding, `vllm bench serve` 부하 곡선) → ④ 증류 + LoRA(작은 모델 미세조정, `--enable-lora` 서빙).
+- **결정:** **① 측정부터** 시작한다. 세부는 하나씩 묻는다.
+- **172-1 (2026-12-15):** 측정 저장·시각화는 **Prometheus + Grafana**(업계 표준 경험을 우선; 맥미니 리소스 원칙과의 충돌은 보관 기간·메모리 상한으로 관리). 요청별 기록에 사용자 글은 남기지 않는다.
+- **172-2 (2026-12-15):** Prometheus·Grafana는 **맥미니 OrbStack 컨테이너**(docker compose)로 띄운다. 기본값: 두 포트 모두 127.0.0.1에만 열기(공개 금지), Prometheus 보관 15일, 컨테이너 메모리 상한. 앱 지표 엔드포인트는 공개 사이트(8080 경로)로 노출하지 않는다.
+
+## ADR-173: vLLM 측정 구현 규칙 (T87, ADR-172, 2026-12-15)
+
+- **라이브러리:** `prometheus_client`(0.26) 추가. 전용 `CollectorRegistry`(`app/metrics.py`)를 쓰고 기본 레지스트리는 쓰지 않는다.
+- **노출:** 앱 지표는 공개 8080과 별개 포트에서만(`WC_METRICS_PORT` 기본 9108, `WC_METRICS_HOST` 기본 127.0.0.1, 0이면 끔). `prometheus_client.start_http_server`(스레드 서버)를 lifespan 에서 켜고 끌 때 닫는다. 포트가 이미 쓰이면 경고만 남기고 앱은 계속 뜬다. uvicorn 단일 프로세스 전제(멀티 워커면 값이 프로세스마다 갈린다). 테스트는 conftest 에서 `WC_METRICS_PORT=0`.
+- **OrbStack 접근:** 컨테이너의 `host.docker.internal`이 맥의 127.0.0.1 바인딩 포트에 닿는 것을 실측으로 확인해, 브리지 주소 바인딩 같은 우회 없이 127.0.0.1 로 둔다(외부·Tailscale 인터페이스로 열지 않음).
+- **라벨 규칙:** outcome·reason·model·status 만. 사용자 글·닉네임·IP·지역 금지(테스트가 허용 집합 검사). reason 은 코드 분기에서만 나온다(`pipeline._error_reason`): `ok·empty_text·busy·timeout·http_error·connect_error·bad_response·schema_invalid·postprocess·provider_error`. 규칙 예비(`rules`)·폴백은 원인(reason)을 그대로 단다. `HarnessResult.reason` 필드 추가(기본 `ok`).
+- **계측 위치:** 요청 수·전체 지연 = `run_harness` 래퍼(Mock·vLLM 공통, 취소돼도 지연 기록, 예외는 그대로 전파) / vLLM HTTP 지연·usage 토큰 = `VllmProvider.generate`(응답 모양이 이상해도 usage 건너뜀) / 세마포어 대기·처리 중·대기 중 = `LimitedProvider`(취소·busy 에도 Gauge 가 새지 않도록 finally).
+- **수집 설정:** `infra/monitoring/`(compose·prometheus.yml·Grafana provisioning·대시보드 JSON). 모두 127.0.0.1 바인딩, mem_limit 384MB, 보관 15일, named volume. vLLM 주소는 저장소에 두지 않고 `gen-targets.sh`가 `server/.env`에서 gitignore 파일(`targets/vllm.json`)로 만든다. Grafana 비밀번호는 gitignore `.env`(스크립트가 생성), 익명 접근 끔.
+- **vLLM 지표 이름:** 서버 vLLM 버전 0.35.0. 실제 `/metrics` 를 받지 못해(문서 14 '알려진 문제') 이름은 v1 계열 기준으로 적었고, 버전별로 다른 것(`inter_token_latency|time_per_output_token`, `kv_cache_usage_perc|gpu_cache_usage_perc`, 카운터 `_total` 유무)은 `__name__` 정규식으로 둘 다 받는다. `/metrics` 수집이 되면 이름을 실제 응답과 대조해 고친다.

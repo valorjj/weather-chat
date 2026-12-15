@@ -7,7 +7,9 @@ vLLM `--max-num-seqs`(8)만큼만 동시에 보내고 나머지는 대기시킨�
 """
 
 import asyncio
+import time
 
+from app import metrics
 from app.harness.providers.base import LLMHarnessProvider
 
 
@@ -29,19 +31,25 @@ class LimitedProvider:
         return self._waiting
 
     async def generate(self, text: str, location_hint: str, **kwargs) -> dict:
+        waited_from = time.perf_counter()
         if self._sem.locked():  # 빈 슬롯이 없으면 대기열로
             if self._waiting >= self._max_queue:
                 raise ProviderBusy("vLLM 대기열이 가득 찼습니다")
             self._waiting += 1
+            metrics.WAITING.inc()
             try:
                 await self._sem.acquire()
             finally:
                 self._waiting -= 1
+                metrics.WAITING.dec()
         else:
             await self._sem.acquire()
+        metrics.SEM_WAIT_SECONDS.observe(time.perf_counter() - waited_from)
+        metrics.INFLIGHT.inc()
         try:
             return await self._inner.generate(text, location_hint, **kwargs)
         finally:
+            metrics.INFLIGHT.dec()
             self._sem.release()
 
     def __getattr__(self, name: str):  # aclose 등은 안쪽 제공자로 전달

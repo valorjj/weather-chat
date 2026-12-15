@@ -20,3 +20,9 @@ def client(settings):
 def _tag_secret(monkeypatch):
     """테스트가 server/data 에 비밀값 파일을 만들지 않도록 고정 비밀값을 쓴다."""
     monkeypatch.setenv("WC_NICKNAME_TAG_SECRET", "test-secret")
+
+
+@pytest.fixture(autouse=True)
+def _no_metrics_port(monkeypatch):
+    """테스트가 지표 포트를 열어 개발·운영 서버와 부딪치지 않게 끈다."""
+    monkeypatch.setenv("WC_METRICS_PORT", "0")

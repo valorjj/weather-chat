@@ -1,10 +1,13 @@
 """하네스 파이프라인: 전처리 → 제공자 → 후처리 보정 → Pydantic 검증 → 실패 시 폴백."""
 
 import logging
+import time
 from dataclasses import dataclass
 
+import httpx
 from pydantic import ValidationError
 
+from app import metrics
 from app.harness.consistency import reconcile
 from app.harness.gap import apply_gap
 from app.harness.preprocess import mask_pii, normalize
@@ -30,6 +33,8 @@ class HarnessResult:
     masked_text: str
     masked_location: str
     source: str = "llm"  # "llm" | "rules"(vLLM 불통 → 규칙 정리기 예비, ADR-096) | "fallback"
+    reason: str = "ok"  # 지표 라벨: ok | empty_text | busy | timeout | http_error | connect_error |
+    # bad_response | schema_invalid | postprocess | provider_error (source 가 llm 이 아닌 까닭)
 
 
 def _clean(text: str, max_len: int) -> str:
@@ -80,7 +85,43 @@ def _default_region() -> Region:
     return region
 
 
+def _error_reason(exc: Exception) -> str:
+    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return "http_error"
+    if isinstance(exc, httpx.TransportError):
+        return "connect_error"
+    if isinstance(exc, (ValueError, TypeError, KeyError, IndexError)):
+        return "bad_response"  # JSON 파싱 실패·모양이 다른 응답
+    return "provider_error"
+
+
 async def run_harness(
+    text: str,
+    location_hint: str,
+    provider: LLMHarnessProvider,
+    kma: KmaSnapshot | None = None,
+    region: Region | None = None,
+    place_label: str = "",
+    rules_backup_enabled: bool = True,
+) -> HarnessResult:
+    """_run_harness 를 감싸 요청 수·전체 지연 지표를 남긴다(Mock·vLLM 공통)."""
+    started = time.perf_counter()
+    try:
+        result = await _run_harness(
+            text, location_hint, provider, kma, region, place_label, rules_backup_enabled
+        )
+    except BaseException:  # 취소 포함: 지표는 남기되 예외는 그대로 전파
+        metrics.HARNESS_SECONDS.observe(time.perf_counter() - started)
+        metrics.REQUESTS.labels("error", "unhandled").inc()
+        raise
+    metrics.HARNESS_SECONDS.observe(time.perf_counter() - started)
+    metrics.REQUESTS.labels(result.source, result.reason).inc()
+    return result
+
+
+async def _run_harness(
     text: str,
     location_hint: str,
     provider: LLMHarnessProvider,
@@ -99,12 +140,12 @@ async def run_harness(
     provider_hint = masked_location or _clean(place_label, MAX_LOCATION_LEN)
     region_ = region or _default_region()
 
-    def fallback() -> HarnessResult:
+    def fallback(reason: str) -> HarnessResult:
         return HarnessResult(
-            fallback_output(region_.code), True, masked_text, masked_location, "fallback"
+            fallback_output(region_.code), True, masked_text, masked_location, "fallback", reason
         )
 
-    def finish(raw: dict, source: str) -> HarnessResult | None:
+    def finish(raw: dict, source: str, reason: str = "ok") -> HarnessResult | None:
         """후처리 → 일관성 보정 → gap → 검증. 보정 불가면 None."""
         data = postprocess(raw, region_)
         if data is None:
@@ -116,25 +157,25 @@ async def run_harness(
         if changes:
             logger.info("하네스 제보 일관성 보정: %s", ", ".join(changes))
         output = WeatherReportHarnessOutput.model_validate(data)
-        return HarnessResult(output, False, masked_text, masked_location, source)
+        return HarnessResult(output, False, masked_text, masked_location, source, reason)
 
-    def rules_backup(reason: str) -> HarnessResult:
+    def rules_backup(reason: str) -> HarnessResult:  # reason: 지표 라벨(원인 코드)
         """vLLM 연결 실패·타임아웃·대기열 초과 시 규칙 정리기로 다시 정리(ADR-096)."""
         if not rules_backup_enabled:  # 실제 모델 점검(probe)은 예비 경로로 가리지 않는다
-            return fallback()
+            return fallback(reason)
         try:
             raw = rule_clean(masked_text, region_)
-            result = finish(raw, "rules") if raw is not None else None
+            result = finish(raw, "rules", reason) if raw is not None else None
         except ValidationError:
             result = None
         if result is None or result.output.weather_mood == "UNCLEAR":
             logger.warning("하네스 %s → 규칙 정리기도 못 잡음 → 폴백", reason)
-            return fallback()
+            return fallback(reason)
         logger.info("하네스 %s → 규칙 정리기로 정리함(%s)", reason, result.output.weather_mood)
         return result
 
     if not masked_text:
-        return fallback()
+        return fallback("empty_text")
     try:
         # 지역이 지정됐을 때만 region 인자를 넘긴다(옛 제공자 시그니처 호환, 강남 기본 동작 불변).
         if region is None:
@@ -146,13 +187,13 @@ async def run_harness(
         result = finish(raw, "llm")
         if result is None:
             logger.warning("하네스 후처리: 유효한 keywords 없음 → 폴백")
-            return fallback()
+            return fallback("postprocess")
         return result
     except ValidationError as exc:
         logger.warning("하네스 스키마 검증 실패 → 폴백: %s", exc)
-        return fallback()
+        return fallback("schema_invalid")
     except ProviderBusy:
-        return rules_backup("대기열 가득")
+        return rules_backup("busy")
     except Exception as exc:
         logger.warning("하네스 제공자 오류(%s)", type(exc).__name__, exc_info=True)
-        return rules_backup("제공자 오류")
+        return rules_backup(_error_reason(exc))

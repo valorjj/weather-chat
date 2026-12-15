@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-settings",
     "httpx",
     "redis",
+    "prometheus-client>=0.26.0",
 ]
 
 [dependency-groups]

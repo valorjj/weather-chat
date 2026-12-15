@@ -1,9 +1,11 @@
 """vLLM(OpenAI 호환) 제공자. Structured Outputs(`response_format` json_schema) 사용."""
 
 import json
+import time
 
 import httpx
 
+from app import metrics
 from app.harness.schema import load_schema
 from app.regions import DEFAULT_REGION_CODE, Region
 
@@ -227,13 +229,25 @@ class VllmProvider:
 
     async def generate(self, text: str, location_hint: str, region: Region | None = None) -> dict:
         body = self._body(text, location_hint, region)
-        if self._client is not None:
-            resp = await self._client.post(self._url, json=body, timeout=self._timeout)
-        else:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
-                resp = await client.post(self._url, json=body)
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
+        started = time.perf_counter()
+        status = "error"
+        try:
+            if self._client is not None:
+                resp = await self._client.post(self._url, json=body, timeout=self._timeout)
+            else:
+                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                    resp = await client.post(self._url, json=body)
+            resp.raise_for_status()
+            payload = resp.json()
+            status = "ok"
+        finally:
+            metrics.VLLM_HTTP_SECONDS.labels(self._model, status).observe(
+                time.perf_counter() - started
+            )
+        metrics.observe_usage(
+            self._model, payload.get("usage") if isinstance(payload, dict) else None
+        )
+        content = payload["choices"][0]["message"]["content"]
         data = json.loads(content)
         if not isinstance(data, dict):
             raise ValueError("vLLM 응답이 JSON 객체가 아닙니다")

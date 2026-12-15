@@ -933,3 +933,10 @@
 - **검증:** `uv run pytest -q` 898 → 903 passed(생성 바이트 재현·허용 목록↔폴더·성별 검사·옛 클라이언트 호환 포함), `ruff check` 깨끗. `tsc --noEmit` 깨끗, `vitest` 840 → 848 passed. 화면(로컬 8123·vite 5217, 끝나고 종료·뷰포트 해제): 꾸미기 탭 6개가 데스크톱·375px(탭당 45px)에서 넘치지 않고 가장 긴 이름 '가르마 머리'·'긴 생머리' 칸 안(375px에서 여자 5칸은 4열 + 1줄로 감기며 창이 스크롤됨, 상의 탭과 같은 동작). 실제 게임에서 7종 정면·앉기(벤치)·긴 생머리 왼쪽 걷기·뒷모습 걷기+백팩, 똥머리·포니+모자(매듭 제거)·곱슬+중절모, 똥머리(보정 3)·곱슬 이름표 높이 확인. 7스타일 x 모자 8·상의 8·가방 5·안경 4·사무실 뒷앉기 합성 시트로 겹침 확인.
 - **남은 이슈:** (1) 초대 방은 정장 강제에 `hair`도 비워 머리 모양이 안 보임(익명성), 그래서 `_sit_n`은 지금 쓰는 곳이 없음. (2) 칸 한계(T85 이월): 포니 꼬리 옆모습 20px 잘림·똥머리 걷기 중 위 8px 잘림·곱슬 +2행. (3) 스타일 시트 도착 전 한 프레임 기본 머리로 보였다가 바뀜(지연 로드). (4) 같은 머리색 번호의 변형 1~7 몸 시트는 옷 색도 바뀌어 있는 잔재(T85 이월). (5) 서버 ruff format 미적용 파일 4개는 원래부터(이번 변경 아님). (6) `client/dist` 미빌드·미배포.
 
+
+## (2026-12-15) T87 vLLM 측정 — 앱 지표 + Prometheus + Grafana (ADR-172·173, 미배포·커밋 안 함)
+
+- **완료:** (1) 앱 지표(`prometheus_client`): 요청 수(outcome·reason), 하네스 전체·vLLM HTTP 지연, 세마포어 대기·처리 중·대기 중, usage 토큰 히스토그램. 별도 포트 127.0.0.1:9108(`WC_METRICS_PORT`, 0이면 끔). (2) `infra/monitoring/`: compose(Prometheus·Grafana, 127.0.0.1·384MB·15일), provisioning, 대시보드 'weather-chat vLLM'(앱 9패널 + vLLM 10패널), `gen-targets.sh`. (3) 문서 `docs/14-monitoring.md`. 컨테이너는 켜 둠(개발 서버는 종료).
+- **변경 파일:** `server/app/metrics.py`(새), `server/app/harness/{pipeline.py,providers/vllm.py,providers/limited.py}`, `server/app/{config.py,main.py}`, `server/tests/{conftest.py,harness/test_metrics.py}`, `server/pyproject.toml`·`uv.lock`, `.gitignore`, `infra/monitoring/*`, `docs/{02,03,04,14}`.
+- **검증:** `uv run pytest -q` 903 → 929 passed(지표 증가·reason 분기·usage 없음/이상·Gauge 누수(busy·취소)·포트 끔/충돌·개인 라벨 없음), ruff 깨끗. 개발 서버(8124, 9108)에 Mock 제보 18건 → Prometheus 앱 target UP, Grafana 앱 패널에 값 확인. 컨테이너→host.docker.internal→127.0.0.1 바인딩 포트 접근 확인. 클라이언트 변경 없음.
+- **남은 이슈:** (1) **vLLM `/metrics` 수집 불가**: Tailscale 경로 MTU 문제로 큰 응답(>~1.2KB) 본문이 멈춤 — 해결은 Windows(WSL) 쪽, `docs/14-monitoring.md` 참고. (2) 작업 중 vLLM 포트가 닫힘(연결 거부) — Windows 확인 필요(원인 미상). 이 때문에 vLLM 패널·usage 토큰은 실데이터로 확인하지 못했고 단위 테스트(MockTransport)로만 검증. (3) 운영 앱은 재배포 전까지 지표 없음. (4) vLLM 지표 이름은 v1 기준 추정 + 정규식 이중 지원, `/metrics` 수신 후 대조 필요.

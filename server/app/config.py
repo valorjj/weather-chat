@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     VLLM_TIMEOUT_SECONDS: float = 8
     VLLM_MAX_CONCURRENCY: int = 8  # vLLM --max-num-seqs 와 같게 (ADR-036)
     VLLM_MAX_QUEUE: int = 16  # 초과 대기는 즉시 폴백
+    METRICS_PORT: int = 9108  # Prometheus 지표 전용 포트(공개 8080과 별개, 0 이면 끔, ADR-173)
+    METRICS_HOST: str = "127.0.0.1"  # 공개 인터페이스(0.0.0.0·Tailscale IP) 금지
     ROOM_CAPACITY: int = 20
     SPECTATOR_CAPACITY: int = 100
     TOTAL_CONNECTION_CAP: int = 300  # 전 방 합계 동시 접속 상한(초과 시 server_busy, docs/10 §1.3)
