@@ -168,6 +168,8 @@ tailscale status    # <모델서버-호스트> 가 보이면 OK
 Description=vLLM weather-harness
 After=network-online.target tailscaled.service
 Wants=network-online.target tailscaled.service
+# 재시작 횟수 제한 없음(GPU가 돌아올 때까지 계속 시도, ADR-177)
+StartLimitIntervalSec=0
 
 [Service]
 User=<WSL_USER>
@@ -175,7 +177,7 @@ WorkingDirectory=/home/<WSL_USER>/vllm
 # 부팅 직후엔 tailnet IP가 늦게 잡힐 수 있어 최대 2분 기다린다
 ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do tailscale ip -4 >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1'
 ExecStart=/bin/bash -c 'exec /home/<WSL_USER>/vllm/.venv/bin/vllm serve Qwen/Qwen3-4B-Instruct-2507-FP8 --host "$(tailscale ip -4 | head -1)" --port 8000 --served-model-name weather-harness --max-model-len 4096 --gpu-memory-utilization 0.8 --max-num-seqs 8'
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]
@@ -189,7 +191,7 @@ journalctl -u vllm -f        # 'Application startup complete' 가 나오면 Ctrl
 ```
 
 - 옵션은 4절 기동 명령과 같다(모델을 바꾸면 여기도 같이). `--host`는 계속 tailnet IP만(0.0.0.0 금지).
-- `Restart=on-failure`라 vLLM이 죽어도 15초 뒤 다시 뜬다. 끄고 싶을 땐 `sudo systemctl stop vllm`.
+- `Restart=always`라 vLLM이 어떤 식으로 끝나도(정상 종료 포함) 15초 뒤 다시 뜬다. `on-failure`였을 때 엔진이 죽고 vLLM이 종료 코드 0으로 끝나 재시작되지 않은 사고가 있었다(2026-12-15, ADR-177). `sudo systemctl stop vllm`으로 끈 것은 다시 띄우지 않는다.
 
 ### 9-4. Windows가 켜지면 WSL도 켜지고 계속 살아 있게 (10분, Windows)
 
@@ -210,6 +212,9 @@ WSL은 누군가 부르기 전까지 시작하지 않고, 열린 창이 없으�
 > '로그온 여부에 관계없이'로 WSL이 안 뜨는 환경이면 대안: Windows 자동 로그인(`netplwiz`) + 트리거를 '로그온할 때'로.
 
 ### 9-5. 꺼질 일 자체를 줄이기 (5분)
+
+- **드라이버 자동 설치 끄기(ADR-177):** Windows Update가 NVIDIA 드라이버를 몰래 바꾸면 WSL이 GPU를 잃고(`nvidia-smi`: `libnvidia-ml.so` 없음) vLLM 엔진이 죽는다. `Win+R` → `sysdm.cpl` → 하드웨어 → **장치 설치 설정 → '아니요'**. Pro 이상이면 `gpedit.msc` → 컴퓨터 구성 → 관리 템플릿 → Windows 구성 요소 → Windows 업데이트 → (업데이트 관리) → **'Windows 업데이트에 드라이버 포함 안 함' = 사용**도 함께. 드라이버는 직접 NVIDIA 사이트에서 받아 올리고, 올린 뒤 `wsl --shutdown` → Ubuntu 터미널 열기 → `nvidia-smi` 확인.
+- **GPU를 잃었을 때 복구:** PowerShell `wsl --shutdown` → Ubuntu 터미널 열기 → `nvidia-smi` → 보이면 `sudo systemctl restart vllm`. 그래도 안 보이면 드라이버 설치가 재부팅을 기다리는 중이니 Windows 재부팅.
 
 - 설정 → Windows 업데이트 → 고급 옵션: **'업데이트를 마치기 위해 최대한 빨리 다시 시작' 끄기**, 사용 시간(활성 시간)을 넓게. Home 에디션은 재시작을 완전히 막을 수 없으므로 9-2~9-4가 본 대책이다.
 - 전원: 절전 '안 함', 최대 절전 끄기(이미 설정했다면 그대로).

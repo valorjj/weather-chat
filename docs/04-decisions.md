@@ -1252,3 +1252,9 @@
 - **클라이언트:** 폴링 1.5초, 20초 넘으면 '늦어지는 중' 안내(자리 미리 확보)·계속 5초 간격, 2분에 포기('결과를 받지 못했어요'). 창을 닫았으면 기존 토스트로 결과·선물 이름 안내. 202보다 WS 알림이 먼저 오면 보관했다 전달.
 - **지표:** 라벨은 `path` 하나만 추가(허용 집합 테스트 갱신). 워커 포트 `WC_WORKER_METRICS_PORT`(9109, 127.0.0.1). Prometheus job `weather-chat-worker`, 대시보드 '제보 큐' 행 3패널(큐 깊이·대기/종단 지연·경로).
 - **운영:** `com.weatherchat.worker.plist`(ExitTimeOut 30), install/uninstall/redeploy 반영(미설치 상태에서 redeploy 해도 건너뜀). 이 작업에서는 설치·로드·재시작을 하지 않았다.
+
+## ADR-177: vLLM 정지 사고 재발 방지 (2026-12-15, 사용자)
+
+- **사고:** 2026-12-15 10:57:38 모델 서버 PC vLLM EngineCore가 치명적 오류로 죽고(처리 중·대기 0건, KV 0% — 부하와 무관), API 서버가 종료 코드 0으로 끝나 `Restart=on-failure`가 재시작하지 않았다(10시간 정지). 같은 시점 WSL에서 `nvidia-smi`가 `libnvidia-ml.so`를 찾지 못해, Windows Update의 NVIDIA 드라이버 자동 교체로 WSL이 GPU를 잃은 것으로 추정한다(WSL 가동 4일 11시간, 재시작 없음). 그동안 제보는 규칙 정리기로 처리됐다(ADR-096).
+- **결정(사용자: 둘 다):** ① vllm.service를 `Restart=always` + `[Unit] StartLimitIntervalSec=0`으로(정상 종료여도 15초마다 재시도, GPU가 돌아오면 자동 복구) ② Windows Update의 드라이버 자동 설치를 끈다(장치 설치 설정 '아니요', 가능하면 그룹 정책 '드라이버 포함 안 함'). 드라이버는 수동으로 올리고 올린 뒤 `wsl --shutdown`.
+- 절차는 `08-model-server-setup.md` 9-3·9-5. 적용은 사용자가 Windows에서 한다.
