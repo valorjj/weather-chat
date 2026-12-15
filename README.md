@@ -1,3 +1,5 @@
+[![CI](https://github.com/valorjj/weather-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/valorjj/weather-chat/actions/workflows/ci.yml)
+
 # weather-chat
 
 체감날씨 제보를 정형화해 2D 도트 광장으로 보여 주는 웹 서비스 (서울 25개 구 + 경기 12개 시 + 지하철역, 장소마다 광장 하나).

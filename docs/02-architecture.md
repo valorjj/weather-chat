@@ -524,3 +524,7 @@ weather-chat/
 - **SQLite 공유:** 웹과 워커가 같은 파일에 쓰므로 `journal_mode=WAL`·연결 timeout 15초. `reports.job_id`(유일 부분 인덱스) 추가.
 - **지표(ADR-173 확장):** `wc_report_queue_depth`(Gauge)·`wc_report_queue_wait_seconds`·`wc_report_e2e_seconds`(Histogram, 워커 포트 9109)·`wc_report_path_total{path=async|inline_busy|inline_no_worker}`(웹). 하네스 지표(`wc_harness_*`·`wc_vllm_*`)는 이제 워커 프로세스에서 쌓이므로 Prometheus 가 웹 9108 + 워커 9109 를 모두 긁는다(대시보드는 합계).
 - **클라이언트:** `net/reportJob.ts`(WS 결과 + 1.5초 폴링 대기, 202보다 먼저 온 결과는 보관), `ui/reportPendingModel.ts`(문구·창 상태 결정), `reportModal.ts`(접수 창 '접수 완료 · 정리 중' 도트 + 대기 순번 → 같은 창에서 결과 카드·선물 상자, 창을 닫았으면 토스트).
+
+## CI (T92, ADR-180-1)
+
+- GitHub Actions `.github/workflows/ci.yml`: main push·PR마다 server(`ruff check`·`pytest`, fakeredis라 Redis 서비스 불필요)와 client(`tsc --noEmit`·`vitest`)를 돌린다. 비밀값 없이 Mock 경로로만 실행. CD는 하지 않고 배포는 `infra/launchd/redeploy.sh` 수동.

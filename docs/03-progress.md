@@ -970,3 +970,11 @@
 - **변경 파일:** `client/about.html`, `client/src/about/{labData.ts,labView.ts,lab.test.ts}`(새), `about.css`, `main.ts`, `data.test.ts`(금지어 범위에 labData 포함), `client/public/assets/about/vllm-{running-waiting,kv-cache,ttft,prefix-hit,e2e-latency}.png`(새), `docs/04-decisions.md`(ADR-179).
 - **검증:** tsc 깨끗, vitest 전체 통과(막대 값 원문 대조·파일 존재·alt/캡션·금지어). vite 5220에서 데스크톱(1100px)·375px 확인(가로 넘침 없음, 끝나고 서버 종료). 이미지 5장 직접 확대 확인: IP·포트·호스트·계정 없음.
 - **남은 이슈:** 375px 전체 페이지 파일 스크린샷은 헤드리스 Chrome 최소 폭 때문에 우측이 잘려 나옴(기존 섹션도 동일, 실화면은 pane 375px에서 확인). 이미지 무손실 최적화 도구가 없어 원본 그대로(각 12~22KB).
+
+## (2026-12-16) T92 GitHub Actions CI 추가 (ADR-180-1, CD·k8s 없음, 커밋·푸시·배포 안 함)
+
+- **완료:** `.github/workflows/ci.yml` 하나. 트리거 main push + pull_request. server job(setup-uv 내장 캐시, `uv sync --frozen` → `uv run ruff check` → `uv run pytest -q`, Python은 pyproject `>=3.12,<3.13`과 uv.lock으로 결정)과 client job(setup-node 24 + npm 캐시, `npm ci` → `npm run typecheck` → `npm test`). `npm run build`·매트릭스·커버리지·배포 없음. README 맨 위에 CI 배지(`valorjj/weather-chat`, ci.yml).
+- **Redis:** 서버 테스트는 `fakeredis`(`FakeServer`)로 돌아 `services: redis` 불필요. 비밀값·vLLM·관리자 토큰·PixelLab·Grafana 사용 없음(테스트는 Mock 경로, `-m 'not vllm'`이 기본).
+- **변경 파일:** `.github/workflows/ci.yml`(새), `README.md`, `docs/02-architecture.md`, `docs/03-progress.md`.
+- **검증(깨끗한 클론, `.env` 없음, scratchpad, 끝나고 삭제):** `uv sync --frozen` 성공, `uv run ruff check` 통과, `TZ=UTC LANG=C` `uv run pytest -q` 949 passed·1 skipped·1 deselected, `TZ=America/Los_Angeles`도 동일. client `npm ci` 성공, `npm run typecheck` 통과, `TZ=UTC` `npm test` 65 파일·884 passed. 로컬(작업 트리)은 pytest 950 passed.
+- **남은 이슈:** 클론에서만 skip 1개 = `tests/regions/test_stations.py:191`(원본 xlsx가 커밋 대상이 아니라 기존 코드가 자동 skip, 이번에 추가한 skip 아님). 실제 Actions 실행(ubuntu 러너, node 24 지원)은 푸시해야 확인 가능. `.github/modernize/`는 비어 있는 기존 미추적 폴더.
