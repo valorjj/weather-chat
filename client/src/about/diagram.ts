@@ -5,11 +5,11 @@ import { BLOCKS, LINKS, ZONES, type Block, type Palette, type Step } from './dat
 const NS = 'http://www.w3.org/2000/svg';
 const DX = 28; // 격자 1칸의 화면 x 크기(반)
 const DY = 14; // 격자 1칸의 화면 y 크기(반)
-const OUTLINE = '#0a0d13';
+export const OUTLINE = '#0a0d13';
 const WARN = '#ff6b6b';
 
 /** [윗면, 왼쪽면, 오른쪽면] */
-const PALETTE: Record<Palette, [string, string, string]> = {
+export const PALETTE: Record<Palette, [string, string, string]> = {
   blue: ['#8cc2ff', '#4f87d1', '#3a63a3'],
   orange: ['#ffbc73', '#e0823a', '#b0602a'],
   pink: ['#ff9ccf', '#d9609f', '#a84a7e'],

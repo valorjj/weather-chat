@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import html from '../../about.html?raw';
 import { BLOCKS, DECISIONS, LINKS, SCENARIOS, TECH, ZONES } from './data';
+import * as resilienceData from './resilienceData';
 
-const everything = JSON.stringify({ BLOCKS, ZONES, LINKS, SCENARIOS, TECH, DECISIONS });
+// 숫자는 문자열로 바꿔 검사한다(측정값 2144 같은 숫자가 포트 패턴에 걸리는 오탐 방지, 글자는 그대로 검사)
+const everything = JSON.stringify({ BLOCKS, ZONES, LINKS, SCENARIOS, TECH, DECISIONS, resilienceData }, (_k, v) => (typeof v === 'number' ? `n${v}` : v));
 
 describe('about 데이터', () => {
   const blockIds = new Set(BLOCKS.map((b) => b.id));

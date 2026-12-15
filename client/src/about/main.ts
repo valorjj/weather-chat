@@ -2,6 +2,7 @@ import './about.css';
 import '../ui/cursor.css';
 import { DECISIONS, SCENARIOS, TECH } from './data';
 import { Diagram } from './diagram';
+import { initResilience } from './resilienceView';
 
 const STEP_MS = 4000;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,3 +174,4 @@ for (const d of DECISIONS) {
 
 setPlaying(playing);
 selectScenario(0);
+initResilience();

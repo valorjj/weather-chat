@@ -42,6 +42,7 @@
         <a href="#h-office">초대 방</a>
         <a href="#h-how">동작 원리</a>
         <a href="#h-diagram">구성도와 흐름</a>
+        <a href="#h-resilience">몰리거나 고장 나도</a>
         <a href="#h-kma">기상청 실황</a>
         <a href="#h-assets">에셋 제작</a>
         <a href="#h-privacy">개인정보</a>
@@ -241,6 +242,55 @@
           <aside id="card" class="card" aria-live="polite"></aside>
           <ol id="steps" class="steps"></ol>
         </div>
+      </section>
+
+      <section aria-labelledby="h-resilience" id="resilience" class="rz">
+        <h2 id="h-resilience">몰리거나 고장 나도</h2>
+        <p>사람이 몰리거나 모델 서버가 꺼져도 이 서비스는 멈추지 않도록 만들었어요. 아래 네 가지 도해는 직접 만져 볼 수 있어요. 움직임 줄이기 설정이면 그림이 멈춘 채로 결과만 보여 줘요.</p>
+
+        <article class="rz-card" aria-labelledby="rz1-h">
+          <h3 id="rz1-h">1. GPU 매표소: 줄이 무한히 길어지지 않아요</h3>
+          <div class="rz-body">
+            <div class="rz-fig" id="rz-queue-fig"></div>
+            <div class="rz-side">
+              <p>AI 모델(GPU)은 한 번에 8건까지만 일해요. 그래서 <strong>창구 8칸</strong>, 기다리는 <strong>의자 16칸</strong>을 두고, 의자까지 가득 차면 넘친 제보는 기다리지 않고 <strong>빠른 창구(규칙 정리기)</strong>로 바로 가요. 슬라이더를 올려 보세요.</p>
+              <div class="rz-ctl" id="rz-queue-ctl"></div>
+              <p class="rz-status" id="rz-queue-status" aria-live="polite"></p>
+              <p class="hint">실제 값: 동시 8 / 대기 16(<code>LimitedProvider</code>). 비동기 방식에서는 처리 중·대기 작업이 24건 이상이면 큐에 넣지 않고 웹이 바로 규칙 정리기로 처리해요.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="rz-card" aria-labelledby="rz2-h">
+          <h3 id="rz2-h">2. 3단 안전망 계단: 떨어져도 안전하게 내려앉아요</h3>
+          <div class="rz-body">
+            <div class="rz-fig" id="rz-stairs-fig"></div>
+            <div class="rz-side">
+              <p>제보는 가장 똑똑한 AI에게 먼저 가요. 실패하면 한 단계씩 단순한 방법으로 내려가고, 어디서 멈추든 오류 화면이 아니라 쓸 수 있는 결과로 끝나요. 상황 버튼을 눌러 보세요.</p>
+              <div class="rz-ctl" id="rz-stairs-ctl"></div>
+              <p class="rz-status" id="rz-stairs-status" aria-live="polite"></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="rz-card" aria-labelledby="rz3-h">
+          <h3 id="rz3-h">3. 실제로 재 본 숫자</h3>
+          <p>지어낸 숫자가 아니라 부하 점검에서 실제로 잰 값이에요. 막대 길이는 같은 그래프 안에서만 비교해요.</p>
+          <div id="rz-bars"></div>
+        </article>
+
+        <article class="rz-card" aria-labelledby="rz4-h">
+          <h3 id="rz4-h">4. 비동기 전과 후: 기다리지 않고 접수부터</h3>
+          <div class="rz-body">
+            <div class="rz-fig" id="rz-async-fig"></div>
+            <div class="rz-side">
+              <p><strong>전</strong>에는 제보를 보내면 AI가 정리를 끝낼 때까지 창이 멈춰 있었어요. <strong>후</strong>에는 웹 서버가 제보를 우편함에 넣고 곧바로 "접수!"라고 답해요. 별도 워커가 우편함에서 꺼내 AI를 부르고, 끝나면 방송으로 알려서 결과가 WebSocket으로 도착해요.</p>
+              <p class="hint">워커가 꺼져 있으면 웹이 예전처럼 직접 처리해서, 어떤 경우에도 제보는 받아요.</p>
+            </div>
+          </div>
+          <h3 class="sub">쉬운 말 사전</h3>
+          <dl class="rz-gloss" id="rz-gloss"></dl>
+        </article>
       </section>
 
       <section aria-labelledby="h-kma">
