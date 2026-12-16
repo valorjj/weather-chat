@@ -30,7 +30,7 @@ img { image-rendering: pixelated; }
 .wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
 .top { padding: 28px 0 8px; }
 .back { display: inline-block; margin-bottom: 14px; font-size: 14px; }
-h1, h2, h3, .tab, .ctl, .zone-label, .block-label, .adr-id, .num, .counter, .no, .flow b, .vs-mid, kbd { font-family: var(--pixel-font); font-weight: 400; }
+h1, h2, h3, h4, h5, .tab, .ctl, .zone-label, .block-label, .adr-id, .num, .counter, .no, .flow b, .vs-mid, kbd { font-family: var(--pixel-font); font-weight: 400; }
 h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.3; }
 .lead { margin: 0; max-width: 720px; color: var(--muted); }
 h2 { margin: 0 0 12px; padding-left: 10px; border-left: 4px solid var(--accent); font-size: 20px; }
@@ -321,4 +321,193 @@ figcaption { margin-top: 4px; color: var(--muted); font-size: 12px; }
   .lab-chart .rz-row { grid-template-columns: 1fr; gap: 2px; }
   /* 좁은 화면에서는 그래프 글자가 작아지지 않게 가로로 밀어 본다 */
   .lab-screen img { width: 640px; max-width: none; }
+}
+
+/* ================= T93: 지상 → 경계 → 지하 기계실 ================= */
+:root { --notch: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); --led: #ffb347; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.dive { display: inline-block; margin-top: 12px; padding: 4px 12px; border: 2px solid var(--line); background: #2a3350; color: var(--gold); font-family: var(--pixel-font); font-size: 13px; text-decoration: none; box-shadow: 0 3px 0 var(--line); }
+.dive:hover { background: #343f63; }
+.dive-arrow { display: inline-block; animation: dive-bob 0.8s steps(2) infinite; }
+@keyframes dive-bob { 50% { transform: translateY(3px); } }
+.toc .toc-down { color: var(--gold); border-color: #5a4a1e; }
+.ground > section:first-child { margin-top: 28px; }
+.ground > section:last-child { margin-bottom: 28px; }
+
+/* 엘리베이터 층수 표시 */
+.floor { display: inline-block; min-width: 2.2em; margin-right: 10px; padding: 0 6px; border: 2px solid #4a5578; background: #0a0d13; color: var(--led); font-family: var(--pixel-font); font-size: 0.85em; line-height: 1.35; text-align: center; text-shadow: 0 0 6px rgba(255, 179, 71, 0.7); vertical-align: 1px; }
+.room h2 .floor::after, .lobby h2 .floor::after { content: '▼'; margin-left: 3px; font-size: 8px; vertical-align: 2px; animation: blink 1.2s steps(2) infinite; }
+
+/* 경계: 광장 바닥이 끝나는 곳의 맨홀·계단, 흙과 암반 */
+.descent { --u: 8px; position: relative; overflow: hidden; background: #0f1218; }
+.dz-plaza { position: relative; height: 150px; background: linear-gradient(180deg, #1a2030, #283250); }
+.dz-floor { position: absolute; inset: auto 0 0; height: 56px; background: repeating-linear-gradient(90deg, var(--street) 0 24px, var(--street-2) 24px 26px); border-top: 4px solid #5a6074; }
+.dz-lamp { position: absolute; left: 72%; bottom: 52px; width: 32px; height: auto; }
+.dz-hero { position: absolute; left: 8%; bottom: 14px; z-index: 2; animation: dz-go 7s steps(28) infinite; }
+.dz-hero .spr { --s: 2; }
+@keyframes dz-go { from { left: 8%; } to { left: calc(50% - 16px); } }
+.dz-hole { position: absolute; left: calc(50% - 66px); bottom: 0; z-index: 1; width: 132px; height: 56px; border-top: 6px solid #0a0d13; background: #050608; }
+.dz-hole::before { content: ''; position: absolute; left: -6px; right: -6px; top: -12px; height: 6px; background: repeating-linear-gradient(90deg, #f0c85a 0 8px, #14171f 8px 16px); }
+.dz-hole i { position: absolute; left: 8px; top: 4px; width: 48px; height: var(--u); background: #9aa0b4; box-shadow: calc(var(--u) * 1) calc(var(--u) * 1) 0 #8a90a4, calc(var(--u) * 2) calc(var(--u) * 2) 0 #7a8094, calc(var(--u) * 3) calc(var(--u) * 3) 0 #6a7084, calc(var(--u) * 4) calc(var(--u) * 4) 0 #5a6074, calc(var(--u) * 5) calc(var(--u) * 5) 0 #4a5064; }
+.dz-hole b { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, #f0c85a 0 6px, transparent 6px 12px); animation: blink 1s steps(2) infinite; }
+.dz-stairs { display: none; }
+.dz-sign { position: relative; z-index: 1; padding: 22px 0 26px; text-align: center; }
+.dz-sign h2 { display: inline-block; max-width: 100%; margin: 0 0 8px; padding: 8px 18px; border: 4px solid #2a1c10; background: #5a3f24; color: #f6e7c1; font-size: 19px; box-shadow: inset 0 0 0 2px #7a5a36, 4px 4px 0 var(--line); }
+.dz-sign p { margin: 0 auto; max-width: 560px; color: var(--muted); font-size: 13.5px; }
+.dz-ground { position: relative; }
+.dz-band { height: 56px; }
+.dz-band.soil { background: repeating-linear-gradient(90deg, transparent 0 14px, #3a2c20 14px 16px), repeating-linear-gradient(0deg, #4b3a2b 0 6px, #55432f 6px 8px); }
+.dz-band.clay { background: repeating-linear-gradient(90deg, transparent 0 22px, #4a3322 22px 24px), repeating-linear-gradient(0deg, #6b4a33 0 4px, #5e4029 4px 8px); }
+.dz-band.gravel { background: repeating-linear-gradient(90deg, transparent 0 10px, #3d404c 10px 12px), repeating-linear-gradient(0deg, #565a66 0 4px, #4a4e5a 4px 6px); }
+.dz-band.rock { background: repeating-linear-gradient(90deg, transparent 0 46px, #1b1d24 46px 48px), repeating-linear-gradient(0deg, #2b2e38 0 22px, #1b1d24 22px 24px); }
+.dz-pipe { position: absolute; top: 0; bottom: 0; z-index: 1; width: 10px; background: repeating-linear-gradient(0deg, #8a90a4 0 40px, #4a5064 40px 44px); box-shadow: inset 3px 0 0 #aeb4c6, inset -3px 0 0 #4a5064, 0 0 0 2px var(--line); }
+.dz-pipe.l { left: 16px; }
+.dz-pipe.r { right: 16px; background: repeating-linear-gradient(0deg, #5fd6c8 0 8px, #1f3d3a 8px 14px); animation: flow 0.8s steps(7) infinite; }
+@keyframes flow { to { background-position: 0 14px; } }
+
+/* 지하 기계실 */
+.basement { position: relative; overflow-x: clip; background: #0d1017; }
+.basement .pipe { position: absolute; top: 0; bottom: 0; z-index: 1; width: 8px; box-shadow: inset 2px 0 0 #aeb4c6, inset -2px 0 0 #4a5064, 0 0 0 2px var(--line); }
+.basement .pl { left: 2px; background: repeating-linear-gradient(0deg, #8a90a4 0 40px, #4a5064 40px 44px); }
+.basement .pr { right: 2px; background: repeating-linear-gradient(0deg, #5fd6c8 0 8px, #1f3d3a 8px 14px); animation: flow 0.8s steps(7) infinite; }
+.lobby, .room { position: relative; margin: 0; box-shadow: 0 0 0 100vmax var(--bgc); clip-path: inset(0 -100vmax); background: var(--bgc); }
+.lobby { --bgc: #0d1017; padding: 30px 0 26px; }
+.room { --bgc: hsl(225 22% calc(9% - var(--d) * 0.6%)); padding: 40px 0 44px; }
+.room::before { content: ''; position: absolute; left: -100vmax; right: -100vmax; top: 0; height: 8px; background: repeating-linear-gradient(-45deg, #f0c85a 0 8px, #14171f 8px 16px); opacity: 0.55; }
+.room-lead { margin: 0 0 14px; max-width: 760px; }
+h3.sub1 { margin: 30px 0 8px; padding-top: 14px; border-top: 2px dashed var(--rule); color: var(--accent); }
+.hint.honest { padding: 6px 10px; border-left: 4px solid var(--gold); background: rgba(240, 200, 90, 0.07); color: var(--text); }
+
+/* 층별 안내판 */
+.sign { position: relative; margin: 20px 0 30px; }
+.sign::before, .sign::after { content: ''; position: absolute; bottom: -20px; width: 10px; height: 20px; background: #5a3f24; box-shadow: inset 2px 0 0 #7a5a36, 0 0 0 2px var(--line); }
+.sign::before { left: 12%; }
+.sign::after { right: 12%; }
+.sign-plate { display: inline-block; margin-left: 12px; padding: 3px 14px; border: 3px solid var(--line); border-bottom: 0; background: var(--gold); color: #14171f; font-family: var(--pixel-font); font-size: 13px; }
+.sign-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; border: 4px solid var(--line); background: #22302a; box-shadow: inset 0 0 0 2px #4a5578, 4px 4px 0 var(--line); }
+.sign-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 8px 10px; border: 2px solid var(--line); background: #14171f; color: var(--text); text-decoration: none; }
+.sign-row:hover { background: #262d3f; }
+.sign-row:focus-visible, .sn-item:focus-visible, .to-top:focus-visible, .dive:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sign-row .floor { margin: 0; grid-row: span 2; }
+.sign-name { font-family: var(--pixel-font); font-size: 14px; }
+.sign-key { color: var(--led); font-family: var(--pixel-font); font-size: 12.5px; text-shadow: 0 0 6px rgba(255, 179, 71, 0.45); overflow-wrap: anywhere; }
+
+/* B2 하네스 8겹 */
+.layers { list-style: none; margin: 16px 0; padding: 0; }
+.layer, .layer-cap { position: relative; margin: 0 0 16px; }
+.layer::after, .layer-cap.in::after { content: '▼'; position: absolute; left: 14px; bottom: -15px; color: var(--gold); font-size: 11px; line-height: 14px; }
+.layer { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-left: 8px solid hsl(calc(var(--i) * 40 + 30) 60% 62%); background: var(--panel); box-shadow: 4px 4px 0 var(--line); }
+.layer-no { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line); background: hsl(calc(var(--i) * 40 + 30) 60% 62%); color: #14171f; font-family: var(--pixel-font); font-size: 14px; }
+.layer-name { margin: 0 0 4px; color: var(--gold); font-size: 15px; }
+.layer-guard, .layer-more { margin: 0 0 6px; font-size: 14px; }
+.layer-guard b { color: #5fd6c8; font-family: var(--pixel-font); font-weight: 400; }
+.layer-more { color: var(--muted); font-size: 13.5px; }
+.layer-code { display: inline-block; max-width: 100%; font-size: 12px; overflow-wrap: anywhere; }
+.layer-cap { padding: 6px 12px; border: 2px solid var(--line); text-align: center; font-family: var(--pixel-font); font-size: 14px; clip-path: var(--notch); }
+.layer-cap.in { background: var(--gold); color: #14171f; }
+.layer-cap.out { margin-bottom: 0; background: #5fd6c8; color: #0a0d13; }
+
+/* B3 도트 블록 피라미드 */
+.pyramid { display: grid; gap: 12px; margin: 18px 0 10px; }
+.pyr-flag { display: flex; align-items: flex-end; justify-content: center; gap: 0; }
+.pyr-pole { width: 4px; height: 52px; background: #8a90a4; box-shadow: 0 0 0 2px var(--line); }
+.pyr-flagtext { max-width: calc(100% - 8px); padding: 6px 12px; border: 2px solid var(--line); background: #2a3350; margin-bottom: 20px; animation: wave 1s steps(2) infinite; }
+.pyr-flagtext b { display: block; color: var(--gold); font-family: var(--pixel-font); font-weight: 400; font-size: 14px; }
+.pyr-steps { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+@keyframes wave { 50% { transform: translateX(3px); } }
+.pyr-row { display: grid; justify-items: center; }
+.pyr-block { width: var(--w); padding: 12px 14px; text-align: center; color: #0a0d13; background: var(--c); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 4px 0 rgba(255, 255, 255, 0.22); clip-path: var(--notch); }
+.pyr-block b { display: block; font-family: var(--pixel-font); font-weight: 400; font-size: 15px; overflow-wrap: anywhere; }
+.pyr-name { font-size: 13px; }
+.pyr-note { width: 100%; margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+.r0 { --w: 56%; --c: #f0c85a; }
+.r1 { --w: 78%; --c: #5fd6c8; }
+.r2 { --w: 100%; --c: #7db8ff; }
+
+/* B6 장애 회고 타임라인 */
+.beats { position: relative; margin: 14px 0 0; padding: 0 0 0 18px; list-style: none; }
+.beats::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 4px; background: repeating-linear-gradient(0deg, #4a5578 0 6px, transparent 6px 10px); }
+.beat { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 14px; }
+.beat-node { position: absolute; left: -18px; top: 4px; width: 16px; height: 16px; background: var(--tone); clip-path: var(--notch); }
+.beat-when { color: var(--tone); font-family: var(--pixel-font); font-size: 13px; padding-top: 3px; }
+.beat-box { padding: 10px 12px; border: 2px solid var(--line); border-left: 4px solid var(--tone); background: var(--panel); }
+.beat-box h4 { margin: 0 0 4px; font-size: 15px; }
+.beat-box p { margin: 0; font-size: 14px; }
+.t-bad { --tone: #ff7b72; }
+.t-safe { --tone: #5fd6c8; }
+.t-fix { --tone: #f0c85a; }
+.t-open { --tone: #7db8ff; }
+
+/* B7 배포 흐름·k8s */
+.deploy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; margin: 14px 0 6px; padding: 0; list-style: none; }
+.dep { position: relative; padding: 10px 8px 12px; border: 2px solid var(--line); background: var(--panel); text-align: center; box-shadow: 0 3px 0 var(--line); }
+.dep:not(:last-child)::after { content: '▶'; position: absolute; right: -19px; top: 50%; margin-top: -9px; color: var(--accent); font-size: 14px; }
+.dep b { display: block; color: var(--gold); font-family: var(--pixel-font); font-weight: 400; font-size: 14px; }
+.dep span { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.dep-tag { display: inline-block; padding: 0 8px; font-style: normal; font-family: var(--pixel-font); font-size: 12px; color: #14171f; }
+.dep.auto .dep-tag { background: #5fd6c8; }
+.dep.hand .dep-tag { background: var(--gold); }
+.deploy::after { content: ''; grid-column: 1 / -1; height: 6px; background: repeating-linear-gradient(90deg, #4a5578 0 8px, #2a3350 8px 16px); animation: belt 0.8s steps(4) infinite; }
+@keyframes belt { to { background-position: 16px 0; } }
+.k8s h4 { margin: 0 0 6px; color: var(--gold); font-size: 17px; }
+.k8s-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.k8s h5 { margin: 8px 0 4px; color: var(--accent); font-size: 14px; }
+.k8s-unit { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--rule); font-size: 13.5px; }
+.k8s-unit b { color: var(--gold); font-family: var(--pixel-font); font-weight: 400; }
+
+/* B8 결정 카드 */
+.dcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+.dcard { padding: 12px 14px; border: 2px solid var(--line); background: var(--panel); box-shadow: 4px 4px 0 var(--line); }
+.dcard header { margin-bottom: 6px; }
+.dcard h4 { margin: 2px 0 0; color: var(--gold); font-size: 15px; }
+.dcard .adr-id { display: inline-block; padding: 0 6px; background: var(--panel-2); }
+.dline { margin: 6px 0; font-size: 13.5px; }
+.dline b { display: block; font-family: var(--pixel-font); font-weight: 400; color: var(--muted); }
+.dline.pick b { color: #5fd6c8; }
+.dline.drop b { color: #ff9b4a; }
+
+/* 사이드 내비게이션: 엘리베이터 층 버튼 패널(넓은 화면에서만) */
+.sidenav, .to-top { display: none; }
+.sn-head { margin: 8px 0 4px; padding: 2px 6px; border: 2px solid #4a5578; background: #0a0d13; color: var(--led); font-family: var(--pixel-font); font-size: 12px; text-align: center; }
+.sn-item { display: flex; align-items: center; gap: 6px; margin: 3px 0; padding: 5px 6px; border: 2px solid var(--line); background: hsl(225 22% calc(15% - var(--d) * 1%)); color: var(--text); font-family: var(--pixel-font); font-size: 13px; line-height: 1.3; text-decoration: none; box-shadow: 0 2px 0 var(--line); }
+.sn-item:hover { filter: brightness(1.25); }
+.sn-item .floor { flex: none; min-width: 2em; margin: 0; font-size: 11px; }
+.sn-t { min-width: 0; overflow-wrap: anywhere; }
+.sn-item[aria-current='true'] { background: var(--gold); color: #14171f; }
+.sn-item[aria-current='true'] .floor { border-color: #14171f; }
+.sn-gap { margin: 10px -4px; padding: 3px 0; text-align: center; background: repeating-linear-gradient(-45deg, #f0c85a 0 6px, #14171f 6px 12px); }
+.sn-gap span { padding: 0 8px; background: #0b0d13; color: var(--gold); font-family: var(--pixel-font); font-size: 11px; }
+@media (min-width: 1100px) {
+  body { padding-left: 176px; }
+  .sidenav:not(:empty) { display: block; position: fixed; z-index: 20; left: 0; top: 0; bottom: 0; width: 176px; padding: 10px 10px 14px; overflow-y: auto; background: #0b0d13; border-right: 4px solid var(--line); box-shadow: inset -2px 0 0 #2a3350; scrollbar-width: thin; }
+}
+@media (max-width: 1099px) {
+  .to-top:not([hidden]) { display: grid; position: fixed; z-index: 20; right: 6px; bottom: 6px; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border: 2px solid var(--line); background: rgba(42, 51, 99, 0.92); color: var(--gold); font-family: var(--pixel-font); font-size: 12px; cursor: pointer; box-shadow: 0 2px 0 var(--line); }
+}
+@media (max-width: 900px) {
+  .dcards, .k8s-cols { grid-template-columns: 1fr; }
+  .deploy { grid-template-columns: 1fr; gap: 20px; }
+  .dep:not(:last-child)::after { content: '▼'; right: 50%; top: auto; bottom: -19px; margin: 0 -7px 0 0; }
+}
+@media (max-width: 760px) {
+  .sign-board { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .descent { --u: 6px; }
+  .dz-plaza { height: 120px; }
+  .dz-floor, .dz-hole { height: 44px; }
+  .dz-hole { width: 108px; left: calc(50% - 54px); }
+  .dz-hole i { width: 36px; }
+  .dz-lamp { bottom: 40px; left: 78%; }
+  .dz-band { height: 40px; }
+  .dz-sign h2 { font-size: 16px; padding: 6px 10px; }
+  .beat { grid-template-columns: 1fr; }
+  .r0 { --w: 72%; }
+  .r1 { --w: 88%; }
+  .layer { grid-template-columns: 1fr; gap: 6px; padding: 10px; }
+  .room { padding: 34px 0 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dive-arrow, .dz-hero, .dz-hole b, .dz-pipe.r, .basement .pr, .floor::after, .pyr-flagtext, .deploy::after { animation: none; }
+  .dz-hero { left: calc(50% - 16px); }
 }

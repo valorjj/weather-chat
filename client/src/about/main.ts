@@ -4,6 +4,8 @@ import { DECISIONS, SCENARIOS, TECH } from './data';
 import { Diagram } from './diagram';
 import { initResilience } from './resilienceView';
 import { initLab } from './labView';
+import { initEngine } from './engineView';
+import { initSideNav } from './sideNav';
 
 const STEP_MS = 4000;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -177,3 +179,5 @@ setPlaying(playing);
 selectScenario(0);
 initResilience();
 initLab();
+initEngine();
+initSideNav();

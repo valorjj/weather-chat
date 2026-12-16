@@ -13,11 +13,14 @@
     <link rel="preload" href="/assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
+    <nav id="sidenav" class="sidenav" aria-label="섹션 이동"></nav>
+    <button type="button" id="to-top" class="to-top" aria-label="맨 위로" hidden>↑</button>
     <header class="top">
       <div class="wrap">
         <a class="back" href="/">← 광장으로</a>
         <h1>체감날씨, 어떻게 만들어졌나요</h1>
         <p class="lead">출퇴근길에 "지금 밖이 실제로 어때?"를 물어볼 곳이 필요했어요. 기상청 실황 옆에 같은 시간 그 동네를 걷는 사람들의 체감을 나란히 놓은 도트 광장입니다. 처음엔 강남구 한 곳이었고, 지금은 서울·경기 어디서나 들어올 수 있어요.</p>
+        <a class="dive" href="#basement"><span class="dive-arrow" aria-hidden="true">↓</span> 기계실로 바로 내려가기</a>
       </div>
       <div class="scene" aria-hidden="true">
         <div class="skyline">
@@ -40,18 +43,15 @@
         <a href="#h-usage">사용 방법</a>
         <a href="#h-places">장소와 맵</a>
         <a href="#h-office">초대 방</a>
-        <a href="#h-how">동작 원리</a>
-        <a href="#h-diagram">구성도와 흐름</a>
-        <a href="#h-resilience">몰리거나 고장 나도</a>
-        <a href="#h-lab">측정하고 실험했어요</a>
-        <a href="#h-kma">기상청 실황</a>
+        <a href="#h-kma">광장 날씨</a>
         <a href="#h-assets">에셋 제작</a>
         <a href="#h-privacy">개인정보</a>
-        <a href="#h-ops">운영</a>
+        <a href="#basement" class="toc-down">기계실 ▼</a>
       </nav>
     </header>
 
-    <main class="wrap">
+    <main id="main">
+    <div class="wrap ground">
       <section aria-labelledby="h-purpose">
         <h2 id="h-purpose">왜 만들었나요</h2>
         <p>예보는 "3도, 흐림"이라고 말하지만 오늘 퇴근길이 정말 그런지는 다릅니다. 칼바람이 불어 훨씬 춥기도 하고, 예보에 없던 비가 갑자기 내리기도 하죠. 이 광장에서는 누구나 닉네임만으로 들어와 지금 느끼는 날씨를 한 줄 남기고, 다른 사람들이 남긴 체감을 바로 볼 수 있어요.</p>
@@ -68,7 +68,6 @@
         </div>
         <p>개인 서버로 운영하는 실험이에요. Mac mini가 앱 서버를, Windows PC(RTX 4060 Ti 8GB)가 모델 추론을 맡고, 클라우드 GPU나 실시간 이미지 생성은 쓰지 않습니다.</p>
       </section>
-
       <section aria-labelledby="h-usage">
         <h2 id="h-usage">사용 방법</h2>
         <ol class="howto">
@@ -140,7 +139,6 @@
           </ul>
         </div>
       </section>
-
       <section aria-labelledby="h-places">
         <h2 id="h-places">장소와 맵</h2>
         <p>서비스 범위는 <strong>서울 25개 구 + 경기 12개 시</strong>, 37개 지역이에요. 그 안에 들어갈 수 있는 장소는 <strong>477곳</strong>: 구 25·시 12, 오피스 지구 16, 지하철역 424이에요. 서울·경기 밖은 아직 없어요.</p>
@@ -164,7 +162,6 @@
         </table>
         <p class="hint">모든 맵에 아침·점심·저녁·밤 색 변화와 날씨 연출이 들어가요. 밤에는 가로등과 차량 불빛이 켜져요.</p>
       </section>
-
       <section aria-labelledby="h-office">
         <h2 id="h-office">초대 방: 익명 수다방</h2>
         <p>장소 고르기 창의 <strong>초대 방 만들기</strong>로 누구나 초대 링크 전용 사무실 방을 열 수 있어요. 링크를 받은 사람만 들어올 수 있고, 모두 같은 정장을 입고 모니터 앞에 앉아 익명으로 수다를 떨어요.</p>
@@ -180,9 +177,95 @@
           </tbody>
         </table>
       </section>
+      <section aria-labelledby="h-kma">
+        <h2 id="h-kma">기상청 실황 연동</h2>
+        <p>"예보 vs 사람들 체감"의 예보 쪽은 <strong>기상청 단기예보 조회서비스(공공데이터포털)</strong>의 해당 지역(구·시) 값이에요. 서버가 사람이 있는 지역을 10분마다 받아 Redis에 담아 두고, 브라우저는 기상청에 직접 접속하지 않아요. 모든 화면에 출처로 <strong>기상청</strong>을 적어요.</p>
+        <div class="grid3">
+          <div class="mini"><h3>현황판 카드</h3><p>기온·체감·하늘·강수·바람·습도, 오늘 최저/최고와 강수확률. 체감 차이 카드에서 사람들이 예보보다 춥게/덥게 느끼는지 보여 줘요.</p></div>
+          <div class="mini"><h3>광장 전광판</h3><p>빌딩 위 도트 전광판이 기온과 체감을 번갈아 보여 줘요. 데이터가 없으면 <code>--°</code>.</p></div>
+          <div class="mini"><h3>모델 참고 정보</h3><p>제보를 정리할 때 최신 실황 한 줄을 곁들여 "예보보다 추운가?"를 판단하게 해요. 그 결과가 현황판 "체감 차이" 카드가 돼요.</p></div>
+        </div>
+        <h3 class="sub">광장 날씨 연출은 이렇게 정해요</h3>
+        <table class="stack fx">
+          <tbody>
+            <tr><th scope="row">1순위</th><td>그 지역 최근 60분 제보 중 날씨를 말한 것이 2건 이상이고 가장 많은 분위기가 비·굵은 비+바람·눈·바람이면 → <strong>그 날씨</strong> (제보 다수)</td></tr>
+            <tr><th scope="row">2순위</th><td>아니면 기상청 실황의 강수(비·눈·진눈깨비는 눈)와 풍속 7m/s 이상으로 → <strong>그 날씨</strong> (기상청)</td></tr>
+            <tr><th scope="row">그 외</th><td>둘 다 없으면 맑음. 갱신이 90분 넘게 끊긴 실황은 쓰지 않아요. 제보가 기상청과 달라도 제보를 따라요.</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">효과는 이미지 없이 코드로만 그려요(빗줄기·눈송이·잎과 먼지 파티클, 화면 톤, 추울 땐 입김·더울 땐 땀방울). 휴대폰에서는 입자 수를 줄이고, 시스템의 "움직임 줄이기" 설정이면 톤 위주로 보여 줘요.</p>
+        <p class="credit">기상 데이터 출처: 기상청 단기예보 조회서비스(공공데이터포털)</p>
+      </section>
+      <section aria-labelledby="h-assets">
+        <h2 id="h-assets">에셋 제작</h2>
+        <p>광장의 그림은 AI 픽셀아트 도구 <strong>PixelLab</strong>으로 만든 생성물이에요. 캐릭터(남·여 치비 도트, 걷기 6프레임, 앉은 자세)와 옷, 도심 광장(보도블록, 거리 빌딩 줄, 버스 정류장·벤치·가로등, 버스·택시), 한옥·업무지구·을지로 골목·지하철 승강장·사무실 소품, 비둘기·고양이, 날씨 소품 6종을 이 방식으로 만들었어요. 일부 소품(책상·회의 테이블, 이름판, 전광판 등)은 코드로 합성하거나 그려요. 실시간으로 이미지를 생성하지는 않고, 미리 만든 도트를 맵 위에 놓기만 해요.</p>
+        <div class="gallery">
+          <figure class="wide row"><img src="/assets/decor/street_row.png" alt="가상 상점이 늘어선 거리 빌딩 줄" width="480" height="64" /><figcaption>거리 빌딩 줄(가상 상점)</figcaption></figure>
+          <figure><span class="spr" style="--sheet: url(/assets/characters/m_0.png)"></span><figcaption>남 · 기본색</figcaption></figure>
+          <figure><span class="spr" style="--sheet: url(/assets/characters/f_0.png)"></span><figcaption>여 · 기본색</figcaption></figure>
+          <figure><span class="spr one" style="--sheet: url(/assets/characters/m_4_sit.png)"></span><figcaption>앉은 자세</figcaption></figure>
+          <figure><img src="/assets/decor/bus_red2.png" alt="2층 빨간 광역버스" width="96" height="48" style="--w: 96" /><figcaption>광역버스</figcaption></figure>
+          <figure><img src="/assets/decor/taxi_side.png" alt="택시" width="48" height="32" style="--w: 48" /><figcaption>택시</figcaption></figure>
+          <figure><img src="/assets/decor/bus_stop.png" alt="버스 정류장" width="48" height="32" style="--w: 48" /><figcaption>버스 정류장</figcaption></figure>
+        </div>
+        <ul class="plain">
+          <li>PixelLab 이용약관상 생성물의 소유권은 만든 사람에게 있고 상업·공개 이용이 가능해서, 이 서비스의 에셋은 <strong>자체 소유 생성물</strong>이에요.</li>
+          <li>가게 빌딩과 사무실은 실제 브랜드를 쓰지 않은 <strong>가상의 상점·회사</strong>예요. 일반적인 화장품 가게·카페·약국, 공구상가 같은 분위기만 담았어요.</li>
+          <li>횡단보도·중앙선, 전광판, 장소 이름판, 비·눈·바람 연출은 이미지가 아니라 코드로 그려요.</li>
+          <li>글꼴은 갈무리 Galmuri11(SIL OFL 1.1)이에요. 자세한 출처는 <a href="/assets/CREDITS.md">에셋 출처</a>에 있어요.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="h-privacy">
+        <h2 id="h-privacy">개인정보와 채팅 비저장</h2>
+        <ul class="plain">
+          <li><strong>로그인·쿠키 없음.</strong> 닉네임과 자동 태그만 화면에 보여요. 선택한 캐릭터·옷차림만 이 브라우저(localStorage)에 기억해요.</li>
+          <li><strong>방문자 IP를 앱 서버가 저장하거나 기록하지 않아요.</strong> 도배를 막는 요청 제한은 앱이 아니라 Cloudflare가 맡아요(Cloudflare는 구조상 IP를 볼 수 있어요).</li>
+          <li><strong>채팅은 저장하지 않아요.</strong> 장소마다 최근 100개를 30분 동안 서버 메모리에만 두고, 서버가 다시 시작되면 모두 사라져요. DB와 Redis에는 남기지 않아요. 초대 방의 대화는 방이 닫힐 때 함께 사라져요(화면 캡처는 막을 수 없어요).</li>
+          <li>제보 본문과 위치 힌트의 전화번호·상세 주소는 저장 전에 가리고, 제보 기록은 <strong>7일 뒤 자동 삭제</strong>돼요. 집계는 약 65분 뒤 사라져요.</li>
+          <li><strong>"내 위치로"는 누른 순간에만</strong> 브라우저 위치를 읽고, 좌표를 서버로 보내거나 저장하지 않아요. 가까운 장소는 내 기기 안에서 계산해요.</li>
+          <li>세션 ID는 탭마다 브라우저가 만든 임의 값이고, 이름표 태그는 서버 비밀값으로 섞은 값이라 거꾸로 찾아낼 수 없어요.</li>
+        </ul>
+        <p class="hint">위 구성도의 "개인정보" 시나리오에서 단계별 그림으로도 볼 수 있어요.</p>
+      </section>
+    </div>
 
-      <section aria-labelledby="h-how">
-        <h2 id="h-how">동작 원리</h2>
+    <div class="descent" aria-labelledby="h-descent">
+      <div class="dz-plaza" aria-hidden="true">
+        <div class="dz-floor"></div>
+        <img class="dz-lamp" src="/assets/decor/streetlight.png" alt="" width="16" height="32" />
+        <span class="dz-hero"><span class="spr walk" style="--sheet: url(/assets/characters/m_2.png)"></span></span>
+        <div class="dz-hole"><i></i><b></b></div>
+        <div class="dz-stairs"><i></i></div>
+      </div>
+      <div class="dz-sign wrap">
+        <h2 id="h-descent">이 광장은 어떻게 돌아갈까요?</h2>
+        <p>맨홀 계단을 따라 내려가면 기계실이에요. 같은 이야기를 이번에는 구성과 숫자로 풀어 둬요.</p>
+      </div>
+      <div class="dz-ground" aria-hidden="true">
+        <span class="dz-pipe l"></span><span class="dz-pipe r"></span>
+        <div class="dz-band soil"></div>
+        <div class="dz-band clay"></div>
+        <div class="dz-band gravel"></div>
+        <div class="dz-band rock"></div>
+      </div>
+    </div>
+
+    <div class="basement">
+      <span class="pipe pl" aria-hidden="true"></span><span class="pipe pr" aria-hidden="true"></span>
+      <div class="wrap">
+        <section class="lobby" id="basement" aria-labelledby="h-basement-t">
+          <h2 id="h-basement-t"><span class="floor" role="img" aria-label="지하">B</span>지하 기계실</h2>
+          <p class="room-lead">엘리베이터 층수가 방 이름 옆에 붙어 있어요. 시간이 없다면 아래 안내판의 숫자만 훑어도 돼요.</p>
+          <nav class="sign" aria-label="층별 안내판">
+            <div class="sign-plate">층별 안내판</div>
+            <div class="sign-board" id="sign-board"></div>
+          </nav>
+        </section>
+      <section class="room" id="room-b1" aria-labelledby="h-b1" style="--d: 1">
+        <h2 id="h-b1"><span class="floor" role="img" aria-label="지하 1층">B1</span>구성도와 흐름</h2>
+        <p class="room-lead">제보 한 줄이 어떻게 흘러가는지, 그리고 블록과 선으로 본 전체 구성이에요.</p>
+
+        <h3 id="h-how" class="sub1">동작 원리</h3>
         <p>핵심은 사람의 자유로운 한 줄을 <strong>언제나 같은 모양의 데이터</strong>로 바꾸는 거예요. vLLM의 Structured Outputs에 JSON Schema를 지정하면 모델은 스키마에 맞는 JSON만 만들 수 있어서, 광장과 현황판이 안전하게 그 값을 그림과 숫자로 바꿀 수 있어요.</p>
         <ol class="flow" aria-label="처리 흐름">
           <li><b>제보</b><span>자유 문장<br />120자</span></li>
@@ -224,10 +307,9 @@
           <figure><img src="/assets/props/heavy_coat.png" alt="" width="16" height="16" /><figcaption>두꺼운 외투</figcaption></figure>
           <figure><img src="/assets/props/mask_tissue.png" alt="" width="16" height="16" /><figcaption>마스크</figcaption></figure>
         </div>
-      </section>
 
-      <section aria-labelledby="h-diagram" class="player" id="player">
-        <h2 id="h-diagram">구성도와 흐름</h2>
+        <div class="player" id="player">
+        <h3 id="h-diagram" class="sub1">구성도 재생기</h3>
         <p class="hint">시나리오를 고르면 요청이 지나가는 순서대로 블록이 빛나요. 키보드 ← → 로도 넘길 수 있어요. 점선은 평소 연결, 밝은 선과 움직이는 점은 지금 단계의 데이터 흐름이에요.</p>
         <div class="tabs" role="tablist" aria-label="시나리오" id="tabs"></div>
         <div class="stage">
@@ -243,10 +325,24 @@
           <aside id="card" class="card" aria-live="polite"></aside>
           <ol id="steps" class="steps"></ol>
         </div>
+        </div>
       </section>
-
-      <section aria-labelledby="h-resilience" id="resilience" class="rz">
-        <h2 id="h-resilience">몰리거나 고장 나도</h2>
+      <section class="room" id="room-b2" aria-labelledby="h-b2" style="--d: 2">
+        <h2 id="h-b2"><span class="floor" role="img" aria-label="지하 2층">B2</span>하네스와 답변 일관성</h2>
+        <p class="room-lead" id="harness-lead"></p>
+        <ol class="layers" id="harness-layers" aria-label="하네스 8겹 방어선"></ol>
+        <p class="rz-status" id="harness-note"></p>
+      </section>
+      <section class="room" id="room-b3" aria-labelledby="h-b3" style="--d: 3">
+        <h2 id="h-b3"><span class="floor" role="img" aria-label="지하 3층">B3</span>테스트와 검증</h2>
+        <p class="room-lead">코드가 맞다는 확인을 사람의 기억이 아니라 기계가 매번 하도록 만들었어요. 테스트를 블록으로 쌓으면 이런 모양이에요. 넓을수록 많고 빠르고, 좁을수록 적고 비싼 확인이에요.</p>
+        <div class="pyramid" id="test-pyramid"></div>
+        <p class="hint" id="count-note"></p>
+        <p class="rz-status" id="ci-note"></p>
+      </section>
+      <section class="room rz" id="room-b4" aria-labelledby="h-resilience" style="--d: 4">
+        <h2 id="h-resilience"><span class="floor" role="img" aria-label="지하 4층">B4</span>몰리거나 고장 나도</h2>
+        <p class="hint honest">대용량 트래픽을 실제로 받아 본 서비스는 아니에요. 몰릴 때를 미리 설계하고, 동시 8건·12건 부하로 재 봤어요.</p>
         <p>사람이 몰리거나 모델 서버가 꺼져도 이 서비스는 멈추지 않도록 만들었어요. 아래 네 가지 도해는 직접 만져 볼 수 있어요. 움직임 줄이기 설정이면 그림이 멈춘 채로 결과만 보여 줘요.</p>
 
         <article class="rz-card" aria-labelledby="rz1-h">
@@ -292,10 +388,9 @@
           <h3 class="sub">쉬운 말 사전</h3>
           <dl class="rz-gloss" id="rz-gloss"></dl>
         </article>
-      </section>
-
-      <section aria-labelledby="h-lab" id="lab" class="rz">
-        <h2 id="h-lab">측정하고 실험했어요</h2>
+            </section>
+      <section class="room rz" id="room-b5" aria-labelledby="h-lab" style="--d: 5">
+        <h2 id="h-lab"><span class="floor" role="img" aria-label="지하 5층">B5</span>측정하고 실험했어요</h2>
         <p>"GPU 한 장으로 동시에 몇 명까지 버틸까?"가 궁금해서 vLLM(AI 모델 서버)을 직접 재 보고 네 가지 실험을 했어요. 질문, 숫자, 결론 순서로 읽어 주세요.</p>
         <p class="hint" id="lab-condition"></p>
         <div id="lab-experiments"></div>
@@ -306,63 +401,17 @@
           <p class="hint">아래는 실험하던 때(2026-12-15 21:45~23:15, 한국 시간)의 실제 화면이에요. 그림을 누르면 큰 그림이 새 탭에서 열려요.</p>
           <div class="lab-shots" id="lab-shots"></div>
         </article>
+            </section>
+      <section class="room" id="room-b6" aria-labelledby="h-b6" style="--d: 6">
+        <h2 id="h-b6"><span class="floor" role="img" aria-label="지하 6층">B6</span>장애 회고</h2>
+        <p class="room-lead" id="incident-lead"></p>
+        <h3 class="sub" id="incident-title"></h3>
+        <ol class="beats" id="incident-line"></ol>
       </section>
+      <section class="room" id="room-b7" aria-labelledby="h-b7" style="--d: 7">
+        <h2 id="h-b7"><span class="floor" role="img" aria-label="지하 7층">B7</span>배포와 운영</h2>
 
-      <section aria-labelledby="h-kma">
-        <h2 id="h-kma">기상청 실황 연동</h2>
-        <p>"예보 vs 사람들 체감"의 예보 쪽은 <strong>기상청 단기예보 조회서비스(공공데이터포털)</strong>의 해당 지역(구·시) 값이에요. 서버가 사람이 있는 지역을 10분마다 받아 Redis에 담아 두고, 브라우저는 기상청에 직접 접속하지 않아요. 모든 화면에 출처로 <strong>기상청</strong>을 적어요.</p>
-        <div class="grid3">
-          <div class="mini"><h3>현황판 카드</h3><p>기온·체감·하늘·강수·바람·습도, 오늘 최저/최고와 강수확률. 체감 차이 카드에서 사람들이 예보보다 춥게/덥게 느끼는지 보여 줘요.</p></div>
-          <div class="mini"><h3>광장 전광판</h3><p>빌딩 위 도트 전광판이 기온과 체감을 번갈아 보여 줘요. 데이터가 없으면 <code>--°</code>.</p></div>
-          <div class="mini"><h3>모델 참고 정보</h3><p>제보를 정리할 때 최신 실황 한 줄을 곁들여 "예보보다 추운가?"를 판단하게 해요. 그 결과가 현황판 "체감 차이" 카드가 돼요.</p></div>
-        </div>
-        <h3 class="sub">광장 날씨 연출은 이렇게 정해요</h3>
-        <table class="stack fx">
-          <tbody>
-            <tr><th scope="row">1순위</th><td>그 지역 최근 60분 제보 중 날씨를 말한 것이 2건 이상이고 가장 많은 분위기가 비·굵은 비+바람·눈·바람이면 → <strong>그 날씨</strong> (제보 다수)</td></tr>
-            <tr><th scope="row">2순위</th><td>아니면 기상청 실황의 강수(비·눈·진눈깨비는 눈)와 풍속 7m/s 이상으로 → <strong>그 날씨</strong> (기상청)</td></tr>
-            <tr><th scope="row">그 외</th><td>둘 다 없으면 맑음. 갱신이 90분 넘게 끊긴 실황은 쓰지 않아요. 제보가 기상청과 달라도 제보를 따라요.</td></tr>
-          </tbody>
-        </table>
-        <p class="hint">효과는 이미지 없이 코드로만 그려요(빗줄기·눈송이·잎과 먼지 파티클, 화면 톤, 추울 땐 입김·더울 땐 땀방울). 휴대폰에서는 입자 수를 줄이고, 시스템의 "움직임 줄이기" 설정이면 톤 위주로 보여 줘요.</p>
-        <p class="credit">기상 데이터 출처: 기상청 단기예보 조회서비스(공공데이터포털)</p>
-      </section>
-
-      <section aria-labelledby="h-assets">
-        <h2 id="h-assets">에셋 제작</h2>
-        <p>광장의 그림은 AI 픽셀아트 도구 <strong>PixelLab</strong>으로 만든 생성물이에요. 캐릭터(남·여 치비 도트, 걷기 6프레임, 앉은 자세)와 옷, 도심 광장(보도블록, 거리 빌딩 줄, 버스 정류장·벤치·가로등, 버스·택시), 한옥·업무지구·을지로 골목·지하철 승강장·사무실 소품, 비둘기·고양이, 날씨 소품 6종을 이 방식으로 만들었어요. 일부 소품(책상·회의 테이블, 이름판, 전광판 등)은 코드로 합성하거나 그려요. 실시간으로 이미지를 생성하지는 않고, 미리 만든 도트를 맵 위에 놓기만 해요.</p>
-        <div class="gallery">
-          <figure class="wide row"><img src="/assets/decor/street_row.png" alt="가상 상점이 늘어선 거리 빌딩 줄" width="480" height="64" /><figcaption>거리 빌딩 줄(가상 상점)</figcaption></figure>
-          <figure><span class="spr" style="--sheet: url(/assets/characters/m_0.png)"></span><figcaption>남 · 기본색</figcaption></figure>
-          <figure><span class="spr" style="--sheet: url(/assets/characters/f_0.png)"></span><figcaption>여 · 기본색</figcaption></figure>
-          <figure><span class="spr one" style="--sheet: url(/assets/characters/m_4_sit.png)"></span><figcaption>앉은 자세</figcaption></figure>
-          <figure><img src="/assets/decor/bus_red2.png" alt="2층 빨간 광역버스" width="96" height="48" style="--w: 96" /><figcaption>광역버스</figcaption></figure>
-          <figure><img src="/assets/decor/taxi_side.png" alt="택시" width="48" height="32" style="--w: 48" /><figcaption>택시</figcaption></figure>
-          <figure><img src="/assets/decor/bus_stop.png" alt="버스 정류장" width="48" height="32" style="--w: 48" /><figcaption>버스 정류장</figcaption></figure>
-        </div>
-        <ul class="plain">
-          <li>PixelLab 이용약관상 생성물의 소유권은 만든 사람에게 있고 상업·공개 이용이 가능해서, 이 서비스의 에셋은 <strong>자체 소유 생성물</strong>이에요.</li>
-          <li>가게 빌딩과 사무실은 실제 브랜드를 쓰지 않은 <strong>가상의 상점·회사</strong>예요. 일반적인 화장품 가게·카페·약국, 공구상가 같은 분위기만 담았어요.</li>
-          <li>횡단보도·중앙선, 전광판, 장소 이름판, 비·눈·바람 연출은 이미지가 아니라 코드로 그려요.</li>
-          <li>글꼴은 갈무리 Galmuri11(SIL OFL 1.1)이에요. 자세한 출처는 <a href="/assets/CREDITS.md">에셋 출처</a>에 있어요.</li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="h-privacy">
-        <h2 id="h-privacy">개인정보와 채팅 비저장</h2>
-        <ul class="plain">
-          <li><strong>로그인·쿠키 없음.</strong> 닉네임과 자동 태그만 화면에 보여요. 선택한 캐릭터·옷차림만 이 브라우저(localStorage)에 기억해요.</li>
-          <li><strong>방문자 IP를 앱 서버가 저장하거나 기록하지 않아요.</strong> 도배를 막는 요청 제한은 앱이 아니라 Cloudflare가 맡아요(Cloudflare는 구조상 IP를 볼 수 있어요).</li>
-          <li><strong>채팅은 저장하지 않아요.</strong> 장소마다 최근 100개를 30분 동안 서버 메모리에만 두고, 서버가 다시 시작되면 모두 사라져요. DB와 Redis에는 남기지 않아요. 초대 방의 대화는 방이 닫힐 때 함께 사라져요(화면 캡처는 막을 수 없어요).</li>
-          <li>제보 본문과 위치 힌트의 전화번호·상세 주소는 저장 전에 가리고, 제보 기록은 <strong>7일 뒤 자동 삭제</strong>돼요. 집계는 약 65분 뒤 사라져요.</li>
-          <li><strong>"내 위치로"는 누른 순간에만</strong> 브라우저 위치를 읽고, 좌표를 서버로 보내거나 저장하지 않아요. 가까운 장소는 내 기기 안에서 계산해요.</li>
-          <li>세션 ID는 탭마다 브라우저가 만든 임의 값이고, 이름표 태그는 서버 비밀값으로 섞은 값이라 거꾸로 찾아낼 수 없어요.</li>
-        </ul>
-        <p class="hint">위 구성도의 "개인정보" 시나리오에서 단계별 그림으로도 볼 수 있어요.</p>
-      </section>
-
-      <section aria-labelledby="h-ops">
-        <h2 id="h-ops">운영과 장애 시 동작</h2>
+        <h3 id="h-ops" class="sub1">운영과 장애 시 동작</h3>
         <p>개인 서버로 운영해서 완벽하진 않아요. 대신 한 군데가 아파도 광장은 계속 열려 있도록 만들었어요.</p>
         <table class="stack ops">
           <tbody>
@@ -374,19 +423,43 @@
             <tr><th scope="row">개발·원격 환경</th><td>모델 서버에 못 닿는 곳에서는 같은 스키마를 내는 Mock으로 바꿔 개발해요. 기상청도 Mock 제공자가 있어요.</td></tr>
           </tbody>
         </table>
-      </section>
 
-      <section aria-labelledby="h-stack">
-        <h2 id="h-stack">기술 스택</h2>
+        <h3 class="sub1" id="h-deploy">배포 흐름</h3>
+        <p id="deploy-lead"></p>
+        <ol class="deploy" id="deploy-flow" aria-label="배포 흐름"></ol>
+        <p class="hint" id="deploy-note"></p>
+        <h3 class="sub1" id="h-k8s">k8s</h3>
+        <article class="rz-card k8s">
+          <h4 id="k8s-title"></h4>
+          <p id="k8s-lead"></p>
+          <div class="k8s-cols">
+            <div>
+              <h5>쓰지 않은 이유</h5>
+              <ul class="plain" id="k8s-why"></ul>
+            </div>
+            <div>
+              <h5>쓴다면 이렇게 나눠요</h5>
+              <div class="k8s-ifs" id="k8s-if"></div>
+            </div>
+          </div>
+          <p class="hint" id="k8s-note"></p>
+        </article>
+      </section>
+      <section class="room" id="room-b8" aria-labelledby="h-b8" style="--d: 8">
+        <h2 id="h-b8"><span class="floor" role="img" aria-label="지하 8층">B8</span>설계 결정과 기술 스택</h2>
+        <p class="room-lead">고민이 깊었던 결정은 선택지, 고른 것, 버린 이유 순서로 적었어요.</p>
+        <div class="dcards" id="decision-cards"></div>
+
+        <h3 class="sub1" id="h-stack">기술 스택</h3>
         <table class="stack">
           <tbody id="stack"></tbody>
         </table>
-      </section>
-
-      <section aria-labelledby="h-adr">
-        <h2 id="h-adr">주요 설계 결정</h2>
+      
+        <h3 class="sub1" id="h-adr">주요 설계 결정 목록</h3>
         <ul class="adr" id="adr"></ul>
-      </section>
+            </section>
+      </div>
+    </div>
     </main>
 
     <footer class="wrap foot">
