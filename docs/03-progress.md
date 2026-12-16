@@ -992,3 +992,10 @@
 - 첫 GitHub Actions 실행에서 server job은 통과, client job은 2건 실패: ① `assets.test.ts` office_floor 결정성 테스트가 `tools/build_office_floor.py`를 실행하는데 러너에 Pillow 없음 ② `wardrobe.test.ts` 옷 레이어 재생성(순수 Python PNG)이 5초 제한 초과(로컬도 4.5초).
 - 수정(`ec36ce4`): client job에 `setup-python` 3.12 + `pillow==11.3.0`(로컬과 같은 버전), 재생성 테스트만 제한 60초. `python:3.12-slim` 컨테이너에서 옷 레이어 92개를 다시 만들어 커밋된 파일과 바이트 비교 → 차이 0(이미지는 삭제).
 - 재실행 결과 두 job 모두 통과(사용자가 Actions에서 확인). /about B3 CI 문장을 '첫 실행 실패 → 고친 뒤 통과'로 고치고 `engine.test.ts`가 그 문장과 ci.yml의 Pillow 고정을 대조한다.
+
+## (2026-12-16) T94 LICENSE·README 재작성 — 저장소 공개 준비 (ADR-183-1·184, 커밋·푸시·빌드·배포 안 함)
+
+- **완료:** (1) `LICENSE`(표준 MIT, valorjj)와 `ASSETS-LICENSE.md`(MIT 제외 경로·저작권 보유·외부 라이선스, 한/영). (2) `README.md` 전면 재작성: 영문 요약, 운영·/about 주소, 대표 이미지, 평가 축 6개 30초 요약 표(/about `#room-b2`~`b7` 링크), Mermaid 구성도, GPU 없는 Mock 로컬 실행, 테스트, 저장소·docs 지도, 개발 방식 한 줄, 라이선스. (3) 대표 이미지 `docs/images/plaza.png`(1280x800, 약 105KB). (4) 이 문서의 로컬 사용자 폴더 경로 2곳을 `~/...`·`<프로젝트>`로.
+- **변경 파일:** `LICENSE`, `ASSETS-LICENSE.md`, `README.md`, `docs/images/plaza.png`(모두 새/재작성), `docs/03-progress.md`, `docs/04-decisions.md`(ADR-184).
+- **검증:** 깨끗한 클론(scratchpad, 끝나고 삭제)에서 README 절차(`uv sync` → `WC_USE_FAKE_REDIS=true uvicorn`, `npm install` → vite)를 8130·5224로 실행해 `/api/health` 200, 프록시 경유 `/api/health`·`/about` 200. `uv run pytest -q` 950 passed, `ruff` 통과, `vitest run` 66 파일 896 passed. README 상대 링크 전부 존재. 새 파일에 `.env` 값·IP(루프백 127.0.0.1 제외)·이메일 없음.
+- **남은 이슈:** `docs/08-model-server-setup.md`의 파일명·제목·본문에 '집' 표현이 남아 있다(README에서는 '모델 서버 PC'로 소개). 공개 전에 고칠지 결정 필요. 클라이언트 일부 테스트는 로컬 Pillow가 필요하다(README에 명시).
