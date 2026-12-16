@@ -95,7 +95,7 @@
 
 ## 다음 할 일 (Next Actions)
 
-1. [x] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인 (2026-12-09: Tailscale을 WSL2 안에 설치, 기기 `<모델서버-호스트>`. Mac→WSL 직접 연결 3ms, 처음 수 회만 DERP Tokyo 경유) — 절차: [`docs/08-model-server-setup.md`](08-model-server-setup.md)
+1. [x] M4 Mac mini ↔ Windows 11 간 Tailscale 설치 및 상호 ping/포트 접근 확인 (2026-12-09: Tailscale을 WSL2 안에 설치, 기기 이름은 생략. Mac→WSL 직접 연결 3ms, 처음 수 회만 DERP Tokyo 경유) — 절차: [`docs/08-model-server-setup.md`](08-model-server-setup.md)
 2. [x] Windows 11 WSL2 환경에 vLLM 설치 및 8GB VRAM용 경량 모델 서빙 테스트 (2026-12-09: Windows 11 새로 설치 → 드라이버 KMD 621.40 → WSL2 Ubuntu 24.04(systemd) → vLLM 0.35.0 / torch 2.14.0+cu132. 모델 `Qwen/Qwen3-4B-Instruct-2507-FP8`, served-name `weather-harness`, `--max-model-len 4096 --gpu-memory-utilization 0.8 --max-num-seqs 8`, `--host` tailnet IP. Windows 화면이 VRAM 1245MiB 사용 → 0.85는 위험해 0.8. 첫 기동 실패 원인 `Python.h` 없음 → `python3.12-dev` 설치로 해결, 08 문서 반영. 최종 모델은 미결정)
 3. [ ] Mac mini에서 vLLM Structured Outputs 호출 테스트 스크립트 작성 — 스크립트 준비 완료(`server/scripts/vllm_probe.py` + `probe_samples.json` 21개, 테스트 `tests/probe/`, pytest 191개·ruff 통과). 실행: `cd server && uv run python scripts/vllm_probe.py --base-url http://<IP>:8000/v1 --model <served-name>` (mock 점검 `--provider mock`; 종료코드 연결실패 2·폴백률>20% 1; 결과 `server/data/probe-*.json`). **실제 vLLM 결과(2026-12-09, Qwen3-4B-Instruct-2507-FP8)**: 21개 성공 100%·폴백 0%·원시 스키마 유효 100%, 지연 p50 2356ms/p95 2681ms/max 2857ms, 기대치 일치 90%(불일치: #11 미세먼지→CHILLY_WIND·마스크 누락, #19 욕설 safety_flag 미검출 — 실제 앱은 금칙어 필터가 LLM 전에 차단). 그 외 관찰: '더워'→MILD_OK, 소나기에 장갑·코트, 영하에 마스크 등 소품 과다 → 프롬프트 개선 후보. 이어서 `server/.env`(gitignore)로 앱을 vllm 전환, Redis + `app` 구성으로 기동 후 `https://weather.markflowing.com/` 에서 입장→제보 1건(실제 모델 결과 '쌀쌀한 바람') 확인. 터널 530 원인: 토큰 파일 미생성 → 사용자가 직접 복구
 4. [x] 프로토타입 뼈대 구현 — 태스크 명세 `docs/07-tasks.md` (T1~T8), 통신 규격 `docs/02-architecture.md` §4~5
@@ -285,7 +285,7 @@
 
 ## 이슈 / 메모
 
-- Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰므로 경량 스택 및 OrbStack 메모리 상한 관리 필요
+- Mac mini는 다른 업무 프로그램과 메모리를 나눠 쓰는 단일 Mac이므로 경량 스택 및 OrbStack 메모리 상한 관리 필요
 
 ### T29 이어진 강남 거리 외벽 + 스카이라인 후보 (2026-12-09, Sonnet 서브세션, ADR-054)
 
@@ -998,4 +998,12 @@
 - **완료:** (1) `LICENSE`(표준 MIT, valorjj)와 `ASSETS-LICENSE.md`(MIT 제외 경로·저작권 보유·외부 라이선스, 한/영). (2) `README.md` 전면 재작성: 영문 요약, 운영·/about 주소, 대표 이미지, 평가 축 6개 30초 요약 표(/about `#room-b2`~`b7` 링크), Mermaid 구성도, GPU 없는 Mock 로컬 실행, 테스트, 저장소·docs 지도, 개발 방식 한 줄, 라이선스. (3) 대표 이미지 `docs/images/plaza.png`(1280x800, 약 105KB). (4) 이 문서의 로컬 사용자 폴더 경로 2곳을 `~/...`·`<프로젝트>`로.
 - **변경 파일:** `LICENSE`, `ASSETS-LICENSE.md`, `README.md`, `docs/images/plaza.png`(모두 새/재작성), `docs/03-progress.md`, `docs/04-decisions.md`(ADR-184).
 - **검증:** 깨끗한 클론(scratchpad, 끝나고 삭제)에서 README 절차(`uv sync` → `WC_USE_FAKE_REDIS=true uvicorn`, `npm install` → vite)를 8130·5224로 실행해 `/api/health` 200, 프록시 경유 `/api/health`·`/about` 200. `uv run pytest -q` 950 passed, `ruff` 통과, `vitest run` 66 파일 896 passed. README 상대 링크 전부 존재. 새 파일에 `.env` 값·IP(루프백 127.0.0.1 제외)·이메일 없음.
-- **남은 이슈:** `docs/08-model-server-setup.md`의 파일명·제목·본문에 '집' 표현이 남아 있다(README에서는 '모델 서버 PC'로 소개). 공개 전에 고칠지 결정 필요. 클라이언트 일부 테스트는 로컬 Pillow가 필요하다(README에 명시).
+- **남은 이슈:** `docs/08-model-server-setup.md`의 파일명·제목·본문에 개인 환경을 드러내는 표현이 남아 있었다(T95에서 정리). 클라이언트 일부 테스트는 로컬 Pillow가 필요하다(README에 명시).
+
+## (2026-12-16) T95 공개 전 개발 환경 서술 중립화 (ADR-185, 커밋·푸시·빌드·배포 안 함)
+
+- **완료:** 추적 파일(CLAUDE.md 제외)에서 개발 장비·네트워크·작업 시간을 특정 소속이나 개인 거주 환경과 엮던 서술을 중립 표현으로 교체('다른 업무 프로그램과 메모리를 나눠 쓰는 단일 Mac', '모델 서버 PC', '외부 망에서(중계 경유)', '원격 접속 중일 때', 공유 대상은 '지인·커뮤니티'). 뜻·수치·결정 근거는 그대로. 모델 서버 연결 문서를 `git mv`로 `docs/08-model-server-setup.md`로 바꾸고 제목·본문·참조(README, 01-plan, 03-progress, 04-decisions)를 고침. 기기 이름(Tailscale 호스트명)은 문서에서 자리표시로 바꿈. 가족·동료 언급은 '지인'으로 일반화.
+- **유지:** 제품 문구(오피스 지구, 초대 방 '익명 수다방', 가상의 상점, 상호 금지 원칙, 같은 공유 IP 설명)와 금지어 검사 정규식·ADR 속 금지어 목록.
+- **변경 파일:** `README.md`, `docs/01-plan.md`, `docs/03-progress.md`, `docs/04-decisions.md`(ADR-185 제목·본문 포함), `docs/08-model-server-setup.md`(이름 변경), `docs/10-regions.md`, `docs/12-business-districts.md`. 코드·테스트·about.html은 바꾸지 않음.
+- **검증:** 서버 `pytest` 950 통과·`ruff` 통과, 클라이언트 `tsc` 통과·`vitest` 66파일 896 통과. README 상대 링크 전부 존재. 화면 문구 변경 없음.
+- **남은 이슈:** CLAUDE.md는 수정하지 않음(사용자 직접). 지난 커밋 기록의 원문은 남는다.
