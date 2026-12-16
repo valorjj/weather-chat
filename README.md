@@ -1,137 +1,132 @@
+<div align="center">
+
+# 체감날씨
+
+**weather-chat**
+
+지금 밖이 어떤지, 그 동네 사람들의 한 줄로 확인하는 2D 도트 광장
+
 [![CI](https://github.com/valorjj/weather-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/valorjj/weather-chat/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-# weather-chat (체감날씨)
+[**운영 사이트**](https://weather.markflowing.com) · [**어떻게 만들었나요**](https://weather.markflowing.com/about)
 
-> **EN:** A web service that turns free-form "how does the weather feel right now" reports into schema-constrained data with a vLLM Structured Outputs harness, and shows them in a 2D pixel-art plaza (walking avatars, speech bubbles, a live word board). Built solo as a portfolio: LLM harness design, a queue + worker + rule-based fallback, measured vLLM experiments, and CI.
+<sub>A pixel-art plaza where people share how the weather actually feels. An LLM turns each free-form line into structured data. Built solo as a portfolio project.</sub>
 
-사람들이 남긴 체감날씨 한 줄("바람 불어서 체감 영하 같아요")을 vLLM Structured Outputs 하네스로 정형 데이터로 바꾸고, 2D 도트 광장(캐릭터 이동·말풍선·현황판·날씨 소품)으로 보여 주는 웹 서비스입니다. 서울 25개 구, 경기 12개 시, 지하철역, 업무지구마다 광장이 하나씩 있어요.
+</div>
 
-- 운영 주소: https://weather.markflowing.com
-- 소개 페이지(구성도·실험·장애 회고): https://weather.markflowing.com/about
+<br>
 
-![광장 화면: 강남·테헤란로 (로컬 Mock 구성에서 캡처)](docs/images/plaza.png)
+<p align="center">
+  <img src="docs/images/plaza.png" alt="체감날씨 광장 화면: 캐릭터와 말풍선, 현황판" width="900">
+</p>
 
-## 30초 요약
+## 어떤 서비스인가요
 
-| 축 | 무엇을 했나 | 근거 코드·문서 | /about |
-|---|---|---|---|
-| 대용량 트래픽 | **몰릴 때를 설계하고 측정**했습니다(실제 대규모 트래픽을 받아 본 것은 아닙니다). 제보를 Redis Stream에 접수하고 202로 바로 답한 뒤 별도 워커가 처리, GPU 앞 동시 8·대기 16 제한, 넘치면 규칙 정리기로 우회. 방 입장 인원·이동·채팅 간격 제한. | `server/app/reportjobs.py`, `server/app/worker.py`, `server/app/harness/providers/limited.py`, `tools/loadtest_room.py`, ADR-174·175 | [B4](https://weather.markflowing.com/about#room-b4) |
-| CI/CD · k8s | CI는 GitHub Actions로 push·PR마다 ruff·pytest·tsc·vitest 자동 실행. **CD는 의도적으로 수동**(배포 스크립트 + 헬스체크). k8s는 쓰지 않았고 이유와 "쓴다면" 설계 스케치만 적었습니다(단일 서버, 병목은 웹이 아니라 GPU 한 장). | `.github/workflows/ci.yml`, `infra/launchd/`, ADR-180·181 | [B7](https://weather.markflowing.com/about#room-b7) |
-| vLLM | RTX 4060 Ti 8GB 한 장에 Qwen3-4B FP8 서빙. 실험 4개: KV 캐시·동시성·prefix caching(끄면 실제 동시 처리 8건 → 2건, 폴백 0% → 50%)·프롬프트/출력 길이. Prometheus + Grafana로 측정. | `docs/15-experiments.md`, `docs/14-monitoring.md`, `server/scripts/vllm_*.py`, `infra/monitoring/` | [B5](https://weather.markflowing.com/about#room-b5) |
-| 하네스 | 모델 앞뒤에 8겹 방어선: 입력 길이·금칙어 → 개인정보 마스킹 → Structured Outputs(enum 스키마) → temperature 0.2·few-shot → 후처리·Pydantic 검증 → 뒤집힌 답 교정 → 타임아웃·폴백 → Mock provider. | `server/app/harness/`, `server/app/harness/weather_report.schema.json`, `server/app/moderation/`, `docs/02-architecture.md` | [B2](https://weather.markflowing.com/about#room-b2) |
-| 테스트 · 검증 | pytest 950건, vitest 896건(2026-12 기준, 모델 서버 없이 실행). 실제 모델에 문장 29개를 보내는 프로브로 프롬프트 변경의 품질 회귀 확인. 문서 숫자와 화면 숫자 대조 테스트. | `server/tests/`, `client/src/**/*.test.ts`, `server/scripts/probe_samples.json` | [B3](https://weather.markflowing.com/about#room-b3) |
-| 답변 일관성 | 같은 문장에 같은 답이 나오도록 temperature 0.2, few-shot 9쌍, enum 고정, 지역은 모델 값을 버리고 서버 값으로 덮어쓰기, 기상청 값과 비교한 예보 차이는 코드로 계산. 점검 문장 기대 분위기 일치 96%(27/28, 실험 3 기준선). | `server/app/harness/consistency.py`, `server/app/harness/gap.py`, `server/app/harness/pipeline.py`, `docs/15-experiments.md` | [B2](https://weather.markflowing.com/about#room-b2) |
+예보는 "맑음 18도"라고 하는데, 막상 나가 보면 바람이 매섭거나 후텁지근할 때가 있어요. 출퇴근길에 "지금 밖이 어때요?" 하고 묻고 싶은데 물어볼 곳이 마땅치 않았어요.
 
-모델 서버가 약 10시간 멈췄던 사고와 대응(서비스는 규칙 정리기로 계속 열려 있었음)은 [B6 장애 회고](https://weather.markflowing.com/about#room-b6)에 있습니다.
+체감날씨는 그 질문을 받는 작은 광장이에요. 동네마다 광장이 하나씩 있고(서울 25개 구, 경기 12개 시, 지하철역, 업무지구), 사람들이 남긴 한 줄이 말풍선과 현황판으로 바로 보여요.
 
-## 아키텍처
+## 이렇게 써요
 
-```mermaid
-flowchart LR
-  B["브라우저<br/>Phaser 3 · TypeScript"]
-  W["FastAPI<br/>웹 · REST · WebSocket"]
-  S[("Redis Stream<br/>제보 작업 큐")]
-  K["제보 워커<br/>(별도 프로세스)"]
-  V["vLLM<br/>모델 서버 PC · Structured Outputs"]
-  R["규칙 정리기<br/>폴백"]
-  P[("Redis Pub/Sub<br/>결과 이벤트")]
-  D[("SQLite<br/>제보 · 하네스 로그")]
-  M["기상청 단기예보"]
-  G["Prometheus · Grafana"]
+- **동네 광장에 입장해요.** 장소를 고르고 닉네임만 정하면 바로 들어가요. 가입은 없어요.
+- **캐릭터를 꾸며요.** 옷을 골라 입고 광장을 걸어 다녀요.
+- **한 줄로 제보해요.** "바람 불어서 체감 영하 같아요"처럼 편하게 쓰면 말풍선이 되고, 현황판의 단어 통계에 쌓여요.
+- **기상청 실황과 나란히 봐요.** 숫자로 본 날씨와 사람들이 느낀 날씨의 차이를 한눈에 볼 수 있어요.
+- **익명 수다방을 열어요.** 초대 링크를 받은 사람끼리만 들어오는 방이에요. 채팅은 저장하지 않아요.
 
-  B -- "제보 (HTTP) / 이동·채팅 (WS)" --> W
-  W -- "접수 → 202" --> S
-  S -- "XREADGROUP" --> K
-  K -- "JSON Schema 강제" --> V
-  K -. "타임아웃 · 연결 실패 · 대기열 초과" .-> R
-  K -- "결과 PUBLISH" --> P
-  P --> W
-  W -- "결과 · 현황판 방송" --> B
-  K --> D
-  W --> D
-  M --> W
-  W -. "워커가 없으면 직접 처리" .-> V
-  W -. "/metrics" .-> G
-```
+## 만들면서 고민한 것
 
-자세한 규격(JSON Schema, 방 상태, 하네스 파이프라인)은 [`docs/02-architecture.md`](docs/02-architecture.md).
+### 자유로운 한 줄을 언제나 같은 모양으로
 
-## 로컬 실행 (GPU 없이 Mock으로)
+사람들은 "으아 쪄죽겠다"처럼 아무렇게나 써요. 이걸 서비스가 쓸 수 있는 데이터로 바꾸는 일이 가장 어려웠어요. 모델 앞뒤로 입력 검사, 개인정보 가리기, 정해진 선택지만 답하게 하는 JSON 스키마, 검증과 교정까지 **8겹**을 두었어요. 실제 모델에 문장 29개를 보내 보는 점검에서 기대한 분위기와 일치한 비율은 **96%**(27/28)예요.
 
-모델 서버가 없어도 `MockLLMProvider`가 같은 스키마의 결과를 내므로 전체 흐름을 돌려 볼 수 있습니다. 요구: [uv](https://docs.astral.sh/uv/), Node.js, Python 3.12(uv가 받아 줍니다). Redis는 필요 없습니다(`WC_USE_FAKE_REDIS=true`).
+[/about에서 자세히 →](https://weather.markflowing.com/about#room-b2)
+
+### GPU 한 장으로 몰릴 때 버티기
+
+모델 서버는 GPU 한 장이라 사람이 몰리면 줄이 길어져요. 제보를 먼저 받아 두고(바로 접수 응답) 별도 워커가 처리하게 했고, 모델 앞에는 **동시 8건 · 대기 16건** 제한을 뒀어요. 넘치거나 늦어지면 규칙 기반 정리기로 넘겨서 화면은 계속 움직여요. 실제로 큰 트래픽을 받아 본 건 아니고, 몰릴 때를 설계하고 부하를 걸어 측정했어요.
+
+[/about에서 자세히 →](https://weather.markflowing.com/about#room-b4)
+
+### 재 보고 고치기
+
+"동시 8건이 정말 버틸까?"를 감으로 정하지 않고 vLLM 실험 4개로 쟀어요. 그중 하나가 prefix caching을 꺼 보는 실험이에요. 끄면 실제로 동시에 처리되는 요청이 **8건에서 2건**으로 줄고, 모델이 늦어 규칙 정리기로 넘어간 비율은 0%에서 50%가 됐어요. 설정값보다 GPU 기억 공간이 진짜 한계라는 걸 숫자로 확인했어요.
+
+[/about에서 자세히 →](https://weather.markflowing.com/about#room-b5)
+
+### 멈춰도 열려 있는 광장
+
+2026년 12월 모델 서버가 약 10시간 멈춘 적이 있어요. 그동안에도 광장은 열려 있었고, 제보는 규칙 정리기가 받아 냈어요. 원인을 찾아 자동 재시작 설정을 고치고, 그래도 외부 감시가 이 사고를 못 잡는다는 남은 한계까지 있는 그대로 적어 두었어요.
+
+[/about에서 자세히 →](https://weather.markflowing.com/about#room-b6)
+
+### 기계가 매번 확인하게
+
+코드를 올릴 때마다 GitHub Actions가 서버·클라이언트 검사와 테스트를 자동으로 돌려요. 테스트는 모델 서버 없이도 돌아가고, 2026년 12월 기준 **1,846건**(서버 950 + 클라이언트 896)이에요. 배포는 일부러 사람이 직접 해요.
+
+[/about에서 자세히 →](https://weather.markflowing.com/about#room-b3)
+
+## 화면 몇 장 더
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/about-basement.png" alt="소개 페이지의 지하 기계실 입구와 층별 안내판"></td>
+    <td width="50%"><img src="client/public/assets/about/vllm-kv-cache.png" alt="Grafana로 본 vLLM KV 캐시 사용률"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>/about의 지하 기계실 입구와 층별 안내판</sub></td>
+    <td align="center"><sub>Grafana로 본 GPU 기억 공간(KV 캐시) 사용률</sub></td>
+  </tr>
+</table>
+
+## 사용한 기술
+
+![FastAPI](https://img.shields.io/badge/FastAPI-009688)
+![Redis](https://img.shields.io/badge/Redis-DC382D)
+![SQLite](https://img.shields.io/badge/SQLite-003B57)
+![Phaser 3](https://img.shields.io/badge/Phaser_3-8A2BE2)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
+![vLLM](https://img.shields.io/badge/vLLM-Qwen3--4B_FP8-30A2FF)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C)
+![Grafana](https://img.shields.io/badge/Grafana-F46800)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF)
+
+## 직접 돌려 보기
+
+<details>
+<summary>GPU 없이 Mock 모델로 내 컴퓨터에서 띄우기</summary>
+
+모델 서버가 없어도 같은 형식의 결과를 내는 Mock이 있어서 전체 흐름을 볼 수 있어요. [uv](https://docs.astral.sh/uv/)와 Node.js가 필요하고, Redis는 필요 없어요.
 
 ```bash
-# 터미널 1: 서버 (http://127.0.0.1:8080)
+# 터미널 1: 서버
 cd server
 uv sync
 WC_USE_FAKE_REDIS=true uv run uvicorn app.main:app --host 127.0.0.1 --port 8080
 ```
 
 ```bash
-# 터미널 2: 클라이언트 (http://localhost:5173, /api·/ws는 8080으로 프록시)
+# 터미널 2: 클라이언트 (http://localhost:5173)
 cd client
 npm install
 npm run dev
 ```
 
-```bash
-curl localhost:8080/api/health   # {"status":"ok","llm_provider":"mock",...}
-```
-
-브라우저에서 `http://localhost:5173`을 열고 장소를 고른 뒤 닉네임으로 입장합니다. 기상청 키가 없으면 날씨 카드만 꺼지고 나머지는 그대로 동작합니다. 설정 목록은 `server/.env.example`입니다. 실제 vLLM을 쓰려면 `server/.env`에서 `WC_LLM_PROVIDER=vllm`, `WC_VLLM_BASE_URL`, `WC_VLLM_MODEL`을 설정합니다.
-
-## 테스트
+테스트는 모델 서버 없이 돌아가요.
 
 ```bash
-cd server && uv run pytest -q && uv run ruff check     # 모델 서버·Redis 없이 실행 (fakeredis, Mock)
-cd client && npm run typecheck && npm test              # tsc, vitest
+cd server && uv run pytest -q && cd ../client && npm test
 ```
 
-- 일부 클라이언트 테스트는 에셋 생성 도구(`tools/*.py`)를 다시 돌려 결과가 같은지 보므로 Python의 Pillow가 필요합니다(`pip install pillow==11.3.0`, CI와 같은 버전).
-- 실제 vLLM이 필요한 테스트(`-m vllm`)는 기본으로 제외됩니다.
-- CI(`.github/workflows/ci.yml`): push·PR마다 서버 job(ruff, pytest)과 클라이언트 job(tsc, vitest)이 실행됩니다.
+</details>
 
-## 저장소 지도
+## 만든 방식
 
-| 경로 | 내용 |
-|---|---|
-| `client/` | 웹 클라이언트. Vite + TypeScript + Phaser 3. `src/game`(광장 씬), `src/ui`(DOM UI), `src/net`(REST·WS), `src/about`(소개 페이지), `src/board`(건의함) |
-| `server/` | FastAPI 백엔드. `app/harness`(vLLM 하네스·스키마·Mock), `app/room`(WebSocket 방), `app/store`(SQLite·Redis), `app/kma`(기상청), `app/moderation`(금칙어), `app/regions`(지역), `tests/`, `scripts/`(vLLM 실험·프로브) |
-| `tools/` | 에셋 생성·합성 스크립트(Python)와 PixelLab 원본 응답 데이터(`third_party/`) |
-| `infra/` | `launchd/`(상시 실행·배포 스크립트), `monitoring/`(Prometheus·Grafana), `redis.conf` |
-| `docs/` | 계획·설계·진행·결정 기록 (아래) |
-| `.github/workflows/` | CI |
+기획부터 개발까지 혼자 했고, 개발에는 Claude Code를 썼어요. 설계와 리뷰를 맡는 세션과 구현을 맡는 세션으로 역할을 나눠서 일했어요.
 
-### docs/
+## 라이선스와 출처
 
-| 문서 | 내용 |
-|---|---|
-| [`01-plan.md`](docs/01-plan.md) | 프로젝트 목표와 MVP 로드맵 |
-| [`02-architecture.md`](docs/02-architecture.md) | 시스템 구성, 하네스 파이프라인, `WeatherReportHarnessOutput` JSON Schema |
-| [`03-progress.md`](docs/03-progress.md) | 태스크(T번호)별 구현·검증 기록 |
-| [`04-decisions.md`](docs/04-decisions.md) | 설계 결정 기록(ADR-001~184). 왜 그렇게 정했는지와 버린 선택지 |
-| [`05-design-policy.md`](docs/05-design-policy.md) | 도트 톤, 서비스 말투, 익명성·안전 정책 |
-| [`06-assets-2d.md`](docs/06-assets-2d.md) | 2D 에셋 규격과 에셋 키 규칙 |
-| [`07-tasks.md`](docs/07-tasks.md) | 초기 프로토타입 태스크 명세(서브세션 위임용) |
-| [`08-model-server-setup.md`](docs/08-model-server-setup.md) | 모델 서버 PC 연결·자동 복구 체크리스트(Tailscale, WSL2, vLLM) |
-| [`09-wardrobe.md`](docs/09-wardrobe.md) | 꾸미기 옷 목록 |
-| [`10-regions.md`](docs/10-regions.md) | 지역 확대(서울 전역, 경기 남부) |
-| [`11-feedback-board.md`](docs/11-feedback-board.md) | 건의함 |
-| [`12-business-districts.md`](docs/12-business-districts.md) | 업무지구 광장 |
-| [`13-invite-office.md`](docs/13-invite-office.md) | 초대 전용 익명방 |
-| [`14-monitoring.md`](docs/14-monitoring.md) | 앱 지표 + Prometheus + Grafana |
-| [`15-experiments.md`](docs/15-experiments.md) | vLLM 실험 4개의 조건·결과·결론 |
-
-## 운영 (참고)
-
-Mac 한 대에서 FastAPI가 빌드된 클라이언트(`client/dist`)와 `/api`, `/ws`를 함께 서빙하고, Cloudflare Tunnel이 `127.0.0.1:8080`을 공개합니다. 사용자 LaunchAgent(`infra/launchd/install.sh`, `redeploy.sh`)로 상시 실행하며 로그인·재부팅 시 자동 기동, 비정상 종료 시 재시작됩니다. 반드시 `127.0.0.1`로 바인딩합니다(ADR-024). 모델 서버는 별도 Windows PC에서 Tailscale 너머로 연결합니다. 제보는 기본 7일 뒤 자동 삭제됩니다(ADR-026).
-
-## 개발 방식
-
-Claude Code로 개발했습니다. 메인 세션(Opus)이 설계·결정 기록(ADR)·리뷰를 맡고, 서브세션(Sonnet)이 단위 작업의 구현·테스트를 맡으며 결과를 `docs/`에 남기는 구조입니다([`CLAUDE.md`](CLAUDE.md)). 모든 결정과 검증 기록이 `docs/03-progress.md`와 `docs/04-decisions.md`에 그대로 남아 있습니다.
-
-## 라이선스
-
-- **코드와 문서: MIT** — [`LICENSE`](LICENSE), Copyright (c) 2026 valorjj.
-- **에셋(그림)과 원본 응답 데이터: 저작권 보유(All rights reserved)** — `client/public/assets/`의 캐릭터·맵·소품·옷·도시 그림(유료 도구 생성물 포함)과 `tools/third_party/`의 PixelLab 원본 데이터는 MIT 대상이 아닙니다. 무단 복제·재배포, 다른 서비스나 상업적 이용, AI 학습용 사용을 금지합니다. 범위와 영문 안내는 [`ASSETS-LICENSE.md`](ASSETS-LICENSE.md).
-- 글꼴(Galmuri11, SIL OFL 1.1) 등 외부 자료는 각자의 라이선스를 따릅니다: [`client/public/assets/CREDITS.md`](client/public/assets/CREDITS.md).
+- 코드와 문서는 MIT예요. [LICENSE](LICENSE)
+- 캐릭터·맵·소품 등 그림은 저작권자에게 있고 무단 복제·재배포를 금지해요. [ASSETS-LICENSE.md](ASSETS-LICENSE.md)
+- 글꼴은 Galmuri11(SIL OFL 1.1)이고, 날씨 데이터는 기상청 공공데이터예요. 그 밖의 자료는 [CREDITS.md](client/public/assets/CREDITS.md)에 있어요.

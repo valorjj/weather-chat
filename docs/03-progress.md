@@ -1007,3 +1007,10 @@
 - **변경 파일:** `README.md`, `docs/01-plan.md`, `docs/03-progress.md`, `docs/04-decisions.md`(ADR-185 제목·본문 포함), `docs/08-model-server-setup.md`(이름 변경), `docs/10-regions.md`, `docs/12-business-districts.md`. 코드·테스트·about.html은 바꾸지 않음.
 - **검증:** 서버 `pytest` 950 통과·`ruff` 통과, 클라이언트 `tsc` 통과·`vitest` 66파일 896 통과. README 상대 링크 전부 존재. 화면 문구 변경 없음.
 - **남은 이슈:** CLAUDE.md는 수정하지 않음(사용자 직접). 지난 커밋 기록의 원문은 남는다.
+
+## T96: README를 소개형으로 다시 쓰기 (2026-12-16, ADR-187)
+
+- **완료:** `README.md`를 개발자용 기술 문서 형식(30초 요약 표, Mermaid, 저장소 지도, docs 목록)에서 서비스 소개형으로 교체. 구성: 가운데 정렬 제목·배지(CI, MIT)·운영/about 링크 → 큰 스크린샷 → 어떤 서비스인가요 → 이렇게 써요 → 만들면서 고민한 것 5개(B2·B4·B5·B6·B3, 각 `#room-bN` 링크) → 화면 2장(표) → 사용한 기술 배지 → 접힌 '직접 돌려 보기'(Mock 명령·테스트 한 줄) → 만든 방식 → 라이선스·출처. 숫자는 engineData/labData/docs 값만 사용(8겹, 96%(27/28), 동시 8·대기 16, 8→2건, 폴백 0→50%, 약 10시간, 1,846건=950+896).
+- **새 파일:** `docs/images/about-basement.png`(1280x900, 약 115KB). 로컬 vite(5226, strictPort, 127.0.0.1)와 맥 Chrome 헤드리스 CDP로 /about 경계 장면+층별 안내판을 캡처. Grafana 패널은 기존 `client/public/assets/about/vllm-kv-cache.png`를 상대 경로로 재사용.
+- **검증:** README 상대 링크·이미지 전부 존재, IP·회사·이메일 grep 0건(`127.0.0.1`은 로컬 실행 명령뿐), `vitest` 66파일 896 통과. 서버·Chrome 종료 확인. 커밋·빌드·배포 없음.
+- **남은 이슈:** GitHub 저장소 About 문구·토픽은 사용자가 입력. 문서 개수 표기(1,846건)는 engineData의 TESTS 값이 바뀌면 같이 갱신해야 함.
