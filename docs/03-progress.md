@@ -986,3 +986,9 @@
 - **변경 파일:** `client/about.html`, `client/src/about/{about.css,main.ts,data.test.ts,engineData.ts,engineView.ts,sideNav.ts,engine.test.ts}`, `docs/04-decisions.md`(ADR-182), `docs/03-progress.md`. 서버 코드·CLAUDE.md 불변.
 - **검증:** `tsc --noEmit` 통과, `vitest run` 전체 통과(66 파일, 896 tests; 이전 884 + 새 12). vite 5221(`--host` 지정)에서 데스크톱 1280·1440(헤드리스 Chrome 전체 스크린샷)과 Browser 패널 375px 확인: 경계 장면·안내판·B1~B8·사이드 목차가 본문과 겹치지 않음, 375px 가로 넘침 없음(scrollWidth 375), 가장 긴 안내판 줄(B6)·가장 긴 사이드 항목('설계 결정과 기술 스택') 줄바꿈으로 칸 안에 들어감. 스크롤 위치별 강조 전환 확인(h-privacy→개인정보, basement→기계실 입구, room-b1~b8→각 층). `prefers-reduced-motion`에서 걷기·깜빡임·파이프 흐름·벨트·깃발 애니메이션 중지(CSS). 스크린샷은 scratchpad `t93/`에만, 서버 종료.
 - **남은 이슈:** 헤드리스 Chrome은 375px 창을 만들지 못해(최소 폭) 375px 전체 스크린샷은 iframe 래퍼로 따로 찍음. 사이드 내비 강조 기준선은 화면 위 35%라 매우 짧은 지상 섹션(예: 초대 방)은 다음 섹션이 먼저 강조될 수 있음. 재발 방지(Restart=always·드라이버 자동 설치 끄기)의 Windows 쪽 적용 여부는 운영자 확인 필요(페이지에는 '정했어요'로 표기). 테스트 개수는 시간이 지나면 낡으므로 바꾸면 `engineData.TESTS`와 이 항목을 같이 고칠 것.
+
+## T92 후속: CI 첫 실행 실패 수정 (2026-12-16, 메인)
+
+- 첫 GitHub Actions 실행에서 server job은 통과, client job은 2건 실패: ① `assets.test.ts` office_floor 결정성 테스트가 `tools/build_office_floor.py`를 실행하는데 러너에 Pillow 없음 ② `wardrobe.test.ts` 옷 레이어 재생성(순수 Python PNG)이 5초 제한 초과(로컬도 4.5초).
+- 수정(`ec36ce4`): client job에 `setup-python` 3.12 + `pillow==11.3.0`(로컬과 같은 버전), 재생성 테스트만 제한 60초. `python:3.12-slim` 컨테이너에서 옷 레이어 92개를 다시 만들어 커밋된 파일과 바이트 비교 → 차이 0(이미지는 삭제).
+- 재실행 결과 두 job 모두 통과(사용자가 Actions에서 확인). /about B3 CI 문장을 '첫 실행 실패 → 고친 뒤 통과'로 고치고 `engine.test.ts`가 그 문장과 ci.yml의 Pillow 고정을 대조한다.

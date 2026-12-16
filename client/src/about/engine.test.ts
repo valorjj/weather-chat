@@ -89,7 +89,10 @@ describe('B3 테스트·CI 사실 대조', () => {
     expect(ci).toMatch(/branches: \[main\]/);
     expect(ci).toMatch(/pull_request/);
     expect(CI.steps).toEqual(['ruff', 'pytest', 'tsc', 'vitest']);
-    expect(CI.note).not.toMatch(/통과했|성공했/);
+    // 2026-12-16 첫 실행 실패(Pillow 없음·5초 초과) → ec36ce4로 고친 뒤 통과(사용자 확인). 실행 결과를 바꾸면 이 문장도 고친다.
+    expect(CI.note).toMatch(/첫 실행에서는 클라이언트 job이 깨졌어요/);
+    expect(CI.note).toMatch(/두 job 모두 통과해요/);
+    expect(ci).toMatch(/pillow==11\.3\.0/);
   });
 });
 

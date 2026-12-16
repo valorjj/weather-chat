@@ -136,7 +136,7 @@ export const TEST_PYRAMID: TestBlock[] = [
 export const CI = {
   title: 'CI: push·PR마다 자동 실행',
   steps: ['ruff', 'pytest', 'tsc', 'vitest'],
-  note: 'GitHub Actions 한 파일(.github/workflows/ci.yml)에 서버 job과 클라이언트 job이 나뉘어 있어요. 서버는 fakeredis로 돌아 Redis나 모델 서버 없이도 통과하게 했어요. 설정은 마쳤고, 실제 Actions 실행 결과는 저장소에 올려야 확인할 수 있어서 아직 보여 드릴 수 없어요.',
+  note: 'GitHub Actions 한 파일(.github/workflows/ci.yml)에 서버 job과 클라이언트 job이 나뉘어 있어요. 서버는 fakeredis로 돌아 Redis나 모델 서버 없이 돌아요. 첫 실행에서는 클라이언트 job이 깨졌어요. 에셋 생성 도구를 다시 돌려 결과가 같은지 보는 테스트가 Pillow를 쓰는데 러너에 없었고, 순수 Python으로 PNG를 다시 만드는 테스트가 느린 러너에서 5초 제한을 넘겼어요. 로컬과 같은 버전의 Pillow를 깔고, Linux 컨테이너에서도 다시 만든 그림이 바이트 단위로 같은지 확인한 뒤 고쳤어요. 지금은 push·PR마다 두 job 모두 통과해요.',
 };
 
 export const COUNT_NOTE = `${TESTS.asOf} 기준으로 직접 센 값이에요(pytest 수집 수, vitest 실행 수).`;
