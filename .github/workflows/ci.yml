@@ -33,6 +33,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: client/package-lock.json
+      # 에셋 생성 도구(tools/*.py)를 실행해 결정성을 보는 테스트가 Pillow를 쓴다
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow==11.3.0
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

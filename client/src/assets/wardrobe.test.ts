@@ -142,5 +142,5 @@ describe('wardrobe builder', () => {
         expect(built.equals(readFileSync(wardrobe(part, key, kind, sit))), name).toBe(true);
       }
     }
-  });
+  }, 60_000); // 순수 Python으로 PNG를 다시 만들어 CI 러너에서는 5초를 넘긴다
 });
