@@ -231,6 +231,31 @@ WSL은 누군가 부르기 전까지 시작하지 않고, 열린 창이 없으�
    ```
 3. `"llm":"ok"`면 성공 → `docs/03-progress.md`의 '재부팅 복구 테스트' 항목을 완료로 기록(걸린 시간 포함). 실패하면 WSL에서 `systemctl status vllm tailscaled`, `journalctl -u vllm -b`.
 
+## 10. 밖에서 상태 보고 고치기 (약 20분, 모델 서버 PC 앞에서 한 번)
+
+> 배경(2026-12-17, ADR-191): vLLM이 낮에 꺼졌는데 운영자가 밖에 있어 반나절 넘게 복구하지 못했다. Windows 11 Home은 원격 데스크톱(RDP)으로 접속을 받을 수 없어서 아래 두 가지를 쓴다.
+
+### 10-1. Tailscale SSH (WSL 터미널, 평소 진단·복구용)
+
+- [ ] WSL에서 `sudo tailscale up --ssh` (기존 로그인 그대로, 비밀번호·키를 따로 만들지 않는다)
+- [ ] Tailscale 관리 화면의 Access controls에 ssh 규칙이 내 계정→내 기기로 허용돼 있는지 확인(기본 정책이면 허용)
+- [ ] Mac에서 `tailscale ssh <WSL_USER>@<모델서버-호스트>` → 접속되면 `systemctl status vllm --no-pager`
+- 이걸로 `systemctl`·`journalctl`·`nvidia-smi`·`sudo systemctl restart vllm`을 밖에서 할 수 있다. WSL이 꺼졌거나 Windows 재부팅이 필요하면 10-2를 쓴다.
+
+### 10-2. Chrome 원격 데스크톱 (Windows 화면 전체, 비상용)
+
+- [ ] Windows Chrome에서 원격 데스크톱 페이지 → '원격 액세스 설정' → 호스트 설치 → 기기 이름과 PIN(6자리 이상) 설정
+- [ ] Windows 전원 설정에서 '절전 모드 = 안 함' (잠들면 접속이 안 된다)
+- [ ] Mac 브라우저에서 같은 계정으로 접속 테스트 → PowerShell에서 `wsl -l -v` 확인
+- PIN 입력과 화면 조작은 운영자가 직접 한다.
+
+### 10-3. 같이 확인할 것 (9절 적용 여부)
+
+- [ ] `systemctl is-enabled vllm` → `enabled`, `systemctl cat vllm`에 `Restart=always`·`RestartSec=15`
+- [ ] vLLM을 터미널에서 손으로 띄운 것이 남아 있지 않은지(`ps aux | grep "vllm serve"`가 서비스 하나만)
+- [ ] `systemctl is-enabled tailscaled` → `enabled`, 작업 스케줄러에 `WSL-keepalive`
+- [ ] 이번 꺼짐 원인: `journalctl -u vllm --since "2026-12-16 16:30" --no-pager | head -80`, `nvidia-smi`
+
 ## 문제가 생기면
 
 | 증상 | 먼저 볼 곳 |
