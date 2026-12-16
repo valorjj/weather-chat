@@ -6,7 +6,7 @@ import time
 import httpx
 
 from app import metrics
-from app.harness.schema import load_schema
+from app.harness.schema import load_model_schema
 from app.regions import DEFAULT_REGION_CODE, Region
 
 _SYSTEM_TEMPLATE = """\
@@ -14,7 +14,6 @@ _SYSTEM_TEMPLATE = """\
 읽고 지정된 JSON 스키마에 맞춰서만 답해. JSON 외의 문장은 쓰지 마.
 
 필드 규칙:
-- region_code는 항상 "@@REGION_CODE@@", region_label은 "@@REGION_LABEL@@".
 - weather_mood: BITING_COLD(살을 에는 추위), CHILLY_WIND(쌀쌀한 바람), MILD_OK(무난함), \
 HOT(더워요), HUMID_STUFFY(후덥지근·습함), SUDDEN_RAIN(갑작스런 비), HEAVY_RAIN_WIND(폭우·강풍), \
 SNOW_SLIPPERY(눈·빙판), UNCLEAR(판단 불가).
@@ -47,11 +46,9 @@ gear_props=["NONE"]으로 답해(욕설이 섞여 있으면 날씨 얘기가 있
 """
 
 
-SYSTEM_PROMPT = (
-    _SYSTEM_TEMPLATE.replace("@@REGION_NAME@@", "서울 강남구")
-    .replace("@@REGION_CODE@@", "SEOUL_GANGNAM")
-    .replace("@@REGION_LABEL@@", "강남구")
-)  # 기본(강남) 프롬프트: 지역화 이전과 글자 그대로 같다.
+SYSTEM_PROMPT = _SYSTEM_TEMPLATE.replace(
+    "@@REGION_NAME@@", "서울 강남구"
+)  # 기본(강남) 프롬프트. 지역 코드·이름 줄은 없다(ADR-188).
 
 _GROUP_PREFIX = {"seoul": "서울", "gyeonggi": "경기"}
 
@@ -61,18 +58,11 @@ def build_system_prompt(region: Region | None) -> str:
     if region is None or region.code == DEFAULT_REGION_CODE:
         return SYSTEM_PROMPT
     name = f"{_GROUP_PREFIX.get(region.group, '')} {region.label}".strip()
-    return (
-        _SYSTEM_TEMPLATE.replace("@@REGION_NAME@@", name)
-        .replace("@@REGION_CODE@@", region.code)
-        .replace("@@REGION_LABEL@@", region.label)
-    )
+    return _SYSTEM_TEMPLATE.replace("@@REGION_NAME@@", name)
 
 
 def _example(**kw) -> str:
-    base = {
-        "region_code": "SEOUL_GANGNAM", "region_label": "강남구",
-        "forecast_gap": "MATCHES_FORECAST", "safety_flag": False,
-    }  # fmt: skip
+    base = {"forecast_gap": "MATCHES_FORECAST", "safety_flag": False}
     return json.dumps({**base, **kw}, ensure_ascii=False)
 
 
@@ -179,7 +169,8 @@ FEW_SHOT: list[tuple[str, str]] = [
 
 
 def build_few_shot(region: Region | None) -> list[tuple[str, str]]:
-    """강남이 아니면 예시의 지역 코드·이름과 강남권 위치 힌트(강남역 등)를 그 지역으로 바꾼다."""
+    """강남이 아니면 예시의 강남권 위치 힌트(강남역 등)를 그 지역 이름으로 바꾼다.
+    예시 응답에는 지역 필드가 없다(모델은 지역을 답하지 않는다, ADR-188)."""
     if region is None or region.code == DEFAULT_REGION_CODE:
         return FEW_SHOT
     out: list[tuple[str, str]] = []
@@ -187,9 +178,7 @@ def build_few_shot(region: Region | None) -> list[tuple[str, str]]:
         u = json.loads(user)
         if u["location_hint"]:
             u["location_hint"] = region.label
-        a = json.loads(assistant)
-        a["region_code"], a["region_label"] = region.code, region.label
-        out.append((json.dumps(u, ensure_ascii=False), json.dumps(a, ensure_ascii=False)))
+        out.append((json.dumps(u, ensure_ascii=False), assistant))
     return out
 
 
@@ -223,7 +212,10 @@ class VllmProvider:
             "max_tokens": 400,
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": "WeatherReportHarnessOutput", "schema": load_schema()},
+                "json_schema": {
+                    "name": "WeatherReportHarnessOutput",
+                    "schema": load_model_schema(),
+                },
             },
         }
 

@@ -116,19 +116,19 @@ export const EXPERIMENTS: Experiment[] = [
   {
     id: 'output',
     title: '실험 4. 답을 짧게 쓰게 하면?',
-    question: '서버가 어차피 덮어쓰는 지역 필드를 AI 출력에서 빼면, 쓸 글자가 줄어 더 빨라질까?',
+    question: '서버가 어차피 덮어쓰는 지역 필드를 AI 출력에서 빼 봤더니 빨랐어요. 그대로 운영에 적용하고 같은 날 다시 재면 같은 효과가 나올까?',
     charts: [
       {
         title: '요청당 출력 길이(토큰)',
         max: 100,
         rows: [
           { label: '동시 1', bars: [
-            { name: '기준', value: 98, text: '98', tone: 'base' },
-            { name: '지역 뺌', value: 80, text: '80', tone: 'test' },
+            { name: '적용 전', value: 93, text: '93', tone: 'base' },
+            { name: '적용 후', value: 79, text: '79', tone: 'test' },
           ] },
           { label: '동시 8', bars: [
-            { name: '기준', value: 99, text: '99', tone: 'base' },
-            { name: '지역 뺌', value: 73, text: '73', tone: 'test' },
+            { name: '적용 전', value: 97, text: '97', tone: 'base' },
+            { name: '적용 후', value: 76, text: '76', tone: 'test' },
           ] },
         ],
       },
@@ -137,18 +137,18 @@ export const EXPERIMENTS: Experiment[] = [
         max: 3000,
         rows: [
           { label: '동시 1', bars: [
-            { name: '기준', value: 2116, text: '2116', tone: 'base' },
-            { name: '지역 뺌', value: 1666, text: '1666', tone: 'test' },
+            { name: '적용 전', value: 2019, text: '2019', tone: 'base' },
+            { name: '적용 후', value: 1667, text: '1667', tone: 'test' },
           ] },
           { label: '동시 8', bars: [
-            { name: '기준', value: 2781, text: '2781', tone: 'base' },
-            { name: '지역 뺌', value: 2056, text: '2056', tone: 'test' },
+            { name: '적용 전', value: 2576, text: '2576', tone: 'base' },
+            { name: '적용 후', value: 2039, text: '2039', tone: 'test' },
           ] },
         ],
       },
     ],
-    verdict: '출력이 98 → 80토큰으로 줄자 p50이 21~26% 줄었고 정리 품질은 같았어요. 지연은 출력 길이가 좌우해요.',
-    status: '실험 결과 · 운영에는 아직 반영하지 않음',
+    verdict: '출력이 93~97 → 76~79토큰으로 줄자 p50이 17~21% 줄었어요(실험 때 21~26%보다는 작아요). 폴백·밀려남은 0건, 정리 품질은 같았어요.',
+    status: '운영 적용(2026-12-16) 후 다시 잰 값',
   },
 ];
 

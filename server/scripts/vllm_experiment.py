@@ -8,12 +8,13 @@
 LimitedProvider)는 운영과 같은 경로를 탄다. 주소·키·모델명은 출력하지 않는다.
 
 변형(한 번에 한 변수):
-  base    운영 그대로(기준선)
+  base    운영 그대로. 실험 4 적용(ADR-188, 2026-12-16) 이후로는 모델에게 지역 필드를 묻지 않는 경로
+  oldbase 적용 전 옛 운영 경로(지역 필드를 모델에게 묻는다). 실험 1~4 기록의 '기준선'을 다시 낼 때
   fs5     few-shot 9 → 5개 (실험 3)
   fs5c    few-shot 5개 + 규칙 문장 압축 (실험 3)
   len     출력 길이 상한 지시를 시스템 프롬프트 끝에 추가 (실험 4)
-  noreg   스키마에서 region_code·region_label 제외, 응답에 서버가 채워 넣음 (실험 4;
-          운영 후처리가 어차피 두 값을 서버 값으로 덮어쓴다)
+  (noreg 는 실험 4 에서 쓴 이름. 지금의 base 와 같아서 변형에서 뺐다. fs5·fs5c·len 도 이제
+   새 base 위에 얹힌다: 과거 기록은 옛 base 위에서 잰 값이다.)
 """
 
 import argparse
@@ -39,14 +40,13 @@ from app.harness.providers.vllm import (  # noqa: E402
     VllmProvider,
     _user,
 )
-from app.harness.schema import load_schema  # noqa: E402
+from app.harness.schema import load_model_schema, load_schema  # noqa: E402
 
 # 압축 규칙: 의미(필드 규칙·소품 근거·안전 규칙)는 그대로 두고 설명 문장만 줄였다.
 COMPACT_SYSTEM = """\
 너는 서울 강남구 체감날씨 제보 정리 도우미야. 제보(text)·위치 힌트(location_hint)를 읽고 \
 JSON 스키마에 맞춘 JSON만 답해.
 
-- region_code="SEOUL_GANGNAM", region_label="강남구".
 - weather_mood: BITING_COLD(살을 에는 추위), CHILLY_WIND(쌀쌀한 바람), MILD_OK(무난), HOT(더움), \
 HUMID_STUFFY(후덥지근·습함), SUDDEN_RAIN(갑작스런 비), HEAVY_RAIN_WIND(폭우·강풍), \
 SNOW_SLIPPERY(눈·빙판), UNCLEAR(판단 불가). 덥다/쪄/땀 → HOT, 습하다·끈적·후덥지근 → HUMID_STUFFY.
@@ -76,6 +76,10 @@ LEN_LINE = (
 FS5_IDX = [1, 4, 5, 6, 8]
 
 
+# 옛 운영 경로(ADR-188 이전): 모델에게 지역 필드까지 묻는다. 기록 재현용 'oldbase' 변형.
+OLD_REGION_LINE = '- region_code는 항상 "SEOUL_GANGNAM", region_label은 "강남구".\n'
+
+
 class ExperimentProvider(VllmProvider):
     def __init__(self, variant: str, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -83,22 +87,19 @@ class ExperimentProvider(VllmProvider):
 
     def _body(self, text: str, location_hint: str, region=None) -> dict:
         v = self.variant
+        if v == "base":
+            return super()._body(text, location_hint, region)
         system = COMPACT_SYSTEM if v == "fs5c" else SYSTEM_PROMPT
         if v == "len":
             system = SYSTEM_PROMPT + LEN_LINE
         shots = FEW_SHOT
         if v in ("fs5", "fs5c"):
             shots = [FEW_SHOT[i] for i in FS5_IDX]
-        schema = load_schema()
-        if v == "noreg":
-            schema["required"] = [k for k in schema["required"] if not k.startswith("region_")]
-            schema["properties"] = {
-                k: s for k, s in schema["properties"].items() if not k.startswith("region_")
-            }
-            shots = [(u, _strip_region(a)) for u, a in shots]
-            system = system.replace(
-                '- region_code는 항상 "SEOUL_GANGNAM", region_label은 "강남구".\n', ""
-            )
+        schema = load_model_schema()
+        if v == "oldbase":
+            schema = load_schema()
+            system = SYSTEM_PROMPT.replace("필드 규칙:\n", "필드 규칙:\n" + OLD_REGION_LINE, 1)
+            shots = [(u, _add_region(a)) for u, a in FEW_SHOT]
         messages = [{"role": "system", "content": system}]
         for u, a in shots:
             messages += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
@@ -114,19 +115,12 @@ class ExperimentProvider(VllmProvider):
             },
         }
 
-    async def generate(self, text: str, location_hint: str, region=None) -> dict:
-        data = await super().generate(text, location_hint, region)
-        if self.variant == "noreg":  # 운영 후처리가 덮어쓰는 값이라 자리만 채운다
-            data.setdefault("region_code", "SEOUL_GANGNAM")
-            data.setdefault("region_label", "강남구")
-        return data
 
-
-def _strip_region(assistant_json: str) -> str:
+def _add_region(assistant_json: str) -> str:
     d = json.loads(assistant_json)
-    d.pop("region_code", None)
-    d.pop("region_label", None)
-    return json.dumps(d, ensure_ascii=False)
+    return json.dumps(
+        {"region_code": "SEOUL_GANGNAM", "region_label": "강남구", **d}, ensure_ascii=False
+    )
 
 
 def build(variant: str, s: Settings) -> ExperimentProvider:
@@ -190,7 +184,7 @@ def dry(variant: str, s: Settings) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", required=True, choices=["base", "fs5", "fs5c", "len", "noreg"])
+    ap.add_argument("--variant", required=True, choices=["base", "oldbase", "fs5", "fs5c", "len"])
     ap.add_argument("--phase", required=True, choices=["conc", "probe", "dry"])
     ap.add_argument("--level", type=int, default=1)
     ap.add_argument("--total", type=int, default=8)

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from app.regions import DEFAULT_REGION_CODE, all_regions, get_region
 
@@ -57,9 +57,41 @@ class WeatherReportHarnessOutput(BaseModel):
     safety_flag: bool
 
 
+# 모델에게 묻지 않는 필드(ADR-188). 지역은 사용자가 고른 장소로 서버가 정하고 후처리가 채운다.
+SERVER_FILLED_FIELDS = ("region_code", "region_label")
+
+
 def load_schema() -> dict:
-    """정본 JSON Schema를 그대로 읽는다 (vLLM `response_format`에 전달)."""
+    """정본 JSON Schema를 그대로 읽는다 (하네스 밖으로 나가는 계약)."""
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
+def load_model_schema() -> dict:
+    """vLLM `response_format`에 넘기는 모델용 스키마 = 정본에서 서버가 채우는 필드를 뺀 것."""
+    schema = load_schema()
+    schema["required"] = [k for k in schema["required"] if k not in SERVER_FILLED_FIELDS]
+    schema["properties"] = {
+        k: v for k, v in schema["properties"].items() if k not in SERVER_FILLED_FIELDS
+    }
+    return schema
+
+
+def is_valid_model_output(raw: dict | None) -> bool:
+    """모델 원시 응답이 모델용 스키마를 만족하는지(서버 채움 필드는 보지 않는다).
+
+    지역값을 기본 지역으로 채워 정본 모델로 검증한다. 모델이 지역 필드를 내더라도 무시한다.
+    """
+    if not isinstance(raw, dict):
+        return False
+    default = get_region(DEFAULT_REGION_CODE)
+    assert default is not None
+    try:
+        WeatherReportHarnessOutput.model_validate(
+            {**raw, "region_code": default.code, "region_label": default.label}
+        )
+    except ValidationError:
+        return False
+    return True
 
 
 def fallback_output(region_code: str = DEFAULT_REGION_CODE) -> WeatherReportHarnessOutput:

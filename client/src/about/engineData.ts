@@ -16,7 +16,7 @@ export interface Room {
 }
 
 // 테스트 개수는 2026-12 기준으로 직접 센 값이다(pytest --collect-only, vitest run). 바꾸면 docs/03-progress.md에도 같이 적는다.
-export const TESTS = { asOf: '2026-12', pytest: 950, harness: 208, vitest: 896, probe: 29 };
+export const TESTS = { asOf: '2026-12', pytest: 956, harness: 214, vitest: 897, probe: 29 };
 
 export const ROOMS: Room[] = [
   { id: 'room-b1', floor: 'B1', title: '구성도와 흐름', key: `${SCENARIOS.length}가지 시나리오` },
@@ -74,19 +74,19 @@ export const LAYERS: Layer[] = [
     name: 'Structured Outputs',
     guards: '모델이 스키마에 없는 값이나 JSON이 아닌 문장을 내는 일',
     code: 'harness/weather_report.schema.json · providers/vllm.py',
-    more: 'JSON Schema를 vLLM에 넘겨 디코딩 단계에서 가둬요. 분위기 9종·예보 차이 5종·소품 7종·지역 37곳이 모두 enum이라 스키마 밖의 값은 만들 수조차 없어요.',
+    more: 'JSON Schema를 vLLM에 넘겨 디코딩 단계에서 가둬요. 분위기 9종·예보 차이 5종·소품 7종이 모두 enum이라 스키마 밖의 값은 만들 수조차 없어요. 지역(37곳)은 모델에게 묻지 않고 서버가 정해요.',
   },
   {
     name: 'temperature 0.2 · few-shot',
     guards: '같은 문장인데 실행마다 분위기·소품이 달라지는 일',
     code: 'providers/vllm.py',
-    more: '무작위성을 낮추고 모범 답안 9쌍(더위·비·추위·잡담·욕설 등)을 앞에 붙여요. 점검용 문장과 겹치지 않는 예시만 골랐어요.',
+    more: '무작위성을 낮추고 모범 답안 9쌍(더위·비·추위·잡담·욕설 등)을 앞에 붙여요. 답안에는 지역 값이 없어요. 점검용 문장과 겹치지 않는 예시만 골랐어요.',
   },
   {
     name: '후처리·스키마 검증',
-    guards: '길이 초과·중복·엉뚱한 지역 같은 사소하지만 화면을 깨는 값',
+    guards: '길이 초과·중복 같은 사소하지만 화면을 깨는 값, 그리고 지역 값',
     code: 'harness/pipeline.py · harness/schema.py',
-    more: '지역은 모델 값을 버리고 서버가 고른 값으로 덮어요. 글자 수를 자르고 중복을 없앤 뒤 Pydantic(extra 금지·strict)으로 다시 검사해요. 하나라도 어긋나면 안전한 기본 카드로 바꿔요.',
+    more: '지역은 모델에게 묻지 않고 서버가 고른 값을 채워요(모델이 내도 버려요). 글자 수를 자르고 중복을 없앤 뒤 Pydantic(extra 금지·strict)으로 다시 검사해요. 하나라도 어긋나면 안전한 기본 카드로 바꿔요.',
   },
   {
     name: '뒤집힌 답 교정',

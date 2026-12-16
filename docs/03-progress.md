@@ -1014,3 +1014,11 @@
 - **새 파일:** `docs/images/about-basement.png`(1280x900, 약 115KB). 로컬 vite(5226, strictPort, 127.0.0.1)와 맥 Chrome 헤드리스 CDP로 /about 경계 장면+층별 안내판을 캡처. Grafana 패널은 기존 `client/public/assets/about/vllm-kv-cache.png`를 상대 경로로 재사용.
 - **검증:** README 상대 링크·이미지 전부 존재, IP·회사·이메일 grep 0건(`127.0.0.1`은 로컬 실행 명령뿐), `vitest` 66파일 896 통과. 서버·Chrome 종료 확인. 커밋·빌드·배포 없음.
 - **남은 이슈:** GitHub 저장소 About 문구·토픽은 사용자가 입력. 문서 개수 표기(1,846건)는 engineData의 TESTS 값이 바뀌면 같이 갱신해야 함.
+
+## T97: 실험 4 `noreg` 운영 적용 + 전후 재측정 (2026-12-16, ADR-188·189, 커밋·푸시·빌드·배포 안 함)
+
+- **완료:** (1) 코드 변경 전 옛 운영 경로로 기준선 측정(동시 1×8·동시 8×24·프로브 29건, vLLM `/metrics` 0.25초 폴링). (2) 모델용 스키마 `load_model_schema()`(정본에서 지역 두 필드 제외, 사본 파일 없음) 적용, 시스템 프롬프트·few-shot에서 지역 필드 제거. 지역값은 기존 `postprocess`가 검증 전에 서버 값으로 덮어쓴다(새 코드 없음). 프로브의 '원시 스키마 유효'는 `is_valid_model_output`(모델용 스키마 기준). (3) 같은 날 새 경로로 재측정. (4) `15-experiments.md` '실험 4 운영 적용' 절, 02-architecture '정본 계약 vs 모델용 스키마', /about B5 실험 4 카드(`labData.ts`: 적용 전·후 값, 상태 '운영 적용(2026-12-16) 후 다시 잰 값'), B2 하네스 설명(지역 서술), README 한 문장, `lab.test`(상태 문구·15-experiments 해당 절 표와 대조), `engine.test` 갱신. `vllm_experiment.py`: `base`=새 경로, `oldbase`=옛 경로 추가, `noreg` 제거.
+- **측정(같은 날, 동시 1 / 동시 8):** p50 2019 → 1667ms / 2576 → 2039ms, p95 2466 → 1849 / 2941 → 2438ms, 출력 93 → 79 / 97 → 76토큰, 최대 KV 37.9 → 33.7% / 60.0 → 48.4%, 폴백·preemption 0 그대로. 프로브 29건: 유효율 100%·일치율 96%(같은 #25 한 건) 그대로, 순차 p50 2014 → 1530ms.
+- **변경 파일:** `server/app/harness/{schema,pipeline,providers/vllm}.py`, `server/scripts/{vllm_experiment,vllm_probe}.py`, `server/tests/harness/{test_harness_pipeline,test_harness_region}.py`, `client/src/about/{labData,lab.test,engineData,engine.test}.ts`, `docs/{02-architecture,03-progress,04-decisions,15-experiments}.md`, `README.md`.
+- **검증:** 서버 `pytest` 956 통과(+6: 모델용 스키마에 region 없음·few-shot에 region 없음·모델이 지역을 내도 서버 값이 이김·지역 없는 응답 종단 통과·`is_valid_model_output`·Mock 계약)·`-m vllm` 1 통과·`ruff check` 통과. 클라이언트 `tsc` 통과·`vitest` 66파일 897 통과. 테스트 개수 표기(pytest 956·하네스 214·vitest 897, README 1,853건) 갱신.
+- **남은 이슈:** 배포 전이라 운영 앱은 아직 옛 코드(다음 배포부터 새 경로). 한 번씩만 쟀고 표본이 작다(한계는 15-experiments에). 이번에 `ruff format`이 무관한 파일(`aggregator.py`, `tests/regions/*`, `tests/test_diary.py`)을 서식만 바꿔 놓았고 되돌리는 명령이 권한 정책에 막혔다 — 메인이 `git diff`로 확인해 되돌려야 한다.

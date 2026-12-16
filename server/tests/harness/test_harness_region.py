@@ -114,7 +114,7 @@ def test_default_prompt_unchanged():
 def test_prompt_names_region():
     p = build_system_prompt(SUWON)
     assert "경기 수원시 체감날씨" in p
-    assert '"GG_SUWON"' in p and '"수원시"' in p
+    assert "region_code" not in p and "region_label" not in p  # 지역 필드는 묻지 않는다
     assert "강남" not in p
     assert "서울 마포구 체감날씨" in build_system_prompt(MAPO)
 
@@ -122,7 +122,7 @@ def test_prompt_names_region():
 def test_few_shot_localized():
     for user, assistant in build_few_shot(SUWON):
         a = json.loads(assistant)
-        assert (a["region_code"], a["region_label"]) == ("GG_SUWON", "수원시")
+        assert "region_code" not in a and "region_label" not in a
         assert "강남" not in user and "역삼" not in user
         assert "강남" not in assistant
 

@@ -21,7 +21,6 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
-from pydantic import ValidationError
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SERVER_DIR))
@@ -31,7 +30,7 @@ from app.harness.pipeline import run_harness  # noqa: E402
 from app.harness.providers.base import LLMHarnessProvider  # noqa: E402
 from app.harness.providers.mock import MockLLMProvider  # noqa: E402
 from app.harness.providers.vllm import VllmProvider  # noqa: E402
-from app.harness.schema import WeatherReportHarnessOutput  # noqa: E402
+from app.harness.schema import is_valid_model_output  # noqa: E402
 
 FALLBACK_THRESHOLD = 0.20
 EXIT_OK, EXIT_FALLBACK, EXIT_CONNECT = 0, 1, 2
@@ -79,14 +78,8 @@ def parse_kma(line: str | None):
 
 
 def raw_schema_valid(raw: dict | None) -> bool:
-    """후처리 전 원시 응답이 엄격 스키마를 그대로 통과하는지."""
-    if raw is None:
-        return False
-    try:
-        WeatherReportHarnessOutput.model_validate(raw)
-    except ValidationError:
-        return False
-    return True
+    """후처리 전 원시 응답이 모델용 스키마(지역 필드 제외, ADR-188)를 통과하는지."""
+    return is_valid_model_output(raw)
 
 
 def check_expect(expect: dict | None, result: dict) -> tuple[bool | None, list[str]]:

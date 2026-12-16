@@ -45,7 +45,8 @@ def _clean(text: str, max_len: int) -> str:
 def postprocess(raw: dict, region: Region | None = None) -> dict | None:
     """02-architecture.md §3 후처리 보정. 보정 불가(키워드 0개)면 None.
 
-    지역은 사용자가 고른 장소로 이미 정해져 있으므로 모델 값을 버리고 서버가 고른 지역으로 강제한다.
+    지역은 사용자가 고른 장소로 이미 정해져 있다. 모델용 스키마에는 지역 필드가 없고(ADR-188),
+    여기서 서버가 고른 지역을 채운다. 모델이 혹시 지역 값을 내도 버리고 덮어쓴다.
     """
     region = region or _default_region()
     data = dict(raw)

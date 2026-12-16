@@ -1359,3 +1359,13 @@
 - **결정(사용자):** ADR-183 순서 ②. 실험 4의 `noreg`(모델 응답 스키마·few-shot·시스템 프롬프트에서 `region_code`·`region_label` 제외)를 운영에 적용하고 전후를 다시 잰다.
 - **설계(메인):** 정본 `WeatherReportHarnessOutput`(02-architecture, 하네스 밖으로 나가는 계약)은 **바꾸지 않는다.** 바뀌는 것은 vLLM에 넘기는 '모델용 스키마'뿐이다. 파이프라인이 모델 응답을 검증하기 전에 서버가 정한 지역값(사용자가 고른 장소의 구·시, 지금도 후처리가 덮어쓰는 값)을 채워 넣고, 이후 검증·교정·저장·집계는 그대로다. Mock provider와 규칙 정리기 폴백의 출력 계약도 그대로다. 하네스 로그의 '원시 스키마 유효' 판정은 모델용 스키마 기준으로 맞춘다.
 - **측정(메인):** 같은 날·같은 조건으로 ① 적용 전 기준선을 다시 재고 ② 적용 후 운영 코드 경로로 잰다. 동시 1(8건)·동시 8(24건)의 p50·p95·폴백·최대 KV·preemption·평균 출력 토큰, 프로브 29건의 스키마 유효율·기대 일치율. 실험 1~4와 같은 스크립트·방법. 결과는 `15-experiments.md`에 '실험 4 운영 적용' 절로 남기고 /about B5와 README에 '측정 → 적용 → 재측정'으로 반영한다. 배포는 사용자 승인 후. 구현은 T97.
+
+## ADR-189: 모델용 스키마 파생·지역값 채우기 구현 규칙 (2026-12-16, T97, ADR-188 구현)
+
+- **파생:** 모델용 스키마는 사본 파일 없이 `schema.load_model_schema()`가 정본(`weather_report.schema.json`)에서 `SERVER_FILLED_FIELDS`(`region_code`·`region_label`)를 `required`·`properties`에서 빼서 만든다. 정본 파일·Pydantic 모델·`load_schema()`는 그대로이고, `VllmProvider._body`만 모델용을 보낸다.
+- **프롬프트·few-shot:** 시스템 프롬프트의 지역 코드·이름 줄을 지웠다(지역 이름은 첫 문장에만 남는다). `_example`·`build_few_shot`은 assistant JSON에 지역 필드를 넣지 않는다(강남이 아닐 때 user 쪽 위치 힌트만 지역 이름으로 바꾼다). `SYSTEM_PROMPT is build_system_prompt(None)` 같은 기본 동일성은 유지.
+- **지역값 채우기:** 새 코드는 필요 없었다. `pipeline.postprocess()`가 이미 검증 전에 `region_code`·`region_label`을 호출부가 넘긴 지역(없으면 강남구)으로 덮어쓴다. 그래서 모델 응답에 지역이 없어도 있어도(형식이 틀려도) 결과는 서버 값이다. 모델용 스키마에서 `additionalProperties: false`라 vLLM 구조화 디코딩은 지역 필드를 내지 못한다. 주석·docstring만 사실에 맞게 고쳤다.
+- **'원시 스키마 유효' 판정:** `schema.is_valid_model_output(raw)`(기본 지역값을 채워 정본 Pydantic으로 검증, 모델이 낸 지역값은 무시)로 `vllm_probe.raw_schema_valid`를 바꿨다. 지역 필드가 없다고 무효로 세지 않는다. 앱 자체의 지표·로그에는 이 판정이 없다(프로브 전용).
+- **Mock·규칙 정리기:** `mock.rule_clean`·`MockLLMProvider`는 지역 필드를 포함한 정본 계약 그대로 낸다(테스트로 고정).
+- **실험 스크립트:** `vllm_experiment.py`의 `base`는 이제 새 운영 경로. 옛 기준선은 `oldbase`(정본 스키마·지역 포함 few-shot·지역 줄 있는 시스템 프롬프트)로 다시 낼 수 있다. 실험 4의 `noreg`는 `base`와 같아져 변형에서 뺐다. `fs5`·`fs5c`·`len`은 새 base 위에 얹히며 과거 표는 옛 base 위 값이다.
+- **측정 결과:** `15-experiments.md` '실험 4 운영 적용'. /about B5 카드의 상태는 '운영 적용(2026-12-16) 후 다시 잰 값', 실험 3(fs5)은 여전히 미반영.

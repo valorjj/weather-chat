@@ -66,8 +66,10 @@ describe('B2 하네스 사실 대조', () => {
     expect(reports).toMatch(/text: .*max_length=120/);
     const s = JSON.parse(schemaRaw).properties;
     expect([s.weather_mood.enum.length, s.forecast_gap.enum.length, s.gear_props.items.enum.length, s.region_code.enum.length]).toEqual([9, 5, 7, 37]);
+    expect(vllm).toContain('load_model_schema()'); // 모델용 스키마는 지역 필드가 없다(ADR-188)
     const layerText = LAYERS.map((l) => l.more).join(' ');
-    expect(layerText).toContain('분위기 9종·예보 차이 5종·소품 7종·지역 37곳');
+    expect(layerText).toContain('분위기 9종·예보 차이 5종·소품 7종');
+    expect(layerText).toContain('지역(37곳)은 모델에게 묻지 않고 서버가 정해요');
     expect(layerText).toContain('모범 답안 9쌍');
   });
 });
