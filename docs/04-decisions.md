@@ -1394,3 +1394,22 @@
 - **결정(사용자):** "Windows PC로 옮기는 걸로 진행하자." 앱·워커·Redis·SQLite DB·Cloudflare 터널을 24시간 켜져 있는 모델 서버 PC의 WSL로 옮긴다. Mac은 개발 전용이 되어 자유롭게 옮기고 끌 수 있다. vLLM을 같은 PC 안(localhost)에서 부르게 되어 Tailscale 구간이 빠진다.
 - **용량 판단(메인 실측):** Mac에서 운영 프로세스 합계 약 150MB(Linux에서 0.5GB 이내 예상), WSL 기본 한도 16GB 중 vLLM 최대 9.3GB → 여유 충분. 필요하면 `.wslconfig` `memory=20GB`. DB는 1MB 미만, 디스크 여유 약 600GB.
 - **진행:** 사용자가 Windows(WSL)에서 새 Claude 세션을 열어 준비(설치·systemd 유닛·배포 절차·문서)를 맡고, 전환(DB 이동·터널 이전·Mac 운영 중지)은 사용자 승인 후 짧은 중단을 두고 한다. Mac 쪽 작업(최종 DB 백업 전송, launchd 운영 중지)은 Mac 세션이 맡는다. 모니터링(Prometheus/Grafana) 위치는 이전 세션에서 따로 묻는다.
+
+## ADR-193: WSL 운영 앱은 vLLM을 이 PC의 tailnet IP로 부른다 (2026-12-18, 사용자)
+
+- **배경:** ADR-192 이전 준비 중 확인해 보니 모델 서버 PC의 `vllm.service`는 `--host "$(tailscale ip -4)"`라 tailnet IP:8000에만 열려 있고, `http://127.0.0.1:8000/v1`은 연결이 거부된다(실측).
+- **결정(사용자):** "이 PC tailnet IP." vLLM 설정·재시작 없이 그대로 두고, WSL 운영 앱의 `server/.env` `WC_VLLM_BASE_URL`만 이 PC 자신의 tailnet IP로 둔다(값은 .env에만, 저장소·문서에 쓰지 않는다).
+- **이유:** 자기 IP로 가는 요청은 PC 안(로컬 라우팅)에서만 돌아 다른 기기의 Tailscale 상태(ADR-191-1)와 무관하다. Mac에서의 개발·실험과 Mac Prometheus의 vLLM 수집도 지금처럼 된다. vllm.service의 `ExecStartPre`가 tailnet IP가 잡힐 때까지 기다리므로, 운영 유닛은 `After=vllm.service`만으로 부팅 순서가 맞는다.
+- **193-1 재확인(2026-12-18, 사용자):** Mac에서 넘어온 `server/.env`는 `127.0.0.1:8000`이라 응답하지 않았다. 'vLLM `--host 0.0.0.0`'과 비교했다(0.0.0.0은 인증 없는 vLLM이 모든 인터페이스에 열리고, WSL NAT에서도 Windows localhost로 노출되며, 08 문서의 0.0.0.0 금지와 어긋나고, vLLM 재시작이 필요하다). 사용자는 다시 "앱을 tailnet IP로"를 골랐다. WSL의 `server/.env` `WC_VLLM_BASE_URL`만 이 PC tailnet IP로 고친다.
+
+## ADR-194: 터널 토큰은 대시보드에서 직접 root 전용 파일로 (2026-12-18, 사용자)
+
+- **결정(사용자):** "대시보드→root 전용 파일." 운영자가 Cloudflare 대시보드의 터널 설치 명령에서 토큰을 복사해 모델 서버 PC WSL 터미널의 숨김 입력에 붙여 넣고, `/etc/cloudflared/tunnel-token`(root, 600)에 저장한다. 저장소의 `infra/systemd/weatherchat-tunnel.service`가 `cloudflared tunnel run --token-file`로 읽는다.
+- **이유:** 토큰이 Mac·Claude·채팅·셸 기록을 거치지 않고, `cloudflared service install <토큰>`과 달리 유닛 파일(`systemctl cat`)에도 드러나지 않는다. 같은 터널(같은 토큰)의 커넥터를 하나 더 띄우는 것이라 공개 호스트명 설정(`http://127.0.0.1:8080`, ADR-024)은 그대로 쓴다.
+- **주의:** 커넥터가 둘이면 Cloudflare가 요청을 나눠 보내므로, Mac 앱을 먼저 멈춘 뒤(DB 분기 방지) WSL 커넥터를 켜고, 확인 후 Mac cloudflared를 바로 내리고 자동 시작도 해제한다. 절차는 `docs/16-wsl-cutover.md`.
+
+## ADR-195: Prometheus/Grafana도 모델 서버 PC로 옮긴다 (2026-12-18, 사용자)
+
+- **결정(사용자):** "이 PC로 옮김." 운영 이전(ADR-192) 뒤 앱 지표(9108·9109)는 모델 서버 PC의 127.0.0.1에만 열리므로, Prometheus·Grafana도 같은 PC(WSL)에서 docker 없이(공식 바이너리 또는 apt) systemd 서비스로 돌린다. 기존 `infra/monitoring/` 설정·대시보드를 재사용하고 포트는 계속 127.0.0.1 전용, Grafana는 Mac에서 `tailscale ssh -L`로 본다.
+- **이유:** 지표가 24시간 빈틈없이 쌓이고, 지표 포트를 tailnet에 열지 않아도 되며(14 문서 규칙 유지), Mac→PC Tailscale 구간(ADR-191-1)에 기대지 않는다. 합계 약 200MB로 용량 여유 안(ADR-192).
+- **범위:** Mac의 기존 15일치 기록은 옮기지 않는다. 설치는 운영 전환과 분리해 전환 뒤에 한다(전환 계획서 `docs/16-wsl-cutover.md` 8절). 그때까지 Mac 모니터링은 vLLM 지표만 계속 받는다.

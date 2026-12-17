@@ -1,0 +1,15 @@
+# weather-chat Cloudflare 터널 커넥터 (ADR-024·192·194). 토큰은 /etc/cloudflared/tunnel-token(root 600)에만 둔다.
+# install.sh 는 설치만 하고 켜지 않는다. 켜는 시점은 docs/16-wsl-cutover.md(Mac 앱을 멈춘 뒤).
+[Unit]
+Description=weather-chat Cloudflare tunnel
+After=network-online.target weatherchat-app.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=__CLOUDFLARED__ --no-autoupdate tunnel run --token-file /etc/cloudflared/tunnel-token
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+# weather-chat Redis (Mac launchd com.weatherchat.redis 대응, ADR-192). infra/systemd/install.sh 가 __자리__를 채워 설치한다.
+[Unit]
+Description=weather-chat Redis
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+User=__USER__
+WorkingDirectory=__REPO__
+ExecStart=/usr/bin/redis-server __REPO__/infra/redis.conf
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

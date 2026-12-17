@@ -1,0 +1,20 @@
+# weather-chat 앱 (Mac launchd com.weatherchat.app 대응, ADR-192). 공개는 cloudflared → 127.0.0.1:8080, 지표 127.0.0.1:9108.
+# vLLM 다음에 뜬다(After=). vLLM 이 꺼져 있어도 앱은 규칙 정리기로 동작하므로 Requires 는 두지 않는다(ADR-096).
+[Unit]
+Description=weather-chat app (uvicorn 127.0.0.1:8080)
+After=network-online.target weatherchat-redis.service vllm.service
+Wants=network-online.target weatherchat-redis.service
+StartLimitIntervalSec=0
+
+[Service]
+User=__USER__
+# server/ 에서 실행해야 .env 와 상대 경로(data/, ../client/dist)가 올바로 해석된다
+WorkingDirectory=__REPO__/server
+Environment=PYTHONUNBUFFERED=1
+# 의존성 동기화는 redeploy.sh 가 한다(기동 때 lock 을 건드리지 않게 --no-sync)
+ExecStart=__UV__ run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

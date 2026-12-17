@@ -3,7 +3,7 @@
 ## 1. 전체 구성도
 
 - **Frontend (2D Web Client):** 브라우저 기반 2D 캔버스(Phaser 3, ADR-006; Vite + TypeScript, 바닐라 DOM UI, ADR-015) + 제보 입력창 + 강남구 날씨 현황판 오버레이
-- **Backend (M4 Mac mini):**
+- **Backend (운영 호스트):** 지금은 Mac 한 대(launchd, `infra/launchd/`). ADR-192에 따라 모델 서버 PC의 WSL(systemd `weatherchat-{redis,app,worker,tunnel}`, `infra/systemd/`)로 옮긴다 — 전환 절차 `16-wsl-cutover.md`. 옮긴 뒤 앱은 같은 PC의 vLLM을 그 PC tailnet IP로 부른다(ADR-193).
   - REST API: 제보 접수, vLLM 하네스 호출(제보 워커 프로세스로 비동기 처리 가능, ADR-174·175), 현황판 데이터 조회
   - WebSocket: 장소별 방(Room, `RoomHub`가 장소 1개당 방 1개 지연 생성, ADR-091; 처음 MVP는 강남구 단일 방) 캐릭터 위치·옷차림(`outfit`), 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
   - Storage: SQLite(제보·하네스 로그) + Redis(60분 키워드/소품 카운터, 방 상태) — ADR-010
@@ -520,7 +520,7 @@ weather-chat/
 - **경로 선택(웹):** 워커 생존 키 `wc:worker:alive` 없음 또는 Redis 오류 → 기존 동기 경로(201, `inline_no_worker`) / 미처리(`XLEN`) 24건 이상 → 큐에 안 넣고 웹이 `BusyProvider`로 규칙 정리기(201, `inline_busy`, 기존 busy 의미) / 그 외 → 큐(202, `async`).
 - **작업 내용:** 마스킹된 본문·위치, 표시용 닉네임, 장소, 수집첩 열쇠 **해시**·접속 **해시**(원문 아님), 접수 시점의 기상청 스냅샷(JSON), 접수 시각. 마스킹 전 원문은 Redis에 두지 않는다.
 - **처리 본체:** `app/reportflow.py:process_report`(웹 동기 경로와 워커 공용). 하네스 → `insert_report(job_id)`(job_id 유일 → 재처리 때 같은 행) → 보상(`CollectionService.reward(key_hash, who, …)`, request 없이 호출) → Redis 집계. 단계마다 `wc:job:{id}`에 체크포인트(`saved`·`rewarded`·`done`)를 남겨 재처리 때 저장·보상을 반복하지 않는다. 방송은 웹이 한다(워커는 현황판·방이 없음).
-- **워커(`app/worker.py`):** 소비자 그룹 `harness`, 동시 `VLLM_MAX_CONCURRENCY`(8). 시작 시·30초마다 `XAUTOCLAIM`(시작 10초·평소 60초 이상 확인 안 된 것)으로 회수. 작업당 최대 3회 시도(실패하면 1초 쉬고 재시도) 뒤 `failed` 처리(`report_result.error`). 생존 키는 5초마다 갱신(TTL 15초). SIGTERM: 생존 키를 지우고(웹이 직접 처리하게) 진행 중 작업을 마친 뒤 종료(launchd `ExitTimeOut` 30초).
+- **워커(`app/worker.py`):** 소비자 그룹 `harness`, 동시 `VLLM_MAX_CONCURRENCY`(8). 시작 시·30초마다 `XAUTOCLAIM`(시작 10초·평소 60초 이상 확인 안 된 것)으로 회수. 작업당 최대 3회 시도(실패하면 1초 쉬고 재시도) 뒤 `failed` 처리(`report_result.error`). 생존 키는 5초마다 갱신(TTL 15초). SIGTERM: 생존 키를 지우고(웹이 직접 처리하게) 진행 중 작업을 마친 뒤 종료(launchd `ExitTimeOut`·systemd `TimeoutStopSec` 30초).
 - **웹 구독:** lifespan 에서 `wc:events` 구독(`reportjobs.run_event_listener`, 끊기면 1→10초 백오프 재연결, 같은 job_id 이벤트는 한 번만 처리). `RoomHub.send_to_session`으로 제보자에게 `report_result`, `announce_report`로 지역 방들에 `report_added`(현황판은 웹이 계산).
 - **SQLite 공유:** 웹과 워커가 같은 파일에 쓰므로 `journal_mode=WAL`·연결 timeout 15초. `reports.job_id`(유일 부분 인덱스) 추가.
 - **지표(ADR-173 확장):** `wc_report_queue_depth`(Gauge)·`wc_report_queue_wait_seconds`·`wc_report_e2e_seconds`(Histogram, 워커 포트 9109)·`wc_report_path_total{path=async|inline_busy|inline_no_worker}`(웹). 하네스 지표(`wc_harness_*`·`wc_vllm_*`)는 이제 워커 프로세스에서 쌓이므로 Prometheus 가 웹 9108 + 워커 9109 를 모두 긁는다(대시보드는 합계).
@@ -528,4 +528,4 @@ weather-chat/
 
 ## CI (T92, ADR-180-1)
 
-- GitHub Actions `.github/workflows/ci.yml`: main push·PR마다 server(`ruff check`·`pytest`, fakeredis라 Redis 서비스 불필요)와 client(`tsc --noEmit`·`vitest`)를 돌린다. 비밀값 없이 Mock 경로로만 실행. CD는 하지 않고 배포는 `infra/launchd/redeploy.sh` 수동.
+- GitHub Actions `.github/workflows/ci.yml`: main push·PR마다 server(`ruff check`·`pytest`, fakeredis라 Redis 서비스 불필요)와 client(`tsc --noEmit`·`vitest`)를 돌린다. 비밀값 없이 Mock 경로로만 실행. CD는 하지 않고 배포는 `infra/launchd/redeploy.sh` 수동(WSL 전환 뒤에는 `infra/systemd/redeploy.sh`, DB 백업 포함).

@@ -1022,3 +1022,26 @@
 - **변경 파일:** `server/app/harness/{schema,pipeline,providers/vllm}.py`, `server/scripts/{vllm_experiment,vllm_probe}.py`, `server/tests/harness/{test_harness_pipeline,test_harness_region}.py`, `client/src/about/{labData,lab.test,engineData,engine.test}.ts`, `docs/{02-architecture,03-progress,04-decisions,15-experiments}.md`, `README.md`.
 - **검증:** 서버 `pytest` 956 통과(+6: 모델용 스키마에 region 없음·few-shot에 region 없음·모델이 지역을 내도 서버 값이 이김·지역 없는 응답 종단 통과·`is_valid_model_output`·Mock 계약)·`-m vllm` 1 통과·`ruff check` 통과. 클라이언트 `tsc` 통과·`vitest` 66파일 897 통과. 테스트 개수 표기(pytest 956·하네스 214·vitest 897, README 1,853건) 갱신.
 - **남은 이슈:** 배포 전이라 운영 앱은 아직 옛 코드(다음 배포부터 새 경로). 한 번씩만 쟀고 표본이 작다(한계는 15-experiments에). 이번에 `ruff format`이 무관한 파일(`aggregator.py`, `tests/regions/*`, `tests/test_diary.py`)을 서식만 바꿔 놓았고 되돌리는 명령이 권한 정책에 막혔다 — 메인이 `git diff`로 확인해 되돌려야 한다.
+
+## (2026-12-18) 운영 이전 준비 1 — 모델 서버 PC(WSL)에 운영 환경 설치 (ADR-192·193, 전환 전, 커밋만)
+
+- **Tailscale SSH(08 문서 10-1):** 사용자가 WSL에서 켬 → `RunSSH: true` 확인. Access controls 확인은 사용자 몫.
+- **10-3 점검:** `vllm` enabled/active·`Restart=always`·`RestartSec=15s`·NRestarts 0, 손으로 띄운 `vllm serve` 잔재 없음(서비스 프로세스 하나), `tailscaled` enabled, `.wslconfig` `vmIdleTimeout=-1`. **WSL keepalive 작업은 비관리자 조회(`schtasks`·`Get-ScheduledTask`)로는 보이지 않음** — 관리자 권한으로 만든 작업은 안 보일 수 있어 사용자가 작업 스케줄러에서 확인 필요. 12-16 16:30 전후 vllm 로그는 정상 응답(ADR-191-1 판단과 일치). `nvidia-smi` 정상.
+- **발견:** vLLM은 tailnet IP:8000에만 열려 있어 `127.0.0.1:8000`은 연결 거부 → ADR-193(운영 앱은 이 PC tailnet IP로 부름, vLLM 불변).
+- **설치:** uv 0.13·Python 3.12.3(기존 재사용), Node v24.24.0(공식 배포본 SHA256 확인, `~/.local/opt/node`, sudo 없음), `install.sh`로 redis-server·cloudflared 2026.12.1(Cloudflare apt 저장소). 배포판 `redis-server.service`는 disable·mask.
+- **빌드·테스트:** `uv sync --frozen`, `npm ci && npm run build`(client/dist 생성). `uv run pytest -q` 955 passed·1 skipped·1 deselected. `npx vitest run` 896/897 — 실패 1건은 로컬 Pillow 없음(`tools/build_office_floor.py`, README의 알려진 조건), 임시 venv에 `pillow==11.3.0`을 두고 다시 돌리면 897 전부 통과.
+- **새 파일 `infra/systemd/`:** `weatherchat-{redis,app,worker}.service`(launchd plist 3개 대응, `Restart=always`·`StartLimitIntervalSec=0`, 앱·워커 `After=vllm.service weatherchat-redis.service`, Requires 없음 — vLLM이 꺼져도 규칙 정리기로 동작, 워커 `TimeoutStopSec=30`, `uv run --no-sync`, 로그는 journald), `install.sh`(sudo, 패키지+유닛, Redis만 켬, `--start`면 앱·워커 enable+시작), `redeploy.sh`(DB 백업(SQLite backup API+integrity_check, 14개 보관) → `git pull --ff-only` → `uv sync --frozen` → `npm ci`·build → 앱·워커 재시작 → health). `systemd-analyze verify` 통과, 백업 부분은 WAL DB로 시험.
+- **현재 상태:** `weatherchat-redis` enabled/active(maxmemory 64MB 확인), app·worker는 설치만(disabled). cloudflared 서비스 없음.
+
+## (2026-12-18) 운영 이전 준비 2 — 비밀값 수신·리허설 (ADR-193·193-1, 운영 사이트 접속 없음)
+
+- **.env 수신:** Mac 세션이 Tailscale SSH로 필요한 키만 보냄(루트 `.env` 3개, `server/.env` 4개, 권한 600, gitignore). 값은 출력하지 않고 길이·형식만 확인: API 키 64자, 엔드포인트 https 57자, 관리자 토큰 64자, provider `vllm`, model `weather-harness`, timeout 8, 다른 키 없음. `WC_VLLM_BASE_URL`은 127.0.0.1로 와서 응답 없음 → 사용자 재확인(ADR-193-1)대로 이 PC tailnet IP로 교체(값 미출력). 앱 설정으로 읽어 `/v1/models` 200·`weather-harness` 확인.
+- **리허설(빈 DB, 127.0.0.1:8131, 지표 9118/9119, Redis DB 15, scratchpad SQLite):** `/api/health` `{"status":"ok","llm_provider":"vllm","llm":"ok"}`, `/`·`/about`·`/board.html` 200, 지표 두 포트 노출. WS `/ws/room` join → `welcome`. `POST /api/reports` → 202(큐) → 워커가 vLLM으로 정리 → WS `report_result` `is_fallback: false`, DB `_meta.source = llm`, vLLM 로그에 completions 200. `/api/kma/forecast` `available: true`(기상청 키 동작). 앱·워커 로그 오류 없음. 끝나고 두 프로세스 종료·포트 닫힘·Redis DB 15 비움. 운영 사이트에는 접속하지 않음.
+- **발견:** ① 닉네임 태그 비밀값 `server/data/nickname_tag_secret`도 운영 데이터다(없으면 새로 만들어져 기존 닉네임 태그가 바뀜) → 전환 때 DB와 함께 Mac에서 옮긴다. ② `uv run pytest`가 기본 경로 `server/data/weather_chat.db`에 빈 DB를 만든다(기존 테스트 동작, 이번 변경 아님). 이번 세션이 만든 빈 DB·비밀값 파일은 전환 때 섞이지 않게 삭제했다(`server/data/` 비어 있음).
+
+## (2026-12-18) 운영 이전 준비 3 — 터널 유닛·전환 계획서 (ADR-194·195, 전환 전)
+
+- **결정:** 터널 토큰은 대시보드에서 직접 root 전용 파일로(ADR-194), Prometheus/Grafana도 모델 서버 PC로(ADR-195, 설치는 전환 뒤).
+- **새 파일:** `infra/systemd/weatherchat-tunnel.service`(`cloudflared --no-autoupdate tunnel run --token-file /etc/cloudflared/tunnel-token`, `After=weatherchat-app.service`, `Restart=always`). `install.sh`가 함께 설치하되 켜지 않음, cloudflared 경로는 설치 시 `readlink -f`로 채움(패키지 본체 `/usr/bin`, `/usr/local/bin`은 링크). `systemd-analyze verify` 통과. `docs/16-wsl-cutover.md`(전제·직전 점검·토큰 파일 저장, Mac 운영 중지(bootout+disable, 큐 `XLEN wc:jobs:report` 0 확인) → DB·닉네임 비밀값 backup API 백업·해시·Tailscale SSH 전송 → WSL 검사·배치 → `install.sh --start` → 터널 시작 → health·사이트 확인 → Mac cloudflared bootout+disable, 롤백(DB는 한쪽에서만 쓰고 WSL이 요청을 받았으면 되돌려 보냄), 예상 중단 약 7~10분).
+- **변경:** `docs/02-architecture.md`(운영 호스트 서술·워커 종료 대기·배포 스크립트), `docs/04-decisions.md`(ADR-193~195).
+- **남은 이슈:** 전환은 사용자 승인 대기. 신규 서비스 터널 유닛은 운영 트래픽을 가르지 않으려고 실제로 띄워 보지 못했다(토큰 없이 검증만) → 전환 6단계에서 첫 실행. WSL keepalive 작업 존재 여부는 운영자 확인 필요.
