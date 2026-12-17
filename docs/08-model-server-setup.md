@@ -266,4 +266,4 @@ WSL은 누군가 부르기 전까지 시작하지 않고, 열린 창이 없으�
 | Mac → 8000 연결 거부 | vLLM `--host`가 tailnet IP인지, `tailscale status`에서 두 기기 online인지 |
 | Mac → 타임아웃 | WSL이 내려갔는지(창을 닫으면 종료될 수 있음), `tailscale ping`. 재부팅·정전 뒤라면 9절 자동 복구 |
 | 응답은 오는데 폴백만 나옴 | 프로브의 원시 스키마 유효율 → 낮으면 모델 문제, 높은데 폴백이면 후처리·검증 로그 |
-| 공개 주소 502 | Mac 앱 서버가 `127.0.0.1:8080`에 떠 있는지 |
+| 공개 주소 502 | (2026-12-18 이후 운영은 모델 서버 PC WSL, ADR-192) `systemctl status weatherchat-app weatherchat-tunnel`, `curl -s 127.0.0.1:8080/api/health`, `journalctl -u weatherchat-app -n 80` |

@@ -1045,3 +1045,11 @@
 - **새 파일:** `infra/systemd/weatherchat-tunnel.service`(`cloudflared --no-autoupdate tunnel run --token-file /etc/cloudflared/tunnel-token`, `After=weatherchat-app.service`, `Restart=always`). `install.sh`가 함께 설치하되 켜지 않음, cloudflared 경로는 설치 시 `readlink -f`로 채움(패키지 본체 `/usr/bin`, `/usr/local/bin`은 링크). `systemd-analyze verify` 통과. `docs/16-wsl-cutover.md`(전제·직전 점검·토큰 파일 저장, Mac 운영 중지(bootout+disable, 큐 `XLEN wc:jobs:report` 0 확인) → DB·닉네임 비밀값 backup API 백업·해시·Tailscale SSH 전송 → WSL 검사·배치 → `install.sh --start` → 터널 시작 → health·사이트 확인 → Mac cloudflared bootout+disable, 롤백(DB는 한쪽에서만 쓰고 WSL이 요청을 받았으면 되돌려 보냄), 예상 중단 약 7~10분).
 - **변경:** `docs/02-architecture.md`(운영 호스트 서술·워커 종료 대기·배포 스크립트), `docs/04-decisions.md`(ADR-193~195).
 - **남은 이슈:** 전환은 사용자 승인 대기. 신규 서비스 터널 유닛은 운영 트래픽을 가르지 않으려고 실제로 띄워 보지 못했다(토큰 없이 검증만) → 전환 6단계에서 첫 실행. WSL keepalive 작업 존재 여부는 운영자 확인 필요.
+
+## (2026-12-18) 운영 전환 완료 — Mac 한 대 → 모델 서버 PC(WSL) (ADR-192~194, 사용자 승인)
+
+- **순서(`16-wsl-cutover.md`):** ① 직전 점검 통과, 운영자가 대시보드 토큰을 `/etc/cloudflared/tunnel-token`에 저장(첫 시도는 숨김 입력에 붙여 넣기가 안 돼 0바이트 → `stty -echo`+`head -n1` 방식으로 다시 저장, 600 root 184B·`eyJ` 확인). ② Mac 세션: 앱 → 큐 0 → 워커 → Redis bootout+disable, 8080 닫힘(중단 시작 약 01:33). ③ backup API 백업 integrity ok·reports 0·note_posts 1, `weather_chat.db`·`nickname_tag_secret` 해시를 Mac·WSL에서 대조해 일치. Mac `server/data/`의 옛 배포 전 백업(`before-T*.db`)·프로브 json은 운영 파일이 아니라 옮기지 않음. ④ WSL `server/data/`에 배치(600). ⑤ `sudo install.sh --start`: redis·app·worker enabled/active, health `llm: ok`, `/`·`/about` 200, 지표 9108·9109, 로그 오류 없음(01:34). ⑥ `weatherchat-tunnel` 시작, 연결 4개 등록(01:35). 커넥터 둘인 동안 공개 health 200·502 섞임(예상대로). ⑦ 운영자가 Mac cloudflared bootout+disable(약 01:37).
+- **확인:** Mac 커넥터를 내린 직후 1~2분 동안 공개 요청 약 10%가 10초 무응답(DNS·접속·TLS는 정상, 응답만 없음 — 갑자기 내린 Mac 연결이 Cloudflare 쪽에 잠시 남은 것으로 추정). 01:39쯤부터 공개 health 30/30 200, 30건 모두 WSL 앱 로그에 도착. 공개 `/`·`/about` 200. 운영 사이트 입장·제보·채팅은 하지 않음.
+- **중단 시간:** 완전 중단 약 2분(01:33~01:35), 간헐 오류 약 4분(01:35~01:39). 계획(7~10분)보다 짧음.
+- **변경:** `docs/16-wsl-cutover.md` 상태, `docs/08-model-server-setup.md` '공개 주소 502' 행.
+- **남은 일:** 운영자 확인 — 대시보드 커넥터가 하나(WSL)인지, 브라우저로 메인·광장 표시, 외부 가동 확인 서비스 알림 복구. 모니터링 이전(ADR-195). Windows 재부팅 복구 테스트(vllm·redis·app·worker·tunnel이 스스로 뜨는지). 1주일 뒤 Mac `cloudflared service uninstall`·`infra/launchd/uninstall.sh`. `~/cutover-in/`(전환 시점 사본)은 안정 확인 뒤 삭제. WSL keepalive 작업 확인. 푸시는 사용자 승인 대기.
