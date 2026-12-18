@@ -506,7 +506,7 @@ weather-chat/
 ## 측정 구조 (T87, ADR-172·173)
 
 - 앱: `app/metrics.py`(전용 레지스트리) → 별도 포트 127.0.0.1:9108 `/metrics`. 계측은 `run_harness`(요청 수·전체 지연), `VllmProvider`(HTTP 지연·usage 토큰), `LimitedProvider`(세마포어 대기·처리 중·대기 중). 라벨은 outcome/reason/model/status 만.
-- 수집·시각화: `infra/monitoring/` docker compose(Prometheus 15일 + Grafana, 127.0.0.1 전용). 수집 대상 = 앱 9108 + vLLM `/metrics`(주소는 `server/.env`에서 `gen-targets.sh`가 gitignore 파일로 생성). 자세한 운영 절차는 `docs/14-monitoring.md`.
+- 수집·시각화: 모델 서버 PC의 systemd `weatherchat-prometheus`·`weatherchat-grafana`(ADR-195, 설정은 `infra/monitoring/`, 설치는 `infra/systemd/install-monitoring.sh`, Prometheus 15일 + Grafana, 127.0.0.1 전용). 수집 대상 = 앱 9108 + 워커 9109 + vLLM `/metrics`(주소는 `server/.env`에서 `gen-targets.sh`가 gitignore 파일로 생성). 자세한 운영 절차는 `docs/14-monitoring.md`.
 
 ## 제보 비동기 처리 (T88, ADR-174·175)
 

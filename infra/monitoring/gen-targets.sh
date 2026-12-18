@@ -4,6 +4,7 @@
 # 주소·비밀번호 값은 출력하지 않는다.
 set -euo pipefail
 cd "$(dirname "$0")"
+mkdir -p targets
 ROOT=../..
 
 python3 - "$ROOT/.env" "$ROOT/server/.env" <<'PY'

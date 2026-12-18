@@ -1,0 +1,24 @@
+# weather-chat Grafana (ADR-172·173·195). 127.0.0.1:3000 전용, 익명 접근 끔. 관리자 비밀번호는 infra/monitoring/.env(gitignore, gen-targets.sh 가 만듦).
+[Unit]
+Description=weather-chat Grafana (127.0.0.1:3000)
+After=network-online.target weatherchat-prometheus.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=__USER__
+StateDirectory=weatherchat-grafana
+WorkingDirectory=__GRAFANA__
+EnvironmentFile=__REPO__/infra/monitoring/.env
+Environment=GF_PATHS_DATA=/var/lib/weatherchat-grafana GF_PATHS_LOGS=/var/lib/weatherchat-grafana/log GF_PATHS_PLUGINS=/var/lib/weatherchat-grafana/plugins
+Environment=GF_PATHS_PROVISIONING=__REPO__/infra/monitoring/grafana/provisioning WC_GRAFANA_DASHBOARDS=__REPO__/infra/monitoring/grafana/dashboards
+Environment=GF_SERVER_HTTP_ADDR=127.0.0.1 GF_SERVER_HTTP_PORT=3000 GF_SECURITY_ADMIN_USER=admin
+Environment=GF_AUTH_ANONYMOUS_ENABLED=false GF_USERS_ALLOW_SIGN_UP=false GF_ANALYTICS_REPORTING_ENABLED=false GF_ANALYTICS_CHECK_FOR_UPDATES=false GF_PLUGINS_PREINSTALL_DISABLED=true
+ExecStartPre=/bin/mkdir -p /var/lib/weatherchat-grafana/plugins /var/lib/weatherchat-grafana/log
+ExecStart=__GRAFANA__/bin/grafana server --homepath __GRAFANA__
+Restart=always
+RestartSec=10
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target

@@ -1053,3 +1053,17 @@
 - **중단 시간:** 완전 중단 약 2분(01:33~01:35), 간헐 오류 약 4분(01:35~01:39). 계획(7~10분)보다 짧음.
 - **변경:** `docs/16-wsl-cutover.md` 상태, `docs/08-model-server-setup.md` '공개 주소 502' 행.
 - **남은 일:** 운영자 확인 — 대시보드 커넥터가 하나(WSL)인지, 브라우저로 메인·광장 표시, 외부 가동 확인 서비스 알림 복구. 모니터링 이전(ADR-195). Windows 재부팅 복구 테스트(vllm·redis·app·worker·tunnel이 스스로 뜨는지). 1주일 뒤 Mac `cloudflared service uninstall`·`infra/launchd/uninstall.sh`. `~/cutover-in/`(전환 시점 사본)은 안정 확인 뒤 삭제. WSL keepalive 작업 확인. 푸시는 사용자 승인 대기.
+
+## (2026-12-18) 전환 후 확인 — 커넥터·WSL keepalive
+
+- **Cloudflare 커넥터:** 운영자가 대시보드에서 커넥터가 하나(모델 서버 PC WSL)만 남은 것을 확인.
+- **WSL keepalive 작업(08 문서 9-4, ADR-177): 미설정.** 운영자가 작업 스케줄러 '사용자의 로그온 여부에 관계없이 실행'의 인증 문제를 해결하지 못해 아직 만들지 못했다(앞서 비관리자 조회로 작업이 보이지 않은 것과 일치). `.wslconfig` `vmIdleTimeout=-1`만 있다.
+  - **위험:** 이제 운영 전체(앱·워커·Redis·터널·vLLM)가 WSL 안에 있으므로, Windows가 재부팅된 뒤 누군가 로그인해 WSL을 띄우기 전까지 **사이트 전체가 멈춘다**(전에는 vLLM만 멈추고 앱은 규칙 정리기로 동작). 재부팅 복구 테스트(08 문서 9-6)도 keepalive가 생긴 뒤에 한다.
+  - **다음에 할 것:** 9-4 대안(Windows 자동 로그인 `netplwiz` + 트리거 '로그온할 때')을 포함해 인증 문제를 다시 본다. Windows 업데이트 재시작은 9-5 설정으로 줄여 둔다.
+
+## (2026-12-18) 모니터링 이전 — Prometheus/Grafana를 모델 서버 PC로 (ADR-195)
+
+- **방식:** docker 없이 공식 배포본(Prometheus 3.5.0, Grafana 12.1.1 — Mac 컨테이너와 같은 버전)을 sha256 확인 후 `/opt/weatherchat-monitoring/`에 두고 systemd `weatherchat-prometheus`(127.0.0.1:9090, 15일, `MemoryMax=384M`)·`weatherchat-grafana`(127.0.0.1:3000, 익명 끔, 플러그인 사전 설치 끔, `MemoryMax=384M`)로 실행. 데이터는 `/var/lib/weatherchat-{prometheus,grafana}`(StateDirectory).
+- **새·변경 파일:** `infra/systemd/{weatherchat-prometheus,weatherchat-grafana}.service`, `infra/systemd/install-monitoring.sh`(sudo, 받기·검증·gen-targets·promtool 검사·유닛 설치·시작, 재실행 가능). `infra/monitoring/prometheus/prometheus.yml`(대상 `127.0.0.1:9108`·`:9109`, vLLM file_sd는 상대 경로 `../targets/vllm.json`), Grafana 데이터소스 `http://127.0.0.1:9090`, 대시보드 경로 `$WC_GRAFANA_DASHBOARDS`(유닛이 넣음), `gen-targets.sh`(`targets/` 없으면 만듦). `infra/monitoring/docker-compose.yml` 삭제. `docs/14-monitoring.md`·`docs/02-architecture.md` 갱신.
+- **검증:** 설치 전 같은 설정으로 시험 기동(스크래치패드 데이터, 끝나고 종료) → 설치 후 다시: Targets `vllm`·`weather-chat-app`·`weather-chat-worker` 모두 up, 대시보드 'weather-chat vLLM' 프로비저닝, Grafana→Prometheus 질의 성공, 익명 401, 포트 127.0.0.1만, 오류 로그 없음(Grafana 'plugin table is already registered'는 동작 무관). 메모리 Prometheus 57MB·Grafana 118MB, WSL 전체 3.8/15GiB. 운영 서비스 영향 없음.
+- **남은 일:** Mac 모니터링 컨테이너 중지(Mac 세션, compose 파일이 지워진 커밋을 받기 전에), Mac에서 `ssh -L`로 Grafana 접속 확인. Mac 컨테이너 볼륨(옛 15일치)은 1주일 뒤 삭제.

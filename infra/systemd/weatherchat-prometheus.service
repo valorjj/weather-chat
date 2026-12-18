@@ -1,0 +1,18 @@
+# weather-chat Prometheus (ADR-172·173·195). 127.0.0.1:9090 전용, 보관 15일. install-monitoring.sh 가 __자리__를 채워 설치한다.
+[Unit]
+Description=weather-chat Prometheus (127.0.0.1:9090)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=__USER__
+StateDirectory=weatherchat-prometheus
+ExecStart=__PROM__/prometheus --config.file=__REPO__/infra/monitoring/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/weatherchat-prometheus --storage.tsdb.retention.time=15d --web.listen-address=127.0.0.1:9090
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=10
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target
