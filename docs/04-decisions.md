@@ -1419,3 +1419,9 @@
 - **배경:** 운영 이전(ADR-192) 뒤 모델 서버 PC에서 커밋을 푸시·풀해야 한다. 이 PC에는 SSH 키가 없었고 Windows 자격 증명에는 GitHub Desktop의 HTTPS 토큰만 있다. 사용자는 SSH 방식을 원했다.
 - **결정(사용자):** "이 저장소 Deploy key." WSL에서 ed25519 키를 새로 만들어 weather-chat 저장소 Deploy keys에 쓰기 권한으로 등록하고, 원격 주소를 SSH로 바꾼다. 계정 SSH 키는 쓰지 않는다.
 - **이유:** 24시간 켜진 운영 서버의 키가 새더라도 이 저장소 하나에만 영향이 간다. 키는 `~/.ssh`에만 있고 저장소·문서에 남기지 않는다.
+
+## ADR-197: GitHub Actions 허용 정책 — GitHub 공식 액션 + `astral-sh/setup-uv`만 (2026-12-18, 사용자)
+
+- **배경:** 2026-12-16 07:33(`7bdacd0`)부터 CI가 모두 `startup_failure`. 원인은 저장소 Actions 정책이 'valorjj 소유 액션만 허용'이라 `actions/checkout@v4`·`actions/setup-node@v4`·`actions/setup-python@v5`·`astral-sh/setup-uv@v6`가 막힌 것(워크플로 파일은 `2815269` 이후 불변).
+- **결정(사용자):** "GitHub 공식 + setup-uv만." Settings → Actions → General에서 'valorjj 액션과 선택한 외부 액션 허용' + 'GitHub가 만든 액션 허용' + 허용 목록 `astral-sh/setup-uv@*`. 모든 액션 허용은 하지 않는다.
+- **주의:** 워크플로에 새 외부 액션을 넣으면 허용 목록에도 추가해야 한다(안 하면 다시 `startup_failure`).

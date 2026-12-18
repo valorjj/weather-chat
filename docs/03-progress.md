@@ -1073,3 +1073,7 @@
 
 - WSL에 이 저장소 전용 ed25519 키(`~/.ssh/id_ed25519_weather_chat`, 암호 없음, 600)를 만들고 `~/.ssh/config`에서 github.com에만 쓰게 함. github.com 호스트 키는 GitHub 공개 지문(ed25519)과 대조 후 known_hosts 등록. 사용자가 저장소 Deploy keys에 쓰기 권한으로 등록.
 - 확인: `ssh -T git@github.com` → 저장소 전용 키로 인증, 원격 주소를 SSH로 변경, `git push --dry-run` 통과. Windows 자격 증명의 GitHub Desktop HTTPS 토큰은 쓰지 않음(존재만 확인, 값 미열람).
+
+## (2026-12-18) CI `startup_failure` 원인 확인 (ADR-197)
+
+- 푸시(`7868171..bcb54ec`) 뒤 CI `startup_failure`. 기록을 보니 12-16 `7bdacd0`부터 계속이고 그 전 `24029d0`까지 success. 실행 화면 오류: 외부 액션 4개가 'valorjj 소유 액션만 허용' 정책에 막힘 → ADR-197로 정책 변경(사용자가 GitHub 설정에서).
