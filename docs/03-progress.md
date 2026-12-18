@@ -1068,3 +1068,8 @@
 - **검증:** 설치 전 같은 설정으로 시험 기동(스크래치패드 데이터, 끝나고 종료) → 설치 후 다시: Targets `vllm`·`weather-chat-app`·`weather-chat-worker` 모두 up, 대시보드 'weather-chat vLLM' 프로비저닝, Grafana→Prometheus 질의 성공, 익명 401, 포트 127.0.0.1만, 오류 로그 없음(Grafana 'plugin table is already registered'는 동작 무관). 메모리 Prometheus 57MB·Grafana 118MB, WSL 전체 3.8/15GiB. 운영 서비스 영향 없음.
 - **남은 일:** Mac 모니터링 컨테이너 중지(Mac 세션, compose 파일이 지워진 커밋을 받기 전에), Mac에서 `ssh -L`로 Grafana 접속 확인. Mac 컨테이너 볼륨(옛 15일치)은 1주일 뒤 삭제.
 - **Mac 정리(같은 날, Mac 세션):** `docker compose down`, 컨테이너 없음, Mac 3000·9090 비어 있음. 볼륨 `weather-chat-monitoring_{grafana,prometheus}-data`는 1주일 보관. Mac에서 `ssh -L 3000·9090`(Tailscale SSH 포트 포워딩)으로 WSL Grafana 접속·admin 로그인·'weather-chat vLLM' 대시보드 확인, Targets 3개 up. 요청 수·지연 패널은 이전 뒤 제보 0건이라 No data(정상). WSL vLLM 로그에서 `/metrics` 수집이 이 PC 한 곳(5초 간격)만 남은 것을 확인.
+
+## (2026-12-18) 모델 서버 PC GitHub SSH 설정 (ADR-196)
+
+- WSL에 이 저장소 전용 ed25519 키(`~/.ssh/id_ed25519_weather_chat`, 암호 없음, 600)를 만들고 `~/.ssh/config`에서 github.com에만 쓰게 함. github.com 호스트 키는 GitHub 공개 지문(ed25519)과 대조 후 known_hosts 등록. 사용자가 저장소 Deploy keys에 쓰기 권한으로 등록.
+- 확인: `ssh -T git@github.com` → 저장소 전용 키로 인증, 원격 주소를 SSH로 변경, `git push --dry-run` 통과. Windows 자격 증명의 GitHub Desktop HTTPS 토큰은 쓰지 않음(존재만 확인, 값 미열람).
