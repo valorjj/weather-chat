@@ -7,8 +7,8 @@
 
 ## 2. 인프라 및 개발 환경
 
-- **모델 서버 PC (RTX 4060 Ti 8GB):** vLLM 추론 전용. 주소는 `server/.env`의 `WC_VLLM_BASE_URL`에만 둔다. 이미지·비디오 생성 모델은 돌리지 않는다.
-- **Mac 한 대 (M4, 32GB):** 개발 머신이자 운영 서버(FastAPI 앱·워커, Redis, SQLite, Prometheus/Grafana).
+- **모델 서버 PC (RTX 4060 Ti 8GB, WSL):** vLLM 추론 + 운영 서버(FastAPI 앱·워커, Redis, SQLite, Cloudflare 터널, Prometheus/Grafana — systemd, `infra/systemd/`, ADR-192·195). vLLM 주소는 `server/.env`의 `WC_VLLM_BASE_URL`에만 둔다. 이미지·비디오 생성 모델은 돌리지 않는다.
+- **Mac 한 대 (M4, 32GB):** 개발 전용.
 - **Mock Adapter:** 모델 서버에 접속할 수 없을 때도 개발·테스트가 되도록 vLLM 호출부는 `LLMHarnessProvider` 인터페이스로 분리하고, 같은 JSON Schema를 반환하는 `MockLLMProvider`를 함께 유지한다.
 
 ## 3. 메인 세션과 서브세션
@@ -32,11 +32,11 @@
 - **스키마 준수:** `docs/02-architecture.md`의 `WeatherReportHarnessOutput`(정본 계약)과 `docs/06-assets-2d.md`의 에셋 키 규칙을 지킨다. vLLM에 보내는 모델용 스키마는 정본에서 지역 필드만 뺀 것이다(ADR-188).
 - **구현은 최소로:** 기존 코드 재사용 → 표준 라이브러리 → 이미 설치된 패키지 → 새 패키지는 최후 수단. 불필요한 래퍼·팩토리·추상화를 만들지 않는다. 확정된 라이브러리(Phaser 3 등)는 직접 재구현하지 않는다.
 - **줄이면 안 되는 곳:** `LLMHarnessProvider`/`MockLLMProvider` 분리, 스키마 검증·금칙어/개인정보 마스킹·타임아웃 폴백, WebSocket 동시성 처리, 서브세션 문서 체크리스트. 하네스·입력 필터링 작업에서는 방어 코드와 예외 처리를 생략하지 않는다.
-- **리소스 절약:** Mac은 다른 프로그램과 메모리를 나눠 쓰므로 무거운 의존성과 불필요한 상시 컨테이너를 최소화한다.
+- **리소스 절약:** 운영 서버는 vLLM과 같은 PC에서 메모리를 나눠 쓰므로 무거운 의존성과 불필요한 상시 컨테이너를 최소화한다.
 
 ## 6. 운영과 공개 저장소 규칙
 
 - 운영 앱은 `client/dist`를 직접 서빙한다. `npm run build`는 곧 운영 반영이다. 운영과 분리된 확인용 서버·릴리스 폴더를 만들지 않는다.
-- 커밋은 검증 후 로컬에만 한다. 푸시와 배포(`./infra/launchd/redeploy.sh`, 그 전에 DB 백업)는 사용자 승인 후에만 한다.
+- 커밋은 검증 후 로컬에만 한다. 푸시와 배포(모델 서버 PC에서 `infra/systemd/redeploy.sh`, DB 백업 포함)는 사용자 승인 후에만 한다.
 - 공개 저장소다. 코드·문서·커밋 메시지에 IP, 호스트, 키, 이메일, 실제 브랜드명, 회사·집·개인 기기 관련 표현을 쓰지 않는다. `.env` 값은 출력하지 않는다.
 - 고정 칸 UI는 가장 긴 값을 넣어 데스크톱과 375px 화면에서 확인한다.

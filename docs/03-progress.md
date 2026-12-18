@@ -1078,3 +1078,10 @@
 
 - 푸시(`7868171..bcb54ec`) 뒤 CI `startup_failure`. 기록을 보니 12-16 `7bdacd0`부터 계속이고 그 전 `24029d0`까지 success. 실행 화면 오류: 외부 액션 4개가 'valorjj 소유 액션만 허용' 정책에 막힘 → ADR-197로 정책 변경(사용자가 GitHub 설정에서).
 - 사용자가 정책 변경 후 `1af8cc6` 푸시 → CI 정상 시작, server·client job 모두 success(12-16 이후 첫 통과).
+
+## (2026-12-18) Mac 정리 앞당김
+
+- 사용자 요청으로 1주일 보관 없이 바로 정리. WSL: 운영 DB를 backup API로 `server/data/backups/weather_chat.20261218-161340.db`(integrity ok, 600)에 백업, 닉네임 비밀값이 전환 사본과 같은 것을 확인한 뒤 `~/cutover-in/` 삭제.
+- 문서: CLAUDE.md·02-architecture에서 Mac을 운영 서버로 적은 부분을 모델 서버 PC 기준으로 고침(Mac은 개발 전용, 배포는 `infra/systemd/redeploy.sh`).
+- Mac 쪽(cloudflared 서비스 제거, launchd 해제, 모니터링 볼륨·운영 DB 사본 삭제)은 Mac 세션에서 진행 — 결과는 아래에 추가.
+- WSL keepalive는 뒤로 미룸(재부팅 복구 테스트도 함께 보류).

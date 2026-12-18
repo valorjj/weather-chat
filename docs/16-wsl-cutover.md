@@ -141,7 +141,7 @@ sudo launchctl bootout system/com.cloudflare.cloudflared
 sudo launchctl disable system/com.cloudflare.cloudflared
 ```
 
-WSL에서 공개 health를 다시 6번 불러 **모두 200**이면 전환 완료. 대시보드 커넥터가 하나(WSL)인지 운영자가 확인한다. 1주일 문제가 없으면 Mac에서 `sudo cloudflared service uninstall`과 `infra/launchd/uninstall.sh`로 정리한다.
+WSL에서 공개 health를 다시 6번 불러 **모두 200**이면 전환 완료. 대시보드 커넥터가 하나(WSL)인지 운영자가 확인한다. Mac에서 `sudo cloudflared service uninstall`과 `infra/launchd/uninstall.sh`로 정리한다(1주일 보관 예정이었으나 12-18에 바로 정리 — 이후 롤백은 WSL 백업으로만).
 
 전환 뒤 할 일(중단 없음):
 

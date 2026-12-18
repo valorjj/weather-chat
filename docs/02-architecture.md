@@ -3,7 +3,7 @@
 ## 1. 전체 구성도
 
 - **Frontend (2D Web Client):** 브라우저 기반 2D 캔버스(Phaser 3, ADR-006; Vite + TypeScript, 바닐라 DOM UI, ADR-015) + 제보 입력창 + 강남구 날씨 현황판 오버레이
-- **Backend (운영 호스트):** 지금은 Mac 한 대(launchd, `infra/launchd/`). ADR-192에 따라 모델 서버 PC의 WSL(systemd `weatherchat-{redis,app,worker,tunnel}`, `infra/systemd/`)로 옮긴다 — 전환 절차 `16-wsl-cutover.md`. 옮긴 뒤 앱은 같은 PC의 vLLM을 그 PC tailnet IP로 부른다(ADR-193).
+- **Backend (운영 호스트):** 모델 서버 PC의 WSL(systemd `weatherchat-{redis,app,worker,tunnel}`, `infra/systemd/`, ADR-192 — 2026-12-18 전환, 절차 `16-wsl-cutover.md`). 앱은 같은 PC의 vLLM을 그 PC tailnet IP로 부른다(ADR-193). Mac 한 대는 개발 전용.
   - REST API: 제보 접수, vLLM 하네스 호출(제보 워커 프로세스로 비동기 처리 가능, ADR-174·175), 현황판 데이터 조회
   - WebSocket: 장소별 방(Room, `RoomHub`가 장소 1개당 방 1개 지연 생성, ADR-091; 처음 MVP는 강남구 단일 방) 캐릭터 위치·옷차림(`outfit`), 입장/퇴장, 말풍선, 소품 상태 브로드캐스트
   - Storage: SQLite(제보·하네스 로그) + Redis(60분 키워드/소품 카운터, 방 상태) — ADR-010
@@ -528,4 +528,4 @@ weather-chat/
 
 ## CI (T92, ADR-180-1)
 
-- GitHub Actions `.github/workflows/ci.yml`: main push·PR마다 server(`ruff check`·`pytest`, fakeredis라 Redis 서비스 불필요)와 client(`tsc --noEmit`·`vitest`)를 돌린다. 비밀값 없이 Mock 경로로만 실행. CD는 하지 않고 배포는 `infra/launchd/redeploy.sh` 수동(WSL 전환 뒤에는 `infra/systemd/redeploy.sh`, DB 백업 포함).
+- GitHub Actions `.github/workflows/ci.yml`: main push·PR마다 server(`ruff check`·`pytest`, fakeredis라 Redis 서비스 불필요)와 client(`tsc --noEmit`·`vitest`)를 돌린다. 비밀값 없이 Mock 경로로만 실행. CD는 하지 않고 배포는 모델 서버 PC에서 `infra/systemd/redeploy.sh` 수동(DB 백업 포함).
