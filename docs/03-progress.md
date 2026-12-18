@@ -1077,3 +1077,4 @@
 ## (2026-12-18) CI `startup_failure` 원인 확인 (ADR-197)
 
 - 푸시(`7868171..bcb54ec`) 뒤 CI `startup_failure`. 기록을 보니 12-16 `7bdacd0`부터 계속이고 그 전 `24029d0`까지 success. 실행 화면 오류: 외부 액션 4개가 'valorjj 소유 액션만 허용' 정책에 막힘 → ADR-197로 정책 변경(사용자가 GitHub 설정에서).
+- 사용자가 정책 변경 후 `1af8cc6` 푸시 → CI 정상 시작, server·client job 모두 success(12-16 이후 첫 통과).
